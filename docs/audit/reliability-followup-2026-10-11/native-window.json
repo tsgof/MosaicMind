@@ -1,0 +1,21 @@
+﻿{
+    "pid":  35744,
+    "dpi":  96,
+    "outerWidth":  776,
+    "outerHeight":  599,
+    "clientWidth":  760,
+    "clientHeight":  560,
+    "nativeMinWidth":  760,
+    "nativeMinHeight":  560,
+    "webviewAfterClearingDeviceOverride":  {
+                                               "innerWidth":  760,
+                                               "innerHeight":  560,
+                                               "documentScrollWidth":  760,
+                                               "metadataClientHeight":  56,
+                                               "metadataScrollHeight":  56,
+                                               "editorClientHeight":  291,
+                                               "editorScrollHeight":  291,
+                                               "buttonVisible":  true,
+                                               "theme":  "dark"
+                                           }
+}

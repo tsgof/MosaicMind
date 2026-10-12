@@ -1,0 +1,14 @@
+{
+  "name": "mosaicmind-lint-tools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "eslint": "^10.0.0",
+    "@eslint/js": "^10.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.1",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^17.0.0"
+  }
+}

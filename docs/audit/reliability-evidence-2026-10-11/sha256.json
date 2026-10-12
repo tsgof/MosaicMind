@@ -1,0 +1,86 @@
+﻿[
+    {
+        "Name":  "02-workspace-dark.png",
+        "SHA256":  "E581B1500CCCE7325AF57DE59C5F4C2AFB4A563927A0723FA8120E41B0E49302"
+    },
+    {
+        "Name":  "03-minimum-dark.png",
+        "SHA256":  "E8360CB6DD9FC838AF27C3A9CD1DC9E501303EC805A4E664124A56B4CB38E837"
+    },
+    {
+        "Name":  "04-minimum-metadata-scrolled.png",
+        "SHA256":  "9EE2C4EDA84BD199003715E4E032F3FDA49B3E08654547216BAACEA74F3BBFE8"
+    },
+    {
+        "Name":  "05-minimum-light.png",
+        "SHA256":  "F87CBB23529E9D2050D95E02DB1EC6E8242D43D7F048601F4EA87D73636D3126"
+    },
+    {
+        "Name":  "06-delete-dialog-focus.png",
+        "SHA256":  "C8EA505CFDFCB2092DC43BAD1B2DBF236392FD3897D45D01EED9D2E22F2190BE"
+    },
+    {
+        "Name":  "07-search-empty.png",
+        "SHA256":  "90C35694369DECBC4917DEB609A18995AE5441D519427851D913793B4ABC03C9"
+    },
+    {
+        "Name":  "07a-search-loading.png",
+        "SHA256":  "D5E144E0D1446E02581477C05F394243B4C8CB939B23807BAA180C7FBCF8F893"
+    },
+    {
+        "Name":  "08-unsaved-offline.png",
+        "SHA256":  "D66DC02134058AD3E15E50D7890F2073BA41B4F1307EBAFB3A4E73AA57D086A4"
+    },
+    {
+        "Name":  "09-save-error.png",
+        "SHA256":  "FB14BCAF8AED1668754ABEE89FD0D6E21DACE617E5B4A0F2588700D860CB3BD4"
+    },
+    {
+        "Name":  "10-trash-disabled.png",
+        "SHA256":  "A54D127EF0D1CBD9C24E36A3D9D5931F08EC4FBC68C6C695CD48C1A0C9FDC6E2"
+    },
+    {
+        "Name":  "11-backup-written.png",
+        "SHA256":  "5D2D87750DDE737B6FC9F7C43396342E696B72ADBB3C6AE87A0E6A03DBD35431"
+    },
+    {
+        "Name":  "12-restore-confirmation.png",
+        "SHA256":  "E7D9F9D71BD2A263144FD86A8C2319573D3AE62F8C710F53B084D1EF304BF53C"
+    },
+    {
+        "Name":  "13-restore-completed.png",
+        "SHA256":  "AC739BD26FE17FC01FF60E1EA2EE735BF2977A910BC80E3305D9D87FB23D0E4D"
+    },
+    {
+        "Name":  "13a-notes-empty.png",
+        "SHA256":  "7061ACEFBA1D5939C42CD5A2636CDAD3513F847464EF8BF7A5E392BAB26ABF79"
+    },
+    {
+        "Name":  "14-final-dirty-close.png",
+        "SHA256":  "9DDAE884AFD0242F1E82AC089181A41931C828B4310F98C3F76CD1D2CBBD2914"
+    },
+    {
+        "Name":  "15-restarted-light-1280x820.png",
+        "SHA256":  "9348A3589484F7F018FAD4FD5FAD465DBE00ECFF6034C0F20D95647740C36899"
+    },
+    {
+        "Name":  "16-restarted-dark-1280x820.png",
+        "SHA256":  "CD54F9A5D5AAB483073EFA18EC6F533A8D8AEDB326CE7E95285B2836AD5A4A3E"
+    },
+    {
+        "Name":  "desktop-results.json",
+        "SHA256":  "1468206903DDEFBF8B33FF571EC1196F5CF2F793C976FB4E4F5A1C82E0CBDDC3"
+    },
+    {
+        "Name":  "file-changes.json",
+        "SHA256":  "EF676559E2893800B96FD7E7C0DAB972F56CAC99F56EBFB4C3FEB5AF2E7AC2B0"
+    },
+    {
+        "Name":  "index.html",
+        "SHA256":  "72B4A65461BBFF0F81C226B62E7DB342CE786A17805551D2805560F0CC7F9940"
+    },
+    {
+        "Name":  "restart-results.jsonl",
+        "SHA256":  "295E37D15F719A20101A667295F3FA92EDBACDD768FC03B6FD20453E6D0F7A95"
+    }
+]
