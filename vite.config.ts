@@ -6,4 +6,17 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   test: { environment: 'node', clearMocks: true },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'tiptap', test: /node_modules[\\/]@tiptap[\\/]/ },
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 });
