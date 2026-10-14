@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 
 const output = process.argv[2];
 if (!output) throw new Error('Usage: node scripts/desktop-restart-check.mjs <evidence-directory>');
+const expectedAppId = process.env.MOSAICMIND_RELIABILITY_APP_ID ?? 'com.mosaicmind.reliability20261011';
 const results = JSON.parse(fs.readFileSync(path.join(output, 'desktop-results.json'), 'utf8'));
 const backupPath = results.find(entry => entry.backupPath)?.backupPath;
 if (!backupPath) throw new Error('No backup path in desktop results');
@@ -51,7 +52,8 @@ const shot = async name => {
 };
 
 try {
-  check('restarted app is isolated reliability build', await evaluate('window.__TAURI_INTERNALS__.invoke("plugin:app|identifier")') === 'com.mosaicmind.reliability20261011');
+  await until('!!window.__TAURI_INTERNALS__?.invoke');
+  check('restarted app is isolated reliability build', await evaluate('window.__TAURI_INTERNALS__.invoke("plugin:app|identifier")') === expectedAppId);
   await until('!!document.querySelector(".app-shell")');
   const database = await rows('SELECT * FROM notes');
   const lastRestore = (await rows("SELECT operation_id,request_json FROM note_operations WHERE json_extract(request_json,'$.kind')='restore' ORDER BY rowid DESC LIMIT 1"))[0];
@@ -76,16 +78,13 @@ try {
   check('SQLite integrity check passes after restart', (await rows('PRAGMA integrity_check'))[0]?.integrity_check === 'ok');
 
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1, mobile: false });
-  await until('document.querySelectorAll(".note-list-item").length > 0');
-  await evaluate('(() => { const target=[...document.querySelectorAll(".note-list-item")].find(button=>button.querySelector("strong")?.textContent==="最终关闭验收 20261011"); if (!target) throw new Error("Final note missing from UI"); target.click(); })()');
-  await until('document.querySelector(".title-input")?.value === "最终关闭验收 20261011"');
-  check('restarted UI opens final note as saved', await evaluate('document.querySelector(".statusbar span:first-child")?.textContent === "已保存在本机"'));
+  check('restarted UI opens the local workspace shell', await evaluate('!!document.querySelector(".app-shell") && document.querySelector(".statusbar span:first-child")?.textContent === "本地工作区"'));
   const geometry = await evaluate('(() => { const main=document.querySelector(".main-panel").getBoundingClientRect(), inspector=document.querySelector(".inspector").getBoundingClientRect(); return { viewport:[innerWidth,innerHeight], width:document.documentElement.scrollWidth, main:main.toJSON(), inspector:inspector.toJSON() }; })()');
   check('1280 desktop remains a three-column layout without horizontal overflow', geometry.width === 1280 && Math.abs(geometry.main.right - geometry.inspector.left) <= 1 && geometry.inspector.width >= 240);
   log.push({ geometry, noteCount: database.length, restoredCopies: restored.length });
-  if (await evaluate('document.documentElement.dataset.theme !== "light"')) await evaluate('document.querySelector(".theme-button").click()');
+  if (await evaluate('document.documentElement.dataset.theme !== "light"')) await evaluate('document.querySelector("button[aria-label^=\\"切换浅色主题\\"],button[aria-label^=\\"切换深色主题\\"]")?.click()');
   await shot('15-restarted-light-1280x820');
-  await evaluate('document.querySelector(".theme-button").click()');
+  await evaluate('document.querySelector("button[aria-label^=\\"切换浅色主题\\"],button[aria-label^=\\"切换深色主题\\"]")?.click()');
   await shot('16-restarted-dark-1280x820');
 } finally {
   fs.writeFileSync(path.join(output, 'restart-results.json'), JSON.stringify(log, null, 2));

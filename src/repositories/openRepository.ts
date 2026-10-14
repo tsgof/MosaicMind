@@ -4,6 +4,7 @@ import { BackupRepository } from './backupRepository';
 import { invoke } from '@tauri-apps/api/core';
 import type { BackupService } from '../BackupPanel';
 import { decodeBackup } from '../domain/backup';
+import { LibraryRepository } from './libraryRepository';
 
 export async function openRepository(): Promise<SqliteNoteRepository> {
   const database = await Database.load('sqlite:mosaicmind.db');
@@ -11,6 +12,11 @@ export async function openRepository(): Promise<SqliteNoteRepository> {
   await database.execute('PRAGMA journal_mode = WAL');
   await database.execute('PRAGMA busy_timeout = 5000');
   return new SqliteNoteRepository(database);
+}
+
+export async function openLibraryRepository(): Promise<LibraryRepository> {
+  const database = await Database.load('sqlite:mosaicmind.db');
+  return new LibraryRepository(database);
 }
 
 export async function openBackupService(): Promise<BackupService> {

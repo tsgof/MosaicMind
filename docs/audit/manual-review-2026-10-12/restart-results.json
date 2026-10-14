@@ -1,0 +1,65 @@
+[
+  {
+    "name": "restarted app is isolated reliability build",
+    "passed": true
+  },
+  {
+    "name": "restored operation persisted after restart",
+    "passed": true
+  },
+  {
+    "name": "all restored copies persisted with exact content and dates",
+    "passed": true
+  },
+  {
+    "name": "backup-time original stays modified after restart",
+    "passed": true
+  },
+  {
+    "name": "dirty close saved final text across restart",
+    "passed": true
+  },
+  {
+    "name": "SQLite integrity check passes after restart",
+    "passed": true
+  },
+  {
+    "name": "restarted UI opens final note as saved",
+    "passed": true
+  },
+  {
+    "name": "1280 desktop remains a three-column layout without horizontal overflow",
+    "passed": true
+  },
+  {
+    "geometry": {
+      "viewport": [
+        1280,
+        820
+      ],
+      "width": 1280,
+      "main": {
+        "x": 246,
+        "y": 54,
+        "width": 784,
+        "height": 736,
+        "top": 54,
+        "right": 1030,
+        "bottom": 790,
+        "left": 246
+      },
+      "inspector": {
+        "x": 1030,
+        "y": 54,
+        "width": 250,
+        "height": 736,
+        "top": 54,
+        "right": 1280,
+        "bottom": 790,
+        "left": 1030
+      }
+    },
+    "noteCount": 5,
+    "restoredCopies": 2
+  }
+]

@@ -1,0 +1,85 @@
+[
+  {
+    "name": "new note reaches saved state",
+    "passed": true
+  },
+  {
+    "geometry": {
+      "viewport": [
+        760,
+        560
+      ],
+      "width": 766,
+      "inspector": {
+        "x": 215,
+        "y": 356,
+        "width": 530,
+        "height": 174,
+        "top": 356,
+        "right": 745,
+        "bottom": 530,
+        "left": 215
+      },
+      "button": {
+        "x": 245,
+        "y": 818.734375,
+        "width": 106,
+        "height": 33,
+        "top": 818.734375,
+        "right": 351,
+        "bottom": 851.734375,
+        "left": 245
+      },
+      "metadata": {
+        "height": 46,
+        "scrollHeight": 46,
+        "items": [
+          {
+            "x": 245,
+            "y": 512.984375,
+            "width": 219.5,
+            "height": 22.796875,
+            "top": 512.984375,
+            "right": 464.5,
+            "bottom": 535.78125,
+            "left": 245
+          },
+          {
+            "x": 480.5,
+            "y": 512.984375,
+            "width": 219.5,
+            "height": 22.796875,
+            "top": 512.984375,
+            "right": 700,
+            "bottom": 535.78125,
+            "left": 480.5
+          },
+          {
+            "x": 245,
+            "y": 535.78125,
+            "width": 219.5,
+            "height": 22.796875,
+            "top": 535.78125,
+            "right": 464.5,
+            "bottom": 558.578125,
+            "left": 245
+          },
+          {
+            "x": 480.5,
+            "y": 535.78125,
+            "width": 219.5,
+            "height": 22.796875,
+            "top": 535.78125,
+            "right": 700,
+            "bottom": 558.578125,
+            "left": 480.5
+          }
+        ]
+      },
+      "editor": {
+        "height": 216,
+        "scrollHeight": 216
+      }
+    }
+  }
+]

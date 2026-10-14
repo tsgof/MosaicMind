@@ -50,6 +50,25 @@ beforeAll(() => {
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('desktop workspace UI', () => {
+  it('switches workbench views and manages the desktop panels and offline state', async () => {
+    const user = userEvent.setup();
+    const repository = new UiRepository();
+    const store = createWorkspaceStore(repository);
+    render(<App store={store} />);
+
+    await user.click(screen.getByRole('tab', { name: '知识图谱' }));
+    expect(screen.getByRole('heading', { name: '知识图谱等待关系' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '折叠导航' }));
+    expect(screen.getByRole('button', { name: '展开导航' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '隐藏检视器' }));
+    expect(screen.queryByLabelText('当前内容检视器')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '显示检视器' }));
+    expect(screen.getByLabelText('当前内容检视器')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '已同步' }));
+    expect(screen.getByText('离线 · 更改保存在本机')).toBeVisible();
+    store.getState().dispose();
+  });
+
   it('validates a backup before confirmation, suppresses shortcuts and restores only after consent', async () => {
     const user = userEvent.setup();
     const repository = new UiRepository();

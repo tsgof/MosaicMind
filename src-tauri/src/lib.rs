@@ -1,6 +1,8 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 mod backup;
 mod local_projects;
+mod asset_files;
+mod credentials;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,10 +26,15 @@ pub fn run() {
         description: "core_knowledge_entities",
         sql: include_str!("../migrations/0004_core_entities.sql"),
         kind: MigrationKind::Up,
+    }, Migration {
+        version: 5,
+        description: "materials_and_note_history",
+        sql: include_str!("../migrations/0005_library.sql"),
+        kind: MigrationKind::Up,
     }];
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![backup::write_local_backup, local_projects::create_project_directory])
+        .invoke_handler(tauri::generate_handler![backup::write_local_backup, local_projects::create_project_directory, asset_files::begin_asset_write, asset_files::append_asset_chunk, asset_files::finish_asset_write, asset_files::discard_asset_write, asset_files::open_stored_asset, credentials::credential_set, credentials::credential_get, credentials::credential_delete])
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:mosaicmind.db", migrations)
