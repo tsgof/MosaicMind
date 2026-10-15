@@ -27,6 +27,7 @@ export interface ChatRequest {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  responseFormat?: { type: 'json_object' };
   context: RequestContext;
 }
 
@@ -47,6 +48,7 @@ export interface ImageAnalysisRequest {
   image: ImageInput;
   prompt: string;
   model?: string;
+  responseFormat?: { type: 'json_object' };
   context: RequestContext;
 }
 
@@ -75,6 +77,7 @@ export interface AudioTranscriptionResponse {
   text: string;
   model: string;
   usage: Usage;
+  segments?: { text: string; startMs: number }[];
 }
 
 export interface Usage {

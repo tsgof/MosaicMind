@@ -3,6 +3,7 @@ import { emptyDocument, errorMessage, type Note, type NoteDraft, type NoteSummar
 import type { NoteRepository } from '../repositories/noteRepository';
 
 export interface WorkspaceState {
+  projectId: string | null | undefined;
   notes: NoteSummary[];
   active: Note | null;
   draft: NoteDraft | null;
@@ -15,6 +16,7 @@ export interface WorkspaceState {
   editorInvalid: boolean;
   error: string | null;
   initialize(): Promise<void>;
+  setProjectId(projectId: string | null): Promise<void>;
   refresh(): Promise<void>;
   setQuery(query: string): void;
   setView(view: NoteView): Promise<void>;
@@ -45,7 +47,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       draftVersion = 0;
       savedVersion = 0;
       pendingSave = null;
-      set({ active: note, draft: note ? { title: note.title, document: note.document, plainText: note.plainText } : null, saveStatus: 'saved', editorInvalid: false });
+      set({ active: note, draft: note ? { ...(note.projectId !== undefined ? { projectId: note.projectId } : {}), title: note.title, document: note.document, plainText: note.plainText } : null, saveStatus: 'saved', editorInvalid: false });
     };
     const fail = (error: unknown, action: () => Promise<unknown>) => {
       retryAction = action;
@@ -63,14 +65,14 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     };
 
     return {
-      notes: [], active: null, draft: null, query: '', view: 'notes', busy: false, closing: false, loading: false,
+      projectId: undefined, notes: [], active: null, draft: null, query: '', view: 'notes', busy: false, closing: false, loading: false,
       saveStatus: 'saved', editorInvalid: false, error: null,
       initialize: async () => { await get().refresh(); },
       refresh: async () => {
         const request = ++listRequest;
         set({ loading: true });
         try {
-          const notes = await repository.list(get().query, get().view);
+          const notes = await repository.list(get().query, get().view, get().projectId);
           if (request === listRequest) set({ notes });
         } catch (error) { if (request === listRequest) fail(error, get().refresh); }
         finally { if (request === listRequest) set({ loading: false }); }
@@ -81,6 +83,13 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => { void get().refresh(); }, 180);
       },
+      setProjectId: async projectId => {
+        if (get().busy || get().closing) return;
+        if (!(await get().save())) return;
+        set({ projectId, query: '' });
+        select(null);
+        await get().refresh();
+      },
       setView: async view => navigate(async () => {
         clearTimeout(searchTimer);
         set({ view, query: '' });
@@ -90,7 +99,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       createNote: async () => {
         const operationId = crypto.randomUUID();
         const perform = () => navigate(async () => {
-        const note = await repository.create({ title: '', document: emptyDocument(), plainText: '' }, operationId);
+        const projectId = get().projectId;
+        const note = await repository.create({ ...(projectId !== undefined ? { projectId } : {}), title: '', document: emptyDocument(), plainText: '' }, operationId);
         set({ view: 'notes', query: '' });
         select(note);
         await get().refresh();

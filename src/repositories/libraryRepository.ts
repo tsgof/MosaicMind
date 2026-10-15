@@ -16,8 +16,12 @@ export class LibraryRepository implements AssetImportRepository {
     return (await this.listAssets('inbox')).find(item => item.id === id)!;
   }
   async updateStatus(id: string, status: ProcessingStatus, error: string | null = null): Promise<void> { await this.db.execute('UPDATE asset_records SET processing_status=$1,processing_error=$2 WHERE id=$3 AND deleted_at IS NULL', [status, error, id]); }
-  async listAssets(scope: 'inbox'|'all' = 'inbox'): Promise<Asset[]> {
-    const rows = await this.db.select<unknown[]>(scope === 'inbox' ? "SELECT a.* FROM asset_records a JOIN inbox_items i ON i.asset_id=a.id WHERE a.deleted_at IS NULL AND i.dismissed_at IS NULL ORDER BY i.received_at DESC" : 'SELECT * FROM asset_records WHERE deleted_at IS NULL ORDER BY imported_at DESC');
+  async listAssets(scope: 'inbox'|'all' = 'inbox', projectId?: string | null): Promise<Asset[]> {
+    const projectFilter = projectId === undefined ? '' : ' AND a.project_id IS $1';
+    const values = projectId === undefined ? [] : [projectId];
+    const rows = await this.db.select<unknown[]>(scope === 'inbox'
+      ? `SELECT a.* FROM asset_records a JOIN inbox_items i ON i.asset_id=a.id WHERE a.deleted_at IS NULL AND i.dismissed_at IS NULL${projectFilter} ORDER BY i.received_at DESC`
+      : `SELECT a.* FROM asset_records a WHERE a.deleted_at IS NULL${projectFilter} ORDER BY a.imported_at DESC`, values);
     return rows.map(mapAsset);
   }
   async dismissInbox(ids: string[]): Promise<void> { for (const id of ids) await this.db.execute("UPDATE inbox_items SET dismissed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE asset_id=$1 AND dismissed_at IS NULL", [id]); }

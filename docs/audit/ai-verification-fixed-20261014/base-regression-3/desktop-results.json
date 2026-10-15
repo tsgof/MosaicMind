@@ -1,0 +1,287 @@
+[
+  {
+    "name": "new note reaches saved state",
+    "passed": true
+  },
+  {
+    "geometry": {
+      "viewport": [
+        760,
+        560
+      ],
+      "width": 760,
+      "inspector": {
+        "x": 215,
+        "y": 389,
+        "width": 545,
+        "height": 141,
+        "top": 389,
+        "right": 760,
+        "bottom": 530,
+        "left": 215
+      },
+      "button": {
+        "x": 243,
+        "y": 485.96875,
+        "width": 106,
+        "height": 33,
+        "top": 485.96875,
+        "right": 349,
+        "bottom": 518.96875,
+        "left": 243
+      },
+      "metadata": {
+        "height": 41,
+        "scrollHeight": 41,
+        "items": [
+          {
+            "x": 227,
+            "y": 433.1875,
+            "width": 252.5,
+            "height": 20.390625,
+            "top": 433.1875,
+            "right": 479.5,
+            "bottom": 453.578125,
+            "left": 227
+          },
+          {
+            "x": 495.5,
+            "y": 433.1875,
+            "width": 252.5,
+            "height": 20.390625,
+            "top": 433.1875,
+            "right": 748,
+            "bottom": 453.578125,
+            "left": 495.5
+          },
+          {
+            "x": 227,
+            "y": 453.578125,
+            "width": 252.5,
+            "height": 20.390625,
+            "top": 453.578125,
+            "right": 479.5,
+            "bottom": 473.96875,
+            "left": 227
+          },
+          {
+            "x": 495.5,
+            "y": 453.578125,
+            "width": 252.5,
+            "height": 20.390625,
+            "top": 453.578125,
+            "right": 748,
+            "bottom": 473.96875,
+            "left": 495.5
+          }
+        ]
+      },
+      "editor": {
+        "height": 249,
+        "scrollHeight": 249
+      }
+    }
+  },
+  {
+    "name": "minimum window delete button fully visible",
+    "passed": true
+  },
+  {
+    "name": "minimum window has no document horizontal overflow",
+    "passed": true
+  },
+  {
+    "name": "minimum window shows all four metadata fields without scrolling",
+    "passed": true
+  },
+  {
+    "name": "empty editor has no decorative vertical scrolling",
+    "passed": true
+  },
+  {
+    "name": "short editor has no decorative vertical scrolling",
+    "passed": true
+  },
+  {
+    "name": "delete cancellation receives initial focus",
+    "passed": true
+  },
+  {
+    "name": "modal shortcuts preserve target",
+    "passed": true
+  },
+  {
+    "name": "native modal contains Tab focus",
+    "passed": true
+  },
+  {
+    "name": "cancel returns focus to delete trigger",
+    "passed": true
+  },
+  {
+    "name": "Ctrl+K focuses search",
+    "passed": true
+  },
+  {
+    "name": "search query is visible in the current search field",
+    "passed": true
+  },
+  {
+    "note": "This workbench build has no rendered note-results list; result and loading-state assertions are not applicable."
+  },
+  {
+    "name": "title Tab enters editor with visible focus",
+    "passed": true
+  },
+  {
+    "name": "08-unsaved-offline state before capture",
+    "passed": true
+  },
+  {
+    "name": "08-unsaved-offline state after capture",
+    "passed": true
+  },
+  {
+    "screenshot": "08-unsaved-offline",
+    "before": {
+      "loading": false,
+      "saveText": "等待自动保存",
+      "listCount": 0,
+      "online": false
+    },
+    "after": {
+      "loading": false,
+      "saveText": "等待自动保存",
+      "listCount": 0,
+      "online": false
+    }
+  },
+  {
+    "name": "offline editing saves through local IPC",
+    "passed": true
+  },
+  {
+    "name": "failed save prevents real window closing",
+    "passed": true
+  },
+  {
+    "name": "save recovery persists retained draft",
+    "passed": true
+  },
+  {
+    "name": "deleted note is retained in trash in the isolated database",
+    "passed": true
+  },
+  {
+    "note": "This workbench build does not render a trash note list; per-item read-only inspection is not applicable."
+  },
+  {
+    "name": "long editor scrolls to the end",
+    "passed": true
+  },
+  {
+    "name": "rich text live note exists before backup",
+    "passed": true
+  },
+  {
+    "name": "native backup file exists",
+    "passed": true
+  },
+  {
+    "name": "native backup contains live and trash notes",
+    "passed": true
+  },
+  {
+    "name": "native backup preserves rich text",
+    "passed": true
+  },
+  {
+    "backupPath": "C:\\Users\\LCX\\AppData\\Local\\com.mosaicmind.reliability20261011.run20261014192157\\backups\\MosaicMind-1791976954791879000.mosaicmind-backup.json"
+  },
+  {
+    "name": "live original changed after backup",
+    "passed": true
+  },
+  {
+    "name": "backup import exposes a file input",
+    "passed": true
+  },
+  {
+    "backupImportMessage": "文件完整性校验通过。请确认是否恢复。"
+  },
+  {
+    "name": "restore confirmation reports mixed states",
+    "passed": true
+  },
+  {
+    "name": "native mixed restore creates one copy per backup note",
+    "passed": true
+  },
+  {
+    "name": "native mixed restore preserves content, rich text, dates and trash state",
+    "passed": true
+  },
+  {
+    "name": "native mixed restore preserves the modified original",
+    "passed": true
+  },
+  {
+    "mixedRestore": {
+      "backupNotes": 2,
+      "liveNotes": 1,
+      "trashNotes": 1,
+      "restoredCopies": 2
+    }
+  },
+  {
+    "name": "13a-restored-notes state before capture",
+    "passed": true
+  },
+  {
+    "name": "13a-restored-notes state after capture",
+    "passed": true
+  },
+  {
+    "screenshot": "13a-restored-notes",
+    "before": {
+      "loading": false,
+      "saveText": "本地工作区",
+      "listCount": 0,
+      "online": true
+    },
+    "after": {
+      "loading": false,
+      "saveText": "本地工作区",
+      "listCount": 0,
+      "online": true
+    }
+  },
+  {
+    "name": "14-final-dirty-close state before capture",
+    "passed": true
+  },
+  {
+    "name": "14-final-dirty-close state after capture",
+    "passed": true
+  },
+  {
+    "screenshot": "14-final-dirty-close",
+    "before": {
+      "loading": false,
+      "saveText": "等待自动保存",
+      "listCount": 0,
+      "online": true
+    },
+    "after": {
+      "loading": false,
+      "saveText": "等待自动保存",
+      "listCount": 0,
+      "online": true
+    }
+  },
+  {
+    "name": "close requested while edit pending",
+    "passed": true,
+    "closeStatus": "等待自动保存"
+  }
+]

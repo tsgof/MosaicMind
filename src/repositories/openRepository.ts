@@ -5,6 +5,9 @@ import { invoke } from '@tauri-apps/api/core';
 import type { BackupService } from '../BackupPanel';
 import { decodeBackup } from '../domain/backup';
 import { LibraryRepository } from './libraryRepository';
+import { AIRepository } from './aiRepository';
+import { CoreRepository } from './coreRepository';
+import { ExplorerRepository } from './explorerRepository';
 
 export async function openRepository(): Promise<SqliteNoteRepository> {
   const database = await Database.load('sqlite:mosaicmind.db');
@@ -17,6 +20,21 @@ export async function openRepository(): Promise<SqliteNoteRepository> {
 export async function openLibraryRepository(): Promise<LibraryRepository> {
   const database = await Database.load('sqlite:mosaicmind.db');
   return new LibraryRepository(database);
+}
+
+export async function openAIRepository(): Promise<AIRepository> {
+  const database = await Database.load('sqlite:mosaicmind.db');
+  return new AIRepository(database);
+}
+
+export async function openCoreRepository(): Promise<CoreRepository> {
+  const database = await Database.load('sqlite:mosaicmind.db');
+  return new CoreRepository(database);
+}
+
+export async function openExplorerRepository(): Promise<ExplorerRepository> {
+  const database = await Database.load('sqlite:mosaicmind.db');
+  return new ExplorerRepository(database);
 }
 
 export async function openBackupService(): Promise<BackupService> {

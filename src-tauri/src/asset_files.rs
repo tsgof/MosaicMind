@@ -1,7 +1,16 @@
 use std::{fs::{self, OpenOptions}, io::Write, path::PathBuf};
 use tauri::Manager;
 
-fn path(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, String> { let root = app.path().app_data_dir().map_err(|e| e.to_string())?.join("assets"); fs::create_dir_all(&root).map_err(|e| e.to_string())?; Ok(root.join(format!("{}.part", id))) }
+fn path(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, String> {
+    if id.len() != 36 || !id.bytes().enumerate().all(|(i,b)| if [8,13,18,23].contains(&i) { b == b'-' } else { b.is_ascii_hexdigit() }) { return Err("素材 ID 无效".into()); }
+    let root = app.path().app_data_dir().map_err(|e| e.to_string())?.join("assets"); fs::create_dir_all(&root).map_err(|e| e.to_string())?; Ok(root.join(format!("{}.part", id)))
+}
+#[tauri::command]
+pub fn read_stored_asset(app: tauri::AppHandle, id: String) -> Result<Vec<u8>, String> {
+    let source = path(&app, &id)?.with_extension("bin");
+    if fs::metadata(&source).map_err(|e| e.to_string())?.len() > 32 * 1024 * 1024 { return Err("单次分析素材最多 32 MiB".into()); }
+    fs::read(source).map_err(|e| e.to_string())
+}
 #[tauri::command]
 pub fn begin_asset_write(app: tauri::AppHandle, id: String) -> Result<(), String> { let _ = OpenOptions::new().create(true).truncate(true).write(true).open(path(&app, &id)?).map_err(|e| e.to_string())?; Ok(()) }
 #[tauri::command]

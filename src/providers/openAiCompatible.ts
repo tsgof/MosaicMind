@@ -42,7 +42,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     const result = await this.request('/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }, signal: request.context.signal ?? null,
-      body: JSON.stringify({ model, messages: request.messages, temperature: request.temperature, max_tokens: request.maxTokens }),
+      body: JSON.stringify({ model, messages: request.messages, temperature: request.temperature, max_tokens: request.maxTokens, ...(request.responseFormat ? { response_format: request.responseFormat } : {}) }),
     });
     const body = json(result);
     const choice = Array.isArray(body.choices) ? body.choices[0] : undefined;
@@ -63,7 +63,7 @@ export class OpenAICompatibleProvider implements AIProvider {
       headers: { 'Content-Type': 'application/json' }, signal: request.context.signal ?? null,
       body: JSON.stringify({ model, messages: [{ role: 'user', content: [
         { type: 'text', text: request.prompt }, { type: 'image_url', image_url: { url: imageUrl } },
-      ] }] }),
+      ] }], ...(request.responseFormat ? { response_format: request.responseFormat } : {}) }),
     });
     const body = json(result);
     const choice = Array.isArray(body.choices) ? body.choices[0] : undefined;
@@ -99,11 +99,18 @@ export class OpenAICompatibleProvider implements AIProvider {
     const form = new FormData();
     form.append('file', audio, request.fileName ?? 'audio');
     form.append('model', model);
+    form.append('response_format', 'verbose_json');
+    form.append('timestamp_granularities[]', 'segment');
     if (request.language) form.append('language', request.language);
     const result = await this.request('/audio/transcriptions', { method: 'POST', signal: request.context.signal ?? null, body: form });
     const body = json(result);
     if (typeof body.text !== 'string') throw new ProviderError('provider_error', 'AI Provider 未返回转写文本。');
-    return { text: body.text, model: String(body.model ?? model), usage: usageFrom(body.usage) };
+    const segments = Array.isArray(body.segments) ? body.segments.flatMap(item => {
+      if (!item || typeof item !== 'object') return [];
+      const record = json(item);
+      return typeof record.text === 'string' && typeof record.start === 'number' && record.start >= 0 && Number.isFinite(record.start) ? [{ text: record.text, startMs: Math.round(record.start * 1000) }] : [];
+    }) : [];
+    return { text: body.text, model: String(body.model ?? model), usage: usageFrom(body.usage), segments };
   }
 
   async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
@@ -154,6 +161,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     const timeout = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), this.config.timeoutMs ?? 30_000);
     const onAbort = () => controller.abort(init.signal?.reason);
     init.signal?.addEventListener('abort', onAbort, { once: true });
+    if (init.signal?.aborted) onAbort();
     try {
       let response: Response;
       try {

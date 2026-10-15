@@ -48,6 +48,11 @@ const mapProject = (r: z.infer<typeof projectRow>): Project => ({
 export class CoreRepository {
   constructor(private readonly db: SqlClient) {}
 
+  async listWorkspaces(): Promise<Workspace[]> {
+    const rows = await this.db.select<unknown[]>('SELECT * FROM workspaces WHERE deleted_at IS NULL ORDER BY updated_at DESC,id');
+    return rows.map((row) => mapWorkspace(workspaceRow.parse(row)));
+  }
+
   async createWorkspace(name: string, rootPath: string | null = null): Promise<Workspace> {
     const validatedName = nameSchema.parse(name);
     const validatedPath = rootPath === null ? null : z.string().trim().min(1).max(4096).parse(rootPath);
@@ -68,6 +73,11 @@ export class CoreRepository {
       'SELECT * FROM projects WHERE workspace_id=$1 AND deleted_at IS NULL ORDER BY updated_at DESC,id',
       [id],
     );
+    return rows.map((row) => mapProject(projectRow.parse(row)));
+  }
+
+  async listAllProjects(): Promise<Project[]> {
+    const rows = await this.db.select<unknown[]>('SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE,id');
     return rows.map((row) => mapProject(projectRow.parse(row)));
   }
 

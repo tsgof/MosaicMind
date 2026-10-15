@@ -54,6 +54,7 @@ export interface KnowledgeEntity extends Timestamps, SoftDeletable {
   name: string;
   kind: string;
   description: string | null;
+  revision: number;
 }
 export interface Relation extends Timestamps, SoftDeletable {
   id: string;
@@ -62,6 +63,10 @@ export interface Relation extends Timestamps, SoftDeletable {
   targetEntityId: string;
   kind: string;
   confidence: number | null;
+  aiInferred: boolean;
+  userConfirmation: 'pending' | 'confirmed' | 'rejected' | 'edited' | 'undone';
+  hierarchy: boolean;
+  revision: number;
 }
 export interface Evidence extends Timestamps, SoftDeletable {
   id: string;
@@ -75,8 +80,10 @@ export interface TimelineEvent extends Timestamps, SoftDeletable {
   id: string;
   projectId: string | null;
   title: string;
+  eventType: string;
   occurredAt: string;
   description: string | null;
+  revision: number;
 }
 export interface Canvas extends Timestamps, SoftDeletable {
   id: string;
@@ -89,8 +96,18 @@ export interface CanvasNode extends Timestamps, SoftDeletable {
   canvasId: string;
   nodeType: string;
   dataJson: string;
+  sourceType: 'entity' | 'relation' | 'note' | 'asset' | 'event' | null;
+  sourceId: string | null;
   x: number;
   y: number;
+  width: number;
+  height: number;
+  collapsed: boolean;
+  color: string | null;
+  groupId: string | null;
+  zIndex: number;
+  layoutState: 'auto' | 'manual' | 'locked';
+  revision: number;
 }
 export interface CanvasEdge extends Timestamps, SoftDeletable {
   id: string;
@@ -98,6 +115,8 @@ export interface CanvasEdge extends Timestamps, SoftDeletable {
   sourceNodeId: string;
   targetNodeId: string;
   label: string | null;
+  relationId: string | null;
+  edgeKind: 'relation' | 'freeform';
 }
 export interface ReviewCard extends Timestamps, SoftDeletable {
   id: string;

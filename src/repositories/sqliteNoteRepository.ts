@@ -9,15 +9,15 @@ export interface SqlClient {
 
 const timestampSchema = z.string().refine(value => Number.isFinite(Date.parse(value)), 'Invalid timestamp');
 const summarySchema = z.object({
-  id: z.string().uuid(), title: z.string().max(200), excerpt: z.string(),
+  id: z.string().uuid(), project_id: z.string().uuid().nullable().optional(), title: z.string().max(200), excerpt: z.string(),
   created_at: timestampSchema, updated_at: timestampSchema, deleted_at: timestampSchema.nullable(),
   revision: z.number().int().positive(),
 });
 const rowSchema = summarySchema.extend({ content_json: z.string(), plain_text: z.string() });
-const columns = 'id, title, substr(plain_text, 1, 100) AS excerpt, created_at, updated_at, deleted_at, revision';
+const columns = 'id, project_id, title, substr(plain_text, 1, 100) AS excerpt, created_at, updated_at, deleted_at, revision';
 
 function summary(row: z.infer<typeof summarySchema>): NoteSummary {
-  return { id: row.id, title: row.title, excerpt: row.excerpt, createdAt: row.created_at,
+  return { id: row.id, ...(row.project_id !== undefined ? { projectId: row.project_id } : {}), title: row.title, excerpt: row.excerpt, createdAt: row.created_at,
     updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision };
 }
 
@@ -34,12 +34,13 @@ function encode(draft: NoteDraft): string {
 export class SqliteNoteRepository implements NoteRepository {
   constructor(private readonly db: SqlClient) {}
 
-  async list(query: string, view: NoteView): Promise<NoteSummary[]> {
+  async list(query: string, view: NoteView, projectId?: string | null): Promise<NoteSummary[]> {
     // Literal substring search also works for unsegmented Chinese. No user input becomes SQL syntax.
     const rows = await this.db.select<unknown[]>(
       `SELECT ${columns} FROM notes WHERE deleted_at IS ${view === 'trash' ? 'NOT ' : ''}NULL
        AND ($1 = '' OR instr(lower(title), lower($2)) > 0 OR instr(lower(plain_text), lower($3)) > 0)
-       ORDER BY updated_at DESC, id ASC`, [query.trim(), query.trim(), query.trim()],
+       AND ($4 = 0 OR project_id IS $5)
+       ORDER BY updated_at DESC, id ASC`, [query.trim(), query.trim(), query.trim(), projectId === undefined ? 0 : 1, projectId ?? null],
     );
     return rows.map(row => summary(summarySchema.parse(row)));
   }
@@ -61,7 +62,7 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   async create(draft: NoteDraft, operationId = crypto.randomUUID()): Promise<Note> {
-    return this.mutate(operationId, { kind: 'create', id: operationId, title: draft.title, content: encode(draft), text: draft.plainText });
+    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: encode(draft), text: draft.plainText });
   }
 
   async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {

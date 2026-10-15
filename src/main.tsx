@@ -4,16 +4,26 @@ import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listenForWorkspaceClose } from './lifecycle/closeWorkspace';
 import { App } from './App';
-import { openRepository, openBackupService, openLibraryRepository } from './repositories/openRepository';
+import { openRepository, openBackupService, openLibraryRepository, openAIRepository, openCoreRepository, openExplorerRepository } from './repositories/openRepository';
+import type { AIRepository } from './repositories/aiRepository';
 import type { BackupService } from './BackupPanel';
 import type { LibraryRepository } from './repositories/libraryRepository';
 import { createWorkspaceStore, type WorkspaceStore } from './state/workspace';
+import { createViewWorkspaceStore, type ViewWorkspaceStore } from './state/viewWorkspace';
+import type { CoreRepository } from './repositories/coreRepository';
+import type { ExplorerRepository } from './repositories/explorerRepository';
+import type { Project } from './domain/core';
 import './styles.css';
 
 export function Bootstrap() {
   const [store, setStore] = useState<WorkspaceStore | null>(null);
   const [backups, setBackups] = useState<BackupService | undefined>();
   const [library, setLibrary] = useState<LibraryRepository | undefined>();
+  const [ai, setAi] = useState<AIRepository | undefined>();
+  const [core, setCore] = useState<CoreRepository | undefined>();
+  const [explorer, setExplorer] = useState<ExplorerRepository | undefined>();
+  const [viewStore, setViewStore] = useState<ViewWorkspaceStore | undefined>();
+  const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -29,17 +39,27 @@ export function Bootstrap() {
       try {
         const repository = await openRepository();
         const library = await openLibraryRepository();
+        const ai = await openAIRepository();
+        const core = await openCoreRepository();
+        const explorer = await openExplorerRepository();
+        await ai.recoverInterrupted();
         const backupService = await openBackupService();
         current = createWorkspaceStore(repository);
+        const projects = await core.listAllProjects();
+        const storedProject = localStorage.getItem('mosaicmind-project');
+        const initialProject = storedProject === '__unassigned' ? null : projects.some(project => project.id === storedProject) ? storedProject : projects[0]?.id ?? null;
+        await current.getState().setProjectId(initialProject);
+        const viewWorkspace = createViewWorkspaceStore(explorer);
+        await viewWorkspace.getState().setProject(initialProject);
         try {
-          unlisten = await listenForWorkspaceClose(current, getCurrentWindow());
+          unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), () => viewWorkspace.getState().flushPending());
         } catch {
           if (!cancelled) setError('无法注册关闭保护，工作区尚未开放编辑。请重试或检查桌面窗口权限。');
           return;
         }
         if (cancelled) { unlisten(); current.getState().dispose(); return; }
         await current.getState().initialize();
-        if (!cancelled) { setBackups(backupService); setLibrary(library); setStore(current); setError(null); }
+        if (!cancelled) { setBackups(backupService); setLibrary(library); setAi(ai); setCore(core); setExplorer(explorer); setViewStore(viewWorkspace); setProjects(projects); setStore(current); setError(null); }
         else current.getState().dispose();
       } catch {
         if (!cancelled) setError('无法打开本地数据库。请检查磁盘空间与文件权限，然后重试。');
@@ -48,7 +68,7 @@ export function Bootstrap() {
     return () => { cancelled = true; unlisten?.(); current?.getState().dispose(); };
   }, [attempt]);
 
-  if (store) return <App store={store} backups={backups} library={library} />;
+  if (store) return <App store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} projects={projects} onProjectsChanged={setProjects} />;
   return <div className="boot-screen" role="status"><h1>MosaicMind</h1><p>{error ?? '正在打开本地工作区…'}</p>{error && isTauri() && <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试</button>}</div>;
 }
 

@@ -63,6 +63,7 @@ describe('core SQLite repositories', () => {
 
   it('creates SQLite-backed workspace and project records with timestamps and soft delete', async () => {
     const workspace = await repository.createWorkspace('Writing room');
+    expect(await repository.listWorkspaces()).toMatchObject([{ id: workspace.id, name: 'Writing room' }]);
     expect(workspace).toMatchObject({
       name: 'Writing room',
       rootPath: null,

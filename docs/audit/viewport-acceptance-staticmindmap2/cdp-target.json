@@ -1,0 +1,9 @@
+﻿{
+    "description":  "",
+    "devtoolsFrontendUrl":  "https://aka.ms/docs-landing-page/serve_rev/@6c7df6d8a61da958d863a718cc0403efd161d40d/inspector.html?ws=127.0.0.1:19421/devtools/page/07B4514F305750B507970D871BE01137",
+    "id":  "07B4514F305750B507970D871BE01137",
+    "title":  "MosaicMind",
+    "type":  "page",
+    "url":  "http://127.0.0.1:15120/",
+    "webSocketDebuggerUrl":  "ws://127.0.0.1:19421/devtools/page/07B4514F305750B507970D871BE01137"
+}

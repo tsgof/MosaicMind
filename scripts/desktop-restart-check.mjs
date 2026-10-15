@@ -6,13 +6,15 @@ import { createHash } from 'node:crypto';
 const output = process.argv[2];
 if (!output) throw new Error('Usage: node scripts/desktop-restart-check.mjs <evidence-directory>');
 const expectedAppId = process.env.MOSAICMIND_RELIABILITY_APP_ID ?? 'com.mosaicmind.reliability20261011';
+const devUrl = process.env.MOSAICMIND_DEV_URL ?? 'http://127.0.0.1:1420';
+const cdpPort = Number(process.env.MOSAICMIND_CDP_PORT ?? 19421);
 const results = JSON.parse(fs.readFileSync(path.join(output, 'desktop-results.json'), 'utf8'));
 const backupPath = results.find(entry => entry.backupPath)?.backupPath;
 if (!backupPath) throw new Error('No backup path in desktop results');
 const payload = JSON.parse(JSON.parse(fs.readFileSync(backupPath, 'utf8')).payload);
 
-const targets = await (await fetch('http://127.0.0.1:19421/json/list')).json();
-const target = targets.find(item => item.type === 'page');
+const targets = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
+const target = targets.find(item => item.type === 'page' && item.url.startsWith(devUrl));
 if (!target) throw new Error('No isolated desktop WebView target');
 const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });

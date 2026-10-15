@@ -4,6 +4,12 @@ import { createRequire } from 'node:module';
 import migration from '../../src-tauri/migrations/0001_notes.sql?raw';
 import operationsMigration from '../../src-tauri/migrations/0002_note_operations.sql?raw';
 import restoreMigration from '../../src-tauri/migrations/0003_backup_restore.sql?raw';
+import coreMigration from '../../src-tauri/migrations/0004_core_entities.sql?raw';
+import libraryMigration from '../../src-tauri/migrations/0005_library.sql?raw';
+import aiMigration from '../../src-tauri/migrations/0006_ai_pipeline.sql?raw';
+import explorerMigration from '../../src-tauri/migrations/0007_multi_view_exploration.sql?raw';
+import viewLayoutsMigration from '../../src-tauri/migrations/0008_view_layout_and_timeline.sql?raw';
+import explorerHistoryMigration from '../../src-tauri/migrations/0009_explorer_history.sql?raw';
 import { BackupRepository } from './backupRepository';
 import { decodeBackup } from '../domain/backup';
 import { emptyDocument, type RepositoryError } from '../domain/notes';
@@ -51,6 +57,12 @@ describe('SQLite migration and note repository', () => {
     db.run(migration);
     db.run(operationsMigration);
     db.run(restoreMigration);
+    db.run(coreMigration);
+    db.run(libraryMigration);
+    db.run(aiMigration);
+    db.run(explorerMigration);
+    db.run(viewLayoutsMigration);
+    db.run(explorerHistoryMigration);
     repository = new SqliteNoteRepository(new SqlJsClient(db));
   });
   afterEach(() => db.close());
@@ -250,6 +262,19 @@ describe('SQLite migration and note repository', () => {
     expect(await repository.list('%', 'notes')).toEqual([]);
     expect(await repository.list("' OR 1=1 --", 'notes')).toEqual([]);
     expect((await repository.get(created.id)).plainText).toBe(draft.plainText);
+  });
+
+  it('creates project-scoped notes and keeps unassigned notes in a separate scope', async () => {
+    const { CoreRepository } = await import('./coreRepository');
+    const core = new CoreRepository(new SqlJsClient(db));
+    const workspace = await core.createWorkspace('Notes project scope');
+    const project = await core.createProject({ workspaceId: workspace.id, name: 'Scoped' });
+    const assigned = await repository.create({ projectId: project.id, title: '项目笔记', document: emptyDocument(), plainText: 'A' });
+    const unassigned = await repository.create({ projectId: null, title: '未归属笔记', document: emptyDocument(), plainText: 'B' });
+    expect((await repository.list('', 'notes', project.id)).map(note => note.id)).toEqual([assigned.id]);
+    expect((await repository.list('', 'notes', null)).map(note => note.id)).toEqual([unassigned.id]);
+    expect(await repository.get(assigned.id)).toMatchObject({ projectId: project.id });
+    expect((await repository.save(assigned.id, { ...assigned, title: '项目笔记修订' }, 1)).projectId).toBe(project.id);
   });
 
   it('rejects stale writes without overwriting content and supports trash restore', async () => {

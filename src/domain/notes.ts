@@ -45,6 +45,7 @@ export function toEditorContent(document: NoteDocument): JSONContent {
 }
 
 export interface NoteDraft {
+  projectId?: string | null;
   title: string;
   document: NoteDocument;
   plainText: string;
@@ -52,6 +53,7 @@ export interface NoteDraft {
 
 export interface NoteSummary {
   id: string;
+  projectId?: string | null;
   title: string;
   excerpt: string;
   createdAt: string;
