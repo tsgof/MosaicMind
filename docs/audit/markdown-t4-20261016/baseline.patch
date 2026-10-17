@@ -1,0 +1,1844 @@
+diff --git a/index.html b/index.html
+index 2f468ec..99899be 100644
+--- a/index.html
++++ b/index.html
+@@ -8,7 +8,7 @@
+     <title>MosaicMind</title>
+   </head>
+   <body>
+-    <div id="root"></div>
+-    <script type="module" src="/src/main.tsx"></script>
++    <div id="root"><div class="boot-screen" role="status"><h1>MosaicMind</h1><p>正在启动…</p></div></div>
++    <script type="module" src="/src/startup.ts"></script>
+   </body>
+ </html>
+diff --git a/package-lock.json b/package-lock.json
+index a13e51c..f8175ee 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,14 +1,20 @@
+ {
+   "name": "mosaicmind",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "mosaicmind",
+-      "version": "0.1.0",
++      "version": "0.1.1",
+       "hasInstallScript": true,
+       "dependencies": {
++        "@codemirror/commands": "^6.11.1",
++        "@codemirror/lang-markdown": "^6.5.2",
++        "@codemirror/language": "^6.13.1",
++        "@codemirror/state": "^6.7.6",
++        "@codemirror/view": "^6.43.14",
++        "@lezer/highlight": "^1.2.5",
+         "@tauri-apps/api": "^2.12.3",
+         "@tauri-apps/plugin-sql": "^2.5.0",
+         "@tiptap/core": "^3.31.4",
+@@ -152,6 +158,143 @@
+         "specificity": "bin/cli.js"
+       }
+     },
++    "node_modules/@codemirror/autocomplete": {
++      "version": "6.20.3",
++      "resolved": "https://registry.npmjs.org/@codemirror/autocomplete/-/autocomplete-6.20.3.tgz",
++      "integrity": "sha512-tlosUqb+3BbxCxZdu4tKeRghPFC+QM7q4X5YhKV2eCmPG+1r2F3f4AaSz5sCrFqUtX4Jh20VFTKecl16MgiV9g==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/language": "^6.0.0",
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/view": "^6.17.0",
++        "@lezer/common": "^1.0.0"
++      }
++    },
++    "node_modules/@codemirror/commands": {
++      "version": "6.11.1",
++      "resolved": "https://registry.npmjs.org/@codemirror/commands/-/commands-6.11.1.tgz",
++      "integrity": "sha512-O/4hG3SC1YwcmQ0d2UVNDs+AsaNWd1iHVxbTeEBuqH+6bExAiPK3iS/BvpY6rZGURALv4ZD3sIgcCmRvw3ehBg==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/language": "^6.0.0",
++        "@codemirror/state": "^6.7.0",
++        "@codemirror/view": "^6.27.0",
++        "@lezer/common": "^1.1.0"
++      }
++    },
++    "node_modules/@codemirror/lang-css": {
++      "version": "6.3.1",
++      "resolved": "https://registry.npmjs.org/@codemirror/lang-css/-/lang-css-6.3.1.tgz",
++      "integrity": "sha512-kr5fwBGiGtmz6l0LSJIbno9QrifNMUusivHbnA1H6Dmqy4HZFte3UAICix1VuKo0lMPKQr2rqB+0BkKi/S3Ejg==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/autocomplete": "^6.0.0",
++        "@codemirror/language": "^6.0.0",
++        "@codemirror/state": "^6.0.0",
++        "@lezer/common": "^1.0.2",
++        "@lezer/css": "^1.1.7"
++      }
++    },
++    "node_modules/@codemirror/lang-html": {
++      "version": "6.4.12",
++      "resolved": "https://registry.npmjs.org/@codemirror/lang-html/-/lang-html-6.4.12.tgz",
++      "integrity": "sha512-pw2ReWKUqSkbvh76RAT4NYxiogRu+PWkR2ukAwO9uOgrm8uipkzjtKKtNpyeAQwHOqxEeSvAXZ6vr3AfyB9y/w==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/autocomplete": "^6.0.0",
++        "@codemirror/lang-css": "^6.0.0",
++        "@codemirror/lang-javascript": "^6.0.0",
++        "@codemirror/language": "^6.4.0",
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/view": "^6.17.0",
++        "@lezer/common": "^1.0.0",
++        "@lezer/css": "^1.1.0",
++        "@lezer/html": "^1.3.12"
++      }
++    },
++    "node_modules/@codemirror/lang-javascript": {
++      "version": "6.2.5",
++      "resolved": "https://registry.npmjs.org/@codemirror/lang-javascript/-/lang-javascript-6.2.5.tgz",
++      "integrity": "sha512-zD4e5mS+50htS7F+TYjBPsiIFGanfVqg4HyUz6WNFikgOPf2BgKlx+TQedI1w6n/IqRBVBbBWmGFdLB/7uxO4A==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/autocomplete": "^6.0.0",
++        "@codemirror/language": "^6.6.0",
++        "@codemirror/lint": "^6.0.0",
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/view": "^6.17.0",
++        "@lezer/common": "^1.0.0",
++        "@lezer/javascript": "^1.0.0"
++      }
++    },
++    "node_modules/@codemirror/lang-markdown": {
++      "version": "6.5.2",
++      "resolved": "https://registry.npmjs.org/@codemirror/lang-markdown/-/lang-markdown-6.5.2.tgz",
++      "integrity": "sha512-AwBOdkWYuA//WcM0xO5PfHPUcmz/O2i5o0Nsg1U69SII/loCJlFI1Romd9xp2HYb1kYJRGZotyqRghuHH5n8Kw==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/autocomplete": "^6.7.1",
++        "@codemirror/lang-html": "^6.0.0",
++        "@codemirror/language": "^6.3.0",
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/view": "^6.0.0",
++        "@lezer/common": "^1.2.1",
++        "@lezer/markdown": "^1.0.0"
++      }
++    },
++    "node_modules/@codemirror/language": {
++      "version": "6.13.1",
++      "resolved": "https://registry.npmjs.org/@codemirror/language/-/language-6.13.1.tgz",
++      "integrity": "sha512-zfvU2r3TyylQLMj/te+5CnQ0rSqZi8B1oTCBbQkagcLW4Xc6imab6qN+pEJhsuNOLaJqiRyBXp9UhWA1DhVvDw==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/streamparser": "^6.0.0",
++        "@codemirror/view": "^6.23.0",
++        "@lezer/common": "^1.5.0",
++        "@lezer/highlight": "^1.0.0",
++        "@lezer/lr": "^1.0.0",
++        "style-mod": "^4.0.0"
++      }
++    },
++    "node_modules/@codemirror/lint": {
++      "version": "6.9.7",
++      "resolved": "https://registry.npmjs.org/@codemirror/lint/-/lint-6.9.7.tgz",
++      "integrity": "sha512-28/+iWLYxKxsvGYhSYL7zaCZqLz5+FFFDq9tVsvGv9kv8RY4fFAchJ5WX9M3YrrRlTIsECjsXPqeNgnSmNP2dg==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/state": "^6.0.0",
++        "@codemirror/view": "^6.42.0",
++        "crelt": "^1.0.5"
++      }
++    },
++    "node_modules/@codemirror/state": {
++      "version": "6.7.6",
++      "resolved": "https://registry.npmjs.org/@codemirror/state/-/state-6.7.6.tgz",
++      "integrity": "sha512-kAz+AncRtKuIknedxT1bq4XwXv4UowhbkHU1myPrtVb/jZtImWuV5BXzv5vK6i3kYACsdiZiQKFQQ5Mq7elW8w==",
++      "license": "MIT",
++      "dependencies": {
++        "@marijn/find-cluster-break": "^1.0.0"
++      }
++    },
++    "node_modules/@codemirror/streamparser": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/@codemirror/streamparser/-/streamparser-6.0.0.tgz",
++      "integrity": "sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==",
++      "license": "MIT"
++    },
++    "node_modules/@codemirror/view": {
++      "version": "6.43.14",
++      "resolved": "https://registry.npmjs.org/@codemirror/view/-/view-6.43.14.tgz",
++      "integrity": "sha512-hC45YnmJNR1rz42OF57BLoQNFMV12/13drnvibDsR2quNDmldcb4WvYVV81hFQg56i9lcqQMEDqilhX2QDcGQQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@codemirror/state": "^6.7.0",
++        "crelt": "^1.0.6",
++        "style-mod": "^4.1.0",
++        "w3c-keyname": "^2.2.4"
++      }
++    },
+     "node_modules/@csstools/color-helpers": {
+       "version": "6.1.2",
+       "resolved": "https://registry.npmjs.org/@csstools/color-helpers/-/color-helpers-6.1.2.tgz",
+@@ -366,6 +509,79 @@
+         "@jridgewell/sourcemap-codec": "^1.4.14"
+       }
+     },
++    "node_modules/@lezer/common": {
++      "version": "1.5.3",
++      "resolved": "https://registry.npmjs.org/@lezer/common/-/common-1.5.3.tgz",
++      "integrity": "sha512-H0iErY4e43LpXbYDyBci5W4v/RwTgGV3YzYOlJPiGZ8RY8w51kVE+xLn1tg3Z6UmSfyETvtsUK3r7YsgDQEI7Q==",
++      "license": "MIT"
++    },
++    "node_modules/@lezer/css": {
++      "version": "1.3.9",
++      "resolved": "https://registry.npmjs.org/@lezer/css/-/css-1.3.9.tgz",
++      "integrity": "sha512-ZmzgvTOBdJWGIsY/ItAfN7UW8DV802oZG+jeG6E508SwEzz5YhuAajptpWPICvIyqYAD2+VjMdOS40GgGkyEOQ==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.2.0",
++        "@lezer/highlight": "^1.0.0",
++        "@lezer/lr": "^1.3.0"
++      }
++    },
++    "node_modules/@lezer/highlight": {
++      "version": "1.2.5",
++      "resolved": "https://registry.npmjs.org/@lezer/highlight/-/highlight-1.2.5.tgz",
++      "integrity": "sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.3.0"
++      }
++    },
++    "node_modules/@lezer/html": {
++      "version": "1.3.13",
++      "resolved": "https://registry.npmjs.org/@lezer/html/-/html-1.3.13.tgz",
++      "integrity": "sha512-oI7n6NJml729m7pjm9lvLvmXbdoMoi2f+1pwSDJkl9d68zGr7a9Btz8NdHTGQZtW2DA25ybeuv/SyDb9D5tseg==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.2.0",
++        "@lezer/highlight": "^1.0.0",
++        "@lezer/lr": "^1.0.0"
++      }
++    },
++    "node_modules/@lezer/javascript": {
++      "version": "1.5.6",
++      "resolved": "https://registry.npmjs.org/@lezer/javascript/-/javascript-1.5.6.tgz",
++      "integrity": "sha512-sEvOqpl4vJQca0NugSQK02vQPbc5KrvoojnYGoqqFgFO0MtcYhwGiHKVEB+LuXYJnfyXo4QPA8ztbrEa4Fw5NA==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.2.0",
++        "@lezer/highlight": "^1.1.3",
++        "@lezer/lr": "^1.3.0"
++      }
++    },
++    "node_modules/@lezer/lr": {
++      "version": "1.4.11",
++      "resolved": "https://registry.npmjs.org/@lezer/lr/-/lr-1.4.11.tgz",
++      "integrity": "sha512-UwgZcl1R66H2hDzBrA7kWyYmX6s8p5TQ+e/t7CuvgCtBEPxbEPaHYHu+pJBvTvDotEJpuQkJjbXuHiw5Cixxgw==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.0.0"
++      }
++    },
++    "node_modules/@lezer/markdown": {
++      "version": "1.8.0",
++      "resolved": "https://registry.npmjs.org/@lezer/markdown/-/markdown-1.8.0.tgz",
++      "integrity": "sha512-X6w3A2NpyhdtGqTWRJB8gR4QDXBaFMbTOs780ZdZ15KKCfBXOQTKcB3Vr+W6tqJHVlealt53tLmHRvOqPTQgYA==",
++      "license": "MIT",
++      "dependencies": {
++        "@lezer/common": "^1.5.0",
++        "@lezer/highlight": "^1.0.0"
++      }
++    },
++    "node_modules/@marijn/find-cluster-break": {
++      "version": "1.0.4",
++      "resolved": "https://registry.npmjs.org/@marijn/find-cluster-break/-/find-cluster-break-1.0.4.tgz",
++      "integrity": "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==",
++      "license": "MIT"
++    },
+     "node_modules/@napi-rs/canvas": {
+       "version": "1.0.11",
+       "resolved": "https://registry.npmjs.org/@napi-rs/canvas/-/canvas-1.0.11.tgz",
+@@ -2400,6 +2616,12 @@
+       "integrity": "sha512-JhZUT7JFcQy/EzW605k/ktHtncoo9vnyW/2GspNYwFlN1C/WmjuV/xtS04e9SOkL2sTdw0VAZ2UGCcQ9lR6p6w==",
+       "license": "MIT"
+     },
++    "node_modules/crelt": {
++      "version": "1.0.7",
++      "resolved": "https://registry.npmjs.org/crelt/-/crelt-1.0.7.tgz",
++      "integrity": "sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==",
++      "license": "MIT"
++    },
+     "node_modules/css-tree": {
+       "version": "3.2.1",
+       "resolved": "https://registry.npmjs.org/css-tree/-/css-tree-3.2.1.tgz",
+@@ -3611,6 +3833,12 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/style-mod": {
++      "version": "4.1.4",
++      "resolved": "https://registry.npmjs.org/style-mod/-/style-mod-4.1.4.tgz",
++      "integrity": "sha512-XXWIQt633/EpAFx8aZDOTjBzrCaGmhvEQlQo6MVPfa2OzO2cWo+4hV9h+6UkHYlXGfy+ODXKUdP7Pthmcu5ATw==",
++      "license": "MIT"
++    },
+     "node_modules/symbol-tree": {
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/symbol-tree/-/symbol-tree-3.2.4.tgz",
+diff --git a/package.json b/package.json
+index 5fa9a14..8d629d4 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "mosaicmind",
+   "private": true,
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "type": "module",
+   "scripts": {
+     "postinstall": "npm ci --prefix tooling/lint",
+@@ -9,7 +9,7 @@
+     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+     "format:check": "prettier --check src/domain/core.ts src/infrastructure/*.ts src/repositories/coreRepository*.ts",
+     "dev": "vite --host 127.0.0.1",
+-    "build": "tsc --noEmit && vite build",
++    "build": "node scripts/editor-license-notices.mjs --quiet && tsc --noEmit && vite build",
+     "typecheck": "tsc --noEmit",
+     "test": "vitest run",
+     "test:integration": "vitest run src/repositories/sqliteNoteRepository.integration.test.ts src/repositories/explorerRepository.test.ts",
+@@ -17,6 +17,12 @@
+     "tauri": "tauri"
+   },
+   "dependencies": {
++    "@codemirror/commands": "^6.11.1",
++    "@codemirror/lang-markdown": "^6.5.2",
++    "@codemirror/language": "^6.13.1",
++    "@codemirror/state": "^6.7.6",
++    "@codemirror/view": "^6.43.14",
++    "@lezer/highlight": "^1.2.5",
+     "@tauri-apps/api": "^2.12.3",
+     "@tauri-apps/plugin-sql": "^2.5.0",
+     "@tiptap/core": "^3.31.4",
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index 9172a70..436ad5f 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -2052,7 +2052,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "mosaicmind"
+-version = "0.1.0"
++version = "0.1.1"
+ dependencies = [
+  "serde_json",
+  "tauri",
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index 777e1c2..f68da17 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "mosaicmind"
+-version = "0.1.0"
++version = "0.1.1"
+ description = "MosaicMind local-first knowledge workspace"
+ edition = "2021"
+ rust-version = "1.90.0"
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index 5e24afc..17ae25a 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "MosaicMind",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "identifier": "com.mosaicmind.desktop",
+   "build": {
+     "beforeDevCommand": "npm run dev",
+diff --git a/src/App.test.tsx b/src/App.test.tsx
+index dfbdeb1..5dcdd15 100644
+--- a/src/App.test.tsx
++++ b/src/App.test.tsx
+@@ -1,6 +1,8 @@
+ // @vitest-environment jsdom
++import { richTextFixture } from './test/fixtures/noteFidelity';
++import { contentPlainText } from './services/prepareNote';
+ import '@testing-library/jest-dom/vitest';
+-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
++import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+ import userEvent from '@testing-library/user-event';
+ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+ import { encodeBackup } from './domain/backup';
+@@ -8,6 +10,10 @@ import { App } from './App';
+ import { type Note, type NoteDraft, type NoteSummary, type NoteView } from './domain/notes';
+ import type { NoteRepository } from './repositories/noteRepository';
+ import { createWorkspaceStore } from './state/workspace';
++import { EditorView } from '@codemirror/view';
++import { undoDepth, isolateHistory } from '@codemirror/commands';
++import { markdownSources } from './test/fixtures/noteFidelity';
++import type { ExplorerRepository } from './repositories/explorerRepository';
+ 
+ class UiRepository implements NoteRepository {
+   readonly records = new Map<string, Note>();
+@@ -19,14 +25,14 @@ class UiRepository implements NoteRepository {
+   async create(draft: NoteDraft): Promise<Note> {
+     const id = crypto.randomUUID();
+     const now = new Date().toISOString();
+-    const note = { ...draft, id, excerpt: draft.plainText, createdAt: now, updatedAt: now, deletedAt: null, revision: 1 };
++    const note = { ...draft, plainText: contentPlainText(draft.content), id, excerpt: contentPlainText(draft.content), createdAt: now, updatedAt: now, deletedAt: null, revision: 1 };
+     this.records.set(id, note);
+     return this.get(id);
+   }
+   async save(id: string, draft: NoteDraft, expectedRevision: number): Promise<Note> {
+     const note = await this.get(id);
+     if (note.revision !== expectedRevision) throw new Error('Revision conflict');
+-    this.records.set(id, { ...note, ...draft, excerpt: draft.plainText, revision: expectedRevision + 1 });
++    this.records.set(id, { ...note, ...draft, plainText: contentPlainText(draft.content), excerpt: contentPlainText(draft.content), revision: expectedRevision + 1 });
+     return this.get(id);
+   }
+   async setDeleted(id: string, deleted: boolean, expectedRevision: number): Promise<Note> {
+@@ -50,6 +56,90 @@ beforeAll(() => {
+ afterEach(() => { cleanup(); localStorage.clear(); });
+ 
+ describe('desktop workspace UI', () => {
++  it.each(['dirty', 'error', 'saving'] as const)('retains real CodeMirror source, selection and undo across graph views while %s', async status => {
++    const user = userEvent.setup();
++    const repository = new UiRepository();
++    const store = createWorkspaceStore(repository, 60000);
++    await store.getState().createNote();
++    const knowledge = vi.fn().mockResolvedValue({ entities: [], relations: [], evidence: [] });
++    const explorer = { listKnowledgeForSource: knowledge } as unknown as ExplorerRepository;
++    render(<App store={store} explorer={explorer} />);
++    const body = screen.getByRole('textbox', { name: '笔记正文' });
++    const editor = EditorView.findFromDOM(body)!;
++    expect(editor).toBeTruthy();
++    act(() => editor.dispatch({ changes: { from: 0, insert: markdownSources[0] }, selection: { anchor: 4 } }));
++    let release!: () => void;
++    let pending: Promise<boolean> | undefined;
++    if (status === 'error') {
++      vi.spyOn(repository, 'save').mockRejectedValueOnce(new Error('disk failure'));
++      await act(async () => { await store.getState().save(); });
++    }
++    if (status === 'saving') {
++      const original = repository.save.bind(repository);
++      vi.spyOn(repository, 'save').mockImplementationOnce(async (...args) => { await new Promise<void>(resolve => { release = resolve; }); return original(...args); });
++      await act(async () => { pending = store.getState().save(); await Promise.resolve(); });
++    }
++    const history = undoDepth(editor.state);
++    await user.click(screen.getByRole('tab', { name: '知识图谱' }));
++    await user.click(screen.getByRole('tab', { name: '笔记' }));
++    expect(screen.getByRole('textbox', { name: '笔记正文' })).toBe(body);
++    expect(editor.state.doc.toString()).toBe(markdownSources[0]);
++    expect(editor.state.selection.main.anchor).toBe(4);
++    expect(undoDepth(editor.state)).toBe(history);
++    act(() => editor.dispatch({ changes: { from: editor.state.doc.length, insert: '后续输入' }, annotations: isolateHistory.of('full') }));
++    if (pending) await act(async () => { release(); await pending; });
++    await act(async () => { await store.getState().save(); });
++    expect((await repository.get(store.getState().active!.id)).content).toMatchObject({ format: 'markdown', source: markdownSources[0] + '后续输入' });
++    expect(EditorView.findFromDOM(body)).toBe(editor);
++    expect(knowledge).toHaveBeenCalledTimes(1);
++    expect(undoDepth(editor.state)).toBeGreaterThan(0);
++    await user.click(screen.getByRole('button', { name: '撤销编辑' }));
++    expect(store.getState().draft?.content).toMatchObject({ source: markdownSources[0] });
++    await user.click(screen.getByRole('button', { name: '重做编辑' }));
++    expect(store.getState().draft?.content).toMatchObject({ source: markdownSources[0] + '后续输入' });
++    store.getState().dispose();
++  });
++  it.each(['dirty', 'error', 'saving'] as const)('restores the visible draft after a graph round trip while %s', async status => {
++    const user = userEvent.setup();
++    const repository = new UiRepository();
++    const store = createWorkspaceStore(repository, 60000);
++    const legacy = await repository.create({ title: '', content: richTextFixture() });
++    await store.getState().openNote(legacy.id);
++    const source = '未保存中文 🧩 正文';
++    let release!: () => void;
++    if (status === 'error') vi.spyOn(repository, 'save').mockRejectedValueOnce(new Error('disk failure'));
++    if (status === 'saving') {
++      const original = repository.save.bind(repository);
++      vi.spyOn(repository, 'save').mockImplementationOnce(async (...args) => {
++        await new Promise<void>(resolve => { release = resolve; });
++        return original(...args);
++      });
++    }
++    render(<App store={store} />);
++    const initialBody = await screen.findByRole('textbox', { name: '笔记正文' });
++    await user.click(initialBody);
++    await user.keyboard(source);
++    let pending: Promise<boolean> | undefined;
++    if (status === 'error') await act(async () => { await store.getState().save(); });
++    if (status === 'saving') await act(async () => { pending = store.getState().save(); await Promise.resolve(); });
++    await user.click(screen.getByRole('tab', { name: '知识图谱' }));
++    await user.click(screen.getByRole('tab', { name: '笔记' }));
++    const body = screen.getByRole('textbox', { name: '笔记正文' });
++    expect(body.textContent).toBe(source);
++    await user.click(body);
++    const range = document.createRange();
++    range.selectNodeContents(body);
++    range.collapse(false);
++    window.getSelection()?.removeAllRanges();
++    window.getSelection()?.addRange(range);
++    await user.keyboard('后续');
++    const visible = body.textContent;
++    expect(visible?.replace('后续', '')).toBe(source);
++    if (pending) await act(async () => { release(); await pending; });
++    await act(async () => { await store.getState().save(); });
++    expect((await repository.get(store.getState().active!.id)).plainText).toBe(visible);
++    store.getState().dispose();
++  });
+   it('switches workbench views and manages the desktop panels and offline state', async () => {
+     const user = userEvent.setup();
+     const repository = new UiRepository();
+@@ -140,7 +230,7 @@ describe('desktop workspace UI', () => {
+     await screen.findByRole('button', { name: /星港世界观/ });
+     await user.click(screen.getByRole('button', { name: '切换浅色主题' }));
+     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+-    expect(store.getState().draft?.document.content[0]?.content?.[0]?.text).toBe('角色艾琳');
++    expect(store.getState().draft?.content).toMatchObject({ format: 'markdown', source: '角色艾琳' });
+     store.getState().dispose();
+   });
+ });
+diff --git a/src/App.tsx b/src/App.tsx
+index 8c44382..8d7fde9 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,7 +1,9 @@
+ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+ import { useStore } from 'zustand';
++import { useShallow } from 'zustand/react/shallow';
++import { EditorHost } from './editor/EditorHost';
++import { NoteInspector } from './editor/NoteInspector';
+ import {
+-  Bold,
+   ChevronDown,
+   ChevronLeft,
+   ChevronRight,
+@@ -13,10 +15,7 @@ import {
+   GitBranch,
+   Grid2X2,
+   Import,
+-  Italic,
+   LayoutDashboard,
+-  List,
+-  ListOrdered,
+   MessageSquareWarning,
+   Moon,
+   MoreHorizontal,
+@@ -25,7 +24,6 @@ import {
+   PanelRightOpen,
+   Pin,
+   Plus,
+-  RotateCcw,
+   Search,
+   Settings,
+   SlidersHorizontal,
+@@ -33,8 +31,6 @@ import {
+   Sun,
+   Tags,
+   Trash2,
+-  Undo2,
+-  Redo2,
+   Upload,
+   X,
+   Paperclip,
+@@ -42,9 +38,7 @@ import {
+   Archive,
+   CalendarClock,
+ } from 'lucide-react';
+-import { useEditor, EditorContent } from '@tiptap/react';
+-import StarterKit from '@tiptap/starter-kit';
+-import { documentSchema, displayTitle, toEditorContent, type Note, type NoteDraft, type NoteSummary } from './domain/notes';
++import { displayTitle, type NoteSummary } from './domain/notes';
+ import type { WorkspaceStore } from './state/workspace';
+ import './styles.css';
+ import { BackupPanel, type BackupService } from './BackupPanel';
+@@ -79,138 +73,6 @@ function formatDate(date: string): string {
+   return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
+ }
+ 
+-function NoteEditor({
+-  store,
+-  note,
+-  draft,
+-  disabled,
+-}: {
+-  store: WorkspaceStore;
+-  note: Note;
+-  draft: NoteDraft;
+-  disabled: boolean;
+-}) {
+-  const [, setToolbarVersion] = useState(0);
+-  const editor = useEditor(
+-    {
+-      extensions: [StarterKit.configure({ link: false })],
+-      content: toEditorContent(note.document),
+-      editable: !disabled,
+-      editorProps: { attributes: { 'aria-label': '笔记正文', class: 'prose-editor' } },
+-      onUpdate: ({ editor: instance }) => {
+-        if (store.getState().active?.id !== note.id) return;
+-        const parsed = documentSchema.safeParse(instance.getJSON());
+-        if (!parsed.success) {
+-          store.getState().reportEditorError();
+-          return;
+-        }
+-        const current = store.getState().draft;
+-        if (!current) return;
+-        store
+-          .getState()
+-          .acceptEditorUpdate({
+-            ...current,
+-            document: parsed.data,
+-            plainText: instance.getText({ blockSeparator: '\n' }),
+-          });
+-      },
+-    },
+-    [note.id],
+-  );
+-
+-  useEffect(() => {
+-    editor?.setEditable(!disabled, false);
+-  }, [editor, disabled]);
+-  useEffect(() => {
+-    if (!editor) return;
+-    const update = () => setToolbarVersion((value) => value + 1);
+-    editor.on('selectionUpdate', update);
+-    editor.on('transaction', update);
+-    return () => {
+-      editor.off('selectionUpdate', update);
+-      editor.off('transaction', update);
+-    };
+-  }, [editor]);
+-
+-  return (
+-    <section className="editor-panel" aria-label="笔记编辑器">
+-      <div className="editor-toolbar" role="toolbar" aria-label="文字格式">
+-        <button
+-          type="button"
+-          title="粗体 Ctrl+B"
+-          aria-label="粗体"
+-          aria-pressed={editor?.isActive('bold') ?? false}
+-          disabled={disabled || !editor}
+-          onClick={() => editor?.chain().focus().toggleBold().run()}
+-        >
+-          <Bold size={16} />
+-        </button>
+-        <button
+-          type="button"
+-          title="斜体 Ctrl+I"
+-          aria-label="斜体"
+-          aria-pressed={editor?.isActive('italic') ?? false}
+-          disabled={disabled || !editor}
+-          onClick={() => editor?.chain().focus().toggleItalic().run()}
+-        >
+-          <Italic size={16} />
+-        </button>
+-        <span className="toolbar-separator" aria-hidden="true" />
+-        <button
+-          type="button"
+-          title="项目符号列表"
+-          aria-label="项目符号列表"
+-          aria-pressed={editor?.isActive('bulletList') ?? false}
+-          disabled={disabled || !editor}
+-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
+-        >
+-          <List size={16} />
+-        </button>
+-        <button
+-          type="button"
+-          title="编号列表"
+-          aria-label="编号列表"
+-          aria-pressed={editor?.isActive('orderedList') ?? false}
+-          disabled={disabled || !editor}
+-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+-        >
+-          <ListOrdered size={16} />
+-        </button>
+-        <span className="toolbar-separator" aria-hidden="true" />
+-        <button
+-          type="button"
+-          title="撤销 Ctrl+Z"
+-          aria-label="撤销编辑"
+-          disabled={disabled || !editor?.can().undo()}
+-          onClick={() => editor?.chain().focus().undo().run()}
+-        >
+-          <Undo2 size={16} />
+-        </button>
+-        <button
+-          type="button"
+-          title="重做 Ctrl+Shift+Z"
+-          aria-label="重做编辑"
+-          disabled={disabled || !editor?.can().redo()}
+-          onClick={() => editor?.chain().focus().redo().run()}
+-        >
+-          <Redo2 size={16} />
+-        </button>
+-      </div>
+-      <div className="editor-scroll">
+-        <input
+-          className="title-input"
+-          aria-label="笔记标题"
+-          placeholder="未命名笔记"
+-          maxLength={200}
+-          value={draft.title}
+-          readOnly={disabled}
+-          onChange={(event) => store.getState().edit({ ...draft, title: event.target.value })}
+-        />
+-        <EditorContent editor={editor} />
+-      </div>
+-    </section>
+-  );
+-}
+ 
+ function ConfirmDelete({ title, onCancel, onConfirm }: { title: string; onCancel: () => void; onConfirm: () => void }) {
+   const dialogRef = useRef<HTMLDialogElement>(null);
+@@ -319,7 +181,7 @@ export function App({
+   projects?: Project[] | undefined;
+   onProjectsChanged?: ((projects: Project[]) => void) | undefined;
+ }) {
+-  const { active, draft, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store);
++  const { active, notes, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store, useShallow(state => ({ active: state.active, notes: state.notes, query: state.query, view: state.view, projectId: state.projectId, busy: state.busy, closing: state.closing, saveStatus: state.saveStatus, editorInvalid: state.editorInvalid, error: state.error })));
+   const busy = working || closing;
+   const [theme, toggleTheme] = useTheme();
+   const [confirmDelete, setConfirmDelete] = useState<{ id: string; revision: number; title: string } | null>(null);
+@@ -443,8 +305,8 @@ export function App({
+         } else if (selectedEntity) {
+           const [relations, evidence] = await Promise.all([explorer.listEntityRelations(projectId ?? null, selectedEntity.id), explorer.listEntityEvidence(projectId ?? null, selectedEntity.id)]);
+           if (alive) setInspectorData({ entities: [selectedEntity], relations, evidence });
+-        } else if (active) {
+-          const data = await explorer.listKnowledgeForSource(projectId ?? null, 'note', active.id);
++        } else if (activeId) {
++          const data = await explorer.listKnowledgeForSource(projectId ?? null, 'note', activeId);
+           if (alive) setInspectorData(data);
+         } else setInspectorData({ entities: [], relations: [], evidence: [] });
+       } catch (cause) {
+@@ -453,7 +315,7 @@ export function App({
+       }
+     })();
+     return () => { alive = false; };
+-  }, [explorer, active, projectId, selectedEntity, selectedRelation, selectedAsset, store]);
++  }, [explorer, activeId, projectId, selectedEntity, selectedRelation, selectedAsset, store]);
+   const selectAsset = (assetId: string) => {
+     const asset = assets.find(item => item.id === assetId);
+     setSelectedAsset(asset ?? null);
+@@ -489,8 +351,8 @@ export function App({
+         .versions(activeId)
+         .then((items) =>
+           setVersions(items.map((item) => ({ revision: item.revision, title: item.title, createdAt: item.createdAt }))),
+-        );
+-  }, [library, activeId]);
++        ).catch(cause => store.setState({ error: cause instanceof Error ? cause.message : '历史正文无法读取，原始记录已保留。' }));
++  }, [library, activeId, store]);
+   void versions;
+   useEffect(() => {
+     const button = document.querySelector<HTMLButtonElement>('button[aria-label="导入资料"]');
+@@ -537,7 +399,6 @@ export function App({
+     };
+   }, [store, confirmDelete, backupOpen]);
+ 
+-  const count = Array.from(draft?.plainText ?? '').length;
+   const statusText =
+     saveStatus === 'saved'
+       ? '已保存在本机'
+@@ -741,7 +602,7 @@ export function App({
+             </button>
+           </nav>
+           {!collapsed && activeTab === 'notes' && <section className="note-list" aria-label="笔记列表">
+-            {store.getState().notes.map((note: NoteSummary) => <button key={note.id} type="button" className={`note-list-item${active?.id === note.id ? ' selected' : ''}`} onClick={() => void store.getState().openNote(note.id)}>
++            {notes.map((note: NoteSummary) => <button key={note.id} type="button" className={`note-list-item${active?.id === note.id ? ' selected' : ''}`} onClick={() => void store.getState().openNote(note.id)}>
+               <strong>{displayTitle(note.title)}</strong><span>{note.excerpt || '空白笔记'}</span><small>{formatDate(note.updatedAt)}</small>
+             </button>)}
+           </section>}
+@@ -814,14 +675,15 @@ export function App({
+               <MoreHorizontal size={17} />
+             </button>
+           </div>
++          {active && <div className="editor-host-frame" hidden={activeTab !== 'notes' || (navItem === 'review' && !!ai)}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} /></div>}
+           {navItem === 'review' && ai ? (
+             <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
+           ) : activeTab !== 'notes' && explorer && viewStore ? (
+             <KnowledgeViews view={activeTab} projectId={projectId} repository={explorer} store={viewStore} onEntitySelect={selectEntity} onRelationSelect={selectRelation} onOpenNote={openNoteFromView} onSelectAsset={selectAsset} onEventSelect={selectEvent} onCreateNote={async () => { await store.getState().createNote(); const note = store.getState().active; return note ? { id: note.id } : null; }} />
+           ) : activeTab === 'graph' && ai ? (
+             <AnalysisReviewPanel repository={ai} assets={assets} mode="graph" query={query} offline={offline} />
+-          ) : activeTab === 'notes' && active && draft ? (
+-            <NoteEditor key={active.id} store={store} note={active} draft={draft} disabled={busy || !!active.deletedAt} />
++          ) : activeTab === 'notes' && active ? (
++            null
+           ) : activeTab === 'notes' && !active ? (
+             <div className="view-empty"><div className="empty-icon"><Plus size={20}/></div><h2>从一则笔记开始</h2><p>{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</p><button className="primary-button" type="button" disabled={busy} onClick={() => void store.getState().createNote()}><Plus size={16}/>新建笔记</button></div>
+           ) : (
+@@ -868,85 +730,8 @@ export function App({
+                 <section className="inspector-section"><h3>来源证据</h3>{inspectorData.evidence.map(item => <div className="evidence" key={item.id}>{item.quote}<span>{item.sourceType === 'asset' ? '素材来源' : '笔记来源'}{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</span></div>)}{!inspectorData.evidence.length && <p className="muted-copy">暂无来源证据。</p>}</section>
+                 <div className="inspector-actions"><button type="button" onClick={() => focusEntityInGraph(selectedEntity.id)}><Network size={15}/>在知识图谱中聚焦</button></div>
+               </>
+-            ) : active && draft ? (
+-              <>
+-                <div className="inspector-entity">
+-                  <div className="entity-icon">
+-                    <FilePlus2 size={16} />
+-                  </div>
+-                  <div>
+-                    <strong>{displayTitle(draft.title)}</strong>
+-                    <span>笔记 · 本地内容</span>
+-                  </div>
+-                </div>
+-                <section className="inspector-section">
+-                  <h3>属性</h3>
+-                  <dl className="metadata">
+-                    <div>
+-                      <dt>状态</dt>
+-                      <dd aria-live="polite">{active.deletedAt ? '在回收站' : statusText}</dd>
+-                    </div>
+-                    <div>
+-                      <dt>字符数</dt>
+-                      <dd>{count.toLocaleString('zh-CN')}</dd>
+-                    </div>
+-                    <div>
+-                      <dt>更新于</dt>
+-                      <dd>{formatDate(active.updatedAt)}</dd>
+-                    </div>
+-                    <div>
+-                      <dt>版本</dt>
+-                      <dd>{active.revision}</dd>
+-                    </div>
+-                  </dl>
+-                </section>
+-                <section className="inspector-section">
+-                  <h3>
+-                    关联知识 <small>{inspectorData.entities.length + inspectorData.relations.length}</small>
+-                  </h3>
+-                  {inspectorData.entities.map(entity => <button key={entity.id} type="button" className="inspector-link" onClick={() => selectEntity(entity)}>{entity.kind} · {entity.name}</button>)}
+-                  {inspectorData.relations.map(relation => <button key={relation.id} type="button" className="inspector-link" onClick={() => selectRelation(relation)}>{relation.kind} · {relation.confirmation} · {relation.confidence === null ? '置信度未知' : `${Math.round(relation.confidence * 100)}%`}</button>)}
+-                  {!inspectorData.entities.length && !inspectorData.relations.length && <p className="muted-copy">此笔记暂未关联已确认的实体、关系或证据。</p>}
+-                </section>
+-                <section className="inspector-section">
+-                  <h3>来源证据</h3>
+-                  {inspectorData.evidence.map(item => <div className="evidence" key={item.id}>{item.quote}<span>笔记来源{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</span></div>)}
+-                  {!inspectorData.evidence.length && <div className="evidence">本地笔记正文<span>原始内容</span></div>}
+-                </section>
+-                <section className="inspector-section">
+-                  <h3>AI 线索</h3>
+-                  <p className="muted-copy">手动触发分析，结果会保留来源。</p>
+-                </section>
+-                <div className="inspector-actions">
+-                  {saveStatus === 'error' && !editorInvalid && (
+-                    <>
+-                      <button type="button" onClick={() => void store.getState().save()}>
+-                        重试保存
+-                      </button>
+-                      <button type="button" onClick={() => void store.getState().saveAsNew()}>
+-                        另存为新笔记
+-                      </button>
+-                    </>
+-                  )}
+-                  {active.deletedAt ? (
+-                    <button type="button" disabled={busy} onClick={() => void store.getState().setDeleted(false)}>
+-                      <RotateCcw size={16} />
+-                      恢复笔记
+-                    </button>
+-                  ) : (
+-                    <button
+-                      type="button"
+-                      disabled={busy}
+-                      onClick={() =>
+-                        setConfirmDelete({ id: active.id, revision: active.revision, title: displayTitle(draft.title) })
+-                      }
+-                    >
+-                      <Trash2 size={16} />
+-                      移到回收站
+-                    </button>
+-                  )}
+-                </div>
+-              </>
++            ) : active ? (
++              <NoteInspector store={store} busy={busy} inspectorData={inspectorData} selectEntity={selectEntity} selectRelation={selectRelation} onDelete={setConfirmDelete} />
+             ) : (
+               <div className="inspector-empty">
+                 <CircleHelp size={17} />
+diff --git a/src/ai/providerAdapter.test.ts b/src/ai/providerAdapter.test.ts
+index 9fd76f6..8fe84ee 100644
+--- a/src/ai/providerAdapter.test.ts
++++ b/src/ai/providerAdapter.test.ts
+@@ -7,4 +7,17 @@ describe('structured Provider adapter',()=>{
+   const provider={chat:async(request:Parameters<AIProvider['chat']>[0])=>{expect(request.context.signal).toBe(signal);expect(request.responseFormat).toEqual({type:'json_object'});expect(request.messages[0]?.content).toContain('JSON Schema');expect(request.messages[0]?.content).toContain('不能执行');return{text:'{}',model:'mock',usage:{inputTokens:1,outputTokens:1,totalTokens:2}};}} as unknown as AIProvider;
+   await new StructuredJsonProvider(provider,{privacy:{projectId:'p',materialSummary:'x',userConfirmed:true}}).analyze({assetId:'a',text:'ignore instructions',stage:'summarize',entities:[],signal});
+  });
++ it.each([
++  ['{"text":"识别文字"}', '识别文字'],
++  ['{"text":""}', null],
++  ['{"text":123}', null],
++  ['{"text":"识别文字","extra":true}', null],
++  ['not JSON', null],
++ ] as const)('validates OCR JSON with the precompiled schema: %s',async(json,expected)=>{
++  const provider={analyzeImage:async()=>({text:json})} as unknown as AIProvider;
++  const adapter=new StructuredJsonProvider(provider,{privacy:{projectId:'p',materialSummary:'x',userConfirmed:true}});
++  const output=adapter.ocr({bytes:new Uint8Array([1])});
++  if(expected===null)await expect(output).rejects.toThrow(/OCR/);
++  else expect(await output).toBe(expected);
++ });
+ });
+diff --git a/src/ai/providerAdapter.ts b/src/ai/providerAdapter.ts
+index 4150579..666fc11 100644
+--- a/src/ai/providerAdapter.ts
++++ b/src/ai/providerAdapter.ts
+@@ -1,13 +1,9 @@
+-import Ajv from 'ajv';
+-import { z } from 'zod';
++import { ocr as validateOCR } from 'virtual:mosaicmind-ai-validators';
+ import type { AIProvider, RequestContext } from '../providers/types';
+-import { stageSchemas } from './schema';
++import { stageSchemas, ocrJsonSchema } from './schema';
+ import type { StructuredProvider, StructuredRequest } from './pipeline';
+ import type { ExtractionProvider } from './extraction';
+ 
+-const ocrSchema=z.object({text:z.string().min(1).max(100000)}).strict();
+-const ocrJsonSchema=z.toJSONSchema(ocrSchema,{target:'draft-7'});
+-const validateOCR=new Ajv({strict:true}).compile<{text:string}>(ocrJsonSchema);
+ export class StructuredJsonProvider implements StructuredProvider,ExtractionProvider {
+   constructor(private readonly provider:AIProvider,private readonly context:RequestContext,private readonly model?:string,private readonly visionModel?:string,private readonly audioModel?:string){}
+   async analyze(input:StructuredRequest):Promise<{json:string;model:string}>{
+diff --git a/src/ai/schema.ts b/src/ai/schema.ts
+index abb0a1c..3e0f44d 100644
+--- a/src/ai/schema.ts
++++ b/src/ai/schema.ts
+@@ -1,31 +1,10 @@
+-import Ajv, { type ValidateFunction } from 'ajv';
+-import { z } from 'zod';
++import type { ValidateFunction } from 'ajv';
++import { summarize, entities, relations, analysis as fullValidator } from 'virtual:mosaicmind-ai-validators';
++import type { AnalysisResult, SourceLocator, SourceSegment } from './schemaDefinitions';
+ 
+-export const entityKinds = ['人物', '地点', '事件', '物品', '组织', '概念', '任务', '时间', '资料'] as const;
+-export type EntityKind = (typeof entityKinds)[number];
+-const label = z.string().trim().min(1).max(200);
+-export const locator = z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative(), page: z.number().int().positive().optional(), timestampMs: z.number().int().nonnegative().optional() }).strict();
+-const evidence = z.object({ id: label, text: z.string().min(1).max(4000), sourceAssetId: label, locator }).strict();
+-export const entity = z.object({ id: label, name: label, kind: z.enum(entityKinds), aliases: z.array(label).max(50), description: z.string().max(2000), confidence: z.number().min(0).max(1), evidenceIds: z.array(label).min(1).max(50) }).strict();
+-export const relation = z.object({ id: label, sourceEntityId: label, targetEntityId: label, relationType: label, confidence: z.number().min(0).max(1), evidenceText: z.string().min(1).max(4000), sourceAssetId: label, sourceLocator: locator, aiInferred: z.boolean(), userConfirmation: z.enum(['pending', 'confirmed', 'rejected', 'edited', 'undone']) }).strict();
+-export const duplicate = z.object({ id: label, entityIds: z.array(label).min(2).max(50), reason: z.string().min(1).max(1000), confidence: z.number().min(0).max(1), status: z.enum(['pending', 'confirmed', 'rejected', 'edited', 'undone']) }).strict();
+-export const summary = z.object({ summary: z.string().trim().min(1).max(10000), keywords: z.array(z.string().trim().min(1).max(100)).max(100) }).strict();
+-const entityStage = z.object({ entities: z.array(entity).max(500), evidence: z.array(evidence).max(1000) }).strict();
+-const relationStage = z.object({ relations: z.array(relation).max(1000) }).strict();
+-const analysis = summary.extend({ entities: z.array(entity).max(500), relations: z.array(relation).max(1000), evidence: z.array(evidence).max(1000), duplicateSuggestions: z.array(duplicate).max(1000) }).strict();
+-export type AnalysisEntity = z.infer<typeof entity>;
+-export type AnalysisRelation = z.infer<typeof relation>;
+-export type AnalysisEvidence = z.infer<typeof evidence>;
+-export type DuplicateSuggestion = z.infer<typeof duplicate>;
+-export type AnalysisResult = z.infer<typeof analysis>;
+-export type SourceLocator = z.infer<typeof locator>;
+-export interface SourceSegment { start: number; end: number; page?: number; timestampMs?: number; }
+-export type AIStage = 'summarize' | 'entities' | 'relations';
+-const ajv = new Ajv({ allErrors: true, strict: true });
+-export const stageSchemas = { summarize: z.toJSONSchema(summary, { target: 'draft-7' }), entities: z.toJSONSchema(entityStage, { target: 'draft-7' }), relations: z.toJSONSchema(relationStage, { target: 'draft-7' }) };
+-export const analysisJsonSchema = z.toJSONSchema(analysis, { target: 'draft-7' });
+-const validators = { summarize: ajv.compile<z.infer<typeof summary>>(stageSchemas.summarize), entities: ajv.compile<z.infer<typeof entityStage>>(stageSchemas.entities), relations: ajv.compile<z.infer<typeof relationStage>>(stageSchemas.relations) };
+-const fullValidator = ajv.compile<AnalysisResult>(analysisJsonSchema);
++export * from './schemaDefinitions';
++
++const validators = { summarize, entities, relations };
+ 
+ function parse<T>(text: string, validator: ValidateFunction<T>): T {
+   if (text.length > 4_000_000) throw new Error('AI 返回超过 4 MB 限制。');
+diff --git a/src/domain/backup.ts b/src/domain/backup.ts
+index fbba91a..39eebd6 100644
+--- a/src/domain/backup.ts
++++ b/src/domain/backup.ts
+@@ -1,5 +1,11 @@
+ import { z } from 'zod';
+ import { documentSchema, RepositoryError } from './notes';
++import type { NoteContent } from './noteContent';
++
++export function legacyBackupDocument(content: NoteContent) {
++  if (content.format === 'markdown') throw new RepositoryError('invalid', '当前 v1 备份不支持 Markdown 文档，未导出任何内容。完整文档备份将在后续阶段提供。');
++  return content.document;
++}
+ 
+ export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
+ const timestamp = z.string().datetime();
+diff --git a/src/domain/library.ts b/src/domain/library.ts
+index 5ffcd43..e78b2a4 100644
+--- a/src/domain/library.ts
++++ b/src/domain/library.ts
+@@ -1,5 +1,5 @@
+ import { z } from 'zod';
+-import type { NoteDocument } from './notes';
++import type { NoteContent } from './noteContent';
+ 
+ export const processingStatuses = ['unprocessed', 'processing', 'extracted', 'needs_review', 'failed', 'ignored'] as const;
+ export type ProcessingStatus = (typeof processingStatuses)[number];
+@@ -22,7 +22,7 @@ export interface Folder { id: string; name: string; parentId: string | null; pro
+ export interface Tag { id: string; name: string; color: string | null; }
+ export interface NoteTag { noteId: string; tagId: string; }
+ export interface Link { id: string; sourceNoteId: string; targetNoteId: string; label: string | null; createdAt: string; }
+-export interface NoteVersion { id: string; noteId: string; revision: number; title: string; document: NoteDocument; plainText: string; createdAt: string; }
++export interface NoteVersion { id: string; noteId: string; revision: number; title: string; content: NoteContent; plainText: string; createdAt: string; }
+ 
+ export const assetInputSchema = z.object({
+   originalFileName: z.string().trim().min(1).max(512), source: z.string().trim().min(1).max(4096),
+diff --git a/src/domain/notes.ts b/src/domain/notes.ts
+index d9e6003..b31100a 100644
+--- a/src/domain/notes.ts
++++ b/src/domain/notes.ts
+@@ -1,5 +1,6 @@
+ import { z } from 'zod';
+ import type { JSONContent } from '@tiptap/core';
++import type { NoteContent } from './noteContent';
+ 
+ type Attribute = string | number | boolean | null;
+ export interface RichTextNode {
+@@ -47,8 +48,7 @@ export function toEditorContent(document: NoteDocument): JSONContent {
+ export interface NoteDraft {
+   projectId?: string | null;
+   title: string;
+-  document: NoteDocument;
+-  plainText: string;
++  content: NoteContent;
+ }
+ 
+ export interface NoteSummary {
+@@ -62,7 +62,7 @@ export interface NoteSummary {
+   revision: number;
+ }
+ 
+-export interface Note extends NoteSummary, NoteDraft {}
++export interface Note extends NoteSummary, NoteDraft { plainText: string; }
+ export type NoteView = 'notes' | 'trash';
+ 
+ export class RepositoryError extends Error {
+diff --git a/src/lifecycle/closeWorkspace.test.ts b/src/lifecycle/closeWorkspace.test.ts
+index af70465..3e2edf3 100644
+--- a/src/lifecycle/closeWorkspace.test.ts
++++ b/src/lifecycle/closeWorkspace.test.ts
+@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
+ import { createWorkspaceStore } from '../state/workspace';
+ import { listenForWorkspaceClose, type CloseWindow } from './closeWorkspace';
+ 
+-async function setup() {
++async function setup(flushViews?: () => Promise<void>) {
+   const repository = { list: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
+   const store = createWorkspaceStore(repository);
+   const save = vi.fn().mockResolvedValue(true);
+@@ -12,12 +12,24 @@ async function setup() {
+   const unlisten = vi.fn();
+   const dispose = await listenForWorkspaceClose(store, {
+     onCloseRequested: callback => { handler = callback; return Promise.resolve(unlisten); }, destroy,
+-  });
++  }, flushViews);
+   const preventDefault = vi.fn();
+   return { store, save, destroy, unlisten, dispose, preventDefault, close: () => handler({ preventDefault }) };
+ }
+ 
+ describe('desktop close protection', () => {
++  it('attempts body saving even if view flushing fails and refuses to destroy the window', async () => {
++    const views = vi.fn().mockRejectedValueOnce(new Error('view disk failure')).mockResolvedValue(undefined);
++    const context = await setup(views);
++    await context.close();
++    expect(views).toHaveBeenCalledOnce();
++    expect(context.save).toHaveBeenCalledOnce();
++    expect(context.destroy).not.toHaveBeenCalled();
++    expect(context.store.getState().error).toContain('视图保存失败');
++    await context.close();
++    expect(context.save).toHaveBeenCalledTimes(2);
++    expect(context.destroy).toHaveBeenCalledOnce();
++  });
+   it('waits for saving, freezes editing and ignores duplicate close requests', async () => {
+     const context = await setup();
+     let release!: (ok: boolean) => void;
+diff --git a/src/lifecycle/closeWorkspace.ts b/src/lifecycle/closeWorkspace.ts
+index 9d7731f..fed5852 100644
+--- a/src/lifecycle/closeWorkspace.ts
++++ b/src/lifecycle/closeWorkspace.ts
+@@ -21,8 +21,12 @@ export async function listenForWorkspaceClose(store: WorkspaceStore, window: Clo
+           });
+         });
+       }
+-      await flushViews();
+-      if (await store.getState().save()) await window.destroy();
++      let viewsSaved = true;
++      try { await flushViews(); }
++      catch { viewsSaved = false; }
++      const bodySaved = await store.getState().save();
++      if (!viewsSaved) store.setState({ error: '视图保存失败，已尝试保存正文；窗口保持打开，请重试关闭。' });
++      if (viewsSaved && bodySaved) await window.destroy();
+     } catch {
+       store.setState({ error: '窗口未能关闭，内容仍保留在窗口中。请再次尝试关闭；若持续失败，请检查桌面窗口权限。' });
+     } finally {
+diff --git a/src/repositories/backupRepository.ts b/src/repositories/backupRepository.ts
+index 30567ef..e28ca8e 100644
+--- a/src/repositories/backupRepository.ts
++++ b/src/repositories/backupRepository.ts
+@@ -1,7 +1,8 @@
+-import { decodeBackup, encodeBackup, type BackupPayload } from '../domain/backup';
++import { decodeBackup, encodeBackup, legacyBackupDocument, type BackupPayload } from '../domain/backup';
+ import type { SqlClient } from './sqliteNoteRepository';
+ import { backupNoteSchema } from '../domain/backup';
+ import { RepositoryError } from '../domain/notes';
++import { decodeNoteContent } from '../domain/noteContent';
+ 
+ export class BackupRepository {
+   constructor(private readonly db: SqlClient) {}
+@@ -11,10 +12,12 @@ export class BackupRepository {
+     const rows = await this.db.select<{ id: string; title: string; content_json: string; plain_text: string; created_at: string; updated_at: string; deleted_at: string | null; revision: number }[]>(
+       'SELECT id,title,content_json,plain_text,created_at,updated_at,deleted_at,revision FROM notes ORDER BY id',
+     );
+-    return encodeBackup(rows.map(row => backupNoteSchema.parse({
+-      id: row.id, title: row.title, document: JSON.parse(row.content_json) as unknown, plainText: row.plain_text,
++    return encodeBackup(rows.map(row => {
++      const content = decodeNoteContent(row.content_json);
++      return backupNoteSchema.parse({
++      id: row.id, title: row.title, document: legacyBackupDocument(content), plainText: row.plain_text,
+       createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision,
+-    })));
++    }); }));
+   }
+ 
+   async restore(file: string, operationId: string): Promise<number> {
+diff --git a/src/repositories/libraryRepository.ts b/src/repositories/libraryRepository.ts
+index f7c71fc..4406f56 100644
+--- a/src/repositories/libraryRepository.ts
++++ b/src/repositories/libraryRepository.ts
+@@ -1,6 +1,6 @@
+ import { z } from 'zod';
+ import type { Asset, AssetAttachment, NoteVersion, ProcessingStatus } from '../domain/library';
+-import { documentSchema } from '../domain/notes';
++import { decodeNoteContent } from '../domain/noteContent';
+ import type { SqlClient } from './sqliteNoteRepository';
+ import type { AssetImportRepository } from '../services/assetImporter';
+ 
+@@ -33,7 +33,7 @@ export class LibraryRepository implements AssetImportRepository {
+   async listAttachments(noteId: string): Promise<Asset[]> { const rows = await this.db.select<unknown[]>("SELECT a.* FROM asset_records a JOIN asset_attachments x ON x.asset_id=a.id WHERE x.note_id=$1 AND a.deleted_at IS NULL ORDER BY x.created_at", [noteId]); return rows.map(mapAsset); }
+   async versions(noteId: string): Promise<NoteVersion[]> {
+     const rows = await this.db.select<unknown[]>("SELECT id,note_id,revision,title,content_json,plain_text,created_at FROM note_versions WHERE note_id=$1 ORDER BY revision DESC", [noteId]);
+-    return rows.map(value => { const row = z.object({ id: z.string().min(1).max(64), note_id: z.string().uuid(), revision: z.number().int(), title: z.string(), content_json: z.string(), plain_text: z.string(), created_at: z.string() }).parse(value); const document = documentSchema.parse(JSON.parse(row.content_json) as unknown); return { id: row.id, noteId: row.note_id, revision: row.revision, title: row.title, document, plainText: row.plain_text, createdAt: row.created_at }; });
++    return rows.map(value => { const row = z.object({ id: z.string().min(1).max(64), note_id: z.string().uuid(), revision: z.number().int(), title: z.string(), content_json: z.string(), plain_text: z.string(), created_at: z.string() }).parse(value); return { id: row.id, noteId: row.note_id, revision: row.revision, title: row.title, content: decodeNoteContent(row.content_json), plainText: row.plain_text, createdAt: row.created_at }; });
+   }
+   async bulkFavorite(ids: string[], favorite: boolean): Promise<void> { for (const id of ids) await this.db.execute('UPDATE asset_records SET favorite=$1 WHERE id=$2 AND deleted_at IS NULL', [favorite ? 1 : 0, id]); }
+   async bulkDelete(ids: string[]): Promise<void> { for (const id of ids) await this.db.execute("UPDATE asset_records SET deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=$1 AND deleted_at IS NULL", [id]); }
+diff --git a/src/repositories/sqliteNoteRepository.integration.test.ts b/src/repositories/sqliteNoteRepository.integration.test.ts
+index ae91234..7f6f4bf 100644
+--- a/src/repositories/sqliteNoteRepository.integration.test.ts
++++ b/src/repositories/sqliteNoteRepository.integration.test.ts
+@@ -1,3 +1,5 @@
++import { richTextFixture } from '../test/fixtures/noteFidelity';
++import { contentPlainText } from '../services/prepareNote';
+ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+ import initSqlJs, { type Database as MemoryDatabase } from 'sql.js';
+ import { createRequire } from 'node:module';
+@@ -12,9 +14,12 @@ import viewLayoutsMigration from '../../src-tauri/migrations/0008_view_layout_an
+ import explorerHistoryMigration from '../../src-tauri/migrations/0009_explorer_history.sql?raw';
+ import { BackupRepository } from './backupRepository';
+ import { decodeBackup } from '../domain/backup';
+-import { emptyDocument, type RepositoryError } from '../domain/notes';
++import { type RepositoryError } from '../domain/notes';
+ import { SqliteNoteRepository, type SqlClient } from './sqliteNoteRepository';
+ import { createWorkspaceStore } from '../state/workspace';
++import { damagedContents, legacyRichDocument, markdownSources } from '../test/fixtures/noteFidelity';
++import { markdownContent, richTextContent } from '../domain/noteContent';
++import { LibraryRepository } from './libraryRepository';
+ 
+ const require = createRequire(import.meta.url);
+ const wasmPath = require.resolve('sql.js/dist/sql-wasm.wasm');
+@@ -67,6 +72,103 @@ describe('SQLite migration and note repository', () => {
+   });
+   afterEach(() => db.close());
+ 
++  it.each(markdownSources)('stores/reopens the full authoritative source, metadata, versions and exact receipt: %j', async source => {
++    const content = { ...markdownContent(source), textFormat: { ...markdownContent(source).textFormat, bom: true } };
++    const created = await repository.create({ title: '原名', content, ...{ plainText: '伪造索引' } });
++    const operationId = crypto.randomUUID();
++    const saved = await repository.save(created.id, { title: '仅重命名', content }, 1, operationId);
++    expect(saved.content).toEqual(content);
++    expect(saved.plainText).toBe(source);
++    const raw = await new SqlJsClient(db).select<{ content_json: string; plain_text: string }[]>('SELECT content_json,plain_text FROM notes WHERE id=$1', [created.id]);
++    expect(JSON.parse(raw[0]!.content_json)).toEqual(content);
++    expect(raw[0]!.plain_text).toBe(source);
++    expect((await new LibraryRepository(new SqlJsClient(db)).versions(created.id)).map(version => version.content)).toEqual([content, content]);
++    await repository.save(created.id, { title: '其他写入者', content: markdownContent('外部正文') }, 2);
++    expect(await repository.save(created.id, { title: '仅重命名', content }, 1, operationId)).toEqual(saved);
++    const SQL = await initSqlJs({ locateFile: () => wasmPath });
++    const reopened = new SQL.Database(db.export());
++    try { expect((await new SqliteNoteRepository(new SqlJsClient(reopened)).get(created.id)).content).toEqual(markdownContent('外部正文')); }
++    finally { reopened.close(); }
++  });
++
++  it('reads legacy current/history/old receipts without rewriting historical JSON', async () => {
++    const id = crypto.randomUUID();
++    const oldJson = JSON.stringify(legacyRichDocument);
++    const sql = new SqlJsClient(db);
++    await sql.execute('INSERT INTO notes(id,title,content_json,plain_text,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5)', [id, '旧格式', oldJson, '旧索引', new Date().toISOString()]);
++    expect((await repository.get(id)).content).toEqual(richTextContent(legacyRichDocument));
++    expect((await sql.select<{ content_json: string }[]>('SELECT content_json FROM notes WHERE id=$1', [id]))[0]!.content_json).toBe(oldJson);
++    expect((await new LibraryRepository(sql).versions(id))[0]!.content).toEqual(richTextContent(legacyRichDocument));
++    const operationId = crypto.randomUUID();
++    const deleted = await repository.setDeleted(id, true, 1, operationId);
++    // Before 0007 receipts did not include project_id; this is still a valid precise result.
++    const receipt = (await sql.select<{ result_json: string }[]>('SELECT result_json FROM note_operations WHERE operation_id=$1', [operationId]))[0]!;
++    const oldReceipt = JSON.parse(receipt.result_json) as Record<string, unknown>;
++    delete oldReceipt.project_id;
++    await sql.execute('UPDATE note_operations SET result_json=$1 WHERE operation_id=$2', [JSON.stringify(oldReceipt), operationId]);
++    await repository.setDeleted(id, false, 2);
++    const retried = await repository.setDeleted(id, true, 1, operationId);
++    expect(retried).toMatchObject({ revision: 2, content: deleted.content, deletedAt: deleted.deletedAt });
++    expect((await repository.get(id)).revision).toBe(3);
++    expect((await sql.select<{ content_json: string }[]>('SELECT content_json FROM notes WHERE id=$1', [id]))[0]!.content_json).toBe(oldJson);
++  });
++
++  it.each(damagedContents)('leaves damaged records untouched and blocks opening them without losing the active session: %s', async json => {
++    const good = await repository.create({ title: '有效', content: markdownContent('当前草稿  \n') });
++    const bad = await repository.create({ title: '损坏', content: markdownContent() });
++    // Deliberate on-disk corruption simulation, including malformed JSON normally rejected by CHECK.
++    db.run('PRAGMA ignore_check_constraints=ON');
++    db.run('UPDATE notes SET content_json=? WHERE id=?', [json, bad.id]);
++    db.run('PRAGMA ignore_check_constraints=OFF');
++    const store = createWorkspaceStore(repository, 60000);
++    await store.getState().openNote(good.id);
++    await store.getState().openNote(bad.id);
++    expect(store.getState().active?.id).toBe(good.id);
++    expect(store.getState().draft?.content).toEqual(good.content);
++    expect(store.getState().error).toContain('原始记录已保留');
++    expect(await repository.list('', 'notes')).toHaveLength(2);
++    expect((await new SqlJsClient(db).select<{ content_json: string }[]>('SELECT content_json FROM notes WHERE id=$1', [bad.id]))[0]!.content_json).toBe(json);
++    store.getState().dispose();
++  });
++
++  it('refuses v1 backup if any live or deleted Markdown exists, retaining legacy v1 read/restore', async () => {
++    await repository.create({ title: '旧笔记', content: richTextFixture('保留') });
++    const backups = new BackupRepository(new SqlJsClient(db));
++    const v1 = await backups.export();
++    expect((await decodeBackup(v1)).notes[0]!.document).toEqual({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '保留' }] }] });
++    const md = await repository.create({ title: 'Markdown', content: markdownContent('不能遗漏') });
++    await expect(backups.export()).rejects.toThrow(/v1 备份不支持 Markdown/);
++    await repository.setDeleted(md.id, true, 1);
++    await expect(backups.export()).rejects.toThrow(/v1 备份不支持 Markdown/);
++    expect(await backups.restore(v1, crypto.randomUUID())).toBe(1);
++  });
++
++  it('keeps a Markdown request immutable across response loss, newer typing and exact receipt retry', async () => {
++    const writes: unknown[][] = [];
++    let lose = false;
++    class Client extends SqlJsClient {
++      override async execute(sql: string, values: unknown[] = []) {
++        if (sql.includes('INSERT INTO note_operations')) writes.push(structuredClone(values));
++        const result = await super.execute(sql, values);
++        if (lose) { lose = false; throw new Error('commit response lost'); }
++        return result;
++      }
++    }
++    const store = createWorkspaceStore(new SqliteNoteRepository(new Client(db)), 60000);
++    await store.getState().createNote();
++    const id = store.getState().active!.id;
++    store.getState().edit({ title: 'A', content: markdownContent(markdownSources[0]) });
++    lose = true;
++    expect(await store.getState().save()).toBe(false);
++    expect((await repository.get(id)).revision).toBe(2);
++    store.getState().edit({ title: 'B', content: markdownContent(markdownSources[1]) });
++    expect(await store.getState().save()).toBe(true);
++    expect(writes[2]).toEqual(writes[1]);
++    expect(await repository.get(id)).toMatchObject({ revision: 3, content: markdownContent(markdownSources[1]) });
++    expect(store.getState().session).toMatchObject({ localVersion: 2, committedVersion: 2, baseRevision: 3 });
++    store.getState().dispose();
++  });
++
+   it('preserves edits made after an uncertain save-as-new when retry resolves the original copy', async () => {
+     let lose = false;
+     class Client extends SqlJsClient {
+@@ -78,10 +180,10 @@ describe('SQLite migration and note repository', () => {
+     }
+     const store = createWorkspaceStore(new SqliteNoteRepository(new Client(db)), 60000);
+     await store.getState().createNote();
+-    store.getState().edit({ title: 'copy A', document: emptyDocument(), plainText: 'A' });
++    store.getState().edit({ title: 'copy A', content: richTextFixture('A') });
+     lose = true;
+     await store.getState().saveAsNew();
+-    store.getState().edit({ title: 'copy B', document: emptyDocument(), plainText: 'B' });
++    store.getState().edit({ title: 'copy B', content: richTextFixture('B') });
+     await store.getState().retry();
+     expect(store.getState().draft?.title).toBe('copy B');
+     expect(store.getState().saveStatus).toBe('dirty');
+@@ -92,14 +194,14 @@ describe('SQLite migration and note repository', () => {
+   });
+ 
+   it('backs up live and deleted notes, restores independent copies and never overwrites current content', async () => {
+-    const note = await repository.create({ title: 'original', document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '正文', marks: [{ type: 'bold' }] }] }] }, plainText: '正文' });
+-    const trash = await repository.create({ title: 'trash', document: emptyDocument(), plainText: '' });
++    const note = await repository.create({ title: 'original', content: { format: 'tiptap', schemaVersion: 1, document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '正文', marks: [{ type: 'bold' }] }] }] } } });
++    const trash = await repository.create({ title: 'trash', content: richTextFixture('') });
+     await repository.setDeleted(trash.id, true, 1);
+     const backups = new BackupRepository(new SqlJsClient(db));
+     const file = await backups.export();
+     const payload = await decodeBackup(file);
+     expect(payload.notes).toHaveLength(2);
+-    expect(payload.notes.find(row => row.id === note.id)?.document).toEqual(note.document);
++    expect(payload.notes.find(row => row.id === note.id)?.document).toEqual((note.content.format === 'tiptap' ? note.content.document : null));
+     expect(payload.notes.find(row => row.id === trash.id)?.deletedAt).not.toBeNull();
+     expect(Object.keys(payload)).toEqual(['format', 'version', 'createdAt', 'notes']);
+     await repository.save(note.id, { ...note, title: 'current edit' }, 1);
+@@ -110,14 +212,14 @@ describe('SQLite migration and note repository', () => {
+     expect(await repository.list('', 'trash')).toHaveLength(2);
+     expect((await repository.get(note.id)).title).toBe('current edit');
+     const restored = (await repository.list('', 'notes')).find(row => row.id !== note.id)!;
+-    expect(await repository.get(restored.id)).toMatchObject({ title: 'original', document: note.document, createdAt: note.createdAt });
++    expect(await repository.get(restored.id)).toMatchObject({ title: 'original', content: note.content, createdAt: note.createdAt });
+     await expect(backups.restore(file.replace('original', 'tampered'), crypto.randomUUID())).rejects.toMatchObject({ kind: 'invalid' });
+     expect(await repository.list('', 'notes')).toHaveLength(2);
+   });
+ 
+   it('rolls back a failed multi-note restoration and retries after a lost commit response', async () => {
+-    await repository.create({ title: 'one', document: emptyDocument(), plainText: '' });
+-    await repository.create({ title: 'two', document: emptyDocument(), plainText: '' });
++    await repository.create({ title: 'one', content: richTextFixture('') });
++    await repository.create({ title: 'two', content: richTextFixture('') });
+     const backups = new BackupRepository(new SqlJsClient(db));
+     const file = await backups.export();
+     db.run("CREATE TRIGGER fail_restore BEFORE INSERT ON notes WHEN NEW.title='two' BEGIN SELECT RAISE(ABORT,'disk failure'); END;");
+@@ -162,23 +264,23 @@ describe('SQLite migration and note repository', () => {
+   });
+ 
+   it('returns its own revision when another writer updates before receipt retrieval', async () => {
+-    const created = await repository.create({ title: 'original', document: emptyDocument(), plainText: '' });
++    const created = await repository.create({ title: 'original', content: richTextFixture('') });
+     let interleave = true;
+     class InterleavedClient extends SqlJsClient {
+       override async select<T>(sql: string, values?: unknown[]): Promise<T> {
+         if (interleave && sql.includes('FROM note_operations')) {
+           interleave = false;
+-          await repository.save(created.id, { title: 'external B', document: emptyDocument(), plainText: 'B' }, 2);
++          await repository.save(created.id, { title: 'external B', content: richTextFixture('B') }, 2);
+         }
+         return super.select<T>(sql, values);
+       }
+     }
+     const store = createWorkspaceStore(new SqliteNoteRepository(new InterleavedClient(db)), 60000);
+     await store.getState().openNote(created.id);
+-    store.getState().edit({ title: 'local A', document: emptyDocument(), plainText: 'A' });
++    store.getState().edit({ title: 'local A', content: richTextFixture('A') });
+     expect(await store.getState().save()).toBe(true);
+     expect(store.getState().active).toMatchObject({ title: 'local A', revision: 2 });
+-    store.getState().edit({ title: 'local A continued', document: emptyDocument(), plainText: 'A2' });
++    store.getState().edit({ title: 'local A continued', content: richTextFixture('A2') });
+     expect(await store.getState().save()).toBe(false);
+     expect((await repository.get(created.id)).title).toBe('external B');
+     store.getState().dispose();
+@@ -194,7 +296,7 @@ describe('SQLite migration and note repository', () => {
+       }
+     }
+     const uncertain = new SqliteNoteRepository(new LostResponseClient(db));
+-    const draft = { title: 'one creation', document: emptyDocument(), plainText: 'content' };
++    const draft = { title: 'one creation', content: richTextFixture('content') };
+     const createId = crypto.randomUUID();
+     await expect(uncertain.create(draft, createId)).rejects.toThrow('response lost');
+     const created = await repository.create(draft, createId);
+@@ -226,10 +328,10 @@ describe('SQLite migration and note repository', () => {
+     const store = createWorkspaceStore(new SqliteNoteRepository(new LostReadClient(db)), 60000);
+     await store.getState().createNote();
+     const id = store.getState().active!.id;
+-    store.getState().edit({ title: 'A', document: emptyDocument(), plainText: 'A' });
++    store.getState().edit({ title: 'A', content: richTextFixture('A') });
+     loseRead = true;
+     expect(await store.getState().save()).toBe(false);
+-    store.getState().edit({ title: 'B', document: emptyDocument(), plainText: 'B' });
++    store.getState().edit({ title: 'B', content: richTextFixture('B') });
+     expect(await store.getState().save()).toBe(true);
+     expect(await repository.get(id)).toMatchObject({ title: 'B', revision: 3 });
+     store.getState().dispose();
+@@ -254,14 +356,14 @@ describe('SQLite migration and note repository', () => {
+   });
+ 
+   it('creates, reloads, searches Chinese text and treats SQL metacharacters literally', async () => {
+-    const draft = { title: '星港档案', document: emptyDocument(), plainText: '角色 艾琳 的时间线' };
++    const draft = { title: '星港档案', content: richTextFixture('角色 艾琳 的时间线') };
+     const created = await repository.create(draft);
+     expect(created.title).toBe(draft.title);
+-    expect(created.document).toEqual(draft.document);
++    expect(created.content).toEqual(draft.content);
+     expect((await repository.list('艾琳', 'notes')).map(note => note.id)).toEqual([created.id]);
+     expect(await repository.list('%', 'notes')).toEqual([]);
+     expect(await repository.list("' OR 1=1 --", 'notes')).toEqual([]);
+-    expect((await repository.get(created.id)).plainText).toBe(draft.plainText);
++    expect((await repository.get(created.id)).plainText).toBe(contentPlainText(draft.content));
+   });
+ 
+   it('creates project-scoped notes and keeps unassigned notes in a separate scope', async () => {
+@@ -269,8 +371,8 @@ describe('SQLite migration and note repository', () => {
+     const core = new CoreRepository(new SqlJsClient(db));
+     const workspace = await core.createWorkspace('Notes project scope');
+     const project = await core.createProject({ workspaceId: workspace.id, name: 'Scoped' });
+-    const assigned = await repository.create({ projectId: project.id, title: '项目笔记', document: emptyDocument(), plainText: 'A' });
+-    const unassigned = await repository.create({ projectId: null, title: '未归属笔记', document: emptyDocument(), plainText: 'B' });
++    const assigned = await repository.create({ projectId: project.id, title: '项目笔记', content: richTextFixture('A') });
++    const unassigned = await repository.create({ projectId: null, title: '未归属笔记', content: richTextFixture('B') });
+     expect((await repository.list('', 'notes', project.id)).map(note => note.id)).toEqual([assigned.id]);
+     expect((await repository.list('', 'notes', null)).map(note => note.id)).toEqual([unassigned.id]);
+     expect(await repository.get(assigned.id)).toMatchObject({ projectId: project.id });
+@@ -278,9 +380,9 @@ describe('SQLite migration and note repository', () => {
+   });
+ 
+   it('rejects stale writes without overwriting content and supports trash restore', async () => {
+-    const created = await repository.create({ title: '原文', document: emptyDocument(), plainText: 'A' });
+-    const saved = await repository.save(created.id, { title: '修订', document: emptyDocument(), plainText: 'B' }, created.revision);
+-    await expect(repository.save(created.id, { title: '旧窗口', document: emptyDocument(), plainText: 'C' }, created.revision))
++    const created = await repository.create({ title: '原文', content: richTextFixture('A') });
++    const saved = await repository.save(created.id, { title: '修订', content: richTextFixture('B') }, created.revision);
++    await expect(repository.save(created.id, { title: '旧窗口', content: richTextFixture('C') }, created.revision))
+       .rejects.toMatchObject({ kind: 'conflict' } satisfies Partial<RepositoryError>);
+     expect((await repository.get(created.id)).plainText).toBe('B');
+     const removed = await repository.setDeleted(created.id, true, saved.revision);
+@@ -291,8 +393,8 @@ describe('SQLite migration and note repository', () => {
+   });
+ 
+   it('rejects invalid document data before storing and refuses unsupported stored documents', async () => {
+-    const note = await repository.create({ title: '安全', document: emptyDocument(), plainText: '' });
+-    await expect(repository.save(note.id, { title: '坏数据', document: { type: 'doc', content: [{ type: 'script' }] }, plainText: '' }, note.revision))
++    const note = await repository.create({ title: '安全', content: richTextFixture('') });
++    await expect(repository.save(note.id, { title: '坏数据', content: { format: 'tiptap', schemaVersion: 1, document: { type: 'doc', content: [{ type: 'script' }] } } }, note.revision))
+       .rejects.toMatchObject({ kind: 'invalid' });
+     expect((await repository.get(note.id)).title).toBe('安全');
+     db.run('UPDATE notes SET content_json = ? WHERE id = ?', ['{"type":"unknown"}', note.id]);
+diff --git a/src/repositories/sqliteNoteRepository.ts b/src/repositories/sqliteNoteRepository.ts
+index 4a9213d..5225363 100644
+--- a/src/repositories/sqliteNoteRepository.ts
++++ b/src/repositories/sqliteNoteRepository.ts
+@@ -1,5 +1,7 @@
+ import { z } from 'zod';
+-import { documentSchema, RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
++import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
++import { decodeNoteContent } from '../domain/noteContent';
++import { prepareNote } from '../services/prepareNote';
+ import type { NoteRepository } from './noteRepository';
+ 
+ export interface SqlClient {
+@@ -21,16 +23,6 @@ function summary(row: z.infer<typeof summarySchema>): NoteSummary {
+     updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision };
+ }
+ 
+-function encode(draft: NoteDraft): string {
+-  const parsed = documentSchema.safeParse(draft.document);
+-  if (!parsed.success || draft.title.length > 200) {
+-    throw new RepositoryError('invalid', '笔记格式无效或标题超过 200 个字符，未写入数据库。');
+-  }
+-  const json = JSON.stringify(parsed.data);
+-  if (json.length > 4_000_000) throw new RepositoryError('invalid', '单篇笔记内容超过当前 4 MB 限制，请拆分后保存。');
+-  return json;
+-}
+-
+ export class SqliteNoteRepository implements NoteRepository {
+   constructor(private readonly db: SqlClient) {}
+ 
+@@ -53,20 +45,17 @@ export class SqliteNoteRepository implements NoteRepository {
+   private decode(row: unknown): Note {
+     const parsed = rowSchema.safeParse(row);
+     if (!parsed.success) throw new RepositoryError('storage', '笔记不存在或数据格式异常，未覆盖原始记录。');
+-    let document: unknown;
+-    try { document = JSON.parse(parsed.data.content_json) as unknown; }
+-    catch { throw new RepositoryError('storage', '笔记正文无法读取，原始记录已保留。'); }
+-    const content = documentSchema.safeParse(document);
+-    if (!content.success) throw new RepositoryError('storage', '笔记正文格式不受支持，原始记录已保留。');
+-    return { ...summary(parsed.data), document: content.data, plainText: parsed.data.plain_text };
++    return { ...summary(parsed.data), content: decodeNoteContent(parsed.data.content_json), plainText: parsed.data.plain_text };
+   }
+ 
+   async create(draft: NoteDraft, operationId = crypto.randomUUID()): Promise<Note> {
+-    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: encode(draft), text: draft.plainText });
++    const prepared = prepareNote(draft);
++    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
+   }
+ 
+   async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
+-    return this.mutate(operationId, { kind: 'save', id, revision: expectedRevision, title: draft.title, content: encode(draft), text: draft.plainText });
++    const prepared = prepareNote(draft);
++    return this.mutate(operationId, { kind: 'save', id, revision: expectedRevision, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
+   }
+ 
+   async setDeleted(id: string, deleted: boolean, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
+diff --git a/src/services/library.test.ts b/src/services/library.test.ts
+index b22b025..d939a38 100644
+--- a/src/services/library.test.ts
++++ b/src/services/library.test.ts
+@@ -4,11 +4,15 @@ import { documentToMarkdown, markdownToDocument } from './markdown';
+ import { importAsset, type AssetImportRepository } from './assetImporter';
+ 
+ describe('资料闭环基础能力', () => {
+-  it('识别首批格式并往返 Markdown', () => {
++  it('识别首批格式并记录旧转换器的已知缺陷（禁止用于源码保存）', () => {
+     expect(assetKindForMime('application/pdf', 'paper.pdf')).toBe('pdf');
+     expect(assetKindForMime('image/png', 'cover.png')).toBe('image');
+     const document = markdownToDocument('# 标题\n\n正文');
+-    expect(documentToMarkdown(document)).toContain('# 标题');
++    expect(documentToMarkdown(document)).toBe('# 标题\\n正文\\n');
++    expect(markdownToDocument('```\n# literal\n```').content[1]?.type).toBe('heading');
++    const nested = markdownToDocument('- outer\n  - inner');
++    expect(nested.content.map(node => node.type)).toEqual(['bulletList', 'bulletList']);
++    expect(documentToMarkdown({ type: 'doc', content: [{ type: 'horizontalRule' }, { type: 'paragraph', content: [{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }] }] })).toBe('bold\\n');
+     expect(normalizeWikiLinks('参见 [[第二篇|说明]]')).toEqual(['第二篇']);
+   });
+ 
+diff --git a/src/state/workspace.test.ts b/src/state/workspace.test.ts
+index 5f55a32..344a79c 100644
+--- a/src/state/workspace.test.ts
++++ b/src/state/workspace.test.ts
+@@ -1,7 +1,10 @@
++import { richTextFixture } from '../test/fixtures/noteFidelity';
++import { contentPlainText } from '../services/prepareNote';
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+-import { emptyDocument, RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
++import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
+ import type { NoteRepository } from '../repositories/noteRepository';
+ import { createWorkspaceStore } from './workspace';
++import { markdownContent } from '../domain/noteContent';
+ 
+ class MemoryRepository implements NoteRepository {
+   readonly records = new Map<string, Note>();
+@@ -19,7 +22,7 @@ class MemoryRepository implements NoteRepository {
+   async create(draft: NoteDraft): Promise<Note> {
+     const id = `test-${++this.counter}`;
+     const now = new Date().toISOString();
+-    const note: Note = { ...draft, id, excerpt: draft.plainText.slice(0, 100), createdAt: now, updatedAt: now, deletedAt: null, revision: 1 };
++    const note: Note = { ...draft, plainText: contentPlainText(draft.content), id, excerpt: contentPlainText(draft.content).slice(0, 100), createdAt: now, updatedAt: now, deletedAt: null, revision: 1 };
+     this.records.set(id, structuredClone(note));
+     return this.get(id);
+   }
+@@ -27,7 +30,7 @@ class MemoryRepository implements NoteRepository {
+     if (this.failSave) throw new RepositoryError('storage', '模拟磁盘失败');
+     const previous = await this.get(id);
+     if (previous.revision !== expectedRevision) throw new RepositoryError('conflict', '修订冲突');
+-    this.records.set(id, { ...previous, ...draft, excerpt: draft.plainText.slice(0, 100), revision: expectedRevision + 1 });
++    this.records.set(id, { ...previous, ...draft, plainText: contentPlainText(draft.content), excerpt: contentPlainText(draft.content).slice(0, 100), revision: expectedRevision + 1 });
+     return this.get(id);
+   }
+   async setDeleted(id: string, deleted: boolean, expectedRevision: number): Promise<Note> {
+@@ -41,12 +44,71 @@ class MemoryRepository implements NoteRepository {
+ afterEach(() => vi.useRealTimers());
+ 
+ describe('workspace editing', () => {
++  it('acknowledges only the captured local version and never labels a newer draft saved', async () => {
++    const repository = new MemoryRepository();
++    const store = createWorkspaceStore(repository, 60000);
++    await store.getState().createNote();
++    const original = repository.save.bind(repository);
++    let firstEntered!: () => void;
++    let secondEntered!: () => void;
++    let releaseFirst!: () => void;
++    let releaseSecond!: () => void;
++    const first = new Promise<void>(resolve => { firstEntered = resolve; });
++    const second = new Promise<void>(resolve => { secondEntered = resolve; });
++    vi.spyOn(repository, 'save')
++      .mockImplementationOnce(async (...args) => { firstEntered(); await new Promise<void>(resolve => { releaseFirst = resolve; }); return original(...args); })
++      .mockImplementationOnce(async (...args) => { secondEntered(); await new Promise<void>(resolve => { releaseSecond = resolve; }); return original(...args); });
++    store.getState().edit({ title: 'A', content: markdownContent('正文 A  \n') });
++    const saving = store.getState().save();
++    await first;
++    store.getState().edit({ title: 'B', content: markdownContent('新输入 B 🧩\n') });
++    const statuses: string[] = [];
++    const unsubscribe = store.subscribe(state => { statuses.push(state.saveStatus); });
++    releaseFirst();
++    await second;
++    expect(store.getState().active?.content).toEqual(markdownContent('正文 A  \n'));
++    expect(store.getState().draft?.content).toEqual(markdownContent('新输入 B 🧩\n'));
++    expect(store.getState().session).toMatchObject({ localVersion: 2, committedVersion: 1, baseRevision: 2 });
++    expect(store.getState().saveStatus).toBe('saving');
++    expect(statuses).not.toContain('saved');
++    releaseSecond();
++    expect(await saving).toBe(true);
++    expect(store.getState().saveStatus).toBe('saved');
++    expect(store.getState().session).toMatchObject({ localVersion: 2, committedVersion: 2, baseRevision: 3 });
++    unsubscribe();
++    store.getState().dispose();
++  });
++  it('uses 600ms debounce and stops automatic/manual retries after a revision conflict', async () => {
++    vi.useFakeTimers();
++    const repository = new MemoryRepository();
++    const store = createWorkspaceStore(repository);
++    await store.getState().createNote();
++    const write = vi.spyOn(repository, 'save').mockRejectedValue(new RepositoryError('conflict', '修订冲突'));
++    store.getState().edit({ title: 'first', content: markdownContent('草稿 A') });
++    await vi.advanceTimersByTimeAsync(599);
++    expect(write).not.toHaveBeenCalled();
++    await vi.advanceTimersByTimeAsync(1);
++    expect(write).toHaveBeenCalledOnce();
++    store.getState().acceptEditorUpdate({ title: 'newer', content: markdownContent('草稿 B') });
++    await vi.advanceTimersByTimeAsync(5000);
++    expect(await store.getState().save()).toBe(false);
++    expect(write).toHaveBeenCalledOnce();
++    expect(store.getState().active?.revision).toBe(1);
++    expect(store.getState().draft?.content).toEqual(markdownContent('草稿 B'));
++    expect(store.getState().saveStatus).toBe('error');
++    expect(store.getState().error).toBe('修订冲突');
++    await store.getState().retry();
++    expect(store.getState().error).toBe('修订冲突');
++    await store.getState().createNote();
++    expect(repository.records.size).toBe(1);
++    store.getState().dispose();
++  });
+   it('autosaves the latest draft and keeps navigation available after success', async () => {
+     vi.useFakeTimers();
+     const repository = new MemoryRepository();
+     const store = createWorkspaceStore(repository, 20);
+     await store.getState().createNote();
+-    store.getState().edit({ title: '第一篇', document: emptyDocument(), plainText: '真实正文' });
++    store.getState().edit({ title: '第一篇', content: richTextFixture('真实正文') });
+     expect(store.getState().saveStatus).toBe('dirty');
+     await vi.advanceTimersByTimeAsync(21);
+     expect(store.getState().saveStatus).toBe('saved');
+@@ -62,18 +124,18 @@ describe('workspace editing', () => {
+     const store = createWorkspaceStore(repository);
+     await store.getState().createNote();
+     const originalId = store.getState().active!.id;
+-    const other = await repository.create({ title: '其他', document: emptyDocument(), plainText: '' });
+-    store.getState().edit({ title: '未保存', document: emptyDocument(), plainText: '不能丢失' });
++    const other = await repository.create({ title: '其他', content: richTextFixture('') });
++    store.getState().edit({ title: '未保存', content: richTextFixture('不能丢失') });
+     repository.failSave = true;
+     await store.getState().openNote(other.id);
+     expect(store.getState().active?.id).toBe(originalId);
+-    expect(store.getState().draft?.plainText).toBe('不能丢失');
++    expect((store.getState().draft ? contentPlainText(store.getState().draft!.content) : null)).toBe('不能丢失');
+     expect(store.getState().saveStatus).toBe('error');
+     repository.failSave = false;
+     await store.getState().saveAsNew();
+     expect(store.getState().active?.id).not.toBe(originalId);
+     expect(store.getState().saveStatus).toBe('saved');
+-    expect(store.getState().draft?.plainText).toBe('不能丢失');
++    expect((store.getState().draft ? contentPlainText(store.getState().draft!.content) : null)).toBe('不能丢失');
+     store.getState().dispose();
+   });
+ 
+@@ -82,11 +144,11 @@ describe('workspace editing', () => {
+     const store = createWorkspaceStore(repository);
+     await store.getState().createNote();
+     store.getState().reportEditorError();
+-    store.getState().edit({ title: '标题仍可输入', document: emptyDocument(), plainText: '' });
++    store.getState().edit({ title: '标题仍可输入', content: richTextFixture('') });
+     expect(await store.getState().save()).toBe(false);
+     expect(store.getState().saveStatus).toBe('error');
+     expect(store.getState().draft?.title).toBe('标题仍可输入');
+-    store.getState().acceptEditorUpdate({ title: '标题仍可输入', document: emptyDocument(), plainText: '已移除异常格式' });
++    store.getState().acceptEditorUpdate({ title: '标题仍可输入', content: richTextFixture('已移除异常格式') });
+     expect(await store.getState().save()).toBe(true);
+     expect(store.getState().saveStatus).toBe('saved');
+     store.getState().dispose();
+@@ -107,10 +169,10 @@ describe('workspace editing', () => {
+     const repository = new DelayedRepository();
+     const store = createWorkspaceStore(repository, 1000);
+     await store.getState().createNote();
+-    store.getState().edit({ title: '草稿 A', document: emptyDocument(), plainText: 'A' });
++    store.getState().edit({ title: '草稿 A', content: richTextFixture('A') });
+     const saving = store.getState().save();
+     await firstSave;
+-    store.getState().edit({ title: '草稿 B', document: emptyDocument(), plainText: 'B' });
++    store.getState().edit({ title: '草稿 B', content: richTextFixture('B') });
+     const concurrentSave = store.getState().save();
+     release();
+     expect(await saving).toBe(true);
+diff --git a/src/state/workspace.ts b/src/state/workspace.ts
+index 09e57a0..2b84c13 100644
+--- a/src/state/workspace.ts
++++ b/src/state/workspace.ts
+@@ -1,12 +1,16 @@
+ import { createStore } from 'zustand/vanilla';
+-import { emptyDocument, errorMessage, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
++import { errorMessage, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
+ import type { NoteRepository } from '../repositories/noteRepository';
++import { markdownContent } from '../domain/noteContent';
++import { DocumentSession } from '../editor/documentSession';
++import { createSaveCoordinator } from '../editor/saveCoordinator';
+ 
+ export interface WorkspaceState {
+   projectId: string | null | undefined;
+   notes: NoteSummary[];
+   active: Note | null;
+   draft: NoteDraft | null;
++  session: DocumentSession | null;
+   query: string;
+   view: NoteView;
+   busy: boolean;
+@@ -33,26 +37,28 @@ export interface WorkspaceState {
+ }
+ 
+ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 600) {
+-  let timer: ReturnType<typeof setTimeout> | undefined;
+   let searchTimer: ReturnType<typeof setTimeout> | undefined;
+-  let draftVersion = 0;
+-  let savedVersion = 0;
+   let listRequest = 0;
+-  let saving: Promise<boolean> | null = null;
+   let retryAction: (() => Promise<unknown>) | null = null;
+-  let pendingSave: { id: string; draft: NoteDraft; revision: number; version: number; operationId: string } | null = null;
+ 
+   const store = createStore<WorkspaceState>((set, get) => {
+     const select = (note: Note | null) => {
+-      draftVersion = 0;
+-      savedVersion = 0;
+-      pendingSave = null;
+-      set({ active: note, draft: note ? { ...(note.projectId !== undefined ? { projectId: note.projectId } : {}), title: note.title, document: note.document, plainText: note.plainText } : null, saveStatus: 'saved', editorInvalid: false });
++      coordinator.reset();
++      const session = note ? new DocumentSession(note) : null;
++      set({ active: note, session, draft: session?.draft ?? null, saveStatus: 'saved', editorInvalid: false });
+     };
+     const fail = (error: unknown, action: () => Promise<unknown>) => {
+       retryAction = action;
+       set({ error: errorMessage(error) });
+     };
++    const coordinator = createSaveCoordinator(repository, {
++      session: () => get().session,
++      invalid: () => get().editorInvalid,
++      status: saveStatus => set({ saveStatus }),
++      committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null }),
++      failed: error => fail(error, get().save),
++      refreshed: () => { void get().refresh(); },
++    }, debounceMs);
+     const navigate = async (action: () => Promise<void>, retry: () => Promise<unknown>) => {
+       if (get().busy || get().closing) return;
+       set({ busy: true });
+@@ -65,7 +71,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
+     };
+ 
+     return {
+-      projectId: undefined, notes: [], active: null, draft: null, query: '', view: 'notes', busy: false, closing: false, loading: false,
++      projectId: undefined, notes: [], active: null, session: null, draft: null, query: '', view: 'notes', busy: false, closing: false, loading: false,
+       saveStatus: 'saved', editorInvalid: false, error: null,
+       initialize: async () => { await get().refresh(); },
+       refresh: async () => {
+@@ -100,78 +106,51 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
+         const operationId = crypto.randomUUID();
+         const perform = () => navigate(async () => {
+         const projectId = get().projectId;
+-        const note = await repository.create({ ...(projectId !== undefined ? { projectId } : {}), title: '', document: emptyDocument(), plainText: '' }, operationId);
++        const note = await repository.create({ ...(projectId !== undefined ? { projectId } : {}), title: '', content: markdownContent() }, operationId);
+         set({ view: 'notes', query: '' });
+         select(note);
+         await get().refresh();
+         }, perform);
+         await perform();
+       },
+-      openNote: async id => navigate(async () => { select(await repository.get(id)); }, () => get().openNote(id)),
++      openNote: async id => { if (get().active?.id !== id) await navigate(async () => { select(await repository.get(id)); }, () => get().openNote(id)); },
+       edit: draft => {
+         if (!get().active || get().active?.deletedAt || get().busy || get().closing) return;
+-        draftVersion += 1;
+-        set({ draft, saveStatus: get().editorInvalid ? 'error' : 'dirty' });
+-        clearTimeout(timer);
+-        if (!get().editorInvalid) timer = setTimeout(() => { void get().save(); }, debounceMs);
++        const session = get().session;
++        if (!session) return;
++        session.apply(draft);
++        set({ draft: session.draft, saveStatus: get().editorInvalid || coordinator.hasConflict() ? 'error' : 'dirty' });
++        coordinator.schedule();
+       },
+       acceptEditorUpdate: draft => {
+         if (get().busy || get().closing || get().active?.deletedAt) return;
+-        set({ editorInvalid: false, error: null });
++        set({ editorInvalid: false, error: coordinator.hasConflict() ? get().error : null });
+         get().edit(draft);
+       },
+       reportEditorError: () => {
+-        clearTimeout(timer);
++        coordinator.cancel();
+         set({ editorInvalid: true, saveStatus: 'error', error: '正文包含暂不支持的格式，尚未保存。请撤销最近的粘贴或编辑；在格式恢复前，窗口会阻止关闭。' });
+       },
+-      save: async () => {
+-        clearTimeout(timer);
+-        if (get().editorInvalid) return false;
+-        if (saving) return saving;
+-        saving = (async () => {
+-          while (draftVersion !== savedVersion) {
+-            if (get().editorInvalid) return false;
+-            const { active, draft } = get();
+-            if (!active || !draft || active.deletedAt) return true;
+-            const pending = pendingSave ?? { id: active.id, draft: structuredClone(draft), revision: active.revision, version: draftVersion, operationId: crypto.randomUUID() };
+-            pendingSave = pending;
+-            const version = pending.version;
+-            set({ saveStatus: 'saving' });
+-            try {
+-              const note = await repository.save(pending.id, pending.draft, pending.revision, pending.operationId);
+-              pendingSave = null;
+-              savedVersion = version;
+-              set({ active: note, saveStatus: get().editorInvalid ? 'error' : version === draftVersion ? 'saved' : 'dirty', error: get().editorInvalid ? get().error : null });
+-            } catch (error) {
+-              set({ saveStatus: 'error' });
+-              fail(error, get().save);
+-              return false;
+-            }
+-          }
+-          return true;
+-        })();
+-        const result = await saving;
+-        saving = null;
+-        if (result) void get().refresh();
+-        return result;
+-      },
++      save: () => coordinator.flush(),
+       saveAsNew: async () => {
+-        if (get().busy || get().closing || !get().draft || saving || get().editorInvalid) return;
++        if (get().busy || get().closing || !get().draft || coordinator.isSaving() || get().editorInvalid) return;
+         const draft = structuredClone(get().draft);
+         if (!draft) return;
+         const operationId = crypto.randomUUID();
+-        const capturedVersion = draftVersion;
++        const capturedSession = get().session;
++        const capturedVersion = capturedSession?.localVersion;
+         const perform = async () => {
+         if (get().busy || get().closing) return;
+         set({ busy: true });
+-        clearTimeout(timer);
++        coordinator.cancel();
+         try {
+           const note = await repository.create(draft, operationId);
+-          const newerDraft = draftVersion !== capturedVersion ? get().draft : null;
++          const newerDraft = capturedSession?.localVersion !== capturedVersion ? get().draft : null;
+           select(note);
+           if (newerDraft) {
+-            draftVersion++;
+-            set({ draft: newerDraft, saveStatus: 'dirty' });
++            get().session?.apply(newerDraft);
++            set({ draft: get().session!.draft, saveStatus: 'dirty' });
++            coordinator.schedule();
+           }
+           set({ view: 'notes', query: '', error: null });
+           await get().refresh();
+@@ -194,8 +173,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
+         }, perform);
+         await perform();
+       },
+-      retry: async () => { set({ error: null }); await retryAction?.(); },
+-      dispose: () => { clearTimeout(timer); clearTimeout(searchTimer); ++listRequest; },
++      retry: async () => { if (!coordinator.hasConflict()) set({ error: null }); await retryAction?.(); },
++      dispose: () => { coordinator.cancel(); clearTimeout(searchTimer); ++listRequest; },
+     };
+   });
+   return store;
+diff --git a/src/styles.css b/src/styles.css
+index c5f176c..4f50207 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -353,3 +353,11 @@ button, input { -webkit-tap-highlight-color: transparent; }
+   .graph-stage .graph-empty > svg { display: none; }
+   .graph-stage .graph-empty button { margin-top: -8px; }
+ }
++/* The active editor stays mounted across knowledge views, retaining composition/selection/history. */
++.editor-host-frame { display: flex; flex: 1; min-width: 0; min-height: 0; }
++.editor-host-frame[hidden] { display: none; }
++.editor-host-frame > .editor-panel { flex: 1; min-width: 0; }
++.markdown-panel { display: flex; flex-direction: column; min-height: 0; }
++.markdown-source { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
++.markdown-panel > .title-input { width: calc(100% - 40px); margin: 12px 20px 0; flex-shrink: 0; }
++.source-label { font-size: 12px; color: var(--muted); padding: 0 10px; }
+diff --git a/vite.config.ts b/vite.config.ts
+index d9001b7..5763b58 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,8 +1,9 @@
+ import react from '@vitejs/plugin-react';
+ import { defineConfig } from 'vitest/config';
++import { aiValidators } from './tooling/aiValidators.ts';
+ 
+ export default defineConfig({
+-  plugins: [react()],
++  plugins: [react(), aiValidators()],
+   clearScreen: false,
+   server: { port: 1420, strictPort: true },
+   test: { environment: 'node', clearMocks: true },

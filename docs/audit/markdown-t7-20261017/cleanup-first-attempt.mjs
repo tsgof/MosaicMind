@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const target = (await (await fetch('http://127.0.0.1:19521/json/list')).json()).find(t => t.type === 'page' && t.url.includes('tauri.localhost'));
+const socket = new WebSocket(target.webSocketDebuggerUrl); await new Promise(r => { socket.onopen = r; });
+let id = 0; const pending = new Map();
+socket.onmessage = e => { const m = JSON.parse(e.data); if (pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); } };
+const evaluate = async expression => { const request = ++id; const p = new Promise(r => pending.set(request, r)); socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); const result = await p; if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails)); return result.result.value; };
+const appId = await evaluate('window.__TAURI_INTERNALS__.invoke("plugin:app|identifier")');
+if (!appId.startsWith('com.mosaicmind.releasesmoke.markdown20261017.t7.')) throw new Error('Isolation check failed');
+for (const trigger of ['t7_active_failure', 't7_import_failure']) await evaluate(`window.__TAURI_INTERNALS__.invoke('plugin:sql|execute',{db:'sqlite:mosaicmind.db',query:'DROP TRIGGER IF EXISTS ${trigger}',values:[]})`);
+await evaluate(`document.querySelector('.markdown-import-dialog')?.querySelector('button')?.click()`);
+await evaluate(`window.__TAURI_INTERNALS__.invoke('plugin:window|close',{label:'main'})`);
+fs.writeFileSync('docs/audit/markdown-t7-20261017/cleanup-first-attempt.json', JSON.stringify({ appId, removedInjectedFailure: true, nativeNormalCloseRequested: true })); socket.close();

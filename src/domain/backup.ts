@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { documentSchema, RepositoryError } from './notes';
+import type { NoteContent } from './noteContent';
+
+export function legacyBackupDocument(content: NoteContent) {
+  if (content.format === 'markdown') throw new RepositoryError('invalid', '当前 v1 备份不支持 Markdown 文档，未导出任何内容。完整文档备份将在后续阶段提供。');
+  return content.document;
+}
 
 export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
 const timestamp = z.string().datetime();

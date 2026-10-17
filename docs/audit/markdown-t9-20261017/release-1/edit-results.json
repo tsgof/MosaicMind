@@ -1,0 +1,1817 @@
+{
+  "phase": "edit",
+  "checks": [
+    {
+      "name": "isolated Release identifier before any write",
+      "passed": true,
+      "detail": "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261017132929"
+    },
+    {
+      "name": "actual Release CSP retains script-src self and excludes unsafe-eval",
+      "passed": true,
+      "detail": "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; script-src 'self' 'sha256-2bIKgfXdSaAJyXw7Ld4KYxj7k6icmqWWywSOz9dyOL4=' 'sha256-5IIo+3rUCvH/ZpVocqvL6qTmQ/bEMSgATEaKhPLjt+w=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LbZkH0quAWDPmZ6GbMxjFQOBF47e8mymK+iZ9wLKVa8=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-cLGEpf5JN2y0ktjYbJUDpHmzeuXcBeCPWjXNak5jTfY=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg=' 'sha256-sqjArCcmb6p7juPII5KhOu8KQ7fPgB6SIee7Oj7Hn0g=' 'sha256-ymIEf75HgdlKfMjsa0yJMmwJCUnXKouE7/5zk/dxg2I='"
+    },
+    {
+      "name": "distributed editor license notices",
+      "passed": true
+    },
+    {
+      "name": "new isolated database is empty",
+      "passed": true
+    },
+    {
+      "name": "real CodeMirror displays complete source",
+      "passed": true
+    },
+    {
+      "name": "native SQLite stores the exact Markdown source",
+      "passed": true
+    },
+    {
+      "name": "preview renders real CommonMark and GFM DOM",
+      "passed": true
+    },
+    {
+      "name": "unknown fence and Mermaid remain literal; JavaScript highlights locally",
+      "passed": true
+    },
+    {
+      "name": "raw HTML, scripts, iframe, SVG and events stay inert text",
+      "passed": true
+    },
+    {
+      "name": "remote and local images are address-bearing placeholders",
+      "passed": true
+    },
+    {
+      "name": "no remote image or embedded HTML network requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "preview cannot navigate WebView through hrefs",
+      "passed": true
+    },
+    {
+      "name": "Front Matter and footnotes visibly degrade to raw content",
+      "passed": true
+    },
+    {
+      "name": "wide mode displays source and preview columns",
+      "passed": true
+    },
+    {
+      "name": "display toggles and preview preserve instance and selection",
+      "passed": true
+    },
+    {
+      "name": "native link command rejects disk URLs",
+      "passed": true
+    },
+    {
+      "name": "explicit external activation invokes native command without WebView navigation",
+      "passed": true
+    },
+    {
+      "name": "CodeMirror undo removes the inserted source",
+      "passed": true
+    },
+    {
+      "name": "CodeMirror redo restores full source",
+      "passed": true
+    },
+    {
+      "name": "source and undo survive graph round trip",
+      "passed": true
+    },
+    {
+      "name": "T5 toolbar applies local format and restores reverse selection and focus",
+      "passed": true
+    },
+    {
+      "name": "T5 toolbar is one undo with full source restored",
+      "passed": true
+    },
+    {
+      "name": "T5 keyboard shares bold command",
+      "passed": true
+    },
+    {
+      "name": "T5 Ctrl+H scopes to current document replacement field",
+      "passed": true
+    },
+    {
+      "name": "T5 replace all explicitly shows current affected count",
+      "passed": true
+    },
+    {
+      "name": "T5 replace all uses the complete current source",
+      "passed": true
+    },
+    {
+      "name": "T5 replace all restores the exact full source in one undo",
+      "passed": true
+    },
+    {
+      "name": "T5 redo restores all replacements",
+      "passed": true
+    },
+    {
+      "name": "T5 typing while search is open refreshes matches immediately",
+      "passed": true
+    },
+    {
+      "name": "T5 search edit undo preserves source and original count",
+      "passed": true
+    },
+    {
+      "name": "T5 Escape closes search and returns editor focus",
+      "passed": true
+    },
+    {
+      "name": "T5 duplicate AST headings have unique keys and jump to the correct source line without editing",
+      "passed": true
+    },
+    {
+      "name": "T5 TOC jump preserves undo history",
+      "passed": true
+    },
+    {
+      "name": "T5 settings reconfigure the same instance, selection and full source",
+      "passed": true
+    },
+    {
+      "name": "T5 disabled scroll sync leaves the preview position untouched",
+      "passed": true
+    },
+    {
+      "name": "T5 source scroll locates preview blocks without selection transactions or looping",
+      "passed": true
+    },
+    {
+      "name": "T5 user preview scroll moves source without changing selection",
+      "passed": true
+    },
+    {
+      "name": "T5 settings failure reports concrete feedback without pretending persisted success",
+      "passed": true
+    },
+    {
+      "name": "T5 native SQLite contains all typed appearance settings",
+      "passed": true,
+      "detail": {
+        "font": "serif",
+        "fontSize": 20,
+        "wrap": false,
+        "width": 920,
+        "split": 60,
+        "sync": false
+      }
+    },
+    {
+      "name": "T5 settings and panel toggles preserve the original insertion history",
+      "passed": true
+    },
+    {
+      "name": "T5 history redo restores the exact original source after settings",
+      "passed": true
+    },
+    {
+      "name": "failed save retains visible complete draft and feedback",
+      "passed": true
+    },
+    {
+      "name": "failed save leaves native SQLite content unchanged",
+      "passed": true
+    },
+    {
+      "name": "normal close is prevented while body saving fails",
+      "passed": true
+    },
+    {
+      "name": "retry persists exact failed draft",
+      "passed": true
+    },
+    {
+      "name": "save receipts and preview updates preserve editor instance",
+      "passed": true
+    },
+    {
+      "name": "backup UI explicitly refuses to omit Markdown",
+      "passed": true
+    },
+    {
+      "name": "legacy rich text opens with original bold mark",
+      "passed": true
+    },
+    {
+      "name": "legacy editing retains TipTap format",
+      "passed": true
+    },
+    {
+      "name": "reopening Markdown retains full source",
+      "passed": true
+    },
+    {
+      "name": "preview renders real CommonMark and GFM DOM",
+      "passed": true
+    },
+    {
+      "name": "unknown fence and Mermaid remain literal; JavaScript highlights locally",
+      "passed": true
+    },
+    {
+      "name": "raw HTML, scripts, iframe, SVG and events stay inert text",
+      "passed": true
+    },
+    {
+      "name": "remote and local images are address-bearing placeholders",
+      "passed": true
+    },
+    {
+      "name": "no remote image or embedded HTML network requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "preview cannot navigate WebView through hrefs",
+      "passed": true
+    },
+    {
+      "name": "Front Matter and footnotes visibly degrade to raw content",
+      "passed": true
+    },
+    {
+      "name": "T5 native minimum window size applied",
+      "passed": true,
+      "detail": {
+        "requestedLogicalWidth": 760,
+        "clientWidth": 760,
+        "pid": 28772,
+        "clientHeight": 560,
+        "requestedLogicalHeight": 560,
+        "dpi": 96
+      }
+    },
+    {
+      "name": "T5 minimum viewport controls remain available without page overflow",
+      "passed": true,
+      "detail": {
+        "width": 760,
+        "scrollWidth": 760,
+        "find": true,
+        "editorHeight": 122
+      }
+    },
+    {
+      "name": "minimum viewport has editable area without page overflow",
+      "passed": true
+    },
+    {
+      "name": "narrow split degrades to a single source column",
+      "passed": true
+    },
+    {
+      "name": "narrow preview uses a single visible column without overflow",
+      "passed": true
+    },
+    {
+      "name": "T6 empty folder name reports failure and stays editable",
+      "passed": true
+    },
+    {
+      "name": "T6 folder rename persists through real UI",
+      "passed": true
+    },
+    {
+      "name": "T6 moving and favoriting retain source, editor instance and selection",
+      "passed": true
+    },
+    {
+      "name": "T6 project/folder/favorite/query intersect and results declare saved format and revision",
+      "passed": true
+    },
+    {
+      "name": "T6 dirty content remains visible before persistence",
+      "passed": true
+    },
+    {
+      "name": "T6 saved-content search excludes failed draft without navigating",
+      "passed": true
+    },
+    {
+      "name": "T6 organization during failed save leaves body revision and content untouched",
+      "passed": true
+    },
+    {
+      "name": "T6 original failed payload retries and is found only after saving",
+      "passed": true
+    },
+    {
+      "name": "T6 organization/filter/search preserve one-step source undo",
+      "passed": true
+    },
+    {
+      "name": "T6 failed metadata write never pretends favorite was changed",
+      "passed": true
+    },
+    {
+      "name": "T6 explicit metadata retry succeeds without saving or changing source",
+      "passed": true
+    },
+    {
+      "name": "T6 legacy TipTap uses the same folder and favorite features",
+      "passed": true
+    },
+    {
+      "name": "T6 nonempty folder deletion describes unclassification and history preservation",
+      "passed": true
+    },
+    {
+      "name": "T6 nonempty folder deletion detaches both formats and preserves all note fields",
+      "passed": true
+    },
+    {
+      "name": "T6 actual trash list opens the UI-created Markdown as read-only",
+      "passed": true
+    },
+    {
+      "name": "T6 UI restoration preserves source, format, folder and favorite",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"中文\"",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"🧩\"",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"%_\"",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"\\\\\"",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"english\"",
+      "passed": true
+    },
+    {
+      "name": "T6 literal saved search works through UI: \"   \"",
+      "passed": true
+    },
+    {
+      "name": "T6 fast searches do not reintroduce stale matches",
+      "passed": true
+    },
+    {
+      "name": "T6 project search and folders exclude unassigned notes",
+      "passed": true
+    },
+    {
+      "name": "T6 changing project keeps current editor open without mixing search scope",
+      "passed": true
+    },
+    {
+      "name": "T6 first UI page is bounded at 30 rows",
+      "passed": true
+    },
+    {
+      "name": "T6 second UI page appends to 60 rows",
+      "passed": true
+    },
+    {
+      "name": "T6 tied timestamp pages have no duplicates, missing rows or order drift",
+      "passed": true
+    },
+    {
+      "name": "T6 end-of-list and filter changes reset the page without navigating",
+      "passed": true
+    },
+    {
+      "name": "T6 unsupported record is located explicitly while other rows remain usable",
+      "passed": true
+    },
+    {
+      "name": "T6 retrying a damaged record preserves active editor and original raw data",
+      "passed": true
+    },
+    {
+      "name": "T6 whole-query failure is distinct from one unreadable record and keeps the current editor",
+      "passed": true
+    },
+    {
+      "name": "T6 actual query retry clears only the list error",
+      "passed": true
+    },
+    {
+      "name": "T6 real native minimum client size",
+      "passed": true,
+      "detail": {
+        "requestedLogicalWidth": 760,
+        "clientWidth": 760,
+        "pid": 28772,
+        "clientHeight": 560,
+        "requestedLogicalHeight": 560,
+        "dpi": 96
+      }
+    },
+    {
+      "name": "T6 minimum-window list is reachable by scrolling and opens with keyboard Enter",
+      "passed": true
+    },
+    {
+      "name": "T6 minimum-window empty filter retains the current editor",
+      "passed": true
+    },
+    {
+      "name": "T6 minimum window exposes scrollable organization and list without page overflow",
+      "passed": true
+    },
+    {
+      "name": "T6 Ctrl+K focuses workspace search from editor",
+      "passed": true
+    },
+    {
+      "name": "T6 keyboard moves from workspace search with visible focus",
+      "passed": true
+    },
+    {
+      "name": "T6 original complete source survives all organization work",
+      "passed": true
+    },
+    {
+      "name": "T7 native-selection cancellation creates nothing and keeps the actual editor and selection",
+      "passed": true
+    },
+    {
+      "name": "T7 native reader rejects caller-supplied paths without a selection token",
+      "passed": true
+    },
+    {
+      "name": "T7 pre-write UI explicitly declares fixed project/folder, strict UTF-8 and rejected mixed EOL policy",
+      "passed": true
+    },
+    {
+      "name": "T7 real native files produce per-file partial results; duplicate selection is deduplicated",
+      "passed": true,
+      "detail": [
+        {
+          "label": "1 · 中文 🧩 LF.md",
+          "directory": "来源目录：source-files",
+          "status": "成功",
+          "id": "3910e71a-e7d6-448a-aa52-ae7b5816f4a5"
+        },
+        {
+          "label": "2 · BOM CRLF.md",
+          "directory": "来源目录：source-files",
+          "status": "成功",
+          "id": "8af80a53-f015-4058-b8f6-3df287d576b7"
+        },
+        {
+          "label": "3 · 空文件.md",
+          "directory": "来源目录：source-files",
+          "status": "成功",
+          "id": "98d838f4-a1ac-4a6f-8eb0-a27504a6c4e5"
+        },
+        {
+          "label": "4 · 只有 BOM.md",
+          "directory": "来源目录：source-files",
+          "status": "成功",
+          "id": "57cf1aca-d8d0-484d-8789-aac1ce4aaf0e"
+        },
+        {
+          "label": "5 · 正文 FEFF 无末尾.md",
+          "directory": "来源目录：source-files",
+          "status": "成功",
+          "id": "19f69eb2-fcf1-4eff-9a43-89f1377a1432"
+        },
+        {
+          "label": "6 · 同名.md",
+          "directory": "来源目录：a",
+          "status": "成功",
+          "id": "bbbc83fc-e3f4-49d7-a817-cb5518090c17"
+        },
+        {
+          "label": "7 · 同名.md",
+          "directory": "来源目录：b",
+          "status": "成功",
+          "id": "96d38710-343e-4104-a2eb-ffe378623826"
+        },
+        {
+          "label": "8 · 写入重试.md",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "数据库写入未提交，可用原请求重试。"
+        },
+        {
+          "label": "9 · 非法 UTF8.md",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "编码：非法 UTF-8，字节偏移 0；未猜测其他编码"
+        },
+        {
+          "label": "10 · 混合换行.md",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "策略拒绝：混合换行或单独 CR 无法由当前 LF/CRLF 协议表达。请在外部另存为统一换行后重试；未写入。"
+        },
+        {
+          "label": "11 · 错误类型.txt",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "策略拒绝：只接受 .md 文件。请关闭本批后重新选择。"
+        },
+        {
+          "label": "12 · 超限.md",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "策略拒绝：单文件最多 1 MiB"
+        },
+        {
+          "label": "13 · 不存在.md",
+          "directory": "来源目录：source-files",
+          "status": "失败",
+          "error": "读取：文件不存在或无权访问。请关闭本批后重新选择。"
+        }
+      ]
+    },
+    {
+      "name": "T7 failures distinguish encoding, newline policy, native type/size/read and database stages",
+      "passed": true
+    },
+    {
+      "name": "T7 import preserves failing current draft, actual CM instance, selection and scroll",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: a/同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: b/同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 混合换行.md",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 错误类型.txt",
+      "passed": true
+    },
+    {
+      "name": "T7 source file unchanged by import: 超限.md",
+      "passed": true
+    },
+    {
+      "name": "T7 opening an import result is blocked by the active failed-save navigation guard",
+      "passed": true
+    },
+    {
+      "name": "T7 retry imports only failed files, preserving successful IDs and same-name distinct mappings",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 1 · 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 2 · BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 3 · 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 4 · 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 5 · 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 6 · 同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 7 · 同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 8 · 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "T7 full source, BOM, EOL, index and fixed target: 9 · 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "T7 failed imports leave no empty note or receipt",
+      "passed": true
+    },
+    {
+      "name": "T7 minimum-window dialog is scrollable, bounded and keyboard focused",
+      "passed": true
+    },
+    {
+      "name": "T7 dialog keyboard Tab keeps focus visible",
+      "passed": true
+    },
+    {
+      "name": "T7 both import entries are actually visible without overlapping inside the minimum-window toolbar",
+      "passed": true
+    },
+    {
+      "name": "T7 import did not clear current undo history",
+      "passed": true
+    },
+    {
+      "name": "T7 imported content can be edited, saved, searched, moved and favorited through real UI",
+      "passed": true
+    },
+    {
+      "name": "T7 imported resources never become active image/script elements",
+      "passed": true
+    },
+    {
+      "name": "T7 cancel accurately preserves committed files and marks outstanding items cancelled",
+      "passed": true
+    },
+    {
+      "name": "T7 returning from result dialogs preserves the complete original document",
+      "passed": true
+    },
+    {
+      "name": "T8 target is UI-imported with exact original source, CRLF and BOM",
+      "passed": true
+    },
+    {
+      "name": "T8 original material import still stores through its real UI handler without changing Markdown",
+      "passed": true
+    },
+    {
+      "name": "T8 adjacent/remote images and HTML remain inert before any explicit resource import",
+      "passed": true
+    },
+    {
+      "name": "T8 choosing files alone leaves the entire document and database unchanged",
+      "passed": true
+    },
+    {
+      "name": "T8 actual native path files give partial results and deduplicate repeated paths",
+      "passed": true,
+      "detail": [
+        {
+          "name": "中文 🧩 [图] &()#.png",
+          "status": "就绪",
+          "id": "762565dc-ec45-42cf-bb08-b25c2b15bdfb"
+        },
+        {
+          "name": "真正照片.jpg",
+          "status": "就绪",
+          "id": "b8b41400-dee0-4dbc-bd41-f0d1aed14e89"
+        },
+        {
+          "name": "同名.png",
+          "status": "就绪",
+          "id": "3352cbec-59d1-4913-b990-a4abef75aa6d"
+        },
+        {
+          "name": "同名.png",
+          "status": "就绪",
+          "id": "cb6b1a3b-5563-4741-9de4-5907f0cd2c4b"
+        },
+        {
+          "name": "普通附件 🧩 & [a].txt",
+          "status": "就绪",
+          "id": "4f16482c-06d8-4fed-9199-1aef49c7c2a0"
+        },
+        {
+          "name": "空档案.zip",
+          "status": "就绪",
+          "id": "86c961e0-1224-4446-9604-66cfd7cfaab6"
+        },
+        {
+          "name": "关联失败.txt",
+          "status": "失败",
+          "id": "62ac448c-7c63-4eaf-a58b-429c5c69fdba",
+          "error": "数据库：关联未提交：error returned from database: (code: 1811) t8_association_failure"
+        },
+        {
+          "name": "损坏.png",
+          "status": "失败",
+          "id": "f73d94ad-300c-4e4e-bf55-5991327cd875",
+          "error": "存储：图片：头部损坏或尺寸不可读取"
+        },
+        {
+          "name": "伪装.jpg",
+          "status": "失败",
+          "id": "bba97845-9d65-4197-9596-2fc5fbe1eeff",
+          "error": "存储：类型：扩展名与图片真实类型不符（仅 PNG/JPEG）"
+        },
+        {
+          "name": "主动.svg",
+          "status": "失败",
+          "id": "5b22b0ed-6f28-4d06-a691-0563bb1580f2",
+          "error": "存储：策略拒绝：仅接受 PNG/JPEG、UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx；SVG/HTML/可执行文件不导入"
+        },
+        {
+          "name": "空.txt",
+          "status": "失败",
+          "id": "ed1d719e-78d4-48e0-bcb8-e19ed7b4825e",
+          "error": "策略/授权：策略拒绝：空文件、单文件 8 MiB 或本批 32 MiB 超限"
+        },
+        {
+          "name": "大像素.png",
+          "status": "失败",
+          "id": "c415cd22-4827-44b3-bcaa-341ef3ea3ce9",
+          "error": "存储：策略拒绝：图片最长边 8192，最多 1600 万像素"
+        },
+        {
+          "name": "超限.png",
+          "status": "失败",
+          "id": "caf8cff8-999a-4440-aeb4-516dca15d4ab",
+          "error": "策略/授权：策略拒绝：空文件、单文件 8 MiB 或本批 32 MiB 超限"
+        },
+        {
+          "name": "不存在.txt",
+          "status": "失败",
+          "id": "6977edb4-400e-425f-8b6c-2fabd5b37217",
+          "error": "策略/授权：读取：文件不存在或无权访问"
+        }
+      ]
+    },
+    {
+      "name": "T8 errors identify corrupt/type/active/size/pixel/read/transaction failures",
+      "passed": true
+    },
+    {
+      "name": "T8 background preparation preserves the current editor and exact continuing draft",
+      "passed": true
+    },
+    {
+      "name": "T8 SQLite record/association rollback leaves no failed resource or source reference",
+      "passed": true
+    },
+    {
+      "name": "T8 original disk files remain byte-identical",
+      "passed": true
+    },
+    {
+      "name": "T8 per-item retry retains stable IDs and keeps already-successful records",
+      "passed": true
+    },
+    {
+      "name": "T8 deduplicated legacy material keeps its original authorized byte reader",
+      "passed": true
+    },
+    {
+      "name": "T8 switched target is explicit and insertion is disabled for another document",
+      "passed": true
+    },
+    {
+      "name": "T8 resource readiness is distinct from a failed body save",
+      "passed": true
+    },
+    {
+      "name": "T8 one actual UI undo restores every source byte before resource insertion",
+      "passed": true
+    },
+    {
+      "name": "T8 one actual UI redo restores all references in the same editor",
+      "passed": true
+    },
+    {
+      "name": "T8 normal close is blocked while the inserted body has not saved",
+      "passed": true
+    },
+    {
+      "name": "T8 fixed body retry saves complete original source plus only authorized references",
+      "passed": true
+    },
+    {
+      "name": "T8 unavailable database produces an unknown result, never a successful source reference",
+      "passed": true
+    },
+    {
+      "name": "T8 unknown resource result blocks normal window destruction",
+      "passed": true
+    },
+    {
+      "name": "T8 unknown retry uses the same logical ID and resolves exactly once",
+      "passed": true
+    },
+    {
+      "name": "T8 simulated clipboard image inserts and saves exact source without replacing other text",
+      "passed": true
+    },
+    {
+      "name": "T8 duplicate bytes reuse a material via source mapping while logical IDs remain different",
+      "passed": true
+    },
+    {
+      "name": "T8 a real occupied managed staging path fails without any body insertion",
+      "passed": true
+    },
+    {
+      "name": "T8 real storage failure retries the same item successfully",
+      "passed": true
+    },
+    {
+      "name": "T8 simulated file drop uses managed bytes and keeps the complete source/format",
+      "passed": true
+    },
+    {
+      "name": "T8 cancel distinguishes completed and cancelled items without modifying the draft",
+      "passed": true
+    },
+    {
+      "name": "T8 unpublished cancellation files are cleaned while committed resources remain",
+      "passed": true
+    },
+    {
+      "name": "T8 native chunk writes cannot exceed declared resource reservation",
+      "passed": true
+    },
+    {
+      "name": "T8 native finalization cannot publish an incomplete reserved file",
+      "passed": true
+    },
+    {
+      "name": "T8 actual Release decodes managed PNG/JPEG via Blob URLs with no remote/file sources",
+      "passed": true
+    },
+    {
+      "name": "T8 explicit attachment action copies complete original bytes through native controlled access",
+      "passed": true
+    },
+    {
+      "name": "T8 attachment access never overwrites an existing destination",
+      "passed": true
+    },
+    {
+      "name": "T8 cancelling attachment access keeps original and managed bytes intact",
+      "passed": true
+    },
+    {
+      "name": "T8 native reader refuses a logical ID associated only with another document",
+      "passed": true
+    },
+    {
+      "name": "T8 traversal references cannot cross the native ID boundary",
+      "passed": true
+    },
+    {
+      "name": "T8 legacy storage reader cannot bypass document association checks",
+      "passed": true
+    },
+    {
+      "name": "T8 missing file shows a logical-ID diagnostic and preserves the entire source",
+      "passed": true
+    },
+    {
+      "name": "T8 missing-file retry reads the restored managed copy without rewriting source",
+      "passed": true
+    },
+    {
+      "name": "T8 saved source remains searchable and independently organized",
+      "passed": true
+    },
+    {
+      "name": "T8 minimum-window resource confirmation stays within the client area",
+      "passed": true
+    },
+    {
+      "name": "T8 resource dialog supports visible keyboard focus",
+      "passed": true
+    },
+    {
+      "name": "T8 all original source files are still exact after all UI operations",
+      "passed": true
+    },
+    {
+      "name": "T8 known failed association retains its completed file until explicit dismiss or normal close",
+      "passed": true
+    },
+    {
+      "name": "T8 document switch releases every previously created object URL",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; script-src 'self' 'sha256-2bIKgfXdSaAJyXw7Ld4KYxj7k6icmqWWywSOz9dyOL4=' 'sha256-5IIo+3rUCvH/ZpVocqvL6qTmQ/bEMSgATEaKhPLjt+w=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LbZkH0quAWDPmZ6GbMxjFQOBF47e8mymK+iZ9wLKVa8=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-cLGEpf5JN2y0ktjYbJUDpHmzeuXcBeCPWjXNak5jTfY=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg=' 'sha256-sqjArCcmb6p7juPII5KhOu8KQ7fPgB6SIee7Oj7Hn0g=' 'sha256-ymIEf75HgdlKfMjsa0yJMmwJCUnXKouE7/5zk/dxg2I='",
+  "networkRequests": [
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://tauri.localhost/",
+    "http://tauri.localhost/EDITOR-THIRD-PARTY-NOTICES.txt",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/open_markdown_link",
+    "http://ipc.localhost/open_markdown_link",
+    "http://ipc.localhost/open_markdown_link",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Awindow%7Cclose",
+    "http://ipc.localhost/plugin%3Awindow%7Cclose",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://tauri.localhost/assets/RichTextEditor-DQjSRxV0.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/release_markdown_files",
+    "http://ipc.localhost/release_markdown_files",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/release_markdown_files",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/release_markdown_files",
+    "http://ipc.localhost/release_markdown_files",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/select_markdown_files",
+    "http://ipc.localhost/read_selected_markdown",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/begin_asset_write",
+    "http://ipc.localhost/begin_asset_write",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/finish_asset_write",
+    "http://ipc.localhost/finish_asset_write",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_stored_asset",
+    "http://ipc.localhost/read_stored_asset",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/17f8cd19-142b-4afb-a3a3-c0d9ab0b8f94",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/667cadc2-ce8e-42a0-90d3-2c04300b6353",
+    "blob:http://tauri.localhost/c7d8e31c-96d8-4991-9899-0dfd9abe59b3",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/178ea9f4-da26-4593-8105-78685e660a17",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Awindow%7Cclose",
+    "http://ipc.localhost/plugin%3Awindow%7Cclose",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/06555836-ee68-4938-9a70-9c9e3e9314ac",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/c1a80c39-1d06-4943-9d35-6e5c10cc5a7e",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/2a98e5b4-3fd5-4902-b9c6-b61b3d3a2ae8",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/153724f8-0e46-44f5-8cff-c12aa38315b5",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/begin_document_resource",
+    "http://ipc.localhost/begin_document_resource",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/finalize_document_resource",
+    "http://ipc.localhost/finalize_document_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Awindow%7Cclose",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/35d66be1-25f6-4c5a-b613-526a89cd71de",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/d4598422-b8e3-4dc7-9bd6-5dcd57ba30b6",
+    "blob:http://tauri.localhost/6c9ed448-4ba2-4474-bd25-0bc56e4ec709",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/fc52ceb7-912e-4ab8-9902-56762ab79ed4",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/8ee0f9a8-b95f-4089-829a-2e55b3c9eba6",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/begin_document_resource",
+    "http://ipc.localhost/inspect_prepared_resource",
+    "http://ipc.localhost/begin_document_resource",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/finalize_document_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/verify_document_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/dad3591a-ae68-4b96-8532-ff613aec9e74",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/74a35567-eb7d-492c-9a8c-1083327871f5",
+    "blob:http://tauri.localhost/c6b77d92-b2d7-4583-a3f5-fa8f6bfff372",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/c9bee93d-1ac8-41de-899d-39740783619c",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/3102ec8c-ff84-497b-9d72-28c85bd85f29",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/begin_document_resource",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/append_asset_chunk",
+    "http://ipc.localhost/finalize_document_resource",
+    "http://ipc.localhost/discard_document_resource",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_stored_asset",
+    "http://ipc.localhost/read_stored_asset",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/b6a6b066-adb7-4057-90f5-fa97f0621296",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/9725b2a2-f903-4f2d-9b93-f16cd136cadf",
+    "blob:http://tauri.localhost/b47ac7c6-a1b0-4f33-b34a-0192912c267f",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/275d23e9-b921-4ba0-97a6-598867c9d6d1",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/7a756a9a-64fe-42c5-ab0e-429ab5944f92",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/release_document_resources",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/select_document_resources",
+    "http://ipc.localhost/prepare_selected_resource",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-PKxqYLvW.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect"
+  ],
+  "url": "http://tauri.localhost/",
+  "realIME": "pending: Input.insertText is not an IME test",
+  "systemBrowser": "actual UI activation invoked native command without error; OS browser destination not inspected"
+}

@@ -4,11 +4,15 @@ import { documentToMarkdown, markdownToDocument } from './markdown';
 import { importAsset, type AssetImportRepository } from './assetImporter';
 
 describe('资料闭环基础能力', () => {
-  it('识别首批格式并往返 Markdown', () => {
+  it('识别首批格式并记录旧转换器的已知缺陷（禁止用于源码保存）', () => {
     expect(assetKindForMime('application/pdf', 'paper.pdf')).toBe('pdf');
     expect(assetKindForMime('image/png', 'cover.png')).toBe('image');
     const document = markdownToDocument('# 标题\n\n正文');
-    expect(documentToMarkdown(document)).toContain('# 标题');
+    expect(documentToMarkdown(document)).toBe('# 标题\\n正文\\n');
+    expect(markdownToDocument('```\n# literal\n```').content[1]?.type).toBe('heading');
+    const nested = markdownToDocument('- outer\n  - inner');
+    expect(nested.content.map(node => node.type)).toEqual(['bulletList', 'bulletList']);
+    expect(documentToMarkdown({ type: 'doc', content: [{ type: 'horizontalRule' }, { type: 'paragraph', content: [{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }] }] })).toBe('bold\\n');
     expect(normalizeWikiLinks('参见 [[第二篇|说明]]')).toEqual(['第二篇']);
   });
 

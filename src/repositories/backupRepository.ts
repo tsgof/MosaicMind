@@ -1,7 +1,8 @@
-import { decodeBackup, encodeBackup, type BackupPayload } from '../domain/backup';
+import { decodeBackup, encodeBackup, legacyBackupDocument, type BackupPayload } from '../domain/backup';
 import type { SqlClient } from './sqliteNoteRepository';
 import { backupNoteSchema } from '../domain/backup';
 import { RepositoryError } from '../domain/notes';
+import { decodeNoteContent } from '../domain/noteContent';
 
 export class BackupRepository {
   constructor(private readonly db: SqlClient) {}
@@ -11,10 +12,12 @@ export class BackupRepository {
     const rows = await this.db.select<{ id: string; title: string; content_json: string; plain_text: string; created_at: string; updated_at: string; deleted_at: string | null; revision: number }[]>(
       'SELECT id,title,content_json,plain_text,created_at,updated_at,deleted_at,revision FROM notes ORDER BY id',
     );
-    return encodeBackup(rows.map(row => backupNoteSchema.parse({
-      id: row.id, title: row.title, document: JSON.parse(row.content_json) as unknown, plainText: row.plain_text,
+    return encodeBackup(rows.map(row => {
+      const content = decodeNoteContent(row.content_json);
+      return backupNoteSchema.parse({
+      id: row.id, title: row.title, document: legacyBackupDocument(content), plainText: row.plain_text,
       createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision,
-    })));
+    }); }));
   }
 
   async restore(file: string, operationId: string): Promise<number> {

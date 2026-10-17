@@ -1,13 +1,9 @@
-import Ajv from 'ajv';
-import { z } from 'zod';
+import { ocr as validateOCR } from 'virtual:mosaicmind-ai-validators';
 import type { AIProvider, RequestContext } from '../providers/types';
-import { stageSchemas } from './schema';
+import { stageSchemas, ocrJsonSchema } from './schema';
 import type { StructuredProvider, StructuredRequest } from './pipeline';
 import type { ExtractionProvider } from './extraction';
 
-const ocrSchema=z.object({text:z.string().min(1).max(100000)}).strict();
-const ocrJsonSchema=z.toJSONSchema(ocrSchema,{target:'draft-7'});
-const validateOCR=new Ajv({strict:true}).compile<{text:string}>(ocrJsonSchema);
 export class StructuredJsonProvider implements StructuredProvider,ExtractionProvider {
   constructor(private readonly provider:AIProvider,private readonly context:RequestContext,private readonly model?:string,private readonly visionModel?:string,private readonly audioModel?:string){}
   async analyze(input:StructuredRequest):Promise<{json:string;model:string}>{

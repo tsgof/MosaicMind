@@ -1,0 +1,191 @@
+{
+  "checks": [
+    {
+      "name": "physical T7 full source/index/format/target: 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "physical T7 full source/index/format/target: 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "physical original import receipt remains exact: 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "source disk bytes unchanged since UI import/retry: 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "failed files produced no document",
+      "passed": true
+    },
+    {
+      "name": "cancellation accurately reports every committed file",
+      "passed": true
+    },
+    {
+      "name": "all selected original files unchanged except explicit harness encoding repair",
+      "passed": true
+    },
+    {
+      "name": "cancelled batch source files unchanged",
+      "passed": true
+    },
+    {
+      "name": "physical SQLite integrity after import and genuine restart",
+      "passed": true
+    }
+  ],
+  "databasePath": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261017.t9.run20261017140007\\mosaicmind.db",
+  "readOnlyPhysicalFile": true,
+  "driverBoundary": "Actual UI entry and confirmation; only the OS file-picker result is supplied through an environment manifest gated to this isolated T7 app identifier. Native authorization, byte reads, UTF-8 decoding, UI batch state and repository receipts run normally. CDP input is not real IME.",
+  "imports": [
+    {
+      "id": "e32d06a4-f173-4468-8949-b0a60017e377",
+      "sourceBytes": 259,
+      "sourceSha256": "2adc90641c5795f4531a03349ea22b693de4dfac69b7beb1f9107d3d94b568d5",
+      "originalFileSha256": "84f990f9ce110f8738972ba99b952332346b7a5f3d1a50cd6a3b37836d8081f1"
+    },
+    {
+      "id": "d26ac03c-5afd-4931-a972-815279ee5a66",
+      "sourceBytes": 20,
+      "sourceSha256": "e8059c76fa6cf61a47275310f8ee8569c628a036269b555eec230b46fe2eca53",
+      "originalFileSha256": "2c0f23b786786370f946f4e087143faee819dc34a5766fa9ac8ee71ecc6d5815"
+    },
+    {
+      "id": "950f4329-1b4d-47ab-8abc-70c4f81be9e8",
+      "sourceBytes": 0,
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalFileSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "25c59ad5-820c-4b42-b392-921029af6082",
+      "sourceBytes": 0,
+      "sourceSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalFileSha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5"
+    },
+    {
+      "id": "56415e52-9c6d-42d5-9761-359772e38d90",
+      "sourceBytes": 28,
+      "sourceSha256": "79c6715fbbb34855a2651676575b37949aea8b2cea8087e3e81e7ad4f6b57a8b",
+      "originalFileSha256": "f53a4a70143ea5d257ead1cc524456361efc73033d2e1b1c61babcf3759c09b3"
+    },
+    {
+      "id": "7fba8a7c-263f-4f9b-878f-e05ddd172369",
+      "sourceBytes": 9,
+      "sourceSha256": "a26ced4137c1b1349e47761994c2c5854337d4ab52290f2a0c0b12fbc3f77a2e",
+      "originalFileSha256": "a26ced4137c1b1349e47761994c2c5854337d4ab52290f2a0c0b12fbc3f77a2e"
+    },
+    {
+      "id": "c6793ef0-9c9e-4685-93f8-a528bbba316b",
+      "sourceBytes": 8,
+      "sourceSha256": "8eeb7d3ecb388c98b6160cf2602bb9e2a24aa3756e1a803770883e7ac987a8f9",
+      "originalFileSha256": "8eeb7d3ecb388c98b6160cf2602bb9e2a24aa3756e1a803770883e7ac987a8f9"
+    },
+    {
+      "id": "d5fdc898-086d-4aef-be28-ef7eab5f0854",
+      "sourceBytes": 34,
+      "sourceSha256": "ef00bce66672a8d4f5b83e20848148e590340b07382f17c59bf2f4eea63051b9",
+      "originalFileSha256": "ef00bce66672a8d4f5b83e20848148e590340b07382f17c59bf2f4eea63051b9"
+    },
+    {
+      "id": "27f47937-df3f-44d7-8c81-36af8ef47ab0",
+      "sourceBytes": 30,
+      "sourceSha256": "891f7f121f58c617464d0059aba148965727aefe4fc58f1477de69d9113dea66",
+      "originalFileSha256": "891f7f121f58c617464d0059aba148965727aefe4fc58f1477de69d9113dea66"
+    }
+  ]
+}

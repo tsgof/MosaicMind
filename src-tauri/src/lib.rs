@@ -3,6 +3,10 @@ mod backup;
 mod local_projects;
 mod asset_files;
 mod credentials;
+mod markdown_links;
+mod document_files;
+mod resource_files;
+mod document_export;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -51,10 +55,33 @@ pub fn run() {
         description: "persistent_explorer_undo_redo_history",
         sql: include_str!("../migrations/0009_explorer_history.sql"),
         kind: MigrationKind::Up,
+    }, Migration {
+        version: 10,
+        description: "note_organization_and_paging",
+        sql: include_str!("../migrations/0010_note_organization.sql"),
+        kind: MigrationKind::Up,
+    }, Migration {
+        version: 11,
+        description: "atomic_markdown_import",
+        sql: include_str!("../migrations/0011_markdown_import.sql"),
+        kind: MigrationKind::Up,
+    }, Migration {
+        version: 12,
+        description: "atomic_document_resources",
+        sql: include_str!("../migrations/0012_document_resources.sql"),
+        kind: MigrationKind::Up,
     }];
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![backup::write_local_backup, local_projects::create_project_directory, asset_files::begin_asset_write, asset_files::append_asset_chunk, asset_files::finish_asset_write, asset_files::discard_asset_write, asset_files::open_stored_asset, asset_files::read_stored_asset, credentials::credential_set, credentials::credential_get, credentials::credential_delete])
+        .manage(document_files::MarkdownSelections::default())
+        .manage(resource_files::ResourceSelections::default())
+        .manage(document_export::Exports::default())
+        .on_window_event(|window,event| {
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop{paths,position})=event {
+                resource_files::dropped(window,paths.clone(),*position);
+            }
+        })
+        .invoke_handler(tauri::generate_handler![document_export::select_document_export, document_export::prepare_document_export, document_export::inspect_document_export, document_export::publish_document_export, document_export::cancel_document_export, document_export::release_document_export, resource_files::select_document_resources, resource_files::prepare_selected_resource, resource_files::begin_document_resource, resource_files::finalize_document_resource, resource_files::inspect_prepared_resource, resource_files::read_document_resource, resource_files::verify_document_resource, resource_files::save_document_attachment, resource_files::discard_document_resource, resource_files::release_document_resources, document_files::select_markdown_files, document_files::read_selected_markdown, document_files::release_markdown_files, markdown_links::open_markdown_link, backup::write_local_backup, local_projects::create_project_directory, asset_files::begin_asset_write, asset_files::append_asset_chunk, asset_files::finish_asset_write, asset_files::discard_asset_write, asset_files::open_stored_asset, asset_files::read_stored_asset, credentials::credential_set, credentials::credential_get, credentials::credential_delete])
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:mosaicmind.db", migrations)

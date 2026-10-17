@@ -1,0 +1,20 @@
+﻿ M index.html
+ M package-lock.json
+ M package.json
+ M src-tauri/Cargo.lock
+ M src-tauri/Cargo.toml
+ M src-tauri/tauri.conf.json
+ M src/ai/providerAdapter.test.ts
+ M src/ai/providerAdapter.ts
+ M src/ai/schema.ts
+ M vite.config.ts
+?? "docs/audit/2026-10-15-\346\255\243\345\274\217\345\214\205\351\273\221\345\261\217\344\277\256\345\244\215.md"
+?? "docs/audit/2026-10-16-\351\241\271\347\233\256\345\217\257\350\241\214\346\200\247\344\270\216\345\270\202\345\234\272\344\273\267\345\200\274\345\206\215\350\257\204\344\274\260.md"
+?? docs/audit/markdown-t0-t3-20261016/
+?? docs/audit/release-startup-20261015/
+?? "docs/requirements/Markdown\347\274\226\350\276\221\345\231\250\351\230\266\346\256\265\345\256\236\346\226\275\350\256\241\345\210\222.md"
+?? scripts/release-startup-check.mjs
+?? src/ai/schemaDefinitions.ts
+?? src/aiValidators.d.ts
+?? src/startup.ts
+?? tooling/aiValidators.ts

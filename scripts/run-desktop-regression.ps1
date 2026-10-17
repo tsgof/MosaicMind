@@ -17,6 +17,41 @@ $candidateDevPorts = @($DevPort, 1437, 15120, 17654) | Select-Object -Unique
 $attemptRecords = [System.Collections.Generic.List[object]]::new()
 $selectedDevPort = $null
 
+function Stop-ProcessTree([int]$RootProcessId) {
+  # Kill a process together with all its descendants. PowerShell's .Kill()
+  # only terminates the top-level process and leaves children (vite dev
+  # server, tauri cli, cargo, WebView2 helpers) holding the dev/CDP ports.
+  if ($RootProcessId -le 0) { return }
+  & taskkill.exe /PID $RootProcessId /T /F 2>&1 | Out-Null
+}
+
+function Clear-StaleAcceptanceProcesses {
+  # Earlier runs could leave orphan process chains that keep the candidate
+  # dev ports and the CDP port occupied. They are identifiable by the
+  # acceptance-only markers below; user dev servers are never matched.
+  $processes = Get-CimInstance Win32_Process
+  $liveIds = [System.Collections.Generic.HashSet[int]]::new()
+  foreach ($process in $processes) { [void]$liveIds.Add([int]$process.ProcessId) }
+  foreach ($process in $processes) {
+    $commandLine = [string]$process.CommandLine
+    if (-not $commandLine) { continue }
+    $stale = $commandLine.Contains('tauri.reliability.conf.json')
+    if (-not $stale) {
+      foreach ($candidate in $candidateDevPorts) {
+        if ($commandLine.Contains("--port $candidate --strictPort")) { $stale = $true; break }
+      }
+    }
+    if (-not $stale -and $process.Name -eq 'mosaicmind.exe' -and $process.ExecutablePath -like '*\target\debug\mosaicmind.exe') {
+      # Debug app whose parent is already gone: an orphan from an earlier run.
+      $stale = -not $liveIds.Contains([int]$process.ParentProcessId)
+    }
+    if ($stale) {
+      Write-Host "Cleanup: stopping stale acceptance process tree (PID $($process.ProcessId), $($process.Name))."
+      Stop-ProcessTree $process.ProcessId
+    }
+  }
+}
+
 New-Item -ItemType Directory -Force -Path $evidencePath | Out-Null
 $config = [ordered]@{
   productName = 'MosaicMind Reliability'
@@ -44,6 +79,7 @@ function Set-DevPort([int]$port) {
 Push-Location $projectRoot
 try {
   $env:MOSAICMIND_RELIABILITY_APP_ID = $appId
+  Clear-StaleAcceptanceProcesses
   npm run build
 
   function Start-IsolatedApp([int]$port) {
@@ -54,7 +90,8 @@ try {
     $startedAt = Get-Date
     $process = Start-Process -FilePath 'npx.cmd' -ArgumentList @('tauri', 'dev', '--no-watch', '--config', $configPath) -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $appProcess = $null
-    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+    try {
+      for ($attempt = 0; $attempt -lt 120; $attempt++) {
       try {
         $targets = Invoke-RestMethod "http://127.0.0.1:$CdpPort/json/list"
         $target = $targets | Where-Object { $_.type -eq 'page' -and $_.url -like "http://127.0.0.1:$port/*" } | Select-Object -First 1
@@ -69,8 +106,19 @@ try {
         throw "Reliability app on dev port $port exited before CDP became available (exit $($process.ExitCode))."
       }
       Start-Sleep -Milliseconds 250
+      }
+      throw "Timed out waiting for WebView2 CDP at 127.0.0.1:$CdpPort for dev port $port"
+    } catch {
+      # Never leave a failed attempt's process tree behind: it would keep the
+      # dev port and the CDP port occupied for later attempts and later runs.
+      if ($appProcess) { try { Stop-ProcessTree $appProcess.Id } catch { } }
+      try { Stop-ProcessTree $process.Id } catch { }
+      foreach ($orphan in (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and ($_.CommandLine.Contains("--port $port --strictPort") -or $_.CommandLine.Contains('tauri.reliability.conf.json')) })) {
+        Write-Host "Cleanup: stopping orphaned acceptance process tree from failed attempt (PID $($orphan.ProcessId))."
+        Stop-ProcessTree $orphan.ProcessId
+      }
+      throw
     }
-    throw "Timed out waiting for WebView2 CDP at 127.0.0.1:$CdpPort for dev port $port"
   }
 
   function Stop-IsolatedApp($session) {
@@ -95,10 +143,12 @@ try {
     $appProcess.Refresh()
     if (-not $appProcess.HasExited) { $window.CloseMainWindow() | Out-Null; $appProcess.WaitForExit(10000) | Out-Null }
     $appProcess.Refresh()
-    if (-not $appProcess.HasExited) { $appProcess.Kill(); $appProcess.WaitForExit(5000) | Out-Null; throw 'Isolated app did not close normally after the regression run.' }
+    if (-not $appProcess.HasExited) { Stop-ProcessTree $appProcess.Id; $appProcess.WaitForExit(5000) | Out-Null }
+    $appProcess.Refresh()
+    if (-not $appProcess.HasExited) { throw 'Isolated app did not close normally after the regression run.' }
     $launcher = $session.Launcher
     $launcher.Refresh()
-    if (-not $launcher.HasExited) { $launcher.Kill(); $launcher.WaitForExit(5000) | Out-Null }
+    if (-not $launcher.HasExited) { Stop-ProcessTree $launcher.Id; $launcher.WaitForExit(5000) | Out-Null }
   }
 
   $session = $null

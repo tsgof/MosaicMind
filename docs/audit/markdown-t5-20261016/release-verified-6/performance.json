@@ -1,0 +1,86 @@
+{
+  "measuredAt": "2026-10-16T10:03:03.911Z",
+  "machine": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCpus": 20,
+    "ramBytes": 16870006784,
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Edg/149.0.4022.69",
+      "revision": "@6c7df6d8a61da958d863a718cc0403efd161d40d",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+      "jsVersion": "14.9.20.8"
+    },
+    "viewport": {
+      "width": 1600,
+      "height": 900,
+      "dpr": 1,
+      "hardwareConcurrency": 20
+    }
+  },
+  "method": "Isolated Release WebView2. Seed each sample through native SQLite after app-ID verification, then open through the actual search/list UI; open-to-frame includes UI search and polling. Five actual CDP Input.insertText single-character edits and next requestAnimationFrame. End-to-end preview observed at 100 ms polling including 150 ms debounce. Search includes CDP/UI update round trips. Bulk typing injection is excluded: a prior 100k CDP single insert hung Chromium editing. No real IME, clipboard, continuous-use, memory-budget or T13 claim.",
+  "samples": [
+    {
+      "target": "100000 Unicode code points",
+      "utf16Units": 101064,
+      "unicodeCodePoints": 100000,
+      "utf8Bytes": 119152,
+      "lines": 10637,
+      "openToFrameMs": 335.09999999403954,
+      "cdpOpenWallMs": 334.5562000000009,
+      "initialPreviewMs": 706.5,
+      "inputFrameMs": [
+        132.59999999403954,
+        100.5,
+        90.30000001192093,
+        89.59999999403954,
+        97.59999999403954
+      ],
+      "inputFrameP95Ms": 132.59999999403954,
+      "previewMs": [
+        505.5,
+        496.09999999403954,
+        508.5,
+        488.69999998807907,
+        490.19999998807907
+      ],
+      "searchMs": [
+        107.33050000000003,
+        108.93890000000101,
+        79.15590000000157
+      ]
+    },
+    {
+      "target": "1048576 UTF-8 bytes",
+      "utf16Units": 889422,
+      "unicodeCodePoints": 880060,
+      "utf8Bytes": 1048576,
+      "lines": 93621,
+      "openToFrameMs": 387.7999999821186,
+      "cdpOpenWallMs": 387.97839999999997,
+      "initialPreviewMs": 6538.5999999940395,
+      "inputFrameMs": [
+        1010.3000000119209,
+        893.1000000238419,
+        907.3000000119209,
+        854.5999999940395,
+        904.0999999940395
+      ],
+      "inputFrameP95Ms": 1010.3000000119209,
+      "previewMs": [
+        6644.5999999940395,
+        6613.100000023842,
+        6631.5,
+        6713.200000017881,
+        6897.4000000059605
+      ],
+      "searchMs": [
+        1227.435900000004,
+        847.1368999999977,
+        645.9274000000005
+      ]
+    }
+  ]
+}

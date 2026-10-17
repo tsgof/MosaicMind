@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { JSONContent } from '@tiptap/core';
+import type { NoteContent } from './noteContent';
 
 type Attribute = string | number | boolean | null;
 export interface RichTextNode {
@@ -47,8 +48,7 @@ export function toEditorContent(document: NoteDocument): JSONContent {
 export interface NoteDraft {
   projectId?: string | null;
   title: string;
-  document: NoteDocument;
-  plainText: string;
+  content: NoteContent;
 }
 
 export interface NoteSummary {
@@ -60,9 +60,13 @@ export interface NoteSummary {
   updatedAt: string;
   deletedAt: string | null;
   revision: number;
+  format?: 'markdown' | 'tiptap' | 'unknown';
+  folderId?: string | null;
+  favorite?: boolean;
+  issue?: string;
 }
 
-export interface Note extends NoteSummary, NoteDraft {}
+export interface Note extends NoteSummary, NoteDraft { plainText: string; }
 export type NoteView = 'notes' | 'trash';
 
 export class RepositoryError extends Error {

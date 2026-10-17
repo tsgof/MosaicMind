@@ -1,0 +1,355 @@
+{
+  "baselineFiles": 1035,
+  "unchangedFiles": 1018,
+  "changed": [
+    {
+      "path": "docs/requirements/Markdown编辑器阶段实施计划.md",
+      "sha256": "FC87BBDB3E30F88B118AAD55F10EB5B28C95B5C4748559DF2DB62C89A0FCFBFD",
+      "currentSha256": "9C29DDE7FBCD95EDA5B75695BBFCF5E2A9050C4BDACCF3C7B762928D20F05FEB"
+    },
+    {
+      "path": "scripts/check-markdown-t6-database.mjs",
+      "sha256": "114618027A712C2F6989EAB42F0E1EE94D7C06BE7AA7D33FDEFE11B809FF1496",
+      "currentSha256": "96BA572888BA7CEADF362136D03849D217C459C495533A3121DD67661F293A7C"
+    },
+    {
+      "path": "scripts/markdown-release-smoke.mjs",
+      "sha256": "31A099979160AEE16D916D93989D81A04E8A257B77E336324C8B053B01D3AB95",
+      "currentSha256": "4BA3A3A81E5874C7C8B9218DBC28DBCD3F7351A1CDCB681DBA5F2F1DEBA44269"
+    },
+    {
+      "path": "scripts/resize-smoke-window.ps1",
+      "sha256": "005B357979223D03C13439EAB0F50C4EC13C380F5B776F59DD51E528A5E95056",
+      "currentSha256": "489C21F001D839F23B132A621D56DAC469145ACB740E0EDD50F64A6B6FB7E328"
+    },
+    {
+      "path": "scripts/run-markdown-release-smoke.ps1",
+      "sha256": "113CD925BD9ABD4B579E812C2AB2900CF43BFBE9047E9624EF85713456A05FDD",
+      "currentSha256": "138F72F9C25927E1CDD9DDD4DEAAD752E55BEE77F026E60F7176138FC560C0D3"
+    },
+    {
+      "path": "src/App.test.tsx",
+      "sha256": "9138862AB01C488C39A110FA0EE78CE8C43C759C08AE898A92CB54DCCBD4F8EC",
+      "currentSha256": "8172B397C998395E5831E8973A1DB9F06F633E376D8A04CF84B801FC05CB7CEF"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "34B02A521155C837204BE6729D5CC5C8A4F64EBF17009722DFF4E427C12F7D52",
+      "currentSha256": "3A120AA59122690C1B6D7842943B4D2A663EF6D93D26C245D762344C6CB430A2"
+    },
+    {
+      "path": "src/lifecycle/closeWorkspace.test.ts",
+      "sha256": "1A7ED1EB3A4D79D160C53D4F7CF622C64D895FC421D55A790F946A760B6BF935",
+      "currentSha256": "A90E9B372696406FE760CCB3EBD482EADCF22F160904B4216CF9C898D3819960"
+    },
+    {
+      "path": "src/lifecycle/closeWorkspace.ts",
+      "sha256": "84181B932080EA13425EC33E43E4DA7BDD385027910DF7681CD90964F96A1DF6",
+      "currentSha256": "FAE219F1E5C7EB0225C2F0D4E27A7C51B7867D142DFE08DDA79E07FFADA717BC"
+    },
+    {
+      "path": "src/repositories/noteRepository.ts",
+      "sha256": "02F3E766CE94E4885C8F9EB426C74B05F27EAB29E06FBA453D528EAC6EE0D18A",
+      "currentSha256": "606544A3FF9A43ECDC4A597FFB7432BB2039398F6C214D29ADBDCB00C9AA12E3"
+    },
+    {
+      "path": "src/repositories/sqliteNoteRepository.integration.test.ts",
+      "sha256": "40F7FC5C092D98A0E76119A7F2679B840BD6DC6218F9887FCC48B21AB3EA1357",
+      "currentSha256": "0D489A84792BC0C2E5F468B6F9C3263771B5A7AE1AA806AC2942A75EA7489CFB"
+    },
+    {
+      "path": "src/repositories/sqliteNoteRepository.ts",
+      "sha256": "82E449FAD77ACC98B4B00337FCE5BACB90F47681C426578645B0CF3279DCA675",
+      "currentSha256": "1BD72A93CBD192B50D3D715368CD001A3DF91CEC3CE0A85AA45AF77BA26317A5"
+    },
+    {
+      "path": "src/state/workspace.ts",
+      "sha256": "34A4D19B3758C6870DC8357E15368DD5D75AF6B7C91D98AAD47DAD4342E83225",
+      "currentSha256": "439BE0E7242F31669C4613C7B90A8C2027AB85A0262CC6F8AA6D2AEBA0F765A0"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "DBA9D5C1EAA06C5321E5AB9D698157960AF1FAC9D14E924726A13B015476BFC9",
+      "currentSha256": "E57087277C45515BD23EB5E99C49E93360672021253AAAE27BE4CB67D8863703"
+    },
+    {
+      "path": "src/test/memoryOrganization.ts",
+      "sha256": "2BEC48574F8F2544B957766B1937FB08521976365E4BAFBCBC8DC668AB2D46CB",
+      "currentSha256": "E9479F66C07C1517275DC54DCCC72040F4FEF352F63B77FA489EFEB2CD3A556B"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "sha256": "33BF65C8A15769C0DDBF2BD286650875A2FE20BE674823BC85AEFA6402623D89",
+      "currentSha256": "545B022384B9F522D3E59B8F3EC3D79F18F6C461A6D02E9EA1B0EB341AE21E46"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "00B01ED96380C6D8A45AC81A28A3174C71D4F770181271561B972427E502ECD6",
+      "currentSha256": "A31561B2A33DB9C6505BEE87DA004E3447A35A2F721FB2EF74A94A276C018A5D"
+    }
+  ],
+  "missing": [],
+  "unexpectedChanges": [],
+  "protectedFiles": [
+    {
+      "path": "index.html",
+      "sha256": "787A31CCCD9D8812D1C0AF43B42D46F3A2800A29B22B4F849D443901DA86C526",
+      "unchanged": true
+    },
+    {
+      "path": "package.json",
+      "sha256": "8B04F05495839675F7B45B3F25F8DAEBA1238DCB3E3BF8BCE7873F61DF99BEB0",
+      "unchanged": true
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "791941AAAEF7E0C413DDB6EFBA742DD6FF62E601914EB16D1DCC5AF2E1510E94",
+      "unchanged": true
+    },
+    {
+      "path": "public/EDITOR-THIRD-PARTY-NOTICES.txt",
+      "sha256": "C04C67868A98CF0FA3FAACD488110E32E55757A779066D2C724EC103DBBD694B",
+      "unchanged": true
+    },
+    {
+      "path": "src/domain/noteContent.ts",
+      "sha256": "B334EBCE259EF322C5EAF18E23B6773FBAADF1A667FBCEFBC4927A6F060DC47C",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/documentSession.ts",
+      "sha256": "864D6FF77BF7C522C7EF83860548948BADBFB523C57ACCDC287C1F5C6BD8A966",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/EditorHost.tsx",
+      "sha256": "FF81123C3B3A94D6A133E2A5F2C2E2A325A8FAD122D9F363A59BDFA61EDBB7E6",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownCommands.test.ts",
+      "sha256": "D4BE6059028A1FCDA4B617E28C7F8DB451752FF6963CB57A4D9D86732634E4D3",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownCommands.ts",
+      "sha256": "5FDCDA2D76A60E30E38CD365F8B251EE534F83527DA14853BE870776B14114CB",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownDerived.test.ts",
+      "sha256": "D229306E380B2871EEB1AEFBFB6E097D294BA4B4B9D12060030C8758EB554D0D",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownDerived.ts",
+      "sha256": "29B62C915210A7B1980997889C505D33E6E1657F075DCE6273A16DE9B47A92DF",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/MarkdownInteractions.test.tsx",
+      "sha256": "76279FE9DDC05FF6DFC1297E06535B20ECC62F2EB72534C80DFE1D3053813E41",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/MarkdownPreview.test.tsx",
+      "sha256": "933D8D832F3D1397AB0680304A1D578578C18CAFFF6643EE52DA12789D4D5682",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/MarkdownPreview.tsx",
+      "sha256": "3319CA652837BE06BE9F0E8079F50FC11CBC14CDEE862B422445F93246A0C293",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownScroll.test.ts",
+      "sha256": "0D8F9B3F4AC790D4645529D3BD39FE14669ED92BC6783E3D5EE79F598E1EA198",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownScroll.ts",
+      "sha256": "416C619270DC47B8CD685FF3233B9F169B99D15A5B83E00D8659191240EB87C6",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownSearch.ts",
+      "sha256": "FC70E4D536914246D2F1D7D3E21B8C9E981FAECE3FF01BFF6C2B54494A000A69",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownSettings.test.ts",
+      "sha256": "0291B4E7AA1BB0FB045F12226D3079A9F4FBBB10784F0C86A9D25A9A4E369A76",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/markdownSettings.ts",
+      "sha256": "417E6A7F974FAE50F88E9165AC9FA638C5782686B8148C80C64B2A18342B9F5D",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/MarkdownSourceEditor.tsx",
+      "sha256": "665EBAE0E1C46E904427D88104DBD36A941D76CEDC638F73B867723E85EB8213",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/NoteInspector.tsx",
+      "sha256": "592CA83DAECF537B38F6D489AA2C6504C19858A3DE87333225B7B64730042491",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/RichTextEditor.tsx",
+      "sha256": "42B14899C4291523BE991F11327B7F76CAE7070C0465F18E201168AD0C0339EF",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/saveCoordinator.ts",
+      "sha256": "583006FE69B11D8BC576FBB0F90E190176A7D1709447B9B80B382B43CE6F15F5",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/sourceChanges.ts",
+      "sha256": "13912B705EA27D82CFA03DF1794A8EC4DED21A77B6123D09E3DFC5B94FA08C48",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/sourceHistory.test.ts",
+      "sha256": "7F731E01CAA7AA3640056EB01A21B6C28CE2B0F50020A3A2D108595EDCFD83B4",
+      "unchanged": true
+    },
+    {
+      "path": "src/editor/sourceHistory.ts",
+      "sha256": "48C5777C872330AE1D5215EF3D7C0CB47D96EA77F4B7DD8F9F636A5A22324B1C",
+      "unchanged": true
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "C22D2D5632EC45EFA752D92E46468BE0D614DA89C9A251E81AE8724F7E9C5831",
+      "unchanged": true
+    },
+    {
+      "path": "src/services/markdown.ts",
+      "sha256": "01B4ADD2C69A174A18E4ED12886D9D73CF40438AC9FE01CE0F4A4A1033DED8E0",
+      "unchanged": true
+    },
+    {
+      "path": "src/services/markdownPipeline.ts",
+      "sha256": "510D46CC711C7DD0BE17AE191D561DF81FCF897C6D33905E6C42B02394F195E2",
+      "unchanged": true
+    },
+    {
+      "path": "src/services/markdownPreview.worker.ts",
+      "sha256": "EEE11038173EAB9266013DCD104A5F971E9C2774E01C1392646D829C0A89E25C",
+      "unchanged": true
+    },
+    {
+      "path": "src/services/markdownPreviewClient.ts",
+      "sha256": "985621C17A13E0D1D2E35BF42DAAF2A644AE6D84CAD86A670064AB3204DC1EF4",
+      "unchanged": true
+    },
+    {
+      "path": "src/services/prepareNote.ts",
+      "sha256": "3F2FB6EA185434A6359713FD1CF901B0F2BCEE2BEDA65D4E3517686EA8EBAC67",
+      "unchanged": true
+    },
+    {
+      "path": "src/startup.ts",
+      "sha256": "477245BDBF3E939DF751ECFE53524549AB385DE1B0F3009ADB4B9BE3D4130CCD",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/capabilities/default.json",
+      "sha256": "5CB2FF6F3FE4B49EFD2ED58DD042081C0688B8F07A4F5B3EB34E7A2361165968",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": "F1D4360F636D593BB25B0B0AA9D43483EF3ADC6B5FB606F1074F1979D1570A36",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0001_notes.sql",
+      "sha256": "168363D0458B7987A0F124CD6D83FD5EBDF8968E3CF5F5F535EBAD3052360E35",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0002_note_operations.sql",
+      "sha256": "95B667896EA54C5B9DCF2F069E04E83C41B5CA67E96FD1160782AEDFFCE239AB",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0003_backup_restore.sql",
+      "sha256": "BD9A459AA5E269F941F46BD4CDB68B0AA5C2F0B3A7DC2715DEE25897033B06EA",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0004_core_entities.sql",
+      "sha256": "BE9A5194368C7939C75A37408FAA4A1A33C5B9A4684184B1A7417D97475652CA",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0005_library.sql",
+      "sha256": "391FA69D2E67C4931D5D110B7269970F13C95C527205C25E5E9AC09BC392AD37",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0006_ai_pipeline.sql",
+      "sha256": "FDE5A8747C27C051500D1352A3754B2F43A33AD63C58EB2987669F1F38EDDA97",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0007_multi_view_exploration.sql",
+      "sha256": "D1FACD3788C30BFE3BAC41064FDF1AE977C439677D0825E41C4181B1CCECFA41",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0008_view_layout_and_timeline.sql",
+      "sha256": "1E2F4240D335FEF3BB32F9029EBEBF43713B151D77D6D1F2037B2BBAC8F216A3",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0009_explorer_history.sql",
+      "sha256": "FD82B5B30C95549E9378595CE3B7D946D8C2692888D7226EFB565ACB69296CD3",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/migrations/0010_note_organization.sql",
+      "sha256": "8122BE3A84EF7EB6F37BC2B5C7CDF21A7D2D2400F49BDAD5630492D4C386F078",
+      "unchanged": true
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "sha256": "A3E8BCD11AA8DC3C0705530BFFF7AEDCC39E6CF775DCCEAD834693CC7F3CCA38",
+      "unchanged": true
+    },
+    {
+      "path": "tooling/aiValidators.ts",
+      "sha256": "6CE1E04D3EF621D11B9A3A890B1ACAB05392E209E5DB93498CD2280D6DCD948D",
+      "unchanged": true
+    },
+    {
+      "path": "tooling/lint/eslint.config.mjs",
+      "sha256": "63C75E1064510CC7D6EF292EEE50A42ABF09C41F34329C72F901795CEDB5E713",
+      "unchanged": true
+    },
+    {
+      "path": "tooling/lint/package.json",
+      "sha256": "535D0614611AA41C4D8849DE45402BA1A312697566AB2AF1CC3E7B9461063429",
+      "unchanged": true
+    },
+    {
+      "path": "tooling/lint/package-lock.json",
+      "sha256": "232B3E462709F1819016A60A763AD4876745AA4203687F2C38BB2E3912685FC5",
+      "unchanged": true
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "335BB7EECFC90E46FB793013BE75E8B2DF47DF041685374C0BB74254BBAF2209",
+      "unchanged": true
+    }
+  ],
+  "head": "ab79dbde28a9c5d2717dab5120bdc2f3dadde4a6",
+  "headUnchanged": true,
+  "stagedUnchanged": true,
+  "diffCheckExitCode": 0,
+  "note": "Hash equality proves the listed protected files unchanged from this round baseline, including pre-existing untracked files. Expected changed files contain the T7 additions; no prior files were removed. Semantic regressions are checked separately by tests and Release UI checks."
+}

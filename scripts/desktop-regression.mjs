@@ -113,9 +113,12 @@ try {
   await call('Input.insertText', { text: 'no-match-reliability-unique' });
   await wait(240);
   check('search query is visible in the current search field', await evaluate('document.querySelector(".search-field input")?.value === "no-match-reliability-unique"'));
-  log.push({ note: 'This workbench build has no rendered note-results list; result and loading-state assertions are not applicable.' });
+  await until('document.querySelector(".note-list")?.getAttribute("aria-busy")==="false"');
+  check('search renders a real empty result with saved-content source', await evaluate('document.querySelectorAll(".note-list-item").length===0 && document.querySelector(".note-list").textContent.includes("没有符合条件") && document.querySelector(".search-source").textContent.includes("已保存")'));
   await shot('07-search-empty');
   await key('a', 2); await key('Backspace'); await wait(250);
+  await until('document.querySelectorAll(".note-list-item").length>0');
+  check('clearing query restores a rendered list with revision and format', await evaluate('document.querySelector(".note-list-item").textContent.includes("已保存 r")'));
   await evaluate('document.querySelector(".title-input").focus()');
   await key('Tab');
   check('title Tab enters editor with visible focus', await evaluate('document.activeElement.classList.contains("prose-editor") && getComputedStyle(document.activeElement).outlineStyle !== "none"'));
@@ -143,7 +146,10 @@ try {
   await click(button('回收站'));
   await until('document.querySelector(".statusbar span:first-child")?.textContent === "本地工作区"');
   check('deleted note is retained in trash in the isolated database', (await rows('SELECT deleted_at FROM notes WHERE title=$1', [original])).some(note => note.deleted_at !== null));
-  log.push({ note: 'This workbench build does not render a trash note list; per-item read-only inspection is not applicable.' });
+  await until('document.querySelector(".note-list")?.getAttribute("aria-busy")==="false" && document.querySelectorAll(".note-list-item").length>0');
+  await click('[...document.querySelectorAll(".note-list-item")].find(b=>b.querySelector("strong").textContent===' + JSON.stringify(original) + ')');
+  await until('!!document.querySelector(".title-input")');
+  check('trash list opens read-only content and offers actual restore', await evaluate('document.querySelector(".title-input").readOnly && (document.querySelector(".cm-content")?.getAttribute("contenteditable")==="false" || document.querySelector(".prose-editor")?.getAttribute("contenteditable")==="false") && [...document.querySelectorAll("button")].some(b=>b.textContent.includes("恢复笔记"))'));
   await shot('10-trash-disabled');
   await click(button('我的笔记'));
   await until('!document.querySelector(".sidebar-heading button").disabled');

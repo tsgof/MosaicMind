@@ -1,0 +1,185 @@
+{
+  "mainId": "be6f7f64-88c3-4223-8200-dd1c623e7961",
+  "legacyId": "8c332ef4-5832-45c3-a52b-425ceec5dcf7",
+  "uiId": "3ac50422-07b2-4102-b11e-6d215b7b0c06",
+  "uiTitle": "T6 UI 中文 🧩 %_\\",
+  "folderId": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+  "projectId": "70ecf080-5333-41c2-b213-0b83ce0ecc85",
+  "projectFolderId": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+  "projectNoteId": "f91c2222-c1f4-4030-b8f6-f502a9b4c3af",
+  "metadata": [
+    {
+      "note_id": "108c50c9-2a63-4413-b168-602b0c4d974b",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "1f3a870d-46bf-4562-b396-95fb2b59fcb6",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "3ac50422-07b2-4102-b11e-6d215b7b0c06",
+      "folder_id": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+      "favorite": 1
+    },
+    {
+      "note_id": "877b12e0-e61c-4167-b3b8-1f8946038a7e",
+      "folder_id": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+      "favorite": 1
+    },
+    {
+      "note_id": "8c332ef4-5832-45c3-a52b-425ceec5dcf7",
+      "folder_id": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+      "favorite": 1
+    },
+    {
+      "note_id": "944405c7-1781-48a1-b23e-d326751445f5",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "a2bba941-fe29-447d-b542-4b09513947ab",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "b7849ed4-63b9-46e8-8971-5f67904a4441",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "be6f7f64-88c3-4223-8200-dd1c623e7961",
+      "folder_id": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+      "favorite": 1
+    },
+    {
+      "note_id": "c55815f0-cdb1-497b-a041-0ada79eab2bc",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "ccda9e88-f79c-4987-9f6a-ebbb31e02334",
+      "folder_id": null,
+      "favorite": 1
+    },
+    {
+      "note_id": "d57896be-623e-474c-8da0-b30286a5ad99",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "da3328ac-32d7-469d-9d5e-900e0ad62980",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 0
+    },
+    {
+      "note_id": "f91c2222-c1f4-4030-b8f6-f502a9b4c3af",
+      "folder_id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "favorite": 1
+    }
+  ],
+  "folders": [
+    {
+      "id": "145c67fc-f4af-4e6b-ae44-a5a787fc19b5",
+      "project_id": "70ecf080-5333-41c2-b213-0b83ce0ecc85",
+      "parent_id": null,
+      "name": "T6 项目文件夹",
+      "deleted_at": null
+    },
+    {
+      "id": "1d80c680-ad7a-46af-96ab-ed6e9fe1aff0",
+      "project_id": null,
+      "parent_id": null,
+      "name": "T6 持久文件夹",
+      "deleted_at": null
+    },
+    {
+      "id": "36366b3b-7744-4ba6-8664-4401d7e0200d",
+      "project_id": null,
+      "parent_id": null,
+      "name": "T6 资料",
+      "deleted_at": "2026-10-17T05:53:56.887Z"
+    }
+  ],
+  "preparedFixtures": {
+    "pagination": [
+      "3057ccaa-ffc0-45cd-9b6d-11fd334e84e9",
+      "ffca68f0-3322-4d60-a431-3150a2e0dbe4",
+      "b5d8acc5-d450-496c-9faf-9dc8a9cbb515",
+      "82fea716-7bd5-4ad2-afbe-416d01eba18c",
+      "fab6de70-257a-4871-b111-82848bb46c84",
+      "a78f80a5-d550-4a9f-b9b1-ce0f49563753",
+      "b0cc3d4d-0d7c-4e42-bc5b-1106e0f4c532",
+      "2c1589f0-8a86-4bb9-b2f8-f1ded932bbc6",
+      "0c94dd09-ed93-4faa-9d6f-cc516c107904",
+      "a4955a01-a696-4aed-835d-69ed9657ca9b",
+      "9ec4d3e5-b815-4c48-9239-1be8b8b24331",
+      "64d00e24-0cc3-44e4-9e47-6c6a959e3395",
+      "da78384b-49a7-4c28-8c4c-10461bc83f01",
+      "6ccf02dc-bb8a-4ddb-a779-50d4206c3be7",
+      "5a7c31e5-e627-42d5-ba89-4ae4b3dc7eb3",
+      "28610a0b-bbb6-4bf7-8096-30e8822339e0",
+      "3ef70b07-7749-4e48-95c5-88fe1e34632b",
+      "2e95a5c7-0963-4325-8f60-55428cd8af41",
+      "18ca15f3-70d9-4076-a396-588dc506fa46",
+      "b2d1c9af-c8b1-4832-a260-b182eb0887e5",
+      "f1015a23-c8f7-4a4a-9703-f7e8801ddbb7",
+      "09f0254e-735b-4b07-a3e5-eb2f3dadbac3",
+      "5c914237-878f-4e6f-83cd-4a1ff9cc11e0",
+      "488f7316-5812-4452-868a-0948b48b01ae",
+      "c765de08-25b6-40db-acbe-bb8c222b3a3c",
+      "f4f54273-cb8d-4951-a522-d8a1aec385b0",
+      "5fe9173c-4b77-40fb-9320-93ffc0b22eac",
+      "d2d186ac-3bdf-4d4c-ab38-578f98d6288d",
+      "437b32a5-bcf8-4b2c-9423-65c95a591c13",
+      "3d22de74-6fac-4ca5-8eb7-7745d1ab8efa",
+      "0b173b76-cba0-4ab8-8b19-6d36584acb68",
+      "2f151ed1-1be6-44e0-ad0c-bbf22fd2eb17",
+      "4b75df7f-6510-41b0-ab0d-1545f29e7471",
+      "44a218ae-b5af-41be-b447-e1af3a83f68b",
+      "d80da9c6-f776-4b12-89a6-ad816624babb",
+      "e2464c3f-8fda-4702-978c-4a3690889736",
+      "d6311d80-d863-4064-990b-bebb5f93c14f",
+      "2d26816f-b8f1-421c-ba3d-1953c314b690",
+      "c1648246-4cc0-47e8-8826-66b3861e1719",
+      "22a742f9-7d80-4707-9fba-6cf5e4273b2c",
+      "6c0f88b1-a3e8-4b0e-8e5a-9d9ca9fb0765",
+      "9b93b701-0ac7-4ac8-bf94-f0896b98f896",
+      "ab5cc9d4-6820-43b1-9332-4888926577fd",
+      "277bbc88-26b7-480e-83de-adfcfd3bfb79",
+      "8d4342d5-b502-4b5d-b49a-43a47dcf3495",
+      "9e4323fe-3335-4dbf-9dd8-882fe7b565a2",
+      "a411ffe2-a6c0-4366-93aa-dc8e02c2ff18",
+      "a6f7bb27-152e-48ea-bde8-a7e006d13805",
+      "38e1bbfd-a97d-4af3-8c1a-babfaa64f4de",
+      "208575ae-5525-4fcb-baf0-f5b71ecbb658",
+      "239b6fee-d92b-4210-8c3f-e7a7a72ef85b",
+      "1be25b4f-ba54-4853-98c0-dda5e522ef80",
+      "a22b4f56-b114-46c5-844e-ac2bc32b7ab2",
+      "67c66d88-61e7-4f35-a73a-0f02d292ae85",
+      "d8c3979b-055c-4b1e-bb29-d14bf085df67",
+      "32db1a05-e148-4437-ae7d-72eb7828e73c",
+      "e265145b-d5ef-485b-a196-3a09f27e6a8d",
+      "4580922f-e6ff-454c-9d14-1fa98b6737ce",
+      "c7005ef1-8867-4dc1-9168-afde2f66681f",
+      "e9be5cc4-dc40-464c-bcab-a6e8e3a998fc",
+      "c003f696-1256-41e7-b715-6508837f9c7b",
+      "39636c6f-42d9-4054-8496-0ba52d81508e",
+      "9817ab54-90a8-402f-948c-311b3cc7a161",
+      "f1d96794-0010-4d53-a839-36da1e9840f6",
+      "d5d18ff6-bbed-42ad-bec4-332f4bfab365",
+      "f8476020-2347-4da1-954b-f0c6f0bae719",
+      "a3a32cf7-1e23-4553-86df-e7b53bec5149"
+    ],
+    "damaged": {
+      "id": "17b837e0-835b-4364-9a9f-c21ad4c0a046",
+      "raw": "{\"format\":\"future\",\"schemaVersion\":9}"
+    }
+  },
+  "uiCreated": [
+    "3ac50422-07b2-4102-b11e-6d215b7b0c06",
+    "f91c2222-c1f4-4030-b8f6-f502a9b4c3af"
+  ],
+  "uiDeletedAndRestored": "3ac50422-07b2-4102-b11e-6d215b7b0c06"
+}

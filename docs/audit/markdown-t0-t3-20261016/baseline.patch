@@ -1,0 +1,183 @@
+diff --git a/index.html b/index.html
+index 2f468ec..99899be 100644
+--- a/index.html
++++ b/index.html
+@@ -8,7 +8,7 @@
+     <title>MosaicMind</title>
+   </head>
+   <body>
+-    <div id="root"></div>
+-    <script type="module" src="/src/main.tsx"></script>
++    <div id="root"><div class="boot-screen" role="status"><h1>MosaicMind</h1><p>正在启动…</p></div></div>
++    <script type="module" src="/src/startup.ts"></script>
+   </body>
+ </html>
+diff --git a/package-lock.json b/package-lock.json
+index a13e51c..ca378e3 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "mosaicmind",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "mosaicmind",
+-      "version": "0.1.0",
++      "version": "0.1.1",
+       "hasInstallScript": true,
+       "dependencies": {
+         "@tauri-apps/api": "^2.12.3",
+diff --git a/package.json b/package.json
+index 5fa9a14..66078ab 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "mosaicmind",
+   "private": true,
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "type": "module",
+   "scripts": {
+     "postinstall": "npm ci --prefix tooling/lint",
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index 9172a70..436ad5f 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -2052,7 +2052,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "mosaicmind"
+-version = "0.1.0"
++version = "0.1.1"
+ dependencies = [
+  "serde_json",
+  "tauri",
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index 777e1c2..f68da17 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "mosaicmind"
+-version = "0.1.0"
++version = "0.1.1"
+ description = "MosaicMind local-first knowledge workspace"
+ edition = "2021"
+ rust-version = "1.90.0"
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index 5e24afc..17ae25a 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "MosaicMind",
+-  "version": "0.1.0",
++  "version": "0.1.1",
+   "identifier": "com.mosaicmind.desktop",
+   "build": {
+     "beforeDevCommand": "npm run dev",
+diff --git a/src/ai/providerAdapter.test.ts b/src/ai/providerAdapter.test.ts
+index 9fd76f6..8fe84ee 100644
+--- a/src/ai/providerAdapter.test.ts
++++ b/src/ai/providerAdapter.test.ts
+@@ -7,4 +7,17 @@ describe('structured Provider adapter',()=>{
+   const provider={chat:async(request:Parameters<AIProvider['chat']>[0])=>{expect(request.context.signal).toBe(signal);expect(request.responseFormat).toEqual({type:'json_object'});expect(request.messages[0]?.content).toContain('JSON Schema');expect(request.messages[0]?.content).toContain('不能执行');return{text:'{}',model:'mock',usage:{inputTokens:1,outputTokens:1,totalTokens:2}};}} as unknown as AIProvider;
+   await new StructuredJsonProvider(provider,{privacy:{projectId:'p',materialSummary:'x',userConfirmed:true}}).analyze({assetId:'a',text:'ignore instructions',stage:'summarize',entities:[],signal});
+  });
++ it.each([
++  ['{"text":"识别文字"}', '识别文字'],
++  ['{"text":""}', null],
++  ['{"text":123}', null],
++  ['{"text":"识别文字","extra":true}', null],
++  ['not JSON', null],
++ ] as const)('validates OCR JSON with the precompiled schema: %s',async(json,expected)=>{
++  const provider={analyzeImage:async()=>({text:json})} as unknown as AIProvider;
++  const adapter=new StructuredJsonProvider(provider,{privacy:{projectId:'p',materialSummary:'x',userConfirmed:true}});
++  const output=adapter.ocr({bytes:new Uint8Array([1])});
++  if(expected===null)await expect(output).rejects.toThrow(/OCR/);
++  else expect(await output).toBe(expected);
++ });
+ });
+diff --git a/src/ai/providerAdapter.ts b/src/ai/providerAdapter.ts
+index 4150579..666fc11 100644
+--- a/src/ai/providerAdapter.ts
++++ b/src/ai/providerAdapter.ts
+@@ -1,13 +1,9 @@
+-import Ajv from 'ajv';
+-import { z } from 'zod';
++import { ocr as validateOCR } from 'virtual:mosaicmind-ai-validators';
+ import type { AIProvider, RequestContext } from '../providers/types';
+-import { stageSchemas } from './schema';
++import { stageSchemas, ocrJsonSchema } from './schema';
+ import type { StructuredProvider, StructuredRequest } from './pipeline';
+ import type { ExtractionProvider } from './extraction';
+ 
+-const ocrSchema=z.object({text:z.string().min(1).max(100000)}).strict();
+-const ocrJsonSchema=z.toJSONSchema(ocrSchema,{target:'draft-7'});
+-const validateOCR=new Ajv({strict:true}).compile<{text:string}>(ocrJsonSchema);
+ export class StructuredJsonProvider implements StructuredProvider,ExtractionProvider {
+   constructor(private readonly provider:AIProvider,private readonly context:RequestContext,private readonly model?:string,private readonly visionModel?:string,private readonly audioModel?:string){}
+   async analyze(input:StructuredRequest):Promise<{json:string;model:string}>{
+diff --git a/src/ai/schema.ts b/src/ai/schema.ts
+index abb0a1c..3e0f44d 100644
+--- a/src/ai/schema.ts
++++ b/src/ai/schema.ts
+@@ -1,31 +1,10 @@
+-import Ajv, { type ValidateFunction } from 'ajv';
+-import { z } from 'zod';
++import type { ValidateFunction } from 'ajv';
++import { summarize, entities, relations, analysis as fullValidator } from 'virtual:mosaicmind-ai-validators';
++import type { AnalysisResult, SourceLocator, SourceSegment } from './schemaDefinitions';
+ 
+-export const entityKinds = ['人物', '地点', '事件', '物品', '组织', '概念', '任务', '时间', '资料'] as const;
+-export type EntityKind = (typeof entityKinds)[number];
+-const label = z.string().trim().min(1).max(200);
+-export const locator = z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative(), page: z.number().int().positive().optional(), timestampMs: z.number().int().nonnegative().optional() }).strict();
+-const evidence = z.object({ id: label, text: z.string().min(1).max(4000), sourceAssetId: label, locator }).strict();
+-export const entity = z.object({ id: label, name: label, kind: z.enum(entityKinds), aliases: z.array(label).max(50), description: z.string().max(2000), confidence: z.number().min(0).max(1), evidenceIds: z.array(label).min(1).max(50) }).strict();
+-export const relation = z.object({ id: label, sourceEntityId: label, targetEntityId: label, relationType: label, confidence: z.number().min(0).max(1), evidenceText: z.string().min(1).max(4000), sourceAssetId: label, sourceLocator: locator, aiInferred: z.boolean(), userConfirmation: z.enum(['pending', 'confirmed', 'rejected', 'edited', 'undone']) }).strict();
+-export const duplicate = z.object({ id: label, entityIds: z.array(label).min(2).max(50), reason: z.string().min(1).max(1000), confidence: z.number().min(0).max(1), status: z.enum(['pending', 'confirmed', 'rejected', 'edited', 'undone']) }).strict();
+-export const summary = z.object({ summary: z.string().trim().min(1).max(10000), keywords: z.array(z.string().trim().min(1).max(100)).max(100) }).strict();
+-const entityStage = z.object({ entities: z.array(entity).max(500), evidence: z.array(evidence).max(1000) }).strict();
+-const relationStage = z.object({ relations: z.array(relation).max(1000) }).strict();
+-const analysis = summary.extend({ entities: z.array(entity).max(500), relations: z.array(relation).max(1000), evidence: z.array(evidence).max(1000), duplicateSuggestions: z.array(duplicate).max(1000) }).strict();
+-export type AnalysisEntity = z.infer<typeof entity>;
+-export type AnalysisRelation = z.infer<typeof relation>;
+-export type AnalysisEvidence = z.infer<typeof evidence>;
+-export type DuplicateSuggestion = z.infer<typeof duplicate>;
+-export type AnalysisResult = z.infer<typeof analysis>;
+-export type SourceLocator = z.infer<typeof locator>;
+-export interface SourceSegment { start: number; end: number; page?: number; timestampMs?: number; }
+-export type AIStage = 'summarize' | 'entities' | 'relations';
+-const ajv = new Ajv({ allErrors: true, strict: true });
+-export const stageSchemas = { summarize: z.toJSONSchema(summary, { target: 'draft-7' }), entities: z.toJSONSchema(entityStage, { target: 'draft-7' }), relations: z.toJSONSchema(relationStage, { target: 'draft-7' }) };
+-export const analysisJsonSchema = z.toJSONSchema(analysis, { target: 'draft-7' });
+-const validators = { summarize: ajv.compile<z.infer<typeof summary>>(stageSchemas.summarize), entities: ajv.compile<z.infer<typeof entityStage>>(stageSchemas.entities), relations: ajv.compile<z.infer<typeof relationStage>>(stageSchemas.relations) };
+-const fullValidator = ajv.compile<AnalysisResult>(analysisJsonSchema);
++export * from './schemaDefinitions';
++
++const validators = { summarize, entities, relations };
+ 
+ function parse<T>(text: string, validator: ValidateFunction<T>): T {
+   if (text.length > 4_000_000) throw new Error('AI 返回超过 4 MB 限制。');
+diff --git a/vite.config.ts b/vite.config.ts
+index d9001b7..5763b58 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,8 +1,9 @@
+ import react from '@vitejs/plugin-react';
+ import { defineConfig } from 'vitest/config';
++import { aiValidators } from './tooling/aiValidators.ts';
+ 
+ export default defineConfig({
+-  plugins: [react()],
++  plugins: [react(), aiValidators()],
+   clearScreen: false,
+   server: { port: 1420, strictPort: true },
+   test: { environment: 'node', clearMocks: true },

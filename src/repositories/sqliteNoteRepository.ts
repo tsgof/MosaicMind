@@ -1,6 +1,10 @@
 import { z } from 'zod';
-import { documentSchema, RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
+import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
+import { decodeNoteContent } from '../domain/noteContent';
+import { prepareNote } from '../services/prepareNote';
+import type { ImportTarget } from '../services/markdownImport';
 import type { NoteRepository } from './noteRepository';
+import { folderNameSchema, type NoteCursor, type NoteFolder, type NoteListFilter, type NoteOrganization, type NotePage } from '../domain/organization';
 
 export interface SqlClient {
   select<T>(sql: string, values?: unknown[]): Promise<T>;
@@ -21,28 +25,115 @@ function summary(row: z.infer<typeof summarySchema>): NoteSummary {
     updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision };
 }
 
-function encode(draft: NoteDraft): string {
-  const parsed = documentSchema.safeParse(draft.document);
-  if (!parsed.success || draft.title.length > 200) {
-    throw new RepositoryError('invalid', '笔记格式无效或标题超过 200 个字符，未写入数据库。');
-  }
-  const json = JSON.stringify(parsed.data);
-  if (json.length > 4_000_000) throw new RepositoryError('invalid', '单篇笔记内容超过当前 4 MB 限制，请拆分后保存。');
-  return json;
-}
-
 export class SqliteNoteRepository implements NoteRepository {
   constructor(private readonly db: SqlClient) {}
 
   async list(query: string, view: NoteView, projectId?: string | null): Promise<NoteSummary[]> {
-    // Literal substring search also works for unsegmented Chinese. No user input becomes SQL syntax.
-    const rows = await this.db.select<unknown[]>(
-      `SELECT ${columns} FROM notes WHERE deleted_at IS ${view === 'trash' ? 'NOT ' : ''}NULL
-       AND ($1 = '' OR instr(lower(title), lower($2)) > 0 OR instr(lower(plain_text), lower($3)) > 0)
-       AND ($4 = 0 OR project_id IS $5)
-       ORDER BY updated_at DESC, id ASC`, [query.trim(), query.trim(), query.trim(), projectId === undefined ? 0 : 1, projectId ?? null],
+    return (await this.listPage({ query, view, ...(projectId !== undefined ? { projectId } : {}) })).items;
+  }
+
+  async listPage(filter: NoteListFilter, cursor: NoteCursor | null = null, limit = 30): Promise<NotePage> {
+    z.number().int().min(1).max(100).parse(limit);
+    if (cursor) z.object({ updatedAt: z.string(), id: z.string() }).parse(cursor);
+    // Literal substring: ASCII case-insensitive; Chinese/emoji/LIKE metacharacters stay literal.
+    // Only surrounding query whitespace is ignored. No full content is transferred or parsed here.
+    const rows = await this.db.select<Record<string, unknown>[]>(
+      `SELECT n.id,n.project_id,n.title,substr(n.plain_text,1,100) AS excerpt,
+        n.created_at,n.updated_at,n.deleted_at,n.revision,o.folder_id,coalesce(o.favorite,0) AS favorite,
+        CASE WHEN json_valid(n.content_json) THEN CASE
+          WHEN json_extract(n.content_json,'$.type')='doc' AND json_type(n.content_json,'$.content')='array' THEN 'tiptap'
+          WHEN json_extract(n.content_json,'$.schemaVersion')=1 THEN CASE
+            WHEN json_extract(n.content_json,'$.format')='markdown' AND json_type(n.content_json,'$.source')='text'
+              AND json_extract(n.content_json,'$.textFormat.encoding')='utf-8'
+              AND json_type(n.content_json,'$.textFormat.bom') IN ('true','false')
+              AND json_extract(n.content_json,'$.textFormat.eol') IN ('lf','crlf') THEN 'markdown'
+            WHEN json_extract(n.content_json,'$.format')='tiptap' AND json_extract(n.content_json,'$.document.type')='doc'
+              AND json_type(n.content_json,'$.document.content')='array' THEN 'tiptap'
+            ELSE 'unknown' END ELSE 'unknown' END ELSE 'unknown' END AS format
+       FROM notes n LEFT JOIN note_organization o ON o.note_id=n.id
+       WHERE n.deleted_at IS ${filter.view === 'trash' ? 'NOT ' : ''}NULL
+       AND ($1='' OR instr(lower(n.title),lower($1))>0 OR instr(lower(n.plain_text),lower($1))>0)
+       AND ($2=0 OR n.project_id IS $3) AND ($4=0 OR o.folder_id IS $5)
+       AND ($6=0 OR o.favorite=1)
+       AND ($7=0 OR n.updated_at < $8 OR (n.updated_at=$8 AND n.id>$9))
+       ORDER BY n.updated_at DESC,n.id ASC LIMIT $10`,
+      [filter.query.trim(), filter.projectId === undefined ? 0 : 1, filter.projectId ?? null,
+        filter.folderId === undefined ? 0 : 1, filter.folderId ?? null, filter.favoritesOnly ? 1 : 0,
+        cursor ? 1 : 0, cursor?.updatedAt ?? '', cursor?.id ?? '', limit + 1],
     );
-    return rows.map(row => summary(summarySchema.parse(row)));
+    const selected = rows.slice(0, limit);
+    const items = selected.map((row): NoteSummary => {
+      const parsed = summarySchema.safeParse(row);
+      const organization = z.object({ folder_id: z.string().uuid().nullable(), favorite: z.union([z.literal(0), z.literal(1)]) }).safeParse(row);
+      const format = row.format === 'markdown' || row.format === 'tiptap' ? row.format : 'unknown';
+      if (!parsed.success || !organization.success) return {
+        id: String(row.id), title: typeof row.title === 'string' ? row.title.slice(0, 200) : '无法读取的记录', excerpt: '',
+        createdAt: '', updatedAt: '', deletedAt: filter.view === 'trash' ? 'unknown' : null, revision: 0,
+        format: 'unknown' as const, issue: '字段校验失败；原始记录已保留。',
+      };
+      return { ...summary(parsed.data), folderId: organization.data.folder_id, favorite: organization.data.favorite === 1, format,
+        ...(format === 'unknown' ? { issue: '正文损坏或格式/版本不受支持；原始记录已保留。' } : {}) };
+    });
+    const last = selected.at(-1);
+    return { items, nextCursor: rows.length > limit && last ? { updatedAt: String(last.updated_at), id: String(last.id) } : null };
+  }
+
+  async listFolders(projectId: string | null): Promise<NoteFolder[]> {
+    const rows = await this.db.select<unknown[]>(
+      'SELECT id,project_id,parent_id,name FROM folders WHERE project_id IS $1 AND deleted_at IS NULL ORDER BY name COLLATE NOCASE,id', [projectId]);
+    return rows.map(row => {
+      const value = z.object({ id: z.string().uuid(), project_id: z.string().uuid().nullable(), parent_id: z.string().nullable(), name: z.string() }).parse(row);
+      return { id: value.id, projectId: value.project_id, parentId: value.parent_id, name: value.name };
+    });
+  }
+
+  private folderName(name: string): string {
+    const parsed = folderNameSchema.safeParse(name);
+    if (!parsed.success) throw new RepositoryError('invalid', '文件夹名称须为 1—200 个字符，不能包含控制字符。');
+    return parsed.data;
+  }
+
+  private async organizationWrite(sql: string, values: unknown[]): Promise<void> {
+    try { await this.db.execute(sql, values); }
+    catch (error) {
+      const reason = String(error);
+      const message = reason.includes('folder_duplicate_name') ? '同级文件夹名称已存在。'
+        : reason.includes('folder_has_children_or_assets') ? '文件夹包含子文件夹或素材，请先在原功能中整理；文档未删除。'
+        : reason.includes('note_folder_scope') ? '文件夹不可用或不属于该文档的项目，请刷新后重试。'
+        : '整理操作失败，请检查本地数据库后重试；正文和草稿未改动。';
+      throw new RepositoryError('storage', message);
+    }
+  }
+
+  async createFolder(projectId: string | null, name: string, id = crypto.randomUUID()): Promise<void> {
+    z.string().uuid().parse(id);
+    await this.organizationWrite('INSERT INTO folders(id,project_id,name) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING', [id, projectId, this.folderName(name)]);
+  }
+  async renameFolder(id: string, projectId: string | null, name: string): Promise<void> {
+    await this.requireFolder(id, projectId);
+    await this.organizationWrite("UPDATE folders SET name=$1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=$2 AND project_id IS $3 AND deleted_at IS NULL", [this.folderName(name), id, projectId]);
+  }
+  private async requireFolder(id: string, projectId: string | null): Promise<void> {
+    const rows = await this.db.select<unknown[]>('SELECT id FROM folders WHERE id=$1 AND project_id IS $2 AND deleted_at IS NULL', [id, projectId]);
+    if (!rows.length) throw new RepositoryError('invalid', '文件夹已不可用，请刷新后重试。');
+  }
+  async deleteFolder(id: string, projectId: string | null): Promise<void> {
+    // A single statement + trigger atomically detaches live AND trash notes; never updates notes.
+    await this.organizationWrite("UPDATE folders SET deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=$1 AND project_id IS $2 AND deleted_at IS NULL", [id, projectId]);
+  }
+  async getOrganization(id: string): Promise<NoteOrganization> {
+    const rows = await this.db.select<unknown[]>('SELECT o.folder_id,coalesce(o.favorite,0) AS favorite FROM notes n LEFT JOIN note_organization o ON n.id=o.note_id WHERE n.id=$1', [id]);
+    const value = z.object({ folder_id: z.string().uuid().nullable(), favorite: z.union([z.literal(0), z.literal(1)]) }).parse(rows[0]);
+    return { folderId: value.folder_id, favorite: value.favorite === 1 };
+  }
+  async organize(id: string, patch: Partial<NoteOrganization>): Promise<void> {
+    z.object({ folderId: z.string().uuid().nullable().optional(), favorite: z.boolean().optional() }).strict().parse(patch);
+    if (!Object.keys(patch).length) return;
+    await this.organizationWrite(`INSERT INTO note_organization(note_id,folder_id,favorite)
+      VALUES($1,$2,$3) ON CONFLICT(note_id) DO UPDATE SET
+      folder_id=CASE WHEN $4=1 THEN excluded.folder_id ELSE note_organization.folder_id END,
+      favorite=CASE WHEN $5=1 THEN excluded.favorite ELSE note_organization.favorite END`,
+    [id, patch.folderId ?? null, patch.favorite ? 1 : 0, patch.folderId !== undefined ? 1 : 0, patch.favorite !== undefined ? 1 : 0]);
   }
 
   async get(id: string): Promise<Note> {
@@ -53,20 +144,30 @@ export class SqliteNoteRepository implements NoteRepository {
   private decode(row: unknown): Note {
     const parsed = rowSchema.safeParse(row);
     if (!parsed.success) throw new RepositoryError('storage', '笔记不存在或数据格式异常，未覆盖原始记录。');
-    let document: unknown;
-    try { document = JSON.parse(parsed.data.content_json) as unknown; }
-    catch { throw new RepositoryError('storage', '笔记正文无法读取，原始记录已保留。'); }
-    const content = documentSchema.safeParse(document);
-    if (!content.success) throw new RepositoryError('storage', '笔记正文格式不受支持，原始记录已保留。');
-    return { ...summary(parsed.data), document: content.data, plainText: parsed.data.plain_text };
+    return { ...summary(parsed.data), content: decodeNoteContent(parsed.data.content_json), plainText: parsed.data.plain_text };
   }
 
-  async create(draft: NoteDraft, operationId = crypto.randomUUID()): Promise<Note> {
-    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: encode(draft), text: draft.plainText });
+  private importRequest(draft: NoteDraft, operationId: string, target: ImportTarget) {
+    z.object({ projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable() }).strict().parse(target);
+    if ((draft.projectId ?? null) !== target.projectId || draft.content.format !== 'markdown') throw new RepositoryError('invalid', '导入目标与正文请求不一致。');
+    const prepared = prepareNote(draft);
+    return { kind: 'import', id: operationId, projectId: target.projectId, folderId: target.folderId, title: draft.title, content: prepared.contentJson, text: prepared.plainText };
+  }
+
+  async inspectImport(draft: NoteDraft, operationId: string, target: ImportTarget): Promise<Note | null> {
+    z.string().uuid().parse(operationId);
+    return this.receipt(operationId, JSON.stringify(this.importRequest(draft, operationId, target)));
+  }
+
+  async create(draft: NoteDraft, operationId: string = crypto.randomUUID(), importTarget?: ImportTarget): Promise<Note> {
+    if (importTarget) return this.mutate(operationId, this.importRequest(draft, operationId, importTarget));
+    const prepared = prepareNote(draft);
+    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
   }
 
   async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
-    return this.mutate(operationId, { kind: 'save', id, revision: expectedRevision, title: draft.title, content: encode(draft), text: draft.plainText });
+    const prepared = prepareNote(draft);
+    return this.mutate(operationId, { kind: 'save', id, revision: expectedRevision, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
   }
 
   async setDeleted(id: string, deleted: boolean, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
@@ -82,12 +183,20 @@ export class SqliteNoteRepository implements NoteRepository {
         [operationId, json],
       );
     } catch (error) {
+      if (String(error).includes('import_target_unavailable')) throw new RepositoryError('invalid', '导入目标项目或文件夹已失效，未改投其他位置。');
       if (String(error).includes('note_revision_conflict')) {
         throw new RepositoryError('conflict', '笔记已在别处修改或移除，保存已停止。当前编辑仍保留，可另存为新笔记。');
       }
       throw error;
     }
+    const note = await this.receipt(operationId, json);
+    if (!note) throw new RepositoryError('storage', '操作收据尚未确认，请使用原请求重试。');
+    return note;
+  }
+
+  private async receipt(operationId: string, json: string): Promise<Note | null> {
     const rows = await this.db.select<unknown[]>('SELECT request_json, result_json FROM note_operations WHERE operation_id=$1', [operationId]);
+    if (!rows.length) return null;
     const receipt = z.object({ request_json: z.string(), result_json: z.string() }).parse(rows[0]);
     if (receipt.request_json !== json) throw new RepositoryError('invalid', '重试操作与原请求不一致，未写入数据。');
     return this.decode(JSON.parse(receipt.result_json) as unknown);

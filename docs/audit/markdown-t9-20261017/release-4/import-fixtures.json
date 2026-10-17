@@ -1,0 +1,106 @@
+{
+  "root": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files",
+  "files": [
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\中文 🧩 LF.md",
+      "relative": "中文 🧩 LF.md",
+      "originalHex": "2d2d2d0a7469746c653a20e4bf9de79599e58e9fe59d970a2d2d2d0a0a2320e4b8ade6968720f09fa7a92065cc8120200a09e7bca9e8bf9b20200a606060637573746f6d0a23206c69746572616c0a6060600a5be5bc95e794a85d5b69645d0a5b69645d3a202e2fe79bb8e982bb2e6d640a215be99984e4bbb65d282e2fe79bb8e982bb2e706e67290a215be8bf9ce7a88b5d2868747470733a2f2f6d61726b646f776e2d74372e696e76616c69642f696d6167652e706e67290a3c7363726970743e77696e646f772e5f5f743750776e65643d313c2f7363726970743e0a3a3a3ae69caae79fa50a"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\BOM CRLF.md",
+      "relative": "BOM CRLF.md",
+      "originalHex": "efbbbf232043524c460d0a0d0ae5b0bee99a8f20200d0a"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\空文件.md",
+      "relative": "空文件.md",
+      "originalHex": ""
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\只有 BOM.md",
+      "relative": "只有 BOM.md",
+      "originalHex": "efbbbf"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\正文 FEFF 无末尾.md",
+      "relative": "正文 FEFF 无末尾.md",
+      "originalHex": "efbbbfefbbbfe4b8ade696872065cc8120f09fa7a920e697a0e69cabe5b0be"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\a\\同名.md",
+      "relative": "a/同名.md",
+      "originalHex": "e5908ce5908d20410a"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\b\\同名.md",
+      "relative": "b/同名.md",
+      "originalHex": "e5908ce5908d2042"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\写入重试.md",
+      "relative": "写入重试.md",
+      "originalHex": "e695b0e68daee5ba93e5a4b1e8b4a5e5908ee58e9fe8afb7e6b182e9878de8af950a"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\非法 UTF8.md",
+      "relative": "非法 UTF8.md",
+      "originalHex": "ffc0af",
+      "repairedHex": "e4bfaee5a48de5908ee79a84205554462d3820e4b8ade6968720f09fa7a9"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\混合换行.md",
+      "relative": "混合换行.md",
+      "originalHex": "e7acace4b880e8a18c0d0ae7acace4ba8ce8a18c0a"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\错误类型.txt",
+      "relative": "错误类型.txt",
+      "originalHex": "e4b88de883bde4bd9ce4b8bae69687e6a1a3e5afbce585a5"
+    },
+    {
+      "filename": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\超限.md",
+      "relative": "超限.md",
+      "originalHex": null,
+      "originalSha256": "2cb74edba754a81d121c9db6833704a8e7d417e5b13d1a19f4a52f007d644264"
+    }
+  ],
+  "missing": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\不存在.md",
+  "manifest": [
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\中文 🧩 LF.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\BOM CRLF.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\空文件.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\只有 BOM.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\正文 FEFF 无末尾.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\a\\同名.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\b\\同名.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\写入重试.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\非法 UTF8.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\混合换行.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\错误类型.txt",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\超限.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\不存在.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\中文 🧩 LF.md"
+  ],
+  "cancelFiles": [
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-0.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-1.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-2.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-3.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-4.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-5.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-6.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-7.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-8.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-9.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-10.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-11.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-12.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-13.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-14.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-15.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-16.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-17.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-18.md",
+    "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t9-20261017\\release-4\\source-files\\取消-19.md"
+  ]
+}

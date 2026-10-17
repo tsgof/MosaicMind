@@ -14,6 +14,7 @@ import type { CoreRepository } from './repositories/coreRepository';
 import type { ExplorerRepository } from './repositories/explorerRepository';
 import type { Project } from './domain/core';
 import './styles.css';
+import { markdownSettings } from './editor/markdownSettings';
 
 export function Bootstrap() {
   const [store, setStore] = useState<WorkspaceStore | null>(null);
@@ -44,7 +45,7 @@ export function Bootstrap() {
         const explorer = await openExplorerRepository();
         await ai.recoverInterrupted();
         const backupService = await openBackupService();
-        current = createWorkspaceStore(repository);
+        current = createWorkspaceStore(repository, 600, undefined, { backend: library });
         const projects = await core.listAllProjects();
         const storedProject = localStorage.getItem('mosaicmind-project');
         const initialProject = storedProject === '__unassigned' ? null : projects.some(project => project.id === storedProject) ? storedProject : projects[0]?.id ?? null;
@@ -52,7 +53,9 @@ export function Bootstrap() {
         const viewWorkspace = createViewWorkspaceStore(explorer);
         await viewWorkspace.getState().setProject(initialProject);
         try {
-          unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), () => viewWorkspace.getState().flushPending());
+          unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), async () => {
+            await Promise.all([viewWorkspace.getState().flushPending(), markdownSettings.getState().flush()]);
+          });
         } catch {
           if (!cancelled) setError('无法注册关闭保护，工作区尚未开放编辑。请重试或检查桌面窗口权限。');
           return;

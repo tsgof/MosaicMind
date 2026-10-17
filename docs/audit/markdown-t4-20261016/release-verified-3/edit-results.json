@@ -1,0 +1,121 @@
+{
+  "phase": "edit",
+  "checks": [
+    {
+      "name": "isolated Release identifier before any write",
+      "passed": true,
+      "detail": "com.mosaicmind.releasesmoke.markdown20261016.t4.run20261016160214"
+    },
+    {
+      "name": "actual Release CSP retains script-src self and excludes unsafe-eval",
+      "passed": true,
+      "detail": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-4BZBBYwx4s292NYfPwL1ZBnCPL7+Q8xRqh/kkN6j/Uw=' 'sha256-5WrNpu35Fk1NpJSARNnEQSMAYnbsmr0cd3gM2daWvuE=' 'sha256-7LVsoejsjvPkHSHkISgtNm4eIuJcrA506Z0sjhnK45I=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-CZUhfRR+cjNiwB0qGW3kUEcpQnlwdRsNODS/0NlEqf8=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-jyVKx0CtX/9kkpzUkjlFfdxgA8McI9XeCN0/Z0LB2zE=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg=' 'sha256-wHeZ5L9yPCZmuf5kgTCh8nQzwHfIONGthz6QKr+V6xA='; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*"
+    },
+    {
+      "name": "distributed editor license notices",
+      "passed": true
+    },
+    {
+      "name": "new isolated database is empty",
+      "passed": true
+    },
+    {
+      "name": "real CodeMirror displays complete source",
+      "passed": true
+    },
+    {
+      "name": "native SQLite stores the exact Markdown source",
+      "passed": true
+    },
+    {
+      "name": "preview renders real CommonMark and GFM DOM",
+      "passed": true
+    },
+    {
+      "name": "unknown fence and Mermaid remain literal; JavaScript highlights locally",
+      "passed": true
+    },
+    {
+      "name": "raw HTML, scripts, iframe, SVG and events stay inert text",
+      "passed": true
+    },
+    {
+      "name": "remote and local images are address-bearing placeholders",
+      "passed": true
+    },
+    {
+      "name": "no remote image or embedded HTML network requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "preview cannot navigate WebView through hrefs",
+      "passed": true
+    },
+    {
+      "name": "Front Matter and footnotes visibly degrade to raw content",
+      "passed": true
+    },
+    {
+      "name": "wide mode displays source and preview columns",
+      "passed": true
+    },
+    {
+      "name": "display toggles and preview preserve instance and selection",
+      "passed": true
+    },
+    {
+      "name": "native link command rejects disk URLs",
+      "passed": true
+    },
+    {
+      "name": "explicit external activation uses the controlled native command",
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-4BZBBYwx4s292NYfPwL1ZBnCPL7+Q8xRqh/kkN6j/Uw=' 'sha256-5WrNpu35Fk1NpJSARNnEQSMAYnbsmr0cd3gM2daWvuE=' 'sha256-7LVsoejsjvPkHSHkISgtNm4eIuJcrA506Z0sjhnK45I=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-CZUhfRR+cjNiwB0qGW3kUEcpQnlwdRsNODS/0NlEqf8=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-jyVKx0CtX/9kkpzUkjlFfdxgA8McI9XeCN0/Z0LB2zE=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg=' 'sha256-wHeZ5L9yPCZmuf5kgTCh8nQzwHfIONGthz6QKr+V6xA='; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*",
+  "networkRequests": [
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://tauri.localhost/",
+    "http://tauri.localhost/EDITOR-THIRD-PARTY-NOTICES.txt",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-DVv8Zfrh.js",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/open_markdown_link",
+    "http://ipc.localhost/open_markdown_link",
+    "http://ipc.localhost/open_markdown_link"
+  ],
+  "url": "http://tauri.localhost/",
+  "realIME": "pending: Input.insertText is not an IME test",
+  "systemBrowser": "activation route intercepted; actual OS browser launch pending"
+}

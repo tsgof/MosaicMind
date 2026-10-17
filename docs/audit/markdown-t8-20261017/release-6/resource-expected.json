@@ -1,0 +1,679 @@
+{
+  "targetId": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+  "title": "资源测试文档",
+  "source": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩![中文 🧩 \\[图\\] \\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\r\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\r\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\r\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\r\n[普通附件 🧩 \\& \\[a\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\r\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\r\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)",
+  "initialSource": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n",
+  "textFormat": {
+    "encoding": "utf-8",
+    "bom": true,
+    "eol": "crlf"
+  },
+  "projectId": null,
+  "folderId": "4c3c5aea-a6dd-459c-bf87-667b4a6d67e0",
+  "favorite": true,
+  "finalBindings": [
+    {
+      "id": "b181712f-5084-4c5e-8911-5a03e591540b",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "b181712f-5084-4c5e-8911-5a03e591540b",
+      "name": "中文 🧩 [图] &()#.png",
+      "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 71,
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+      "source": "mosaicmind-asset://febd9c00-4d05-48e7-8216-765718b65741",
+      "actual_asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932"
+    },
+    {
+      "id": "04e42939-5106-4328-88b2-142dd362524d",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "04e42939-5106-4328-88b2-142dd362524d",
+      "name": "真正照片.jpg",
+      "sha256": "2b6769c7088b574f87602fd29fc1359e5c4f8dc9b8143a48dd5bfb6737c1b501",
+      "mime": "image/jpeg",
+      "kind": "image",
+      "size": 659,
+      "asset_id": "04e42939-5106-4328-88b2-142dd362524d",
+      "source": "mosaicmind-asset://04e42939-5106-4328-88b2-142dd362524d",
+      "actual_asset_id": "04e42939-5106-4328-88b2-142dd362524d"
+    },
+    {
+      "id": "5b186912-827e-4389-a99a-947dee970943",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "5b186912-827e-4389-a99a-947dee970943",
+      "name": "同名.png",
+      "sha256": "d6222f6371167206bb3ce6ba8a3a8b8ac5a5001689c21cd1a5c199378a786710",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 72,
+      "asset_id": "5b186912-827e-4389-a99a-947dee970943",
+      "source": "mosaicmind-asset://5b186912-827e-4389-a99a-947dee970943",
+      "actual_asset_id": "5b186912-827e-4389-a99a-947dee970943"
+    },
+    {
+      "id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "name": "同名.png",
+      "sha256": "b0b2a4c2df582ca6eec6ff41ba562dc2e9554068f0f61e29ad8dc95e13c34d12",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 68,
+      "asset_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "source": "mosaicmind-asset://d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "actual_asset_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4"
+    },
+    {
+      "id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "name": "普通附件 🧩 & [a].txt",
+      "sha256": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 38,
+      "asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "source": "mosaicmind-asset://4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "actual_asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5"
+    },
+    {
+      "id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "name": "空档案.zip",
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "mime": "application/zip",
+      "kind": "attachment",
+      "size": 22,
+      "asset_id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "source": "mosaicmind-asset://8acdb792-5140-4f43-9792-206ed0189b83",
+      "actual_asset_id": "8acdb792-5140-4f43-9792-206ed0189b83"
+    },
+    {
+      "id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "name": "关联失败.txt",
+      "sha256": "3a01843e27e10b01fccd1fc4ee0488aa167ab35ec46ef1bb074fccdab92670fa",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 34,
+      "asset_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "source": "mosaicmind-asset://998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "actual_asset_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0"
+    },
+    {
+      "id": "45e76054-6d5c-4948-9699-b57990c13a17",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "45e76054-6d5c-4948-9699-b57990c13a17",
+      "name": "剪贴板 🧩.png",
+      "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 71,
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+      "source": "mosaicmind-asset://febd9c00-4d05-48e7-8216-765718b65741",
+      "actual_asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932"
+    },
+    {
+      "id": "4f6d7648-3101-4c27-a992-4344472bfe32",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "4f6d7648-3101-4c27-a992-4344472bfe32",
+      "name": "拖入附件 🧩 &.txt",
+      "sha256": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 38,
+      "asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "source": "mosaicmind-asset://4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "actual_asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5"
+    }
+  ],
+  "assetRows": [
+    {
+      "id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+      "original_file_name": "中文 🧩 [图] &()#.png",
+      "source": "mosaicmind-asset://febd9c00-4d05-48e7-8216-765718b65741",
+      "imported_at": "2026-10-17T04:35:53.037Z",
+      "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+      "mime_type": "image/png",
+      "kind": "image",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 71,
+      "deleted_at": null
+    },
+    {
+      "id": "04e42939-5106-4328-88b2-142dd362524d",
+      "original_file_name": "真正照片.jpg",
+      "source": "mosaicmind-asset://04e42939-5106-4328-88b2-142dd362524d",
+      "imported_at": "2026-10-17T04:35:53.318Z",
+      "sha256": "2b6769c7088b574f87602fd29fc1359e5c4f8dc9b8143a48dd5bfb6737c1b501",
+      "mime_type": "image/jpeg",
+      "kind": "image",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 659,
+      "deleted_at": null
+    },
+    {
+      "id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "original_file_name": "普通附件 🧩 & [a].txt",
+      "source": "mosaicmind-asset://4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "imported_at": "2026-10-17T04:35:53.432Z",
+      "sha256": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+      "mime_type": "text/plain",
+      "kind": "text",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 38,
+      "deleted_at": null
+    },
+    {
+      "id": "5b186912-827e-4389-a99a-947dee970943",
+      "original_file_name": "同名.png",
+      "source": "mosaicmind-asset://5b186912-827e-4389-a99a-947dee970943",
+      "imported_at": "2026-10-17T04:35:53.355Z",
+      "sha256": "d6222f6371167206bb3ce6ba8a3a8b8ac5a5001689c21cd1a5c199378a786710",
+      "mime_type": "image/png",
+      "kind": "image",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 72,
+      "deleted_at": null
+    },
+    {
+      "id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "original_file_name": "空档案.zip",
+      "source": "mosaicmind-asset://8acdb792-5140-4f43-9792-206ed0189b83",
+      "imported_at": "2026-10-17T04:35:53.469Z",
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "mime_type": "application/zip",
+      "kind": "attachment",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 22,
+      "deleted_at": null
+    },
+    {
+      "id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "original_file_name": "关联失败.txt",
+      "source": "mosaicmind-asset://998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "imported_at": "2026-10-17T04:35:54.026Z",
+      "sha256": "3a01843e27e10b01fccd1fc4ee0488aa167ab35ec46ef1bb074fccdab92670fa",
+      "mime_type": "text/plain",
+      "kind": "text",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 34,
+      "deleted_at": null
+    },
+    {
+      "id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "original_file_name": "同名.png",
+      "source": "mosaicmind-asset://d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "imported_at": "2026-10-17T04:35:53.396Z",
+      "sha256": "b0b2a4c2df582ca6eec6ff41ba562dc2e9554068f0f61e29ad8dc95e13c34d12",
+      "mime_type": "image/png",
+      "kind": "image",
+      "processing_status": "unprocessed",
+      "processing_error": null,
+      "project_id": null,
+      "domain": null,
+      "ai_analysis_status": "not_started",
+      "folder_id": null,
+      "favorite": 0,
+      "note_id": null,
+      "size_bytes": 68,
+      "deleted_at": null
+    }
+  ],
+  "attachmentRows": [
+    {
+      "id": "04e42939-5106-4328-88b2-142dd362524d",
+      "asset_id": "04e42939-5106-4328-88b2-142dd362524d",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.318Z"
+    },
+    {
+      "id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.432Z"
+    },
+    {
+      "id": "5b186912-827e-4389-a99a-947dee970943",
+      "asset_id": "5b186912-827e-4389-a99a-947dee970943",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.355Z"
+    },
+    {
+      "id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "asset_id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.469Z"
+    },
+    {
+      "id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "asset_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:54.026Z"
+    },
+    {
+      "id": "b181712f-5084-4c5e-8911-5a03e591540b",
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.283Z"
+    },
+    {
+      "id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "asset_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "created_at": "2026-10-17T04:35:53.396Z"
+    }
+  ],
+  "operations": [
+    {
+      "id": "04e42939-5106-4328-88b2-142dd362524d",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "04e42939-5106-4328-88b2-142dd362524d",
+      "name": "真正照片.jpg",
+      "sha256": "2b6769c7088b574f87602fd29fc1359e5c4f8dc9b8143a48dd5bfb6737c1b501",
+      "mime": "image/jpeg",
+      "kind": "image",
+      "size": 659,
+      "asset_id": "04e42939-5106-4328-88b2-142dd362524d"
+    },
+    {
+      "id": "45e76054-6d5c-4948-9699-b57990c13a17",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "45e76054-6d5c-4948-9699-b57990c13a17",
+      "name": "剪贴板 🧩.png",
+      "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 71,
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932"
+    },
+    {
+      "id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "name": "普通附件 🧩 & [a].txt",
+      "sha256": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 38,
+      "asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5"
+    },
+    {
+      "id": "4f6d7648-3101-4c27-a992-4344472bfe32",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "4f6d7648-3101-4c27-a992-4344472bfe32",
+      "name": "拖入附件 🧩 &.txt",
+      "sha256": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 38,
+      "asset_id": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5"
+    },
+    {
+      "id": "5b186912-827e-4389-a99a-947dee970943",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "5b186912-827e-4389-a99a-947dee970943",
+      "name": "同名.png",
+      "sha256": "d6222f6371167206bb3ce6ba8a3a8b8ac5a5001689c21cd1a5c199378a786710",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 72,
+      "asset_id": "5b186912-827e-4389-a99a-947dee970943"
+    },
+    {
+      "id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "8acdb792-5140-4f43-9792-206ed0189b83",
+      "name": "空档案.zip",
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "mime": "application/zip",
+      "kind": "attachment",
+      "size": 22,
+      "asset_id": "8acdb792-5140-4f43-9792-206ed0189b83"
+    },
+    {
+      "id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "name": "关联失败.txt",
+      "sha256": "3a01843e27e10b01fccd1fc4ee0488aa167ab35ec46ef1bb074fccdab92670fa",
+      "mime": "text/plain",
+      "kind": "text",
+      "size": 34,
+      "asset_id": "998a3a4c-e5b8-4f20-9309-94dd53300ae0"
+    },
+    {
+      "id": "b181712f-5084-4c5e-8911-5a03e591540b",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "b181712f-5084-4c5e-8911-5a03e591540b",
+      "name": "中文 🧩 [图] &()#.png",
+      "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 71,
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932"
+    },
+    {
+      "id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "project_id": null,
+      "storage_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "name": "同名.png",
+      "sha256": "b0b2a4c2df582ca6eec6ff41ba562dc2e9554068f0f61e29ad8dc95e13c34d12",
+      "mime": "image/png",
+      "kind": "image",
+      "size": 68,
+      "asset_id": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4"
+    }
+  ],
+  "managed": [
+    {
+      "name": "04e42939-5106-4328-88b2-142dd362524d.bin",
+      "hash": "2b6769c7088b574f87602fd29fc1359e5c4f8dc9b8143a48dd5bfb6737c1b501"
+    },
+    {
+      "name": "45e76054-6d5c-4948-9699-b57990c13a17.bin",
+      "hash": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98"
+    },
+    {
+      "name": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5.bin",
+      "hash": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377"
+    },
+    {
+      "name": "4f6d7648-3101-4c27-a992-4344472bfe32.bin",
+      "hash": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377"
+    },
+    {
+      "name": "5b186912-827e-4389-a99a-947dee970943.bin",
+      "hash": "d6222f6371167206bb3ce6ba8a3a8b8ac5a5001689c21cd1a5c199378a786710"
+    },
+    {
+      "name": "8acdb792-5140-4f43-9792-206ed0189b83.bin",
+      "hash": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    {
+      "name": "998a3a4c-e5b8-4f20-9309-94dd53300ae0.bin",
+      "hash": "3a01843e27e10b01fccd1fc4ee0488aa167ab35ec46ef1bb074fccdab92670fa"
+    },
+    {
+      "name": "b181712f-5084-4c5e-8911-5a03e591540b.bin",
+      "hash": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98"
+    },
+    {
+      "name": "d98dd0dc-8c56-43c0-ba14-1a299f418fe4.bin",
+      "hash": "b0b2a4c2df582ca6eec6ff41ba562dc2e9554068f0f61e29ad8dc95e13c34d12"
+    },
+    {
+      "name": "febd9c00-4d05-48e7-8216-765718b65741.bin",
+      "hash": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98"
+    }
+  ],
+  "cancellation": [
+    {
+      "name": "资源取消-0.txt",
+      "status": "已取消",
+      "id": "858875b1-2bb9-406a-bfaf-2c14edf96462"
+    },
+    {
+      "name": "资源取消-1.txt",
+      "status": "已取消",
+      "id": "7be727b1-03af-458b-a17a-b08c730f2bd6"
+    },
+    {
+      "name": "资源取消-2.txt",
+      "status": "已取消",
+      "id": "16cc6a9d-5fdc-4080-a155-dd77ac655818"
+    },
+    {
+      "name": "资源取消-3.txt",
+      "status": "已取消",
+      "id": "35428e28-0aef-4ae5-8c4f-aabe0f025ff9"
+    },
+    {
+      "name": "资源取消-4.txt",
+      "status": "已取消",
+      "id": "2f3d8cb8-05cd-48d3-9fa5-d7afd7f06d08"
+    },
+    {
+      "name": "资源取消-5.txt",
+      "status": "已取消",
+      "id": "fc7ec237-3e68-4ab1-b0d6-a8da6b986d73"
+    },
+    {
+      "name": "资源取消-6.txt",
+      "status": "已取消",
+      "id": "cb35a5a6-af23-48a4-9da9-03f7157d192f"
+    },
+    {
+      "name": "资源取消-7.txt",
+      "status": "已取消",
+      "id": "ef232e77-9a51-4b52-b63a-d928078aafc8"
+    },
+    {
+      "name": "资源取消-8.txt",
+      "status": "已取消",
+      "id": "d9017c67-c3ec-471d-b1d7-92dc051ea5eb"
+    },
+    {
+      "name": "资源取消-9.txt",
+      "status": "已取消",
+      "id": "4df9c80b-845a-45f7-9029-7097d1ce02fb"
+    },
+    {
+      "name": "资源取消-10.txt",
+      "status": "已取消",
+      "id": "04db5f91-e188-4324-8a74-ff27defd4e7a"
+    },
+    {
+      "name": "资源取消-11.txt",
+      "status": "已取消",
+      "id": "f8d13224-b06e-4e92-ab27-01ec3d0ba9f6"
+    }
+  ],
+  "versions": [
+    {
+      "id": "9be61ec2c8083f8ef3adfa031f574699",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 1,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n",
+      "created_at": "2026-10-17T04:35:52.780Z"
+    },
+    {
+      "id": "ed1f959dc7552d2dba11a1d89396d48f",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 2,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩",
+      "created_at": "2026-10-17T04:35:53.886Z"
+    },
+    {
+      "id": "601758bccc02aa8352fae478debae9bd",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 3,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩![中文 🧩 \\[图\\] \\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\r\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\r\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\r\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\r\n[普通附件 🧩 \\& \\[a\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\r\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\r\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)",
+      "created_at": "2026-10-17T04:35:55.689Z"
+    },
+    {
+      "id": "da1fdb98802a85b0af6b5970baa055d1",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 4,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩![中文 🧩 \\[图\\] \\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\r\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\r\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\r\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\r\n[普通附件 🧩 \\& \\[a\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\r\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\r\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)",
+      "created_at": "2026-10-17T04:35:55.695Z"
+    },
+    {
+      "id": "20c495991857899cb7e83498da992e93",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 5,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩![中文 🧩 \\[图\\] \\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\r\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\r\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\r\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\r\n[普通附件 🧩 \\& \\[a\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\r\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\r\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)",
+      "created_at": "2026-10-17T04:35:57.094Z"
+    },
+    {
+      "id": "a1d41dc8f702a313559b3c2ad36673a2",
+      "note_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "revision": 6,
+      "title": "资源测试文档",
+      "content_json": "{\"format\":\"markdown\",\"schemaVersion\":1,\"source\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\\\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)\",\"textFormat\":{\"encoding\":\"utf-8\",\"bom\":true,\"eol\":\"crlf\"}}",
+      "plain_text": "﻿# 资源文档 中文 🧩 é\r\n\r\n原样空白  \r\n![相邻](./相邻.png)\r\n![远程](https://markdown-t8.invalid/remote.png)\r\n<script>window.__t8Pwned=1</script>\r\n\r\n读取期间继续编辑 🧩![中文 🧩 \\[图\\] \\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\r\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\r\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\r\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\r\n[普通附件 🧩 \\& \\[a\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\r\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\r\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)",
+      "created_at": "2026-10-17T04:35:58.116Z"
+    }
+  ],
+  "bodyReceipts": [
+    {
+      "operation_id": "1248f87f-4feb-4be8-b9cf-ead0a956e86b",
+      "request_json": "{\"kind\":\"save\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"revision\":4,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:57.094Z\",\"deleted_at\":null,\"revision\":5}",
+      "created_at": "2026-10-17T04:35:57.094Z",
+      "updated_at": "2026-10-17T04:35:57.094Z"
+    },
+    {
+      "operation_id": "2786e486-6f69-4578-a6f8-d037c9b41c9c",
+      "request_json": "{\"kind\":\"import\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"projectId\":null,\"folderId\":null,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:52.780Z\",\"deleted_at\":null,\"revision\":1}",
+      "created_at": "2026-10-17T04:35:52.780Z",
+      "updated_at": "2026-10-17T04:35:52.780Z"
+    },
+    {
+      "operation_id": "328edc42-3754-4058-b241-4c8718dd22c0",
+      "request_json": "{\"kind\":\"save\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"revision\":5,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\\\\\\\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\\\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\\\\\\\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)![剪贴板 🧩.png](mosaicmind-resource:45e76054-6d5c-4948-9699-b57990c13a17)[拖入附件 🧩 \\\\&.txt](mosaicmind-resource:4f6d7648-3101-4c27-a992-4344472bfe32)\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:58.116Z\",\"deleted_at\":null,\"revision\":6}",
+      "created_at": "2026-10-17T04:35:58.116Z",
+      "updated_at": "2026-10-17T04:35:58.116Z"
+    },
+    {
+      "operation_id": "94552086-7935-4ed7-a1c0-7b08aa51fe45",
+      "request_json": "{\"kind\":\"save\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"revision\":3,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:55.695Z\",\"deleted_at\":null,\"revision\":4}",
+      "created_at": "2026-10-17T04:35:55.695Z",
+      "updated_at": "2026-10-17T04:35:55.695Z"
+    },
+    {
+      "operation_id": "cd31f9c6-5cb4-4455-bf62-642f389f9c79",
+      "request_json": "{\"kind\":\"save\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"revision\":1,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:53.886Z\",\"deleted_at\":null,\"revision\":2}",
+      "created_at": "2026-10-17T04:35:53.886Z",
+      "updated_at": "2026-10-17T04:35:53.886Z"
+    },
+    {
+      "operation_id": "d1cddf9d-52ae-44b2-a916-4eebcde163d7",
+      "request_json": "{\"kind\":\"save\",\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"revision\":2,\"title\":\"资源测试文档\",\"content\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\"}",
+      "result_json": "{\"id\":\"2786e486-6f69-4578-a6f8-d037c9b41c9c\",\"project_id\":null,\"title\":\"资源测试文档\",\"excerpt\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>w\",\"content_json\":\"{\\\"format\\\":\\\"markdown\\\",\\\"schemaVersion\\\":1,\\\"source\\\":\\\"﻿# 资源文档 中文 🧩 é\\\\r\\\\n\\\\r\\\\n原样空白  \\\\r\\\\n![相邻](./相邻.png)\\\\r\\\\n![远程](https://markdown-t8.invalid/remote.png)\\\\r\\\\n<script>window.__t8Pwned=1</script>\\\\r\\\\n\\\\r\\\\n读取期间继续编辑 🧩![中文 🧩 \\\\\\\\[图\\\\\\\\] \\\\\\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\\\r\\\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\\\r\\\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\\\r\\\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\\\r\\\\n[普通附件 🧩 \\\\\\\\& \\\\\\\\[a\\\\\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\\\r\\\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\\\r\\\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\\\",\\\"textFormat\\\":{\\\"encoding\\\":\\\"utf-8\\\",\\\"bom\\\":true,\\\"eol\\\":\\\"crlf\\\"}}\",\"plain_text\":\"﻿# 资源文档 中文 🧩 é\\r\\n\\r\\n原样空白  \\r\\n![相邻](./相邻.png)\\r\\n![远程](https://markdown-t8.invalid/remote.png)\\r\\n<script>window.__t8Pwned=1</script>\\r\\n\\r\\n读取期间继续编辑 🧩![中文 🧩 \\\\[图\\\\] \\\\&()#.png](mosaicmind-resource:b181712f-5084-4c5e-8911-5a03e591540b)\\r\\n![真正照片.jpg](mosaicmind-resource:04e42939-5106-4328-88b2-142dd362524d)\\r\\n![同名.png](mosaicmind-resource:5b186912-827e-4389-a99a-947dee970943)\\r\\n![同名.png](mosaicmind-resource:d98dd0dc-8c56-43c0-ba14-1a299f418fe4)\\r\\n[普通附件 🧩 \\\\& \\\\[a\\\\].txt](mosaicmind-resource:4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5)\\r\\n[空档案.zip](mosaicmind-resource:8acdb792-5140-4f43-9792-206ed0189b83)\\r\\n[关联失败.txt](mosaicmind-resource:998a3a4c-e5b8-4f20-9309-94dd53300ae0)\",\"created_at\":\"2026-10-17T04:35:52.780Z\",\"updated_at\":\"2026-10-17T04:35:55.689Z\",\"deleted_at\":null,\"revision\":3}",
+      "created_at": "2026-10-17T04:35:55.689Z",
+      "updated_at": "2026-10-17T04:35:55.689Z"
+    }
+  ],
+  "uncommitted": {
+    "name": "正常关闭清理.txt",
+    "status": "失败",
+    "id": "600c8e7a-8f51-40e9-98e9-d3c34eddbb88",
+    "error": "数据库：关联未提交：error returned from database: (code: 1811) t8_close_cleanup_failure"
+  },
+  "inboxRows": [
+    {
+      "id": "9d298aa0-8d1b-4b13-9274-912e0f51a7f3",
+      "asset_id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+      "received_at": "2026-10-17T04:35:53.041Z",
+      "dismissed_at": null
+    }
+  ],
+  "legacyAsset": {
+    "id": "01eb497e-8521-4eaa-b821-a90310f2d932",
+    "original_file_name": "中文 🧩 [图] &()#.png",
+    "source": "mosaicmind-asset://febd9c00-4d05-48e7-8216-765718b65741",
+    "imported_at": "2026-10-17T04:35:53.037Z",
+    "sha256": "129038318ff6bdcf7b7f4a01fbd75f7f35c2cdf4430a4e8aca3e21a585ad2b98",
+    "mime_type": "image/png",
+    "kind": "image",
+    "processing_status": "unprocessed",
+    "processing_error": null,
+    "project_id": null,
+    "domain": null,
+    "ai_analysis_status": "not_started",
+    "folder_id": null,
+    "favorite": 0,
+    "note_id": null,
+    "size_bytes": 71,
+    "deleted_at": null
+  },
+  "copyPath": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t8-20261017\\release-6\\resource-source-files\\另存副本 🧩.txt",
+  "copyHash": "0be0bc028fc03669f5ef79f936f95a1023d33fbf2e218533f45f6d1a7663f377",
+  "attachmentId": "4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+  "driverBoundary": {
+    "picker": "Actual UI and actual native path authorization/read; OS picker result supplied by a manifest gated to this isolated T8 app ID.",
+    "legacyMaterial": "Original file-input change handler, DataTransfer/File simulation using actual disk bytes; native legacy byte-reader authorization probed directly, AI/provider not invoked.",
+    "attachmentSave": "Actual UI and actual native copy; Save dialog result injected by manifest gated to isolated T8 ID. Real OS dialog mouse/keyboard unverified.",
+    "clipboard": "ClipboardEvent/DataTransfer/File simulation using bytes from actual disk; real OS clipboard unverified.",
+    "drop": "DragEvent/DataTransfer/File simulation using actual disk bytes; native OS drop hook implemented and Rust path checks run, real mouse drag unverified.",
+    "IME": "CDP input and simulated composition are not real IME."
+  }
+}

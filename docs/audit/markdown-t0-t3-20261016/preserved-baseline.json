@@ -1,0 +1,70 @@
+[
+  {
+    "file": "index.html",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src-tauri/Cargo.lock",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src-tauri/Cargo.toml",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src-tauri/tauri.conf.json",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src/ai/providerAdapter.test.ts",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src/ai/providerAdapter.ts",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src/ai/schema.ts",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "vite.config.ts",
+    "priorDiffPreserved": true
+  },
+  {
+    "file": "src-tauri/migrations/0001_notes.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0002_note_operations.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0003_backup_restore.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0004_core_entities.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0005_library.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0006_ai_pipeline.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0007_multi_view_exploration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0008_view_layout_and_timeline.sql",
+    "unchanged": true
+  },
+  {
+    "file": "src-tauri/migrations/0009_explorer_history.sql",
+    "unchanged": true
+  }
+]

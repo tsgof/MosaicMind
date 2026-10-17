@@ -1,0 +1,76 @@
+import type { EditorView } from '@codemirror/view';
+import type { MarkdownParseResult } from '../services/markdownPipeline';
+import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
+
+export function blockPosition(view: EditorView, block: SourceBlock): number | null {
+  if (block.line < 1 || block.line > view.state.doc.lines) return null;
+  const line = view.state.doc.line(block.line);
+  return Math.min(line.to, line.from + block.column - 1);
+}
+export function previewBlock(pane: HTMLElement, block: SourceBlock) {
+  // Numeric locations generated from the current AST, never user-supplied IDs or selectors.
+  return Array.from(pane.querySelectorAll<HTMLElement>('[data-source-start]')).find(node =>
+    Number(node.dataset.sourceStart) === block.start && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'HR', 'CODE'].includes(node.tagName));
+}
+export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, current: () => {
+  result: MarkdownParseResult | null; noteId: string; version: number; enabled: boolean;
+}) {
+  const guard = new ScrollSyncGuard();
+  let frame = 0;
+  const mapping = () => {
+    const context = current();
+    return context.enabled && validMapping(context.result, context.noteId, context.version) && view.dom.clientWidth > 0 && pane.clientWidth > 0 && !pane.querySelector('[role="alert"]') ? context.result?.analysis.derived?.blocks : undefined;
+  };
+  const onScroll = (side: 'source' | 'preview') => {
+    const blocks = mapping();
+    if (!blocks?.length || !guard.accept(side, performance.now())) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (mapping() !== blocks) return;
+      if (side === 'source') {
+        const top = view.scrollDOM.getBoundingClientRect().top;
+        const position = view.lineBlockAtHeight(view.scrollDOM.scrollTop).from;
+        let block = blocks[0]!;
+        for (const candidate of blocks) {
+          const offset = blockPosition(view, candidate);
+          if (offset !== null && offset <= position) block = candidate; else break;
+        }
+        const target = previewBlock(pane, block), offset = blockPosition(view, block);
+        if (!target || offset === null) return;
+        const coords = view.coordsAtPos(offset);
+        const within = coords ? Math.max(0, top - coords.top) : 0;
+        guard.program('preview', performance.now());
+        pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - Math.min(within, target.offsetHeight);
+      } else {
+        const top = pane.getBoundingClientRect().top;
+        const byOffset = new Map<number, HTMLElement>();
+        for (const node of pane.querySelectorAll<HTMLElement>('[data-source-start]')) {
+          const start = Number(node.dataset.sourceStart);
+          if (!byOffset.has(start)) byOffset.set(start, node);
+        }
+        let block = blocks[0]!, element: HTMLElement | undefined;
+        for (const candidate of blocks) {
+          const node = byOffset.get(candidate.start);
+          if (node && node.getBoundingClientRect().top <= top + 12) { block = candidate; element = node; }
+          else if (node) break;
+        }
+        const offset = blockPosition(view, block);
+        if (offset === null) return;
+        const within = element ? Math.max(0, top - element.getBoundingClientRect().top) : 0;
+        guard.program('source', performance.now());
+        view.scrollDOM.scrollTop = view.lineBlockAt(offset).top + Math.min(within, view.lineBlockAt(offset).height);
+      }
+    });
+  };
+  const source = () => onScroll('source'), preview = () => onScroll('preview');
+  const userSource = () => guard.user('source'), userPreview = () => guard.user('preview');
+  view.scrollDOM.addEventListener('scroll', source); pane.addEventListener('scroll', preview);
+  for (const event of ['wheel', 'pointerdown', 'keydown']) { view.scrollDOM.addEventListener(event, userSource); pane.addEventListener(event, userPreview); }
+  const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { guard.reset(); cancelAnimationFrame(frame); });
+  resize?.observe(pane); resize?.observe(view.dom);
+  return () => {
+    cancelAnimationFrame(frame); resize?.disconnect();
+    view.scrollDOM.removeEventListener('scroll', source); pane.removeEventListener('scroll', preview);
+    for (const event of ['wheel', 'pointerdown', 'keydown']) { view.scrollDOM.removeEventListener(event, userSource); pane.removeEventListener(event, userPreview); }
+  };
+}

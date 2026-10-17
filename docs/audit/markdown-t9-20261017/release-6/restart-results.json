@@ -1,0 +1,514 @@
+{
+  "phase": "restart",
+  "checks": [
+    {
+      "name": "isolated Release identifier before any write",
+      "passed": true,
+      "detail": "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261017140007"
+    },
+    {
+      "name": "actual Release CSP retains script-src self and excludes unsafe-eval",
+      "passed": true,
+      "detail": "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; script-src 'self' 'sha256-1GK6OVol6N/PDWCrfRwH+jEa5FC1iinu5TNTScVDmLc=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-KWabJEPMPni0+U8FHWrCMM66+zCzSsejMeFPSrd7FMw=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-PPimyaRs2AwA9FVFT0ks9W1Kfv/tGpBL/CEQOA6e40c=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-hMYTwla5mLaqPjF2Lveao4oxyI1JrBUteVKV1vcFtkk=' 'sha256-iXpC4f85YcyAMb9cu5GmDhZo7nMeBkxiFIqaLLRwo44=' 'sha256-j9JdO+NQaSG5qOdEGWSe+C7GV5P/pwTprgSDAuFx4/8=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'"
+    },
+    {
+      "name": "distributed editor license notices",
+      "passed": true
+    },
+    {
+      "name": "source matches full text after normal close and genuine process restart",
+      "passed": true
+    },
+    {
+      "name": "text format metadata survives restart",
+      "passed": true
+    },
+    {
+      "name": "T5 all appearance settings survive actual process restart in SQLite",
+      "passed": true,
+      "detail": {
+        "font": "serif",
+        "fontSize": 20,
+        "wrap": false,
+        "width": 920,
+        "split": 60,
+        "sync": false
+      }
+    },
+    {
+      "name": "restarted UI opens the complete original source",
+      "passed": true
+    },
+    {
+      "name": "T5 restarted UI actually applies persisted appearance",
+      "passed": true
+    },
+    {
+      "name": "T6 organization relations survive genuine process restart",
+      "passed": true
+    },
+    {
+      "name": "T6 folders, names, project scope and soft deletion survive restart",
+      "passed": true
+    },
+    {
+      "name": "T6 restarted UI actually selects persisted folder for main document",
+      "passed": true
+    },
+    {
+      "name": "T6 UI-created restored note remains live in SQLite",
+      "passed": true
+    },
+    {
+      "name": "T6 corrupted raw record stays unchanged across restart",
+      "passed": true
+    },
+    {
+      "name": "T6 saved UI-created content is searchable after restart",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 中文 🧩 LF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: BOM CRLF.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 空文件.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 只有 BOM.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 正文 FEFF 无末尾.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 同名.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 写入重试.md",
+      "passed": true
+    },
+    {
+      "name": "T7 process restart full source, index, format and organization: 非法 UTF8.md",
+      "passed": true
+    },
+    {
+      "name": "T7 restarted UI opens the complete imported and edited source",
+      "passed": true
+    },
+    {
+      "name": "T8 genuine process restart preserves complete resource-bearing source/index/format",
+      "passed": true
+    },
+    {
+      "name": "T8 process restart preserves every row of asset_records",
+      "passed": true
+    },
+    {
+      "name": "T8 process restart preserves every row of asset_attachments",
+      "passed": true
+    },
+    {
+      "name": "T8 process restart preserves every row of document_resource_operations",
+      "passed": true
+    },
+    {
+      "name": "T8 restarted editor opens the entire original CRLF/BOM resource source",
+      "passed": true
+    },
+    {
+      "name": "T8 managed image bytes decode after a real new native process",
+      "passed": true
+    },
+    {
+      "name": "T8 attachment controlled access still copies exact bytes after process restart",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-0.md/原文-0.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-1.md/原文-1.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-2.md/原文-2.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-3.md/原文-3.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-4.md/原文-4.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 原文-5.md/原文-5.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/document.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/issues.json",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/中文 🧩 [图] &()#.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/同名 (2).png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/同名.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 完整文档包 🧩/空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 发布冲突.md/发布冲突.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/document.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/issues.json",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/同名 (2).png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/同名.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失资源部分包/空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/document.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/issues.json",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/中文 🧩 [图] &()#.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/同名 (2).png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/同名.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 缺失后重试/空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/document.md",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/issues.json",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/中文 🧩 [图] &()#.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/同名 (2).png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/同名.png",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 外部引用包/空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T9 genuinely restarted process leaves standalone output fully usable: 固定草稿.md/固定草稿.md",
+      "passed": true
+    },
+    {
+      "name": "T9 normal close removes unpublished export stage without publishing destination",
+      "passed": true
+    },
+    {
+      "name": "T9 restart preserves complete original business source",
+      "passed": true
+    },
+    {
+      "name": "preview renders real CommonMark and GFM DOM",
+      "passed": true
+    },
+    {
+      "name": "unknown fence and Mermaid remain literal; JavaScript highlights locally",
+      "passed": true
+    },
+    {
+      "name": "raw HTML, scripts, iframe, SVG and events stay inert text",
+      "passed": true
+    },
+    {
+      "name": "remote and local images are address-bearing placeholders",
+      "passed": true
+    },
+    {
+      "name": "no remote image or embedded HTML network requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "preview cannot navigate WebView through hrefs",
+      "passed": true
+    },
+    {
+      "name": "Front Matter and footnotes visibly degrade to raw content",
+      "passed": true
+    },
+    {
+      "name": "legacy rich content also survives process restart",
+      "passed": true
+    },
+    {
+      "name": "SQLite integrity after process restart",
+      "passed": true
+    },
+    {
+      "name": "T7 imported remote images never trigger a network request",
+      "passed": true
+    },
+    {
+      "name": "T8 remote/adjacent image sources never produce network requests",
+      "passed": true
+    },
+    {
+      "name": "T9 external resources are never fetched during export",
+      "passed": true
+    },
+    {
+      "name": "zero runtime/CSP errors",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "csp": "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; script-src 'self' 'sha256-1GK6OVol6N/PDWCrfRwH+jEa5FC1iinu5TNTScVDmLc=' 'sha256-BUxnWJDiGNLzMA6/BVR9nXX26TtuPTVP5ZKjzEV+J6I=' 'sha256-KWabJEPMPni0+U8FHWrCMM66+zCzSsejMeFPSrd7FMw=' 'sha256-LFMHF9sEhZtcXc6DUwp5f8A+RbtooM5aTHiMLttn+tM=' 'sha256-LzuQFzLh1K+LYrlRr0BGzpTFxA7a950ar5dwKhu0DV4=' 'sha256-NojYhOuJcQApPePUhm1pAj9hICAB/cqJoMwQmYsD+Os=' 'sha256-PPimyaRs2AwA9FVFT0ks9W1Kfv/tGpBL/CEQOA6e40c=' 'sha256-WArYxYBhpN3pm94KVpBeOC8FaFFu4vW4Tb+1IIVwkCE=' 'sha256-Z73lEB17ZgHE2xa6e5gB5BoQQx9dbwJpuJVHjyDKB30=' 'sha256-hMYTwla5mLaqPjF2Lveao4oxyI1JrBUteVKV1vcFtkk=' 'sha256-iXpC4f85YcyAMb9cu5GmDhZo7nMeBkxiFIqaLLRwo44=' 'sha256-j9JdO+NQaSG5qOdEGWSe+C7GV5P/pwTprgSDAuFx4/8=' 'sha256-lTY1nxuDZ4UNSFcxyh1eRcFZp7egkSMl5TmTeqIc6xg='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'",
+  "networkRequests": [
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cexecute",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://ipc.localhost/plugin%3Aapp%7Cidentifier",
+    "http://tauri.localhost/",
+    "http://tauri.localhost/EDITOR-THIRD-PARTY-NOTICES.txt",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cload",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/f4fc3728-aede-44b9-b352-c09da2c84af8",
+    "blob:http://tauri.localhost/460b36e0-4091-4f08-94dc-7b84eb800e02",
+    "http://ipc.localhost/read_document_resource",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/3020976c-f40f-4192-ba7d-7a68803389cb",
+    "blob:http://tauri.localhost/18bbf73a-0b99-464f-beb8-0bfa66aeac7e",
+    "http://ipc.localhost/read_document_resource",
+    "blob:http://tauri.localhost/1e192f0a-824e-4898-b502-63b0c94dc457",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/save_document_attachment",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://tauri.localhost/assets/markdownPreview.worker-BicWSY-W.js",
+    "http://ipc.localhost/plugin%3Aevent%7Cunlisten",
+    "http://ipc.localhost/plugin%3Aevent%7Clisten",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect",
+    "http://ipc.localhost/plugin%3Asql%7Cselect"
+  ],
+  "url": "http://tauri.localhost/",
+  "realIME": "pending: Input.insertText is not an IME test",
+  "systemBrowser": "actual UI activation invoked native command without error; OS browser destination not inspected"
+}

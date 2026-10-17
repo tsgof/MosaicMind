@@ -1,0 +1,55 @@
+import { useEffect, useRef } from 'react';
+import { useStore } from 'zustand';
+import type { WorkspaceStore } from './state/workspace';
+import { keepDialogFocus } from './lifecycle/dialogFocus';
+
+export function DocumentResourceControl({ store }: { store: WorkspaceStore }) {
+  const tasks = store.getState().resourceTasks;
+  const phase = useStore(tasks, s => s.phase);
+  const visible = useStore(tasks, s => s.visible);
+  const editable = useStore(store, s => !s.closing && !s.busy && s.view !== 'trash' && !s.active?.deletedAt && s.draft?.content.format === 'markdown');
+  return <>
+    <button className="icon-button resource-control" type="button" title="插入当前文档资源（图片或附件）" aria-label={phase === 'idle' ? '插入当前文档资源' : '查看资源任务'} disabled={phase === 'idle' && !editable} onClick={() => { if (phase === 'idle') void tasks.getState().choose(); else tasks.getState().show(); }}>附件{phase === 'running' ? '…' : phase === 'idle' ? '＋' : '·'}</button>
+    {visible && phase !== 'idle' && <DocumentResourceDialog store={store} />}
+  </>;
+}
+function DocumentResourceDialog({ store }: { store: WorkspaceStore }) {
+  const tasks = store.getState().resourceTasks;
+  const state = useStore(tasks);
+  const closing = useStore(store, s => s.closing);
+  const bodyStatus = useStore(store, s => s.saveStatus);
+  const currentId = useStore(store, s => s.active?.id);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const node = dialog.current;
+    node?.showModal(); node?.querySelector<HTMLElement>('button')?.focus();
+    return () => { if (node?.open) node.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
+  }, []);
+  const running = state.phase === 'running' || state.phase === 'selecting';
+  const processed = state.items.filter(item => ['就绪', '已插入草稿', '失败', '未确认', '已取消'].includes(item.status)).length;
+  return <dialog ref={dialog} className="dialog markdown-import-dialog resource-dialog" aria-label="插入文档图片与附件" onKeyDown={keepDialogFocus} onCancel={event => { event.preventDefault(); state.hide(); }}>
+    <h2>插入文档图片与附件</h2>
+    <p>固定目标：{state.target?.title || '未命名笔记'}。资源写入受管副本，原文件只读。</p>
+    <p className="import-policy">PNG/JPEG 最长边 8192、最多 1600 万像素；附件支持 UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx。单项 8 MiB，每批 16 项 / 32 MiB。SVG、HTML、可执行内容拒绝；不下载远程或相邻资源。</p>
+    <p className="import-policy">准备后请明确插入到目标文档的<strong>当前光标处</strong>（保留所选正文）。可先返回编辑调整光标，资源完成不会自动插入。就绪仅表示文件和关联已核实，正文仍需保存；撤销后资源仍保留。</p>
+    <p role="status" aria-live="polite">{running ? '正在处理' : state.phase === 'ready' ? '等待确认，尚未写入' : '逐项结果'} · 已处理 {processed} / {state.items.length}{state.cancelRequested ? ' · 已请求停止后续项，等待在途结果' : ''}</p>
+    {state.error && <p role="alert">{state.error}</p>}
+    {state.target?.noteId !== currentId && <p role="status">已切换文档。资源保留在固定目标；打开目标后才能确认插入。</p>}
+    <ol className="markdown-import-results" aria-label="逐项资源结果">{state.items.map(item => <li key={item.id} data-resource-status={item.status}>
+      <strong>{item.name}</strong><span>{item.status}</span>
+      <small>资源 ID：{item.id}</small>
+      {item.status === '准备中' && <small>读取 / 存储 / 解码中{item.bytes > 0 ? ` · 已写 ${item.bytes} 字节 / ${item.size}` : ''}</small>}
+      {item.problem && <p role="alert">{item.stage}：{item.problem}</p>}
+    </li>)}</ol>
+    <p className="import-policy">当前正文：{bodyStatus === 'saved' ? '已保存' : bodyStatus === 'saving' ? '保存中' : bodyStatus === 'error' ? '保存失败或冲突，请在编辑区重试 / 处理' : '未保存'}。正文保存沿用原请求与修订保护。</p>
+    <div className="dialog-actions">
+      <button type="button" onClick={state.hide}>返回编辑{running ? '（后台继续）' : ''}</button>
+      {running ? <button type="button" disabled={state.cancelRequested} onClick={state.cancel}>停止后续资源</button> : <>
+        <button type="button" disabled={closing || state.items.some(item => item.status === '未确认')} onClick={() => void state.dismiss()}>{state.phase === 'ready' ? '取消本批' : '关闭资源结果'}</button>
+        {state.items.some(item => !['就绪', '已插入草稿'].includes(item.status)) && <button type="button" disabled={closing} onClick={() => void state.run()}>{state.phase === 'ready' ? '确认准备资源' : '重试失败 / 核实未确认资源'}</button>}
+        {state.items.some(item => item.status === '就绪') && <button className="primary-button" type="button" disabled={closing || state.target?.noteId !== currentId} onClick={state.insert}>插入就绪项到当前光标</button>}
+      </>}
+    </div>
+  </dialog>;
+}

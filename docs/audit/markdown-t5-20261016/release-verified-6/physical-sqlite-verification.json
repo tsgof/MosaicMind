@@ -1,0 +1,46 @@
+{
+  "mode": "read-only physical SQLite after both native processes exited",
+  "database": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261016.t5.run20261016180129\\mosaicmind.db",
+  "checks": [
+    {
+      "sample": "restart note",
+      "sourceEqual": true,
+      "indexEqual": true,
+      "textFormatEqual": true
+    },
+    {
+      "sample": "100000 Unicode code points",
+      "sourceEqual": true,
+      "indexEqual": true,
+      "utf8BytesWithEdits": 119167,
+      "sha256": "60ce6de36c394e324547ad7a88efd23c9b7c5ccd63e37810d25f9d7d833f6626",
+      "textFormat": {
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "lf"
+      }
+    },
+    {
+      "sample": "1048576 UTF-8 bytes",
+      "sourceEqual": true,
+      "indexEqual": true,
+      "utf8BytesWithEdits": 1048591,
+      "sha256": "abfbcd9de7173b2a403dd445f307a698c565f80fd03f013fdcdbe898664aeed3",
+      "textFormat": {
+        "encoding": "utf-8",
+        "bom": false,
+        "eol": "lf"
+      }
+    }
+  ],
+  "settingsEqual": true,
+  "settings": {
+    "font": "serif",
+    "fontSize": 20,
+    "wrap": false,
+    "width": 920,
+    "split": 60,
+    "sync": false
+  },
+  "integrity": "ok"
+}

@@ -1,0 +1,9 @@
+﻿{
+    "pid":  14500,
+    "path":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t7-smoke\\mosaicmind.exe",
+    "startedAt":  "2026-10-17T10:18:32.5074414+08:00",
+    "mainWindowHandle":  0,
+    "appId":  "com.mosaicmind.releasesmoke.markdown20261017.t7.run20261017101800",
+    "forcedFailedAttemptCleanup":  true,
+    "reason":  "JS cleanup close destroyed the WebView but OS process did not exit. This attempt is failed and not counted as a successful normal close."
+}

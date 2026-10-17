@@ -1,0 +1,19 @@
+﻿{
+    "appId":  "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261017140007",
+    "executable":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t9-smoke\\mosaicmind.exe",
+    "sha256":  "D59E32FB659B4B7F2ADC2D4039E7FA16BD9EF7227DAB5EF82B1C3ED7FC854FCE",
+    "processes":  [
+                      {
+                          "pid":  35812,
+                          "startedAt":  "2026-10-17T14:01:09.8020565+08:00"
+                      },
+                      {
+                          "pid":  19712,
+                          "startedAt":  "2026-10-17T14:02:09.3923600+08:00"
+                      }
+                  ],
+    "normalClose":  true,
+    "processRestart":  true,
+    "realIME":  "pending",
+    "databaseDirectory":  "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261017.t9.run20261017140007"
+}

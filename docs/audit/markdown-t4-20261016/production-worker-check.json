@@ -1,0 +1,10 @@
+﻿{
+  "bundle": "markdownPreview.worker-DVv8Zfrh.js",
+  "passed": true,
+  "domAvailable": false,
+  "runtimeCodeGeneration": false,
+  "requestIdentity": true,
+  "entities": true,
+  "crlfOffsets": true,
+  "highlighting": true
+}

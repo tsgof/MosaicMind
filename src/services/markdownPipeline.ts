@@ -1,0 +1,123 @@
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkRehype, { type Options } from 'remark-rehype';
+import rehypeSanitize from 'rehype-sanitize';
+import { defaultHandlers } from 'mdast-util-to-hast';
+import { createLowlight } from 'lowlight';
+import javascript from 'highlight.js/lib/languages/javascript';
+import typescript from 'highlight.js/lib/languages/typescript';
+import json from 'highlight.js/lib/languages/json';
+import python from 'highlight.js/lib/languages/python';
+import css from 'highlight.js/lib/languages/css';
+import xml from 'highlight.js/lib/languages/xml';
+import bash from 'highlight.js/lib/languages/bash';
+import type { Root as MarkdownRoot, Html, Definition, LinkReference, Image, ImageReference, Code, Nodes, FootnoteDefinition, FootnoteReference } from 'mdast';
+import type { State } from 'mdast-util-to-hast';
+import type { Root, Element } from 'hast';
+import { previewSchema } from './markdownPreviewSchema';
+import { deriveMarkdown, type MarkdownDerived } from '../editor/markdownDerived';
+import { resourceId } from '../domain/resourceReferences';
+import { exportTargets, type ExportTargets } from './markdownExportSource';
+
+export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets }
+export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string }
+export interface MarkdownParseResult { noteId: string; localVersion: number; analysis: MarkdownAnalysis }
+
+interface FrontMatter { type: 'frontMatter'; value: string; position: NonNullable<MarkdownRoot['position']> }
+declare module 'mdast' { interface RootContentMap { frontMatter: FrontMatter } }
+
+// Opaque leading YAML/TOML blocks only; never interpret fields or modify authoritative source.
+function frontMatter(source: string): FrontMatter | null {
+  const opening = /^(---|\+\+\+)[ \t]*(?:\r\n|\r|\n)/.exec(source);
+  if (!opening) return null;
+  let lineNumber = 0;
+  for (const line of source.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
+    lineNumber++;
+    if (lineNumber === 1) continue;
+    const value = line[0].replace(/(?:\r\n|\r|\n)$/, '');
+    if ((opening[1] === '---' ? /^(---|\.\.\.)[ \t]*$/ : /^\+\+\+[ \t]*$/).test(value)) {
+      const end = line.index + value.length;
+      return { type: 'frontMatter', value: source.slice(0, end), position: {
+        start: { line: 1, column: 1, offset: 0 }, end: { line: lineNumber, column: value.length + 1, offset: end },
+      } };
+    }
+  }
+  return null;
+}
+
+const highlighter = createLowlight({ javascript, typescript, json, python, css, xml, bash });
+const aliases: Record<string, string> = { js: 'javascript', ts: 'typescript', py: 'python', html: 'xml', sh: 'bash' };
+const sanitizer = unified().use(rehypeSanitize, previewSchema);
+export const sanitizePreviewTree = (tree: Root): Root => sanitizer.runSync(tree) as Root;
+
+/** Derived data only: never serialize the AST back into authoritative Markdown. */
+export function analyzeMarkdown(source: string): MarkdownAnalysis {
+  const rawBlock = (value: string): Element => ({ type: 'element', tagName: 'pre', properties: { className: ['md-frontmatter'] },
+    children: [{ type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value }] }] });
+  const options: Options = {
+    allowDangerousHtml: false,
+    handlers: {
+      html(_state, node: Html) {
+        return { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: node.value }],
+          ...(node.position ? { position: node.position } : {}) };
+      },
+      frontMatter(_state, node: FrontMatter) { return { ...rawBlock(node.value), position: node.position }; },
+      footnoteDefinition(_state, node: FootnoteDefinition) { return { ...rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)), ...(node.position ? { position: node.position } : {}) }; },
+      footnoteReference(_state, node: FootnoteReference) { return { type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) }; },
+      definition(_state, node: Definition) {
+        // CommonMark otherwise treats footnote definitions as link definitions and hides them.
+        if (node.identifier.startsWith('^')) return { ...rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)), ...(node.position ? { position: node.position } : {}) };
+        return undefined;
+      },
+      linkReference(state, node: LinkReference) {
+        if (node.identifier.startsWith('^')) return { type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) };
+        return defaultHandlers.linkReference?.(state, node);
+      },
+      image(_state, node: Image) {
+        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'] },
+          children: [{ type: 'text', value: `图片未加载：${node.alt || '未命名图片'} — ${node.url}（远程请求与本地读取均未启用）` }],
+          ...(resourceId(node.url) ? { properties: { className: ['md-image-placeholder'], dataResource: node.url, dataResourceLabel: node.alt || '未命名图片' } } : {}),
+          ...(node.position ? { position: node.position } : {}) };
+      },
+      imageReference(state, node: ImageReference) {
+        const definition = state.definitionById.get(node.identifier.toUpperCase());
+        const address = definition?.url ?? source.slice(node.position?.start.offset, node.position?.end.offset);
+        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'] },
+          children: [{ type: 'text', value: `图片未加载：${node.alt || '未命名图片'} — ${address}（远程请求与本地读取均未启用）` }],
+          ...(resourceId(address) ? { properties: { className: ['md-image-placeholder'], dataResource: address, dataResourceLabel: node.alt || '未命名图片' } } : {}),
+          ...(node.position ? { position: node.position } : {}) };
+      },
+      code(_state, node: Code) {
+        const language = node.lang ?? '';
+        const name = aliases[language.toLowerCase()] ?? language.toLowerCase();
+        const children = highlighter.registered(name) ? highlighter.highlight(name, node.value).children.filter(child => child.type !== 'doctype') : [{ type: 'text' as const, value: node.value }];
+        return { type: 'element', tagName: 'pre', properties: {},
+          children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
+          ...(node.position ? { position: node.position } : {}) };
+      },
+    },
+    unknownHandler(_state: State, node: Nodes) { return rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)); },
+  };
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, options);
+  const matter = frontMatter(source);
+  const end = matter?.position.end.offset ?? 0;
+  // Mask only derived parser input, preserving UTF-16 offsets and all line endings.
+  const ast = processor.parse(matter ? source.slice(0, end).replace(/[^\r\n]/g, ' ') + source.slice(end) : source);
+  // micromark consumes ONE leading FEFF before assigning positions. It is still
+  // authoritative source here (the codec already removed the encoding BOM).
+  // Translate derived positions back instead of altering Markdown semantics.
+  if (!matter && source.startsWith('\ufeff')) {
+    const restore = (node: Nodes) => {
+      if (node.position) for (const point of [node.position.start, node.position.end]) {
+        if (point.offset !== undefined) point.offset++;
+        if (point.line === 1) point.column++;
+      }
+      if ('children' in node) node.children.forEach(restore);
+    };
+    restore(ast);
+  }
+  if (matter) ast.children.unshift(matter);
+  const tree = processor.runSync(ast) as unknown as Root;
+  return { ast, tree: sanitizePreviewTree(tree), derived: deriveMarkdown(ast, source), exportTargets: exportTargets(ast, source) };
+}

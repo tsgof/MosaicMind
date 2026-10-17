@@ -1,0 +1,85 @@
+ M index.html
+ M package-lock.json
+ M package.json
+ M scripts/desktop-regression.mjs
+ M src-tauri/Cargo.lock
+ M src-tauri/Cargo.toml
+ M src-tauri/src/lib.rs
+ M src-tauri/tauri.conf.json
+ M src/App.test.tsx
+ M src/App.tsx
+ M src/ai/providerAdapter.test.ts
+ M src/ai/providerAdapter.ts
+ M src/ai/schema.ts
+ M src/domain/backup.ts
+ M src/domain/library.ts
+ M src/domain/notes.ts
+ M src/lifecycle/closeWorkspace.test.ts
+ M src/lifecycle/closeWorkspace.ts
+ M src/main.tsx
+ M src/repositories/backupRepository.ts
+ M src/repositories/libraryRepository.ts
+ M src/repositories/noteRepository.ts
+ M src/repositories/sqliteNoteRepository.integration.test.ts
+ M src/repositories/sqliteNoteRepository.ts
+ M src/services/library.test.ts
+ M src/state/workspace.test.ts
+ M src/state/workspace.ts
+ M src/styles.css
+ M vite.config.ts
+?? docs/audit/2026-10-15-正式包黑屏修复.md
+?? docs/audit/2026-10-16-Markdown编辑器T0-T3实施与验证.md
+?? docs/audit/2026-10-16-Markdown编辑器T4实施与验证.md
+?? docs/audit/2026-10-16-Markdown编辑器T5实施与验证.md
+?? docs/audit/2026-10-16-Markdown编辑器T6实施与验证.md
+?? docs/audit/2026-10-16-项目可行性与市场价值再评估.md
+?? docs/audit/2026-10-17-Markdown编辑器T7实施与验证.md
+?? docs/audit/markdown-t0-t3-20261016/
+?? docs/audit/markdown-t4-20261016/
+?? docs/audit/markdown-t5-20261016/
+?? docs/audit/markdown-t6-20261016/
+?? docs/audit/markdown-t7-20261017/
+?? docs/audit/release-startup-20261015/
+?? docs/requirements/Markdown编辑器阶段实施计划.md
+?? public/
+?? scripts/check-markdown-t6-database.mjs
+?? scripts/check-markdown-t7-database.mjs
+?? scripts/check-markdown-worker.mjs
+?? scripts/cleanup-markdown-smoke.mjs
+?? scripts/editor-license-notices.mjs
+?? scripts/markdown-release-smoke.mjs
+?? scripts/markdown-t5-smoke.mjs
+?? scripts/markdown-t6-smoke.mjs
+?? scripts/markdown-t7-smoke.mjs
+?? scripts/release-startup-check.mjs
+?? scripts/resize-smoke-window.ps1
+?? scripts/run-markdown-release-smoke.ps1
+?? scripts/run-markdown-t4-checks.ps1
+?? scripts/run-markdown-t5-checks.ps1
+?? scripts/run-markdown-t6-checks.ps1
+?? scripts/run-markdown-t7-checks.ps1
+?? src-tauri/migrations/0010_note_organization.sql
+?? src-tauri/migrations/0011_markdown_import.sql
+?? src-tauri/src/document_files.rs
+?? src-tauri/src/markdown_links.rs
+?? src/MarkdownImportDialog.tsx
+?? src/NoteLibrary.tsx
+?? src/ai/schemaDefinitions.ts
+?? src/aiValidators.d.ts
+?? src/domain/noteContent.test.ts
+?? src/domain/noteContent.ts
+?? src/domain/organization.ts
+?? src/editor/
+?? src/services/markdownImport.test.ts
+?? src/services/markdownImport.ts
+?? src/services/markdownLinks.test.ts
+?? src/services/markdownLinks.ts
+?? src/services/markdownPipeline.ts
+?? src/services/markdownPreview.worker.ts
+?? src/services/markdownPreviewClient.test.ts
+?? src/services/markdownPreviewClient.ts
+?? src/services/markdownPreviewSchema.ts
+?? src/services/prepareNote.ts
+?? src/startup.ts
+?? src/test/
+?? tooling/aiValidators.ts

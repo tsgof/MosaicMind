@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { EditorHost } from './editor/EditorHost';
+import { NoteInspector } from './editor/NoteInspector';
 import {
-  Bold,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,10 +15,7 @@ import {
   GitBranch,
   Grid2X2,
   Import,
-  Italic,
   LayoutDashboard,
-  List,
-  ListOrdered,
   MessageSquareWarning,
   Moon,
   MoreHorizontal,
@@ -25,7 +24,6 @@ import {
   PanelRightOpen,
   Pin,
   Plus,
-  RotateCcw,
   Search,
   Settings,
   SlidersHorizontal,
@@ -33,8 +31,6 @@ import {
   Sun,
   Tags,
   Trash2,
-  Undo2,
-  Redo2,
   Upload,
   X,
   Paperclip,
@@ -42,9 +38,10 @@ import {
   Archive,
   CalendarClock,
 } from 'lucide-react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import { documentSchema, displayTitle, toEditorContent, type Note, type NoteDraft, type NoteSummary } from './domain/notes';
+import { NoteLibrary, CurrentNoteOrganization } from './NoteLibrary';
+import { MarkdownImportControl } from './MarkdownImportDialog';
+import { DocumentResourceControl } from './DocumentResourceDialog';
+import { DocumentExportControl } from './DocumentExportDialog';
 import type { WorkspaceStore } from './state/workspace';
 import './styles.css';
 import { BackupPanel, type BackupService } from './BackupPanel';
@@ -79,138 +76,6 @@ function formatDate(date: string): string {
   return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
 }
 
-function NoteEditor({
-  store,
-  note,
-  draft,
-  disabled,
-}: {
-  store: WorkspaceStore;
-  note: Note;
-  draft: NoteDraft;
-  disabled: boolean;
-}) {
-  const [, setToolbarVersion] = useState(0);
-  const editor = useEditor(
-    {
-      extensions: [StarterKit.configure({ link: false })],
-      content: toEditorContent(note.document),
-      editable: !disabled,
-      editorProps: { attributes: { 'aria-label': '笔记正文', class: 'prose-editor' } },
-      onUpdate: ({ editor: instance }) => {
-        if (store.getState().active?.id !== note.id) return;
-        const parsed = documentSchema.safeParse(instance.getJSON());
-        if (!parsed.success) {
-          store.getState().reportEditorError();
-          return;
-        }
-        const current = store.getState().draft;
-        if (!current) return;
-        store
-          .getState()
-          .acceptEditorUpdate({
-            ...current,
-            document: parsed.data,
-            plainText: instance.getText({ blockSeparator: '\n' }),
-          });
-      },
-    },
-    [note.id],
-  );
-
-  useEffect(() => {
-    editor?.setEditable(!disabled, false);
-  }, [editor, disabled]);
-  useEffect(() => {
-    if (!editor) return;
-    const update = () => setToolbarVersion((value) => value + 1);
-    editor.on('selectionUpdate', update);
-    editor.on('transaction', update);
-    return () => {
-      editor.off('selectionUpdate', update);
-      editor.off('transaction', update);
-    };
-  }, [editor]);
-
-  return (
-    <section className="editor-panel" aria-label="笔记编辑器">
-      <div className="editor-toolbar" role="toolbar" aria-label="文字格式">
-        <button
-          type="button"
-          title="粗体 Ctrl+B"
-          aria-label="粗体"
-          aria-pressed={editor?.isActive('bold') ?? false}
-          disabled={disabled || !editor}
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-        >
-          <Bold size={16} />
-        </button>
-        <button
-          type="button"
-          title="斜体 Ctrl+I"
-          aria-label="斜体"
-          aria-pressed={editor?.isActive('italic') ?? false}
-          disabled={disabled || !editor}
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-        >
-          <Italic size={16} />
-        </button>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          title="项目符号列表"
-          aria-label="项目符号列表"
-          aria-pressed={editor?.isActive('bulletList') ?? false}
-          disabled={disabled || !editor}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        >
-          <List size={16} />
-        </button>
-        <button
-          type="button"
-          title="编号列表"
-          aria-label="编号列表"
-          aria-pressed={editor?.isActive('orderedList') ?? false}
-          disabled={disabled || !editor}
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-        >
-          <ListOrdered size={16} />
-        </button>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          title="撤销 Ctrl+Z"
-          aria-label="撤销编辑"
-          disabled={disabled || !editor?.can().undo()}
-          onClick={() => editor?.chain().focus().undo().run()}
-        >
-          <Undo2 size={16} />
-        </button>
-        <button
-          type="button"
-          title="重做 Ctrl+Shift+Z"
-          aria-label="重做编辑"
-          disabled={disabled || !editor?.can().redo()}
-          onClick={() => editor?.chain().focus().redo().run()}
-        >
-          <Redo2 size={16} />
-        </button>
-      </div>
-      <div className="editor-scroll">
-        <input
-          className="title-input"
-          aria-label="笔记标题"
-          placeholder="未命名笔记"
-          maxLength={200}
-          value={draft.title}
-          readOnly={disabled}
-          onChange={(event) => store.getState().edit({ ...draft, title: event.target.value })}
-        />
-        <EditorContent editor={editor} />
-      </div>
-    </section>
-  );
-}
 
 function ConfirmDelete({ title, onCancel, onConfirm }: { title: string; onCancel: () => void; onConfirm: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -319,7 +184,7 @@ export function App({
   projects?: Project[] | undefined;
   onProjectsChanged?: ((projects: Project[]) => void) | undefined;
 }) {
-  const { active, draft, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store);
+  const { active, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store, useShallow(state => ({ active: state.active, query: state.query, view: state.view, projectId: state.projectId, busy: state.busy, closing: state.closing, saveStatus: state.saveStatus, editorInvalid: state.editorInvalid, error: state.error })));
   const busy = working || closing;
   const [theme, toggleTheme] = useTheme();
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; revision: number; title: string } | null>(null);
@@ -443,8 +308,8 @@ export function App({
         } else if (selectedEntity) {
           const [relations, evidence] = await Promise.all([explorer.listEntityRelations(projectId ?? null, selectedEntity.id), explorer.listEntityEvidence(projectId ?? null, selectedEntity.id)]);
           if (alive) setInspectorData({ entities: [selectedEntity], relations, evidence });
-        } else if (active) {
-          const data = await explorer.listKnowledgeForSource(projectId ?? null, 'note', active.id);
+        } else if (activeId) {
+          const data = await explorer.listKnowledgeForSource(active?.projectId ?? null, 'note', activeId);
           if (alive) setInspectorData(data);
         } else setInspectorData({ entities: [], relations: [], evidence: [] });
       } catch (cause) {
@@ -453,7 +318,7 @@ export function App({
       }
     })();
     return () => { alive = false; };
-  }, [explorer, active, projectId, selectedEntity, selectedRelation, selectedAsset, store]);
+  }, [explorer, activeId, active?.projectId, projectId, selectedEntity, selectedRelation, selectedAsset, store]);
   const selectAsset = (assetId: string) => {
     const asset = assets.find(item => item.id === assetId);
     setSelectedAsset(asset ?? null);
@@ -489,8 +354,8 @@ export function App({
         .versions(activeId)
         .then((items) =>
           setVersions(items.map((item) => ({ revision: item.revision, title: item.title, createdAt: item.createdAt }))),
-        );
-  }, [library, activeId]);
+        ).catch(cause => store.setState({ error: cause instanceof Error ? cause.message : '历史正文无法读取，原始记录已保留。' }));
+  }, [library, activeId, store]);
   void versions;
   useEffect(() => {
     const button = document.querySelector<HTMLButtonElement>('button[aria-label="导入资料"]');
@@ -501,7 +366,11 @@ export function App({
   }, [library]);
 
   useEffect(() => {
+    let composing = false;
+    const startComposition = () => { composing = true; };
+    const endComposition = () => { composing = false; };
     const handleKey = (event: KeyboardEvent) => {
+      if (composing || event.defaultPrevented || event.keyCode === 229 || (event.target instanceof Element && event.target.closest('dialog[open],[role="dialog"]'))) return;
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (event.altKey || event.shiftKey || event.isComposing) return;
@@ -510,6 +379,7 @@ export function App({
         return;
       }
       if (key === 'k') {
+        if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable="true"]') && !event.target.closest('.cm-content,.prose-editor')) return;
         event.preventDefault();
         searchRef.current?.focus();
       }
@@ -530,14 +400,17 @@ export function App({
       }
     };
     window.addEventListener('keydown', handleKey);
+    window.addEventListener('compositionstart', startComposition);
+    window.addEventListener('compositionend', endComposition);
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
       window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('compositionstart', startComposition);
+      window.removeEventListener('compositionend', endComposition);
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [store, confirmDelete, backupOpen]);
 
-  const count = Array.from(draft?.plainText ?? '').length;
   const statusText =
     saveStatus === 'saved'
       ? '已保存在本机'
@@ -641,13 +514,16 @@ export function App({
             ref={searchRef}
             value={query}
             onChange={(event) => store.getState().setQuery(event.target.value)}
-            placeholder="搜索笔记、实体、素材…"
+            placeholder="搜索已保存笔记…"
             aria-keyshortcuts="Control+K Meta+K"
           />
           <kbd aria-hidden="true">Ctrl K</kbd>
         </label>
         <div className="top-actions">
-          <button className="icon-button" title="导入资料" aria-label="导入资料">
+          <DocumentResourceControl store={store} />
+          <DocumentExportControl store={store} />
+          <MarkdownImportControl store={store} projects={projects} />
+          <button className="icon-button" title="导入素材（保存为资料）" aria-label="导入素材" disabled={busy || importing} onClick={() => fileInputRef.current?.click()}>
             <Import size={17} />
           </button>
           <button
@@ -740,11 +616,7 @@ export function App({
               <span>{!collapsed && '我的笔记'}</span>
             </button>
           </nav>
-          {!collapsed && activeTab === 'notes' && <section className="note-list" aria-label="笔记列表">
-            {store.getState().notes.map((note: NoteSummary) => <button key={note.id} type="button" className={`note-list-item${active?.id === note.id ? ' selected' : ''}`} onClick={() => void store.getState().openNote(note.id)}>
-              <strong>{displayTitle(note.title)}</strong><span>{note.excerpt || '空白笔记'}</span><small>{formatDate(note.updatedAt)}</small>
-            </button>)}
-          </section>}
+          {!collapsed && activeTab === 'notes' && <NoteLibrary store={store} />}
           {!collapsed && (
             <div className="sidebar-lower">
               <button className="backup-button" type="button" disabled={busy} onClick={() => setBackupOpen(true)}>
@@ -814,14 +686,16 @@ export function App({
               <MoreHorizontal size={17} />
             </button>
           </div>
+          {active && <CurrentNoteOrganization store={store} />}
+          {active && <div className="editor-host-frame" hidden={activeTab !== 'notes' || (navItem === 'review' && !!ai)}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} /></div>}
           {navItem === 'review' && ai ? (
             <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
           ) : activeTab !== 'notes' && explorer && viewStore ? (
             <KnowledgeViews view={activeTab} projectId={projectId} repository={explorer} store={viewStore} onEntitySelect={selectEntity} onRelationSelect={selectRelation} onOpenNote={openNoteFromView} onSelectAsset={selectAsset} onEventSelect={selectEvent} onCreateNote={async () => { await store.getState().createNote(); const note = store.getState().active; return note ? { id: note.id } : null; }} />
           ) : activeTab === 'graph' && ai ? (
             <AnalysisReviewPanel repository={ai} assets={assets} mode="graph" query={query} offline={offline} />
-          ) : activeTab === 'notes' && active && draft ? (
-            <NoteEditor key={active.id} store={store} note={active} draft={draft} disabled={busy || !!active.deletedAt} />
+          ) : activeTab === 'notes' && active ? (
+            null
           ) : activeTab === 'notes' && !active ? (
             <div className="view-empty"><div className="empty-icon"><Plus size={20}/></div><h2>从一则笔记开始</h2><p>{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</p><button className="primary-button" type="button" disabled={busy} onClick={() => void store.getState().createNote()}><Plus size={16}/>新建笔记</button></div>
           ) : (
@@ -868,85 +742,8 @@ export function App({
                 <section className="inspector-section"><h3>来源证据</h3>{inspectorData.evidence.map(item => <div className="evidence" key={item.id}>{item.quote}<span>{item.sourceType === 'asset' ? '素材来源' : '笔记来源'}{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</span></div>)}{!inspectorData.evidence.length && <p className="muted-copy">暂无来源证据。</p>}</section>
                 <div className="inspector-actions"><button type="button" onClick={() => focusEntityInGraph(selectedEntity.id)}><Network size={15}/>在知识图谱中聚焦</button></div>
               </>
-            ) : active && draft ? (
-              <>
-                <div className="inspector-entity">
-                  <div className="entity-icon">
-                    <FilePlus2 size={16} />
-                  </div>
-                  <div>
-                    <strong>{displayTitle(draft.title)}</strong>
-                    <span>笔记 · 本地内容</span>
-                  </div>
-                </div>
-                <section className="inspector-section">
-                  <h3>属性</h3>
-                  <dl className="metadata">
-                    <div>
-                      <dt>状态</dt>
-                      <dd aria-live="polite">{active.deletedAt ? '在回收站' : statusText}</dd>
-                    </div>
-                    <div>
-                      <dt>字符数</dt>
-                      <dd>{count.toLocaleString('zh-CN')}</dd>
-                    </div>
-                    <div>
-                      <dt>更新于</dt>
-                      <dd>{formatDate(active.updatedAt)}</dd>
-                    </div>
-                    <div>
-                      <dt>版本</dt>
-                      <dd>{active.revision}</dd>
-                    </div>
-                  </dl>
-                </section>
-                <section className="inspector-section">
-                  <h3>
-                    关联知识 <small>{inspectorData.entities.length + inspectorData.relations.length}</small>
-                  </h3>
-                  {inspectorData.entities.map(entity => <button key={entity.id} type="button" className="inspector-link" onClick={() => selectEntity(entity)}>{entity.kind} · {entity.name}</button>)}
-                  {inspectorData.relations.map(relation => <button key={relation.id} type="button" className="inspector-link" onClick={() => selectRelation(relation)}>{relation.kind} · {relation.confirmation} · {relation.confidence === null ? '置信度未知' : `${Math.round(relation.confidence * 100)}%`}</button>)}
-                  {!inspectorData.entities.length && !inspectorData.relations.length && <p className="muted-copy">此笔记暂未关联已确认的实体、关系或证据。</p>}
-                </section>
-                <section className="inspector-section">
-                  <h3>来源证据</h3>
-                  {inspectorData.evidence.map(item => <div className="evidence" key={item.id}>{item.quote}<span>笔记来源{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</span></div>)}
-                  {!inspectorData.evidence.length && <div className="evidence">本地笔记正文<span>原始内容</span></div>}
-                </section>
-                <section className="inspector-section">
-                  <h3>AI 线索</h3>
-                  <p className="muted-copy">手动触发分析，结果会保留来源。</p>
-                </section>
-                <div className="inspector-actions">
-                  {saveStatus === 'error' && !editorInvalid && (
-                    <>
-                      <button type="button" onClick={() => void store.getState().save()}>
-                        重试保存
-                      </button>
-                      <button type="button" onClick={() => void store.getState().saveAsNew()}>
-                        另存为新笔记
-                      </button>
-                    </>
-                  )}
-                  {active.deletedAt ? (
-                    <button type="button" disabled={busy} onClick={() => void store.getState().setDeleted(false)}>
-                      <RotateCcw size={16} />
-                      恢复笔记
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        setConfirmDelete({ id: active.id, revision: active.revision, title: displayTitle(draft.title) })
-                      }
-                    >
-                      <Trash2 size={16} />
-                      移到回收站
-                    </button>
-                  )}
-                </div>
-              </>
+            ) : active ? (
+              <NoteInspector store={store} busy={busy} inspectorData={inspectorData} selectEntity={selectEntity} selectRelation={selectRelation} onDelete={setConfirmDelete} />
             ) : (
               <div className="inspector-empty">
                 <CircleHelp size={17} />

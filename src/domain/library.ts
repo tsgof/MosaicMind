@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { NoteDocument } from './notes';
+import type { NoteContent } from './noteContent';
 
 export const processingStatuses = ['unprocessed', 'processing', 'extracted', 'needs_review', 'failed', 'ignored'] as const;
 export type ProcessingStatus = (typeof processingStatuses)[number];
@@ -8,7 +8,7 @@ export const processingStatusLabels: Record<ProcessingStatus, string> = {
 };
 export const aiAnalysisStatuses = ['not_started', 'queued', 'processing', 'completed', 'failed', 'skipped'] as const;
 export type AIAnalysisStatus = (typeof aiAnalysisStatuses)[number];
-export type AssetKind = 'markdown' | 'text' | 'pdf' | 'image' | 'audio' | 'url';
+export type AssetKind = 'markdown' | 'text' | 'pdf' | 'image' | 'audio' | 'url' | 'attachment';
 
 export interface Asset {
   id: string; originalFileName: string; source: string; importedAt: string; sha256: string;
@@ -22,12 +22,12 @@ export interface Folder { id: string; name: string; parentId: string | null; pro
 export interface Tag { id: string; name: string; color: string | null; }
 export interface NoteTag { noteId: string; tagId: string; }
 export interface Link { id: string; sourceNoteId: string; targetNoteId: string; label: string | null; createdAt: string; }
-export interface NoteVersion { id: string; noteId: string; revision: number; title: string; document: NoteDocument; plainText: string; createdAt: string; }
+export interface NoteVersion { id: string; noteId: string; revision: number; title: string; content: NoteContent; plainText: string; createdAt: string; }
 
 export const assetInputSchema = z.object({
   originalFileName: z.string().trim().min(1).max(512), source: z.string().trim().min(1).max(4096),
   sha256: z.string().regex(/^[a-f0-9]{64}$/i), mimeType: z.string().trim().min(1).max(200),
-  kind: z.enum(['markdown', 'text', 'pdf', 'image', 'audio', 'url']), sizeBytes: z.number().int().nonnegative(),
+  kind: z.enum(['markdown', 'text', 'pdf', 'image', 'audio', 'url', 'attachment']), sizeBytes: z.number().int().nonnegative(),
   projectId: z.string().uuid().nullable().optional(), domain: z.string().max(200).nullable().optional(),
 }).strict();
 

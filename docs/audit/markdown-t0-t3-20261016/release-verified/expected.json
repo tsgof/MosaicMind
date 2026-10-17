@@ -1,0 +1,35 @@
+{
+  "id": "42900d27-762a-4042-8cc2-3a807fb454ea",
+  "title": "Markdown Release 中文 1792135326071",
+  "source": "# 中文 🧩 é  \n\n```custom-lang\n# literal\n```\n\n1. 外层\n   - 内层\n\n- [x] GFM\n\n:::未知语法\n[[保留|别名]]\n:::\n保存失败仍保留  \n正常关闭瞬间补写。  \n",
+  "appId": "com.mosaicmind.releasesmoke.markdown20261016.run20261016152124",
+  "legacyId": "159c18c9-010d-4ef3-b42b-854cfe1dd718",
+  "legacyEdited": {
+    "format": "tiptap",
+    "schemaVersion": 1,
+    "document": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "继续编辑旧富文本中文 🧩",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "textFormat": {
+    "encoding": "utf-8",
+    "bom": false,
+    "eol": "lf"
+  }
+}

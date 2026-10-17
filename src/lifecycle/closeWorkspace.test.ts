@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '../state/workspace';
 import { listenForWorkspaceClose, type CloseWindow } from './closeWorkspace';
 
-async function setup() {
-  const repository = { list: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
+async function setup(flushViews?: () => Promise<void>) {
+  const repository = { inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
   const store = createWorkspaceStore(repository);
   const save = vi.fn().mockResolvedValue(true);
   store.setState({ save });
@@ -12,12 +12,66 @@ async function setup() {
   const unlisten = vi.fn();
   const dispose = await listenForWorkspaceClose(store, {
     onCloseRequested: callback => { handler = callback; return Promise.resolve(unlisten); }, destroy,
-  });
+  }, flushViews);
   const preventDefault = vi.fn();
   return { store, save, destroy, unlisten, dispose, preventDefault, close: () => handler({ preventDefault }) };
 }
 
 describe('desktop close protection', () => {
+  it('T9 blocks window destruction on unknown export while still saving body and other tasks', async () => {
+    const context = await setup();
+    const exports = vi.spyOn(context.store.getState().documentExport.getState(), 'flush').mockResolvedValue(false);
+    const resources = vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush');
+    await context.close(); expect(context.save).toHaveBeenCalledOnce(); expect(resources).toHaveBeenCalledOnce(); expect(context.destroy).not.toHaveBeenCalled(); expect(context.store.getState().error).toContain('导出写入');
+    exports.mockResolvedValue(true); await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('T8 waits for native/resource reconciliation while independently saving the body, T7 import and organization', async () => {
+    const context = await setup(); let release!: (ok: boolean) => void;
+    const flush = vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush').mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    const imports = vi.spyOn(context.store.getState().markdownImport.getState(), 'flush');
+    const closing = context.close(); await vi.waitFor(() => expect(context.save).toHaveBeenCalledOnce()); expect(context.destroy).not.toHaveBeenCalled();
+    release(false); await closing; expect(imports).toHaveBeenCalledOnce(); expect(context.store.getState().error).toContain('资源任务结果未确认'); expect(context.destroy).not.toHaveBeenCalled();
+    flush.mockResolvedValue(true); await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('waits for import reconciliation independently of body saving and blocks close on unknown results', async () => {
+    const context = await setup(); let release!: (confirmed: boolean) => void;
+    const pending = new Promise<boolean>(resolve => { release = resolve; });
+    const flush = vi.spyOn(context.store.getState().markdownImport.getState(), 'flush').mockReturnValue(pending);
+    const closing = context.close(); await vi.waitFor(() => expect(context.save).toHaveBeenCalledOnce()); expect(context.destroy).not.toHaveBeenCalled();
+    release(false); await closing; expect(context.destroy).not.toHaveBeenCalled(); expect(context.store.getState().error).toContain('导入结果未确认');
+    flush.mockResolvedValue(true); await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('waits for independent organization writes while still flushing the body', async () => {
+    const context = await setup();
+    let release!: (value: boolean) => void;
+    const organization = new Promise<boolean>(resolve => { release = resolve; });
+    context.store.setState({ flushOrganization: () => organization });
+    const pending = context.close();
+    await vi.waitFor(() => expect(context.save).toHaveBeenCalledOnce());
+    expect(context.destroy).not.toHaveBeenCalled();
+    release(true); await pending;
+    expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('keeps the window open on organization failure but still attempts the body save', async () => {
+    const context = await setup();
+    context.store.setState({ flushOrganization: async () => false });
+    await context.close();
+    expect(context.save).toHaveBeenCalledOnce();
+    expect(context.destroy).not.toHaveBeenCalled();
+    expect(context.store.getState().error).toContain('整理信息保存失败');
+  });
+  it('attempts body saving even if view flushing fails and refuses to destroy the window', async () => {
+    const views = vi.fn().mockRejectedValueOnce(new Error('view disk failure')).mockResolvedValue(undefined);
+    const context = await setup(views);
+    await context.close();
+    expect(views).toHaveBeenCalledOnce();
+    expect(context.save).toHaveBeenCalledOnce();
+    expect(context.destroy).not.toHaveBeenCalled();
+    expect(context.store.getState().error).toContain('视图保存失败');
+    await context.close();
+    expect(context.save).toHaveBeenCalledTimes(2);
+    expect(context.destroy).toHaveBeenCalledOnce();
+  });
   it('waits for saving, freezes editing and ignores duplicate close requests', async () => {
     const context = await setup();
     let release!: (ok: boolean) => void;
@@ -44,6 +98,14 @@ describe('desktop close protection', () => {
     await pending;
     expect(context.save).toHaveBeenCalledOnce();
     expect(context.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('cleans owned unpublished resource files only after other saves succeed and holds close for cleanup failures', async () => {
+    const context = await setup(); const tasks = context.store.getState().resourceTasks;
+    const dismiss=vi.spyOn(tasks.getState(),'dismiss').mockImplementation(async()=>{tasks.setState({phase:'results'});});
+    context.save.mockResolvedValueOnce(false); await context.close();expect(dismiss).not.toHaveBeenCalled();
+    await context.close();expect(context.destroy).not.toHaveBeenCalled();expect(context.store.getState().error).toContain('未提交资源清理');
+    dismiss.mockImplementation(async()=>{tasks.setState({phase:'idle'});});await context.close();expect(context.destroy).toHaveBeenCalledOnce();
   });
 
   it('keeps the window open on failed save and allows another attempt', async () => {

@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { Bold, Italic, List, ListOrdered, Undo2, Redo2 } from 'lucide-react';
+import { documentSchema, toEditorContent, type Note, type NoteDraft } from '../domain/notes';
+import type { NoteContent } from '../domain/noteContent';
+import type { WorkspaceStore } from '../state/workspace';
+
+export function RichTextEditor({
+  store,
+  note,
+  draft,
+  disabled,
+}: {
+  store: WorkspaceStore;
+  note: Note;
+  draft: NoteDraft & { content: Extract<NoteContent, { format: 'tiptap' }> };
+  disabled: boolean;
+}) {
+  const [, setToolbarVersion] = useState(0);
+  const editor = useEditor(
+    {
+      extensions: [StarterKit.configure({ link: false })],
+      content: toEditorContent(draft.content.document),
+      editable: !disabled,
+      editorProps: { attributes: { 'aria-label': '笔记正文', class: 'prose-editor' } },
+      onUpdate: ({ editor: instance }) => {
+        if (store.getState().active?.id !== note.id) return;
+        const parsed = documentSchema.safeParse(instance.getJSON());
+        if (!parsed.success) {
+          store.getState().reportEditorError();
+          return;
+        }
+        const current = store.getState().draft;
+        if (!current) return;
+        store
+          .getState()
+          .acceptEditorUpdate({
+            ...current,
+            content: { format: 'tiptap', schemaVersion: 1, document: parsed.data },
+          });
+      },
+    },
+    [note.id],
+  );
+
+  useEffect(() => {
+    editor?.setEditable(!disabled, false);
+  }, [editor, disabled]);
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => setToolbarVersion((value) => value + 1);
+    editor.on('selectionUpdate', update);
+    editor.on('transaction', update);
+    return () => {
+      editor.off('selectionUpdate', update);
+      editor.off('transaction', update);
+    };
+  }, [editor]);
+
+  return (
+    <section className="editor-panel" aria-label="笔记编辑器">
+      <div className="editor-toolbar" role="toolbar" aria-label="文字格式">
+        <button
+          type="button"
+          title="粗体 Ctrl+B"
+          aria-label="粗体"
+          aria-pressed={editor?.isActive('bold') ?? false}
+          disabled={disabled || !editor}
+          onClick={() => editor?.chain().focus().toggleBold().run()}
+        >
+          <Bold size={16} />
+        </button>
+        <button
+          type="button"
+          title="斜体 Ctrl+I"
+          aria-label="斜体"
+          aria-pressed={editor?.isActive('italic') ?? false}
+          disabled={disabled || !editor}
+          onClick={() => editor?.chain().focus().toggleItalic().run()}
+        >
+          <Italic size={16} />
+        </button>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <button
+          type="button"
+          title="项目符号列表"
+          aria-label="项目符号列表"
+          aria-pressed={editor?.isActive('bulletList') ?? false}
+          disabled={disabled || !editor}
+          onClick={() => editor?.chain().focus().toggleBulletList().run()}
+        >
+          <List size={16} />
+        </button>
+        <button
+          type="button"
+          title="编号列表"
+          aria-label="编号列表"
+          aria-pressed={editor?.isActive('orderedList') ?? false}
+          disabled={disabled || !editor}
+          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+        >
+          <ListOrdered size={16} />
+        </button>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <button
+          type="button"
+          title="撤销 Ctrl+Z"
+          aria-label="撤销编辑"
+          disabled={disabled || !editor?.can().undo()}
+          onClick={() => editor?.chain().focus().undo().run()}
+        >
+          <Undo2 size={16} />
+        </button>
+        <button
+          type="button"
+          title="重做 Ctrl+Shift+Z"
+          aria-label="重做编辑"
+          disabled={disabled || !editor?.can().redo()}
+          onClick={() => editor?.chain().focus().redo().run()}
+        >
+          <Redo2 size={16} />
+        </button>
+      </div>
+      <div className="editor-scroll">
+        <input
+          className="title-input"
+          aria-label="笔记标题"
+          placeholder="未命名笔记"
+          maxLength={200}
+          value={draft.title}
+          readOnly={disabled}
+          onChange={(event) => store.getState().edit({ ...draft, title: event.target.value })}
+        />
+        <EditorContent editor={editor} />
+      </div>
+    </section>
+  );
+}
+

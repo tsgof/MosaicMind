@@ -1,0 +1,260 @@
+{
+  "databasePath": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261017.t8.run20261017123444\\mosaicmind.db",
+  "readOnlyPhysicalFile": true,
+  "sourceBytes": 920,
+  "sourceSha256": "c717b3de3aa89aee81505bb3be1c1ccf7edc3cd839b249b2829e953e4f8ced54",
+  "driverBoundary": {
+    "picker": "Actual UI and actual native path authorization/read; OS picker result supplied by a manifest gated to this isolated T8 app ID.",
+    "legacyMaterial": "Original file-input change handler, DataTransfer/File simulation using actual disk bytes; native legacy byte-reader authorization probed directly, AI/provider not invoked.",
+    "attachmentSave": "Actual UI and actual native copy; Save dialog result injected by manifest gated to isolated T8 ID. Real OS dialog mouse/keyboard unverified.",
+    "clipboard": "ClipboardEvent/DataTransfer/File simulation using bytes from actual disk; real OS clipboard unverified.",
+    "drop": "DragEvent/DataTransfer/File simulation using actual disk bytes; native OS drop hook implemented and Rust path checks run, real mouse drag unverified.",
+    "IME": "CDP input and simulated composition are not real IME."
+  },
+  "checks": [
+    {
+      "name": "T8 physical entire source and index bytes, including original CRLF, leading FEFF and authorized insertions",
+      "passed": true
+    },
+    {
+      "name": "T8 physical complete UTF-8/BOM/EOL metadata",
+      "passed": true
+    },
+    {
+      "name": "T8 complete attachment copy bytes remain usable after process restart",
+      "passed": true
+    },
+    {
+      "name": "T8 physical project, folder and favorite independently retained",
+      "passed": true
+    },
+    {
+      "name": "T8 physical full table preservation: asset_records",
+      "passed": true
+    },
+    {
+      "name": "T8 physical full table preservation: asset_attachments",
+      "passed": true
+    },
+    {
+      "name": "T8 physical full table preservation: document_resource_operations",
+      "passed": true
+    },
+    {
+      "name": "T8 legacy material inbox remains complete after document association",
+      "passed": true
+    },
+    {
+      "name": "T8 physical full note history preservation",
+      "passed": true
+    },
+    {
+      "name": "T8 physical full original import and body receipt preservation",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 中文 🧩 [图] &()#.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 同名.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 同名.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 损坏.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 伪装.jpg",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 主动.svg",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 空.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 大像素.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 超限.png",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源测试文档.md",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 正常关闭清理.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-0.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-1.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-2.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-3.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-4.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-5.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-6.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-7.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-8.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-9.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-10.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 source bytes unchanged: 资源取消-11.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 normal close cleaned only this batch known-uncommitted completed/staging file",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 真正照片.jpg",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 04e42939-5106-4328-88b2-142dd362524d",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 剪贴板 🧩.png",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 45e76054-6d5c-4948-9699-b57990c13a17",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 普通附件 🧩 & [a].txt",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 4f1cf6f0-2b11-49d7-be3d-faa9b06d26e5",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 拖入附件 🧩 &.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 4f6d7648-3101-4c27-a992-4344472bfe32",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 同名.png",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 5b186912-827e-4389-a99a-947dee970943",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 空档案.zip",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 8acdb792-5140-4f43-9792-206ed0189b83",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 关联失败.txt",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: 998a3a4c-e5b8-4f20-9309-94dd53300ae0",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 中文 🧩 [图] &()#.png",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: b181712f-5084-4c5e-8911-5a03e591540b",
+      "passed": true
+    },
+    {
+      "name": "T8 managed prepared/mapped bytes and hash match the exact original: 同名.png",
+      "passed": true
+    },
+    {
+      "name": "T8 physical logical/material/storage identity and authorized document association: d98dd0dc-8c56-43c0-ba14-1a299f418fe4",
+      "passed": true
+    },
+    {
+      "name": "T8 every completed file is accounted for and retained; no pending staging files",
+      "passed": true
+    },
+    {
+      "name": "T8 cancelled unpublished resource files remain absent",
+      "passed": true
+    },
+    {
+      "name": "T8 no completed path was overwritten by a duplicate filename",
+      "passed": true
+    },
+    {
+      "name": "T8 invalid inputs created no false-success material or association",
+      "passed": true
+    },
+    {
+      "name": "T8 physical SQLite integrity after normal close and actual process restart",
+      "passed": true
+    }
+  ]
+}

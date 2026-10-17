@@ -1,0 +1,42 @@
+﻿[
+    {
+        "name":  "typecheck",
+        "exitCode":  0,
+        "seconds":  0.93804239999999994
+    },
+    {
+        "name":  "lint",
+        "exitCode":  0,
+        "seconds":  3.1165468
+    },
+    {
+        "name":  "test",
+        "exitCode":  0,
+        "seconds":  14.1869037
+    },
+    {
+        "name":  "integration",
+        "exitCode":  0,
+        "seconds":  4.4348241
+    },
+    {
+        "name":  "build",
+        "exitCode":  0,
+        "seconds":  2.6290401
+    },
+    {
+        "name":  "cargo",
+        "exitCode":  0,
+        "seconds":  1.6636928
+    },
+    {
+        "name":  "release",
+        "exitCode":  0,
+        "seconds":  33.9990162
+    },
+    {
+        "name":  "worker",
+        "exitCode":  0,
+        "seconds":  0.0897811
+    }
+]

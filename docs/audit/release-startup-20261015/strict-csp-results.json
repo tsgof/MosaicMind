@@ -1,0 +1,9 @@
+﻿{
+  "url": "http://127.0.0.1:13140/",
+  "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:",
+  "dom": {
+    "rootChildren": 1,
+    "text": "MosaicMind\n\n请通过 MosaicMind 桌面应用启动。本地 SQLite 数据库仅在桌面环境中可用。"
+  },
+  "errors": []
+}

@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "appId": "com.mosaicmind.releasesmoke.markdown20261017.t8.upgrade20261017122927",
+  "checks": [
+    {
+      "name": "Native upgrade identity verified before test writes",
+      "passed": true
+    },
+    {
+      "name": "Native plugin applied only additive migration 12",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of ai_analysis_runs",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of ai_operations",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of ai_review_items",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of ai_usage_records",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of app_settings",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of asset_attachments",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of asset_records",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of assets",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of canvas_edges",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of canvas_nodes",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of canvases",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of diagnostic_items",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of entities",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of entity_evidence_links",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of evidence",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of explorer_history",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of explorer_operations",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of folders",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of generation_jobs",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of inbox_items",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of mindmap_node_layouts",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_links",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_operations",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_organization",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_tag_links",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_tags",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of note_versions",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of notes",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of projects",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of relation_evidence_links",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of relations",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of review_cards",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of search_index",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of tags",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of timeline_event_links",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of timeline_events",
+      "passed": true
+    },
+    {
+      "name": "Native upgrade preserves every column/byte of workspaces",
+      "passed": true
+    },
+    {
+      "name": "New resource receipt table initially empty",
+      "passed": true
+    },
+    {
+      "name": "Native upgraded SQLite integrity",
+      "passed": true
+    }
+  ]
+}
