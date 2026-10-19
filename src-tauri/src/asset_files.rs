@@ -25,7 +25,7 @@ pub async fn read_stored_asset(app: tauri::AppHandle, window: tauri::WebviewWind
     // Legacy material analysis keeps its original material-library authorization. A new T8
     // material is identified by its creating receipt, including later deduplicated references.
     // Merely associating a pre-existing material must not disable its existing analysis action.
-    let (legacy,):(i64,) = sqlx::query_as("SELECT count(*) FROM asset_records a WHERE a.source=? AND a.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM document_resource_operations origin WHERE origin.id=a.id)").bind(&source).fetch_one(pool).await.map_err(|_| "无法核实素材身份")?;
+    let (legacy,):(i64,) = sqlx::query_as("SELECT count(*) FROM asset_records a WHERE a.source=? AND a.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM document_resource_operations origin WHERE origin.id=a.id) AND NOT EXISTS(SELECT 1 FROM document_backup_resources b WHERE b.asset_id=a.id AND b.owned_asset=1)").bind(&source).fetch_one(pool).await.map_err(|_| "无法核实素材身份")?;
     if legacy == 0 { return Err("文档资源必须通过文档关联读取；未登记素材不能直接读取".into()); }
     let source = path(&app, &id)?.with_extension("bin");
     crate::resource_files::read_bounded(&source,32*1024*1024)

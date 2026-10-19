@@ -2,6 +2,7 @@ import { isolateHistory } from '@codemirror/commands';
 import { EditorState, type Extension } from '@codemirror/state';
 import { type EditorView, type Panel } from '@codemirror/view';
 import { closeSearchPanel, findNext, findPrevious, getSearchQuery, openSearchPanel, replaceAll, replaceNext, search, SearchQuery, setSearchQuery } from '@codemirror/search';
+import { focusMarkdownInput } from './nativeMarkdownInput';
 
 export function literalQuery(search: string, replace = '', caseSensitive = false) {
   return new SearchQuery({ search, replace, literal: true, caseSensitive, regexp: false,
@@ -43,7 +44,7 @@ export function markdownSearch(canEdit: () => boolean, onClose: () => void): Ext
     const next = button('下一个', () => { findNext(view); });
     const replace = button('替换当前', () => { if (canEdit()) replaceNext(view); });
     const all = button('全部替换', () => { if (canEdit() && matchSummary(view.state).matches.length) replaceAll(view); });
-    button('关闭查找', () => { closeSearchPanel(view); view.focus(); onClose(); });
+    button('关闭查找', () => { closeSearchPanel(view); focusMarkdownInput(view); onClose(); });
     let lastDoc = view.state.doc, lastQuery: SearchQuery | null = null, matches: { from: number; to: number }[] = [];
     function updateQuery() {
       view.dispatch({ effects: setSearchQuery.of(literalQuery(query.value, replacement.value, sensitive.checked)) });
@@ -68,7 +69,7 @@ export function markdownSearch(canEdit: () => boolean, onClose: () => void): Ext
     }
     dom.addEventListener('keydown', event => {
       if (event.isComposing || composing || view.compositionStarted || event.keyCode === 229) return;
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSearchPanel(view); view.focus(); onClose(); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSearchPanel(view); focusMarkdownInput(view); onClose(); }
       else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); findNext(view); }
       else if ((event.ctrlKey || event.metaKey) && ['f', 'h'].includes(event.key.toLowerCase())) {
         event.preventDefault(); event.stopPropagation(); (event.key.toLowerCase() === 'h' ? replacement : query).focus();

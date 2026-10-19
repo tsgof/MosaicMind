@@ -26,7 +26,7 @@ export const nativeExportFiles: ExportFiles = {
   async analyze(snapshot) {
     const worker = createMarkdownAnalyzer();
     try {
-      const result = await worker.analyze({ noteId: snapshot.noteId, localVersion: snapshot.version, source: snapshot.source });
+      const result = await worker.analyze({ noteId: snapshot.noteId, localVersion: snapshot.version, source: snapshot.source, purpose: 'references' });
       if (result.noteId !== snapshot.noteId || result.localVersion !== snapshot.version || !result.analysis.exportTargets) throw new Error('导出解析身份不匹配。');
       return result.analysis.exportTargets;
     } finally { worker.dispose(); }

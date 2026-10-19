@@ -1,6 +1,6 @@
 import { richTextFixture } from '../test/fixtures/noteFidelity';
 import { contentPlainText } from '../services/prepareNote';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import initSqlJs, { type Database as MemoryDatabase } from 'sql.js';
 import { createRequire } from 'node:module';
 import migration from '../../src-tauri/migrations/0001_notes.sql?raw';
@@ -15,6 +15,11 @@ import explorerHistoryMigration from '../../src-tauri/migrations/0009_explorer_h
 import organizationMigration from '../../src-tauri/migrations/0010_note_organization.sql?raw';
 import importMigration from '../../src-tauri/migrations/0011_markdown_import.sql?raw';
 import resourceMigration from '../../src-tauri/migrations/0012_document_resources.sql?raw';
+import recoveryMigration from '../../src-tauri/migrations/0013_draft_recovery_copies.sql?raw';
+import historyMigration from '../../src-tauri/migrations/0014_note_history.sql?raw';
+import backupMigration from '../../src-tauri/migrations/0015_document_backups.sql?raw';
+import { MemoryDrafts } from '../test/memoryDrafts';
+import type { DraftRecord } from '../domain/draftRecovery';
 import { createResourceTasks, type ResourceFiles } from '../services/documentResources';
 import type { PreparedResource, ResourceRequest } from '../domain/documentResources';
 import { createMarkdownImport, decodeMarkdownBytes, type MarkdownFilePort } from '../services/markdownImport';
@@ -58,6 +63,16 @@ class SqlJsClient implements SqlClient {
   }
 }
 
+// Explicit v9/v10 test fixture writer: uses those releases' original atomic INSERT. Production
+// never falls back when migration 14 is missing. This preserves the actual old upgrade boundary.
+class LegacySqlJsClient extends SqlJsClient {
+  override execute(sql: string, values?: unknown[]) {
+    return sql.startsWith('INSERT INTO note_commit_envelopes')
+      ? super.execute('INSERT INTO note_operations(operation_id,request_json) VALUES($1,$2) ON CONFLICT(operation_id) DO NOTHING', values?.slice(0,2))
+      : super.execute(sql,values);
+  }
+}
+
 describe('SQLite migration and note repository', () => {
   let db: MemoryDatabase;
   let repository: SqliteNoteRepository;
@@ -77,6 +92,9 @@ describe('SQLite migration and note repository', () => {
     db.run(organizationMigration);
     db.run(importMigration);
     db.run(resourceMigration);
+    db.run(recoveryMigration);
+    db.run(historyMigration);
+    db.run(backupMigration);
     repository = new SqliteNoteRepository(new SqlJsClient(db));
   });
   afterEach(() => db.close());
@@ -86,6 +104,302 @@ describe('SQLite migration and note repository', () => {
     const file: PreparedResource = { storageId: id, source: `mosaicmind-asset://${id}`, name: '中文 🧩 [a].png', sha256: hash, kind: 'image', mime: 'image/png', size: 123, dimensions: { width: 1, height: 1 } };
     return { id, noteId, projectId: null, file };
   };
+  const recoveryStore = (port: MemoryDrafts) => createWorkspaceStore(repository, 60000, undefined, undefined, undefined, { port, resources: async () => [], verifyResource: async () => undefined });
+  const startRecoveryDraft = async (port: MemoryDrafts, source = '\ufeff# 新草稿 🧩 e\u0301  \r\n末尾\r\n') => {
+    const store = recoveryStore(port); await store.getState().createNote();
+    store.getState().edit({ title: 'T10 draft', content: { ...markdownContent(source), textFormat: { encoding: 'utf-8', bom: true, eol: 'crlf' } } });
+    return store;
+  };
+  it('T11 pages metadata without transferring bodies, rejects cross-document/stale cursors and loads details on demand', async () => {
+    const note = await repository.create({ title: 'history', content: markdownContent('1') });
+    for(let i=2;i<=45;i++) await repository.save(note.id,{title:String(i),content:markdownContent(String(i))},i-1);
+    const sql = new SqlJsClient(db), reads:string[]=[];
+    const library = new LibraryRepository({execute:sql.execute.bind(sql),select:async <T,>(query:string,values?:unknown[])=>{reads.push(query);return sql.select<T>(query,values);}});
+    const first=await library.historyPage(note.id);expect(first.items.map(i=>i.revision)).toEqual(Array.from({length:20},(_,i)=>45-i));
+    expect(reads.every(query=>!query.includes('SELECT *'))).toBe(true);
+    const second=await library.historyPage(note.id,first.next);expect(second.items.at(-1)?.revision).toBe(6);
+    expect((await library.historyPage(note.id,second.next)).items.map(i=>i.revision)).toEqual([5,4,3,2,1]);
+    await expect(library.historyPage(crypto.randomUUID(),first.next)).rejects.toThrow('失效');
+    await expect(library.historyPage(note.id,{...first.next!,before:NaN})).rejects.toThrow();
+    await repository.save(note.id,{title:'new',content:markdownContent('new')},45);await expect(library.historyPage(note.id,first.next)).rejects.toThrow('失效');
+    const page=await library.historyPage(note.id);db.run('DELETE FROM note_versions WHERE note_id=? AND revision=1',[note.id]);await expect(library.historyPage(note.id,page.next)).rejects.toThrow('失效');
+  });
+  it('T11 captures A→B→A and title-only/format-only revisions with distinct metadata in the same transaction', async () => {
+    const content=markdownContent('A'), note=await repository.create({title:'one',content});
+    await repository.save(note.id,{title:'one',content:markdownContent('B')},1);
+    await repository.save(note.id,{title:'one',content},2);
+    await repository.save(note.id,{title:'two',content},3);
+    await repository.save(note.id,{title:'two',content:{...content,textFormat:{...content.textFormat,bom:true}}},4);
+    const sql=new SqlJsClient(db),rows=await sql.select<{revision:number;content_hash:string;snapshot_hash:string;hash_state:string}[]>('SELECT revision,content_hash,snapshot_hash,hash_state FROM note_versions ORDER BY revision');
+    expect(rows).toHaveLength(5);expect(rows.every(r=>r.hash_state==='verified-v1')).toBe(true);expect(rows[0]?.content_hash).toBe(rows[2]?.content_hash);expect(rows[2]?.content_hash).toBe(rows[3]?.content_hash);expect(rows[2]?.snapshot_hash).not.toBe(rows[3]?.snapshot_hash);expect(rows[3]?.content_hash).not.toBe(rows[4]?.content_hash);
+    expect(await sql.select('SELECT * FROM note_commit_envelopes')).toEqual([]);
+  });
+  it('T11 restores exact BOM/FEFF/CRLF/Unicode/whitespace as a new revision and protects pre/target/result histories',async()=>{
+    const port=new MemoryDrafts(),store=await startRecoveryDraft(port);await store.getState().save();
+    const id=store.getState().active!.id,library=new LibraryRepository(new SqlJsClient(db));const selected=await library.historyDetail(id,(await library.historyPage(id)).items[0]!.id);
+    store.getState().edit({title:'changed',content:markdownContent('B\n')});await store.getState().save();
+    const before=store.getState().session!;expect(await store.getState().restoreHistory(selected,{sessionId:before.sessionId,revision:3,version:before.localVersion})).toBe(true);
+    expect((await repository.get(id)).revision).toBe(4);expect((await repository.get(id)).content).toEqual(selected.content);
+    const rows=await new SqlJsClient(db).select<{revision:number;protected_until:string;reason:string;restored_from:string}[]>('SELECT revision,protected_until,reason,restored_from FROM note_versions WHERE note_id=$1 ORDER BY revision',[id]);
+    expect(rows.filter(r=>r.protected_until).map(r=>r.revision)).toEqual([2,3,4]);expect(rows[3]).toMatchObject({reason:'history_restore',restored_from:selected.id});
+    const next=store.getState().session!;expect(await store.getState().restoreHistory(selected,{sessionId:next.sessionId,revision:4,version:next.localVersion})).toBe(true);expect((await repository.get(id)).revision).toBe(5);store.getState().dispose();
+  });
+  it.each(['dirty','hold','saving','error','composition','stale','deleted'])('T11 preserves the current draft and refuses restoration in %s state',async phase=>{
+    const port=new MemoryDrafts(),store=await startRecoveryDraft(port);await store.getState().save();const s=store.getState().session!,id=s.noteId;
+    const detail=await new LibraryRepository(new SqlJsClient(db)).historyDetail(id,(await new LibraryRepository(new SqlJsClient(db)).historyPage(id)).items[0]!.id);
+    const expected={sessionId:s.sessionId,revision:s.baseRevision,version:s.localVersion};
+    if(phase==='dirty')store.getState().edit({title:'保留',content:markdownContent('new visible')});
+    if(phase==='hold'){s.recoveryHold=true;store.setState({recoveryHold:true});}if(phase==='saving'||phase==='error')store.setState({saveStatus:phase==='saving'?'saving':'error'});
+    if(phase==='composition')s.composing=true;if(phase==='stale')expected.revision--;if(phase==='deleted')store.setState({active:{...store.getState().active!,deletedAt:'deleted'}});
+    const draft=structuredClone(store.getState().draft);expect(await store.getState().restoreHistory(detail,expected)).toBe(false);expect(store.getState().draft).toEqual(draft);expect((await repository.get(id)).revision).toBe(2);store.getState().dispose();
+  });
+  it('T11 external revision/deletion and changed selected bytes are rejected by the atomic restore guard',async()=>{
+    const note=await repository.create({title:'A',content:markdownContent('A')}),library=new LibraryRepository(new SqlJsClient(db)),detail=await library.historyDetail(note.id,(await library.historyPage(note.id)).items[0]!.id);
+    const restore={versionId:detail.id,revision:1,createdAt:note.createdAt,projectId:null,raw:detail.raw};await repository.save(note.id,{title:'B',content:markdownContent('B')},1);
+    await expect(repository.save(note.id,{title:'A',content:markdownContent('A')},1,crypto.randomUUID(),restore)).rejects.toMatchObject({kind:'conflict'});
+    await expect(repository.save(note.id,{title:'A',content:markdownContent('forged')},2,crypto.randomUUID(),restore)).rejects.toMatchObject({kind:'conflict'});
+    await repository.setDeleted(note.id,true,2);await expect(repository.save(note.id,{title:'A',content:markdownContent('A')},3,crypto.randomUUID(),restore)).rejects.toMatchObject({kind:'conflict'});
+    expect((await repository.get(note.id)).revision).toBe(3);
+  });
+  it('T11 verifies legacy TipTap without rewriting it; unknown protocols, damaged hashes and collision injection remain read-only',async()=>{
+    const sql=new SqlJsClient(db),id=crypto.randomUUID(),raw=JSON.stringify(legacyRichDocument);await sql.execute('INSERT INTO notes(id,title,content_json,plain_text,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$5)',[id,'legacy',raw,'old',new Date().toISOString()]);
+    const library=new LibraryRepository(sql),item=(await library.historyPage(id)).items[0]!;const detail=await library.historyDetail(id,item.id);expect(detail.content?.format).toBe('tiptap');
+    expect((await sql.select<{content_json:string}[]>('SELECT content_json FROM note_versions WHERE id=$1',[item.id]))[0]?.content_json).toBe(raw);
+    await sql.execute("UPDATE note_versions SET content_hash=$1 WHERE id=$2",['0'.repeat(64),item.id]);expect((await library.historyDetail(id,item.id)).issue).toContain('哈希不匹配');
+    await sql.execute("UPDATE note_versions SET content_json=$1,hash_state='pending-v1',content_hash=NULL,snapshot_hash=NULL WHERE id=$2",['{"format":"markdown","schemaVersion":999}',item.id]);expect((await library.historyDetail(id,item.id)).content).toBeNull();
+    expect((await sql.select<{content_hash:null}[]>('SELECT content_hash FROM note_versions WHERE id=$1',[item.id]))[0]?.content_hash).toBeNull();
+  });
+  it('T11 a lost restore response and restart reconcile the exact original intent without duplicate restoration; newer visible input survives',async()=>{
+    const port=new MemoryDrafts(),store=await startRecoveryDraft(port);await store.getState().save();const id=store.getState().active!.id,lib=new LibraryRepository(new SqlJsClient(db));
+    const selected=await lib.historyDetail(id,(await lib.historyPage(id)).items.at(-1)!.id);const s=store.getState().session!;
+    port.afterBodyWrite=async()=>{store.getState().edit({title:'newer',content:markdownContent('最新输入')});throw new Error('lost response');};
+    expect(await store.getState().restoreHistory(selected,{sessionId:s.sessionId,revision:s.baseRevision,version:s.localVersion})).toBe(false);
+    expect(store.getState().draft?.content).toEqual(markdownContent('最新输入'));await store.getState().checkpointDraft();const original=[...port.records.values()].find(r=>r.pending)!;expect(original.pending?.historyRestore?.versionId).toBe(selected.id);
+    store.getState().dispose();port.afterBodyWrite=async()=>undefined;
+    const restarted=recoveryStore(port);await restarted.getState().initialize();expect((await repository.get(id)).revision).toBe(3);const entry=restarted.getState().draftRecovery!.store.getState().entries.find(e=>e.record.sessionId===original.sessionId)!;expect(entry.state).toBe('ready');expect(entry.record.pending).toBeNull();expect(entry.record.draft.content).toEqual(markdownContent('最新输入'));restarted.getState().dispose();
+  });
+  it('T11 injected equal hashes never merge distinct histories or authorize different restore bytes',async()=>{
+    const note=await repository.create({title:'same',content:markdownContent('A')}),sql=new SqlJsClient(db),library=new LibraryRepository(sql);
+    const original=await library.historyDetail(note.id,(await library.historyPage(note.id)).items[0]!.id);
+    await repository.save(note.id,{title:'same',content:markdownContent('B')},1);
+    await sql.execute('UPDATE note_versions SET content_hash=$1,snapshot_hash=$2 WHERE note_id=$3 AND revision=2',[original.contentHash,original.snapshotHash,note.id]);
+    const page=await library.historyPage(note.id);expect(page.items.map(v=>v.revision)).toEqual([2,1]);expect(new Set(page.items.map(v=>v.contentHash)).size).toBe(1);
+    expect((await library.historyDetail(note.id,page.items[0]!.id)).issue).toContain('哈希不匹配');
+    await expect(repository.save(note.id,{title:'same',content:markdownContent('B')},2,crypto.randomUUID(),{versionId:original.id,revision:1,createdAt:note.createdAt,projectId:null,raw:original.raw})).rejects.toMatchObject({kind:'conflict'});
+    expect((await repository.get(note.id)).revision).toBe(2);expect((await library.historyPage(note.id)).range.count).toBe(2);
+  });
+  it('T11 fixed restore retries return the original exact receipt after later revisions and reject changed requests',async()=>{
+    const note=await repository.create({title:'A',content:markdownContent('A')}),library=new LibraryRepository(new SqlJsClient(db));
+    const selected=await library.historyDetail(note.id,(await library.historyPage(note.id)).items[0]!.id);
+    await repository.save(note.id,{title:'B',content:markdownContent('B')},1);
+    const operation=crypto.randomUUID(),draft={title:'A',content:markdownContent('A')},restore={versionId:selected.id,revision:1,createdAt:note.createdAt,projectId:null,raw:selected.raw};
+    const result=await repository.save(note.id,draft,2,operation,restore);expect(result.revision).toBe(3);
+    await repository.save(note.id,{title:'C',content:markdownContent('C')},3);
+    expect(await repository.save(note.id,draft,2,operation,restore)).toEqual(result);
+    await expect(repository.save(note.id,{title:'changed',content:markdownContent('forbidden')},2,operation,restore)).rejects.toMatchObject({kind:'invalid'});
+    expect((await repository.get(note.id)).revision).toBe(4);expect((await library.historyPage(note.id)).range.count).toBe(4);
+  });
+  it('T10 checkpoints a new unsaved draft without touching content, revision, history or operation receipts', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port), sql = new SqlJsClient(db);
+    const before = await sql.select('SELECT * FROM note_operations ORDER BY operation_id');
+    expect(await store.getState().checkpointDraft()).toBe(true);
+    const record = [...port.records.values()][0]!;
+    expect(record.draft).toEqual(store.getState().draft);
+    expect((await repository.get(record.noteId)).content).toEqual(markdownContent());
+    expect(await sql.select('SELECT * FROM note_operations ORDER BY operation_id')).toEqual(before);
+    expect((await sql.select<unknown[]>('SELECT * FROM note_versions')).length).toBe(1);
+    store.getState().dispose();
+  });
+  it('T10 never calls Repository save before complete durable intent; retry retains the old payload while visible input advances', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port), save = vi.spyOn(repository, 'save');
+    port.failWrite = true;
+    expect(await store.getState().save()).toBe(false); expect(save).not.toHaveBeenCalled();
+    port.failWrite = false;
+    db.run("CREATE TRIGGER t10_save_failure BEFORE UPDATE ON notes BEGIN SELECT RAISE(ABORT,'t10_failure'); END");
+    expect(await store.getState().save()).toBe(false);
+    const first = structuredClone(save.mock.calls[0]!), id = store.getState().active!.id;
+    const newer = { title: 'new visible', content: markdownContent('更晚正文\n') };
+    store.getState().edit(newer); await store.getState().checkpointDraft();
+    const record = [...port.records.values()][0]!;
+    expect(record.pending?.draft).toEqual(first[1]); expect(record.draft).toEqual(newer);
+    db.run('DROP TRIGGER t10_save_failure'); expect(await store.getState().save()).toBe(true);
+    expect(save.mock.calls[1]).toEqual(first);
+    expect((await repository.get(id)).revision).toBe(3);
+    expect((await repository.get(id)).content).toEqual(newer.content);
+    store.getState().dispose();
+  });
+  it('T10 receipt reconciliation after a committed but lost response preserves a later visible draft and never repeats the revision', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port);
+    const real = repository.save.bind(repository);
+    let entered!: () => void, release!: () => void;
+    const arrived = new Promise<void>(resolve => { entered = resolve; }), held = new Promise<void>(resolve => { release = resolve; });
+    const save = vi.spyOn(repository, 'save').mockImplementationOnce(async (...args) => { await real(...args); entered(); await held; throw new Error('Response lost after commit'); });
+    const firstSaving = store.getState().save(); await arrived;
+    const source = '\ufeff# 更晚 🧩 e\u0301  \r\n\r\n';
+    store.getState().edit({ title: 'newer', content: { ...markdownContent(source), textFormat: { encoding: 'utf-8', bom: true, eol: 'crlf' } } });
+    await store.getState().checkpointDraft(); release(); expect(await firstSaving).toBe(false);
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose();
+    expect(record.pending?.draft.content).not.toEqual(record.draft.content);
+    const reopened = recoveryStore(port); await reopened.getState().initialize();
+    const entry = reopened.getState().draftRecovery!.store.getState().entries[0]!;
+    expect(entry.state).toBe('ready'); expect(entry.record.pending).toBeNull(); expect(entry.record.baseRevision).toBe(2);
+    expect(save).toHaveBeenCalledTimes(1);
+    await reopened.getState().restoreDraft(record.sessionId, false);
+    expect(reopened.getState().draft).toEqual(record.draft); expect(reopened.getState().recoveryHold).toBe(true);
+    expect(await reopened.getState().save()).toBe(false); expect((await repository.get(record.noteId)).revision).toBe(2);
+    expect(await reopened.getState().save(true)).toBe(true); expect((await repository.get(record.noteId)).revision).toBe(3);
+    const sql = new SqlJsClient(db);
+    expect((await sql.select<unknown[]>('SELECT * FROM note_operations WHERE operation_id=$1', [record.pending!.operationId])).length).toBe(1);
+    expect((await sql.select<unknown[]>('SELECT * FROM note_versions WHERE note_id=$1', [record.noteId])).length).toBe(3);
+    reopened.getState().dispose();
+  });
+  it('T10 durable intent before Repository submission can be explicitly retried only with the original request', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port), save = vi.spyOn(repository, 'save');
+    port.afterPublish = true; expect(await store.getState().save()).toBe(false); expect(save).not.toHaveBeenCalled();
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose(); port.afterPublish = false;
+    const reopened = recoveryStore(port); await reopened.getState().initialize();
+    const recovery = reopened.getState().draftRecovery!.store;
+    expect(recovery.getState().entries[0]!.state).toBe('retry');
+    await recovery.getState().retry(record.sessionId); await recovery.getState().retry(record.sessionId);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]).toEqual([record.noteId, record.pending!.draft, record.pending!.revision, record.pending!.operationId]);
+    expect((await repository.get(record.noteId)).revision).toBe(2); reopened.getState().dispose();
+  });
+  it('T10 a failed confirmation checkpoint retains the original durable intent while known SQL success stays saved', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port), nativeWrite = port.write.bind(port);
+    vi.spyOn(port, 'write').mockImplementation(async record => {
+      if (!record.pending && record.committedVersion > 0) throw new Error('Confirmation publication failed');
+      await nativeWrite(record);
+    });
+    const save = vi.spyOn(repository, 'save');
+    expect(await store.getState().save()).toBe(true);
+    expect(store.getState().saveStatus).toBe('saved');
+    expect(store.getState().draftRecovery!.store.getState().checkpoint).toBe('error');
+    const record = structuredClone([...port.records.values()][0]!);
+    expect(record.pending).not.toBeNull(); expect((await repository.get(record.noteId)).revision).toBe(2);
+    store.getState().dispose(); vi.mocked(port.write).mockImplementation(nativeWrite);
+    const reopened = recoveryStore(port); await reopened.getState().initialize();
+    expect(reopened.getState().draftRecovery!.store.getState().entries[0]!.state).toBe('committed');
+    await reopened.getState().draftRecovery!.store.getState().retry(record.sessionId);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect((await new SqlJsClient(db).select<unknown[]>('SELECT * FROM note_versions WHERE note_id=$1', [record.noteId])).length).toBe(2);
+    reopened.getState().dispose();
+  });
+  it('T10 cleanup failure leaves a confirmed checkpoint that repeated startup can clear without another body write', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port); port.failDiscard = true;
+    expect(await store.getState().save()).toBe(true);
+    const record = structuredClone([...port.records.values()][0]!);
+    expect(record.pending).toBeNull(); expect(store.getState().draftRecovery!.store.getState().diagnostics.join('')).toContain('清理未完成');
+    store.getState().dispose(); const reopened = recoveryStore(port); await reopened.getState().initialize();
+    const recovery = reopened.getState().draftRecovery!.store;
+    expect(recovery.getState().entries[0]!.state).toBe('committed');
+    port.failDiscard = false; await recovery.getState().clear(record.sessionId); await recovery.getState().scan();
+    expect(recovery.getState().entries).toHaveLength(0); expect((await repository.get(record.noteId)).revision).toBe(2);
+    reopened.getState().dispose();
+  });
+  it('T10 unreadable receipt/database facts preserve uncertainty and prohibit retry, restoration and cleanup', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port); port.afterPublish = true; await store.getState().save();
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose(); port.afterPublish = false;
+    db.run('ALTER TABLE note_operations RENAME TO t10_held_operations');
+    const reopened = recoveryStore(port); await reopened.getState().initialize();
+    const recovery = reopened.getState().draftRecovery!.store;
+    expect(recovery.getState().entries[0]!.state).toBe('unknown');
+    await recovery.getState().retry(record.sessionId); await recovery.getState().clear(record.sessionId); await reopened.getState().restoreDraft(record.sessionId, true);
+    expect(reopened.getState().active).toBeNull(); expect(port.records.get(record.sessionId)).toEqual(record);
+    db.run('ALTER TABLE t10_held_operations RENAME TO note_operations'); await recovery.getState().scan();
+    expect(recovery.getState().entries[0]!.state).toBe('retry');
+    db.run('ALTER TABLE notes RENAME TO t10_held_notes'); await recovery.getState().scan();
+    expect(recovery.getState().entries[0]!.state).toBe('unknown');
+    db.run('ALTER TABLE t10_held_notes RENAME TO notes'); reopened.getState().dispose();
+  });
+  it('T10 conflict and deletion permit a single empty safe copy with an unsaved recovered body; repeated recovery is idempotent', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port); await store.getState().checkpointDraft();
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose();
+    await repository.save(record.noteId, { title: 'external', content: markdownContent('较新数据库内容') }, 1);
+    const reopened = recoveryStore(port); await reopened.getState().initialize();
+    const recovery = reopened.getState().draftRecovery!.store;
+    expect(recovery.getState().entries[0]!.state).toBe('conflict'); await reopened.getState().restoreDraft(record.sessionId, false); expect(reopened.getState().active).toBeNull();
+    await repository.setDeleted(record.noteId, true, 2); await recovery.getState().scan(); expect(recovery.getState().entries[0]!.state).toBe('missing');
+    await reopened.getState().restoreDraft(record.sessionId, true);
+    expect(reopened.getState().active?.id).toBe(record.sessionId); expect(reopened.getState().draft?.content).toEqual(record.draft.content);
+    expect((await repository.get(record.sessionId)).content).toEqual(markdownContent()); expect((await repository.get(record.noteId)).deletedAt).not.toBeNull();
+    await reopened.getState().restoreDraft(record.sessionId, true); reopened.getState().dispose();
+    const again = recoveryStore(port); await again.getState().initialize();
+    expect(again.getState().draftRecovery!.store.getState().entries.some(e => e.record.sessionId === record.sessionId)).toBe(false);
+    const sql = new SqlJsClient(db); expect((await sql.select<unknown[]>('SELECT * FROM notes')).length).toBe(2);
+    again.getState().dispose();
+  });
+  it('T10 safe copy resources require actual source authorization and copy provenance; failed association atomically rolls back', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port); await store.getState().checkpointDraft();
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose();
+    const resource = resourceRequest(record.noteId), sql = new SqlJsClient(db); await new LibraryRepository(sql).commitResource(resource);
+    await expect(repository.createRecoveryCopy(record, [crypto.randomUUID()])).rejects.toThrow(); expect(await repository.find(record.sessionId)).toBeNull();
+    const copy = await repository.createRecoveryCopy(record, [resource.id]); expect(copy.id).toBe(record.sessionId); expect(copy.content).toEqual(markdownContent());
+    await repository.createRecoveryCopy(record, [resource.id]);
+    const attached = await sql.select<{ asset_id: string; note_id: string }[]>('SELECT asset_id,note_id FROM asset_attachments ORDER BY note_id');
+    expect(attached.length).toBe(2); expect(attached.every(a => a.asset_id === resource.id)).toBe(true);
+    const other = await repository.create({ title: 'other', content: markdownContent() });
+    const unauthorized: DraftRecord = { ...record, sessionId: crypto.randomUUID(), noteId: other.id, createdAt: other.createdAt };
+    await expect(repository.createRecoveryCopy(unauthorized, [resource.id])).rejects.toThrow(); expect(await repository.find(unauthorized.sessionId)).toBeNull();
+  });
+  it('T12 portable authorization permits T10 safe copies and rejects a forged origin or missing restore receipt atomically', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port); await store.getState().checkpointDraft();
+    const record = structuredClone([...port.records.values()][0]!); store.getState().dispose();
+    const sql = new SqlJsClient(db), resource = resourceRequest(record.noteId), restoreId = crypto.randomUUID();
+    await new LibraryRepository(sql).commitResource(resource);
+    // Explicit imported fixture: no executable source operation is present in this target.
+    db.run('DELETE FROM document_resource_operations');
+    db.run('INSERT INTO document_backup_restores(operation_id,request_hash,package_hash,result_json) VALUES(?,?,?,?)', [restoreId, 'b'.repeat(64), 'c'.repeat(64), '{}']);
+    db.run('INSERT INTO document_backup_resources(id,note_id,asset_id,name,sha256,size,mime,kind,restore_operation_id) VALUES(?,?,?,?,?,?,?,?,?)', [resource.id, record.noteId, resource.id, resource.file.name, resource.file.sha256, resource.file.size, resource.file.mime, resource.file.kind, restoreId]);
+    const before = await sql.select('SELECT * FROM notes ORDER BY id');
+    const forged = { ...record, sessionId: crypto.randomUUID(), createdAt: '2000-01-01T00:00:00.000Z' };
+    await expect(repository.createRecoveryCopy(forged, [resource.id])).rejects.toThrow();
+    expect(await sql.select('SELECT * FROM notes ORDER BY id')).toEqual(before);
+    const copy = await repository.createRecoveryCopy(record, [resource.id]);
+    expect(copy.id).toBe(record.sessionId); expect((await sql.select<unknown[]>('SELECT * FROM asset_attachments WHERE note_id=$1', [copy.id]))).toHaveLength(1);
+    await repository.createRecoveryCopy(record, [resource.id]);
+    const other = await repository.create({ title: 'unrelated', content: markdownContent() });
+    await expect(repository.createRecoveryCopy({ ...record, sessionId: crypto.randomUUID(), noteId: other.id, createdAt: other.createdAt }, [resource.id])).rejects.toThrow();
+    db.run('PRAGMA foreign_keys=OFF; DELETE FROM document_backup_restores; PRAGMA foreign_keys=ON');
+    await expect(repository.createRecoveryCopy({ ...record, sessionId: crypto.randomUUID() }, [resource.id])).rejects.toThrow();
+  });
+  it('T12 migration preserves every populated v14 business column, exact history/receipts, settings and resource mappings', async () => {
+    const note = await repository.create({ title: 'v14', content: markdownContent('\ufeff原文 e\u0301 🧩  \r\n') });
+    const sql = new SqlJsClient(db); await new LibraryRepository(sql).commitResource(resourceRequest(note.id));
+    await repository.createFolder(null, '旧文件夹'); await repository.organize(note.id, { favorite: true });
+    db.run('INSERT INTO app_settings(key,value_json) VALUES(?,?)', ['t12.upgrade.fixture', '{"preserve":true}']);
+    db.run('DROP TRIGGER note_operation_recovery_copy; DROP TABLE document_backup_provenance; DROP TABLE document_backup_resources; DROP TABLE document_backup_restores;');
+    db.run(recoveryMigration);
+    const tables = (await sql.select<{name:string}[]>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")).map(t => t.name);
+    const before = await Promise.all(tables.map(t => sql.select(`SELECT * FROM ${t} ORDER BY 1`)));
+    const SQL = await initSqlJs({ locateFile: () => wasmPath }), upgraded = new SQL.Database(db.export());
+    try {
+      upgraded.run(backupMigration); const next = new SqlJsClient(upgraded);
+      expect(await Promise.all(tables.map(t => next.select(`SELECT * FROM ${t} ORDER BY 1`)))).toEqual(before);
+      expect(await next.select('SELECT * FROM document_backup_restores')).toEqual([]);
+      expect((await next.select<{integrity_check:string}[]>('PRAGMA integrity_check'))[0]!.integrity_check).toBe('ok');
+    } finally { upgraded.close(); }
+  });
+  it('T10 upgrades a serialized real SQLite v12 snapshot preserving every business table including assets, receipts and settings', async () => {
+    const note = await repository.create({ title: 'old', content: markdownContent('\ufeff中文\r\n') });
+    const sql = new SqlJsClient(db); await new LibraryRepository(sql).commitResource(resourceRequest(note.id));
+    await repository.createFolder(null, '旧文件夹'); await repository.organize(note.id, { favorite: true });
+    await sql.execute('INSERT INTO app_settings(key,value_json) VALUES($1,$2)', ['t10.old', '{"keep":true}']);
+    db.run('DROP TRIGGER note_operation_recovery_copy');
+    const tables = (await sql.select<{name:string}[]>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")).map(t => t.name);
+    const before = await Promise.all(tables.map(t => sql.select(`SELECT * FROM ${t} ORDER BY 1`)));
+    const SQL = await initSqlJs({ locateFile: () => wasmPath }), upgraded = new SQL.Database(db.export());
+    try { upgraded.run(recoveryMigration); const next = new SqlJsClient(upgraded); expect(await Promise.all(tables.map(t => next.select(`SELECT * FROM ${t} ORDER BY 1`)))).toEqual(before); expect((await next.select<{integrity_check:string}[]>('PRAGMA integrity_check'))[0]!.integrity_check).toBe('ok'); } finally { upgraded.close(); }
+  });
+  it('T10 recovery-copy title truncation keeps a Unicode character intact at the UTF-16 boundary', async () => {
+    const port = new MemoryDrafts(), store = await startRecoveryDraft(port);
+    store.getState().edit({ ...store.getState().draft!, title: '甲'.repeat(189) + '🧩末尾' });
+    await store.getState().checkpointDraft(); const record = [...port.records.values()][0]!;
+    const copy = await repository.createRecoveryCopy(record, []);
+    expect(copy.title).toBe('甲'.repeat(189) + '（恢复副本）');
+    expect(() => encodeURIComponent(copy.title)).not.toThrow();
+    expect((await repository.get(record.noteId)).content).toEqual(markdownContent()); store.getState().dispose();
+  });
   it('T8 upgrades a serialized v11 database preserving complete old content, assets, associations, versions, receipts and settings', async () => {
     const sql = new SqlJsClient(db), legacy = await repository.create({ title: 'legacy', content: richTextFixture('bold') });
     const note = await repository.create({ title: 'Markdown', content: markdownContent('中文 🧩\r\n![old](./neighbor.png)  ') });
@@ -160,7 +474,7 @@ describe('SQLite migration and note repository', () => {
   it('T7 upgrades a serialized v10 SQLite database without changing any content, versions, receipts, organization or settings', async () => {
     const SQL = await initSqlJs({ locateFile: () => wasmPath }); const old = new SQL.Database();
     for (const step of [migration, operationsMigration, restoreMigration, coreMigration, libraryMigration, aiMigration, explorerMigration, viewLayoutsMigration, explorerHistoryMigration, organizationMigration]) old.run(step);
-    const oldSql = new SqlJsClient(old), oldRepo = new SqliteNoteRepository(oldSql);
+    const oldSql = new LegacySqlJsClient(old), oldRepo = new SqliteNoteRepository(oldSql);
     const note = await oldRepo.create({ title: 'v10 中文', content: markdownContent('原正文 🧩\r\n  ') });
     await oldRepo.createFolder(null, '旧文件夹'); const folder = (await oldRepo.listFolders(null))[0]!; await oldRepo.organize(note.id, { folderId: folder.id, favorite: true });
     await oldSql.execute('INSERT INTO app_settings(key,value_json) VALUES($1,$2)', ['markdown.editor.appearance.v1', '{"font":"serif"}']);
@@ -168,7 +482,7 @@ describe('SQLite migration and note repository', () => {
     const before = await Promise.all(tables.map(table => oldSql.select(`SELECT * FROM ${table}`)));
     const bytes = old.export(); old.close(); const reopened = new SQL.Database(bytes);
     try {
-      reopened.run(importMigration); const upgraded = new SqlJsClient(reopened);
+      reopened.run(importMigration); const upgraded = new LegacySqlJsClient(reopened);
       expect(await Promise.all(tables.map(table => upgraded.select(`SELECT * FROM ${table}`)))).toEqual(before);
       expect((await new SqliteNoteRepository(upgraded).create({ title: '升级后导入', content: markdownContent('新的导入') }, crypto.randomUUID(), { projectId: null, folderId: folder.id })).content).toEqual(markdownContent('新的导入'));
     } finally { reopened.close(); }
@@ -251,7 +565,7 @@ describe('SQLite migration and note repository', () => {
     const gate = new Promise<void>(resolve => { release = resolve; });
     let fail = phase === 'failure';
     const backend = new SqliteNoteRepository({ select: (...args) => sql.select(...args), execute: async (...args) => {
-      if (args[0].startsWith('INSERT INTO note_operations') && String(args[1]?.[1]).includes('"kind":"save"')) {
+      if (args[0].startsWith('INSERT INTO note_commit_envelopes') && String(args[1]?.[1]).includes('"kind":"save"')) {
         calls.push(structuredClone(args)); if (phase === 'saving') await gate; if (fail) throw new Error('save_failure');
       }
       return sql.execute(...args);
@@ -364,7 +678,7 @@ describe('SQLite migration and note repository', () => {
     let lose = false;
     class Client extends SqlJsClient {
       override async execute(sql: string, values: unknown[] = []) {
-        if (sql.includes('INSERT INTO note_operations')) writes.push(structuredClone(values));
+        if (sql.includes('INSERT INTO note_commit_envelopes')) writes.push(structuredClone(values));
         const result = await super.execute(sql, values);
         if (lose) { lose = false; throw new Error('commit response lost'); }
         return result;
@@ -619,7 +933,7 @@ describe('SQLite migration and note repository', () => {
     const gate = new Promise<void>(resolve => { release = resolve; });
     let intercepted = false;
     const wrapped = new SqliteNoteRepository({ select: sql.select.bind(sql), execute: async (query, values) => {
-      if (query.startsWith('INSERT INTO note_operations')) {
+      if (query.startsWith('INSERT INTO note_commit_envelopes')) {
         requests.push(structuredClone(values!));
         if (!intercepted) {
           intercepted = true;
@@ -664,7 +978,7 @@ describe('SQLite migration and note repository', () => {
     const old = new SQL.Database();
     try {
       for (const step of [migration, operationsMigration, restoreMigration, coreMigration, libraryMigration, aiMigration, explorerMigration, viewLayoutsMigration, explorerHistoryMigration]) old.run(step);
-      const sql = new SqlJsClient(old), repo = new SqliteNoteRepository(sql);
+      const sql = new LegacySqlJsClient(old), repo = new SqliteNoteRepository(sql);
       const note = await repo.create({ title: '升级前', content: richTextFixture('旧正文') });
       const snapshot = await sql.select('SELECT * FROM notes');
       const history = await sql.select('SELECT * FROM note_versions');

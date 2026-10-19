@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { Asset, AssetAttachment, NoteVersion, ProcessingStatus } from '../domain/library';
 import { decodeNoteContent } from '../domain/noteContent';
+import { historyHashes } from '../services/historyHash';
+import type { HistoryCursor, HistoryDetail, HistoryItem, HistoryPage, HistoryRange } from '../domain/noteHistory';
 import type { SqlClient } from './sqliteNoteRepository';
 import type { AssetImportRepository } from '../services/assetImporter';
 import { preparedResourceSchema, type ResourceBackend, type ResourceReceipt, type ResourceRequest } from '../domain/documentResources';
@@ -9,6 +11,47 @@ const assetRow = z.object({ id: z.string().uuid(), original_file_name: z.string(
 const mapAsset = (value: unknown): Asset => { const row = assetRow.parse(value); return { id: row.id, originalFileName: row.original_file_name, source: row.source, importedAt: row.imported_at, sha256: row.sha256, mimeType: row.mime_type, kind: row.kind, processingStatus: row.processing_status, processingError: row.processing_error, projectId: row.project_id, domain: row.domain, aiAnalysisStatus: row.ai_analysis_status, folderId: row.folder_id, favorite: !!row.favorite, noteId: row.note_id, sizeBytes: row.size_bytes, deletedAt: row.deleted_at }; };
 export class LibraryRepository implements AssetImportRepository, ResourceBackend {
   constructor(private readonly db: SqlClient) {}
+  private async historyRange(noteId: string): Promise<HistoryRange> {
+    const [row] = await this.db.select<HistoryRange[]>(`SELECT s.epoch,s.removed,count(v.id) AS count,min(v.revision) AS oldest,max(v.revision) AS newest,
+      coalesce(sum(length(CAST(v.content_json AS BLOB))+length(CAST(v.plain_text AS BLOB))+length(CAST(v.title AS BLOB))),0) AS bytes
+      FROM note_history_state s LEFT JOIN note_versions v ON v.note_id=s.note_id WHERE s.note_id=$1 GROUP BY s.note_id`, [noteId]);
+    return row ?? { epoch: 0, removed: 0, count: 0, oldest: null, newest: null, bytes: 0 };
+  }
+  private historyItem(row: Record<string, unknown>): HistoryItem {
+    return { id: String(row.id), noteId: String(row.note_id), revision: Number(row.revision), title: String(row.title), createdAt: String(row.created_at),
+      reason: String(row.reason), format: String(row.format), bytes: Number(row.bytes), contentHash: row.content_hash as string | null,
+      snapshotHash: row.snapshot_hash as string | null, hashState: String(row.hash_state), protectedUntil: row.protected_until as string | null,
+      restoredFrom: row.restored_from as string | null, group: String(row.created_at).slice(0, 13) };
+  }
+  async historyPage(noteId: string, cursor: HistoryCursor | null = null, limit = 20): Promise<HistoryPage> {
+    z.string().uuid().parse(noteId); z.number().int().min(1).max(50).parse(limit);
+    if (cursor) z.object({ noteId: z.string().uuid(), epoch: z.number().int().nonnegative(), before: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) }).strict().parse(cursor);
+    const range = await this.historyRange(noteId);
+    if (cursor && (cursor.noteId !== noteId || cursor.epoch !== range.epoch)) throw new Error('历史列表已失效：新增、外部修改或维护改变了集合，请刷新后重新翻页。');
+    const rows = await this.db.select<Record<string, unknown>[]>(`SELECT id,note_id,revision,title,created_at,reason,content_hash,snapshot_hash,hash_state,protected_until,restored_from,
+      length(CAST(content_json AS BLOB))+length(CAST(plain_text AS BLOB))+length(CAST(title AS BLOB)) AS bytes,
+      CASE WHEN json_valid(content_json) THEN CASE WHEN json_extract(content_json,'$.type')='doc' THEN 'tiptap'
+        WHEN json_extract(content_json,'$.schemaVersion')=1 THEN coalesce(json_extract(content_json,'$.format'),'unknown') ELSE 'unknown' END ELSE 'damaged' END AS format
+      FROM note_versions WHERE note_id=$1 AND revision<$2 ORDER BY revision DESC LIMIT $3`, [noteId, cursor?.before ?? Number.MAX_SAFE_INTEGER, limit + 1]);
+    if ((await this.historyRange(noteId)).epoch !== range.epoch) throw new Error('历史在查询期间已变化，请刷新。');
+    const items = rows.slice(0, limit).map(row => this.historyItem(row));
+    return { items, range, next: rows.length > limit ? { noteId, epoch: range.epoch, before: items.at(-1)!.revision } : null };
+  }
+  async historyDetail(noteId: string, versionId: string): Promise<HistoryDetail> {
+    const [row] = await this.db.select<Record<string, unknown>[]>(`SELECT *,length(CAST(content_json AS BLOB))+length(CAST(plain_text AS BLOB))+length(CAST(title AS BLOB)) AS bytes,'' AS format
+      FROM note_versions WHERE note_id=$1 AND id=$2`, [noteId, versionId]);
+    if (!row) throw new Error('选定历史已被维护或删除；请刷新历史列表。');
+    const raw = String(row.content_json), item = this.historyItem(row);
+    try {
+      const content = decodeNoteContent(raw), hashes = historyHashes(item.title, raw);
+      if (item.hashState === 'verified-v1' && (item.contentHash !== hashes.contentHash || item.snapshotHash !== hashes.snapshotHash)) return { ...item, raw, content: null, issue: '历史哈希不匹配；保留原始记录，禁止预览和恢复。' };
+      if (!['pending-v1', 'verified-v1'].includes(item.hashState)) return { ...item, raw, content: null, issue: '未知哈希协议；仅查看原始记录，禁止恢复。' };
+      // Optimistic byte guard: backfill metadata only, no legacy body reserialization.
+      if (item.hashState === 'pending-v1') await this.db.execute(`UPDATE note_versions SET content_hash=$1,snapshot_hash=$2,hash_state='verified-v1'
+        WHERE note_id=$3 AND id=$4 AND content_json=$5 AND title=$6 AND hash_state='pending-v1'`, [hashes.contentHash, hashes.snapshotHash, noteId, versionId, raw, item.title]);
+      return { ...item, ...hashes, hashState: 'verified-v1', format: content.format, raw, content, issue: null };
+    } catch { return { ...item, raw, content: null, issue: '历史损坏、格式/版本未知或哈希回填暂不可用；仅显示原始 JSON，禁止恢复。' }; }
+  }
   async inspectResource(request: ResourceRequest): Promise<ResourceReceipt | null> {
     const rows = await this.db.select<Record<string, unknown>[]>('SELECT * FROM document_resource_operations WHERE id=$1', [request.id]);
     const row = rows[0]; if (!row) return null;
@@ -48,7 +91,8 @@ export class LibraryRepository implements AssetImportRepository, ResourceBackend
   }
   async listAttachments(noteId: string): Promise<Asset[]> { const rows = await this.db.select<unknown[]>("SELECT a.* FROM asset_records a JOIN asset_attachments x ON x.asset_id=a.id WHERE x.note_id=$1 AND a.deleted_at IS NULL ORDER BY x.created_at", [noteId]); return rows.map(mapAsset); }
   async versions(noteId: string): Promise<NoteVersion[]> {
-    const rows = await this.db.select<unknown[]>("SELECT id,note_id,revision,title,content_json,plain_text,created_at FROM note_versions WHERE note_id=$1 ORDER BY revision DESC", [noteId]);
+    // Compatibility for old consumers/tests; production history UI uses metadata-only historyPage.
+    const rows = await this.db.select<unknown[]>("SELECT id,note_id,revision,title,content_json,plain_text,created_at FROM note_versions WHERE note_id=$1 ORDER BY revision DESC LIMIT 50", [noteId]);
     return rows.map(value => { const row = z.object({ id: z.string().min(1).max(64), note_id: z.string().uuid(), revision: z.number().int(), title: z.string(), content_json: z.string(), plain_text: z.string(), created_at: z.string() }).parse(value); return { id: row.id, noteId: row.note_id, revision: row.revision, title: row.title, content: decodeNoteContent(row.content_json), plainText: row.plain_text, createdAt: row.created_at }; });
   }
   async bulkFavorite(ids: string[], favorite: boolean): Promise<void> { for (const id of ids) await this.db.execute('UPDATE asset_records SET favorite=$1 WHERE id=$2 AND deleted_at IS NULL', [favorite ? 1 : 0, id]); }

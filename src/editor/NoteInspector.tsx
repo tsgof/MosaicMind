@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { FilePlus2, RotateCcw, Trash2 } from 'lucide-react';
 import { displayTitle } from '../domain/notes';
@@ -12,12 +13,12 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
   onDelete(target: { id: string; revision: number; title: string }): void;
 }) {
   const active = useStore(store, state => state.active);
-  const draft = useStore(store, state => state.draft);
+  const title = useStore(store, state => state.draft?.title);
   const saveStatus = useStore(store, state => state.saveStatus);
+  const recoveryHold = useStore(store, state => state.recoveryHold);
   const editorInvalid = useStore(store, state => state.editorInvalid);
-  if (!active || !draft) return null;
-  const count = Array.from(contentPlainText(draft.content)).length;
-  const statusText = { saved: '已保存在本机', dirty: '等待自动保存', saving: '正在保存', error: '保存失败' }[saveStatus];
+  if (!active || title === undefined) return null;
+  const statusText = recoveryHold ? '恢复草稿尚未保存' : { saved: '已保存在本机', dirty: '等待自动保存', saving: '正在保存', error: '保存失败' }[saveStatus];
   const formatDate = (date: string) => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
   return (
               <>
@@ -26,7 +27,7 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
                     <FilePlus2 size={16} />
                   </div>
                   <div>
-                    <strong>{displayTitle(draft.title)}</strong>
+                    <strong>{displayTitle(title)}</strong>
                     <span>笔记 · 本地内容</span>
                   </div>
                 </div>
@@ -39,7 +40,7 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
                     </div>
                     <div>
                       <dt>字符数</dt>
-                      <dd>{count.toLocaleString('zh-CN')}</dd>
+                      <dd><DraftCharacterCount store={store} /></dd>
                     </div>
                     <div>
                       <dt>更新于</dt>
@@ -89,7 +90,7 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        onDelete({ id: active.id, revision: active.revision, title: displayTitle(draft.title) })
+                        onDelete({ id: active.id, revision: active.revision, title: displayTitle(title) })
                       }
                     >
                       <Trash2 size={16} />
@@ -100,4 +101,20 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
               </>
 
   );
+}
+
+// Isolate the derived count from the inspector tree. Do not allocate a full
+// Unicode array on every key; count after the existing preview debounce window.
+function DraftCharacterCount({ store }: { store: WorkspaceStore }) {
+  const content = useStore(store, state => state.draft?.content);
+  const [count, setCount] = useState<{ content: typeof content; value: number } | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      let value = 0;
+      if (content) for (const _character of contentPlainText(content)) { void _character; value++; }
+      setCount({ content, value });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [content]);
+  return count?.content === content ? count?.value.toLocaleString('zh-CN') : '更新中…';
 }

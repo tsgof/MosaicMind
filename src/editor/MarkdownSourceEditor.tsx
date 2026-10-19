@@ -10,6 +10,7 @@ import { tags } from '@lezer/highlight';
 import { Undo2, Redo2 } from 'lucide-react';
 import type { WorkspaceStore } from '../state/workspace';
 import { sourceHistory } from './sourceHistory';
+import { focusMarkdownInput, nativeMarkdownInput, needsNativeMarkdownInput } from './nativeMarkdownInput';
 import { MarkdownPreview } from './MarkdownPreview';
 import { formatActions, markdownCommand, type MarkdownCommand } from './markdownCommands';
 import { markdownSearch, showMarkdownSearch } from './markdownSearch';
@@ -27,6 +28,8 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
   const view = useRef<EditorView | null>(null);
   const editable = useRef(new Compartment());
   const appearanceConfig = useRef(new Compartment());
+  const inputConfig = useRef(new Compartment());
+  const appliedInput = useRef<boolean | null>(null);
   const pane = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const composing = useRef(false);
@@ -40,6 +43,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
   const [notice, setNotice] = useState('');
   const [selectionStats, setSelectionStats] = useState<ReturnType<typeof sourceStats> | null>(null);
   const appearance = useStore(settings, state => state.value);
+  const compatibleInput = needsNativeMarkdownInput(appearance.inputMode, isTauri(), navigator.userAgent);
   const settingsStatus = useStore(settings, state => state.status);
   const settingsError = useStore(settings, state => state.error);
   const [depth, setDepth] = useState({ undo: 0, redo: 0 });
@@ -53,7 +57,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     if (!instance || instance.compositionStarted || composing.current) return;
     if (!canEdit.current) { setNotice(disabled ? '当前文档已冻结或只读，可查找，不能修改。' : '预览模式不可编辑，请切换到源码或分栏。'); return; }
     if (!markdownCommand(id)(instance)) setNotice('此处为代码或 HTML 原文，未添加块结构。'); else setNotice('');
-    instance.focus();
+    focusMarkdownInput(instance);
   };
   const find = (replace = false) => {
     if (!view.current || composing.current || view.current.compositionStarted) return;
@@ -69,7 +73,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     instance.dispatch({ selection: { anchor: offset }, effects: EditorView.scrollIntoView(offset, { y: 'start' }) });
     const element = pane.current && previewBlock(pane.current, entry);
     if (element && pane.current) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
-    if (modeRef.current !== 'preview') instance.focus();
+    if (modeRef.current !== 'preview') focusMarkdownInput(instance);
   };
   const receiveFiles = (files: FileList | File[]) => {
     if (!canEdit.current || composing.current || view.current?.compositionStarted || document.querySelector('dialog[open]')) { setNotice('当前为只读、预览、弹窗或组合输入，未接收资源。'); return; }
@@ -120,6 +124,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
           ...('shift' in binding && binding.shift ? { shift: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.shift!(target) } : {}),
         }))), appearanceConfig.current.of(EditorView.lineWrapping),
         editable.current.of([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]),
+        inputConfig.current.of(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap) : []),
         EditorView.contentAttributes.of({ 'aria-label': '笔记正文', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }),
         EditorView.theme({ '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent' },
           '.cm-scroller': { fontFamily: 'Consolas, "Microsoft YaHei", monospace', lineHeight: '1.7', overflow: 'auto' },
@@ -146,6 +151,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       ] }),
     });
     view.current = instance;
+    appliedInput.current = compatibleInput;
     store.getState().documentExport.getState().setGuard(() => !composing.current && !instance.compositionStarted && store.getState().session === session);
     const resourceEditor = { noteId: session.noteId, insert: (resources: Parameters<typeof resourceReference>[0][]) => {
       if (!canEdit.current || instance.state.readOnly || composing.current || instance.compositionStarted || store.getState().session !== session) return false;
@@ -168,20 +174,60 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     view.current?.dispatch({ effects: editable.current.reconfigure([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]) });
   }, [disabled]);
   useEffect(() => {
+    const instance = view.current;
+    if (!instance || appliedInput.current === compatibleInput) return;
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const configure = () => {
+      if (composing.current || instance.compositionStarted) { pending = setTimeout(configure, 20); return; }
+      instance.dispatch({ effects: inputConfig.current.reconfigure(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap) : []) });
+      appliedInput.current = compatibleInput;
+    };
+    configure();
+    return () => clearTimeout(pending);
+  }, [compatibleInput, settings]);
+  useEffect(() => {
     view.current?.dispatch({ effects: appearanceConfig.current.reconfigure([
       ...(appearance.wrap ? [EditorView.lineWrapping] : []),
       EditorView.theme({ '.cm-scroller': { fontFamily: editorFonts[appearance.font], fontSize: `${appearance.fontSize}px` },
         '.cm-content': { maxWidth: `${appearance.width}px`, margin: '0 auto', width: '100%' } }),
     ]) });
   }, [appearance]);
+  useEffect(() => {
+    const element = panel.current, session = store.getState().session;
+    if (!element || !session) return;
+    let pendingEnd: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      clearTimeout(pendingEnd);
+      composing.current = true;
+      store.getState().setComposition(true);
+    };
+    const end = () => {
+      clearTimeout(pendingEnd);
+      // Native IME commits and CodeMirror's DOM observer must finish before
+      // saves/checkpoints resume. Capture-phase React callbacks run too early.
+      pendingEnd = setTimeout(() => {
+        if (store.getState().session !== session) return;
+        composing.current = false;
+        store.getState().setComposition(false);
+      }, 0);
+    };
+    element.addEventListener('compositionstart', start, true);
+    element.addEventListener('compositionend', end);
+    return () => {
+      clearTimeout(pendingEnd);
+      element.removeEventListener('compositionstart', start, true);
+      element.removeEventListener('compositionend', end);
+      composing.current = false;
+      session.composing = false;
+    };
+  }, [store]);
   return <section ref={panel} className="editor-panel markdown-panel" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${appearance.width}px`, '--markdown-font': editorFonts[appearance.font], '--markdown-size': `${appearance.fontSize}px`, '--markdown-split': `${appearance.split}%` } as CSSProperties}
-    onCompositionStartCapture={() => { composing.current = true; }} onCompositionEndCapture={() => { composing.current = false; }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
       const target = event.target as HTMLElement;
       const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
-      if (key === 'escape' && (settingsOpen || outlineOpen || helpOpen)) { event.preventDefault(); event.stopPropagation(); setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false); view.current?.focus(); return; }
+      if (key === 'escape' && (settingsOpen || outlineOpen || helpOpen)) { event.preventDefault(); event.stopPropagation(); setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); return; }
       if (mod && !event.altKey && ['f', 'h'].includes(key)) { event.preventDefault(); event.stopPropagation(); find(key === 'h'); }
       else if (mod && event.shiftKey && (key === '?' || key === '/')) { event.preventDefault(); event.stopPropagation(); setHelpOpen(value => !value); }
       else if (mod && ['b', 'i', 'z', 'y'].includes(key) && !canEdit.current && !target.matches('input,textarea,select')) {
@@ -196,9 +242,9 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     }}
     onPasteCapture={event => { if (event.clipboardData.files.length && (event.target as HTMLElement).closest('.markdown-source')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); } }}>
     <div className="editor-toolbar" role="toolbar" aria-label="源码编辑">
-      <span className="source-label">Markdown</span>
-      <button type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); view.current.focus(); } }}><Undo2 size={16} /></button>
-      <button type="button" aria-label="重做编辑" title="重做 Ctrl+Shift+Z / Ctrl+Y" disabled={disabled || mode === 'preview' || !depth.redo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { redo(view.current); view.current.focus(); } }}><Redo2 size={16} /></button>
+      <span className="source-label">Markdown{compatibleInput ? ' · 兼容输入' : ''}</span>
+      <button type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); focusMarkdownInput(view.current); } }}><Undo2 size={16} /></button>
+      <button type="button" aria-label="重做编辑" title="重做 Ctrl+Shift+Z / Ctrl+Y" disabled={disabled || mode === 'preview' || !depth.redo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { redo(view.current); focusMarkdownInput(view.current); } }}><Redo2 size={16} /></button>
       <button type="button" aria-label="查找替换" title="当前文档 Ctrl+F / Ctrl+H" onClick={() => find()}>查找</button>
       <button type="button" aria-label="文档目录" aria-expanded={outlineOpen} onClick={() => { setOutlineOpen(value => !value); setSettingsOpen(false); setHelpOpen(false); }}>目录</button>
       <button type="button" aria-label="编辑外观" aria-expanded={settingsOpen} onClick={() => { setSettingsOpen(value => !value); setOutlineOpen(false); setHelpOpen(false); }}>外观</button>
@@ -213,8 +259,10 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       {formatActions.map(action => <button key={action.id} type="button" aria-label={action.label} title={action.label + (action.shortcut ? ` ${action.shortcut}` : '')}
         disabled={disabled || mode === 'preview'} onMouseDown={event => event.preventDefault()} onClick={() => run(action.id)}>{action.text}</button>)}
     </div>
-    {helpOpen && <div className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。标题按钮逐次切换 H1—H6；预览中编辑命令停用。<button type="button" onClick={() => { setHelpOpen(false); view.current?.focus(); }}>关闭帮助</button></div>}
+    {helpOpen && <div className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。标题按钮逐次切换 H1—H6；预览中编辑命令停用。<button type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</button></div>}
     {settingsOpen && <div className="markdown-settings" role="group" aria-label="Markdown 外观设置">
+      <label>输入方式<select aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></select></label>
+      {compatibleInput && <span>中文兼容输入：源码使用纯文本显示，支持预览、格式命令和撤销。</span>}
       <label>字体<select aria-label="编辑字体" value={appearance.font} onChange={event => { void settings.getState().change({ font: event.target.value as typeof appearance.font }); }}><option value="mono">等宽</option><option value="sans">无衬线</option><option value="serif">衬线</option></select></label>
       <label>字号<select aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</select></label>
       <label><input type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</label>

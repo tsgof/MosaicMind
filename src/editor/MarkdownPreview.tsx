@@ -8,12 +8,14 @@ import { previewTags } from '../services/markdownPreviewSchema';
 import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
 import { resourceId } from '../domain/resourceReferences';
 import { ManagedAttachment, ManagedImage } from './ManagedResource';
+import { managedImageCache } from '../services/resourceResolver';
 
 const allowedTags = new Set(previewTags);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-class PreviewBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
-  override state = { error: null as string | null };
+class PreviewBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: string | null; resetKey: string }> {
+  override state = { error: null as string | null, resetKey: '' };
+  static getDerivedStateFromProps(props: { resetKey: string }, state: { resetKey: string }) { return props.resetKey !== state.resetKey ? { error: null, resetKey: props.resetKey } : null; }
   static getDerivedStateFromError(error: unknown) { return { error: message(error) }; }
   override render() {
     return this.state.error ? <p role="alert">预览显示失败：{this.state.error}。源码仍可编辑和保存。</p> : this.props.children;
@@ -24,6 +26,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   analysis: MarkdownAnalysis; openLink?: (url: string) => Promise<void>; noteId?: string | undefined; accessAllowed?: (() => boolean) | undefined;
 }) {
   const [linkError, setLinkError] = useState<string | null>(null);
+  useEffect(() => () => { if (noteId) managedImageCache.clear(noteId); }, [noteId]);
+  const cache = useRef<{ noteId: typeof noteId; openLink: typeof openLink; accessAllowed: typeof accessAllowed; nodes: Map<string, ReactNode> } | null>(null);
+  if (!cache.current || cache.current.noteId !== noteId || cache.current.openLink !== openLink || cache.current.accessAllowed !== accessAllowed) cache.current = { noteId, openLink, accessAllowed, nodes: new Map() };
   const open = async (value: string) => {
     setLinkError(null);
     try { await openLink(value); } catch (error) { setLinkError(message(error)); }
@@ -66,9 +71,18 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
       ...(['th', 'td'].includes(node.tagName) && ['left', 'center', 'right'].includes(String(properties.align)) ? { align: properties.align } : {}),
     }, ['br', 'hr'].includes(node.tagName) ? undefined : children);
   }
+  const nextCache = new Map<string, ReactNode>(); let cacheBytes = 0;
+  const children = analysis.tree.children.map((node, index) => {
+    const signature = analysis.previewKeys?.[index];
+    const key = signature ? `${index}:${signature}` : undefined;
+    const rendered = key && cache.current!.nodes.has(key) ? cache.current!.nodes.get(key) : nodeView(node, index);
+    if (key && nextCache.size < 2048 && cacheBytes + key.length * 2 <= 4 * 1024 * 1024) { nextCache.set(key, rendered); cacheBytes += key.length * 2; }
+    return rendered;
+  });
+  cache.current.nodes = nextCache;
   return <>
     {linkError && <p role="alert">链接打开失败：{linkError}</p>}
-    <article className="markdown-preview-body">{analysis.tree.children.map(nodeView)}</article>
+    <article className="markdown-preview-body" data-cache-entries={nextCache.size} data-cache-bytes={cacheBytes}>{children}</article>
   </>;
 });
 
@@ -83,7 +97,7 @@ export function MarkdownPreview({ store, onAnalysis }: { store: WorkspaceStore; 
   const accessAllowed = useRef(() => !store.getState().closing);
 
   useEffect(() => {
-    try { analyzer.current = createMarkdownAnalyzer(); }
+    try { analyzer.current = createMarkdownAnalyzer({ latest: true }); }
     catch (error) { setError(message(error)); }
     return () => { analyzer.current?.dispose(); analyzer.current = null; };
   }, [attempt]);
@@ -113,6 +127,6 @@ export function MarkdownPreview({ store, onAnalysis }: { store: WorkspaceStore; 
     </details>
     {error ? <div role="alert" className="preview-error">预览解析失败：{error}。源码仍可编辑和保存。
       <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试预览</button>
-    </div> : currentResult && <PreviewBoundary key={`${session?.noteId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} /></PreviewBoundary>}
+    </div> : currentResult && <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} /></PreviewBoundary>}
   </section>;
 }

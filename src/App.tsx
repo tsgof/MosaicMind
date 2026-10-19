@@ -42,6 +42,8 @@ import { NoteLibrary, CurrentNoteOrganization } from './NoteLibrary';
 import { MarkdownImportControl } from './MarkdownImportDialog';
 import { DocumentResourceControl } from './DocumentResourceDialog';
 import { DocumentExportControl } from './DocumentExportDialog';
+import { DraftRecoveryControl } from './DraftRecoveryPanel';
+import { NoteHistoryControl } from './NoteHistoryPanel';
 import type { WorkspaceStore } from './state/workspace';
 import './styles.css';
 import { BackupPanel, type BackupService } from './BackupPanel';
@@ -186,6 +188,7 @@ export function App({
 }) {
   const { active, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store, useShallow(state => ({ active: state.active, query: state.query, view: state.view, projectId: state.projectId, busy: state.busy, closing: state.closing, saveStatus: state.saveStatus, editorInvalid: state.editorInvalid, error: state.error })));
   const busy = working || closing;
+  const recoveryHold = useStore(store, state => state.recoveryHold);
   const [theme, toggleTheme] = useTheme();
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; revision: number; title: string } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -207,7 +210,6 @@ export function App({
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
-  const [versions, setVersions] = useState<{ revision: number; title: string; createdAt: string }[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const refreshAssets = useCallback(async () => {
     if (library) setAssets(await library.listAssets(navItem === 'inbox' ? 'inbox' : 'all', projectId));
@@ -349,15 +351,6 @@ export function App({
     void store.getState().openNote(noteId);
   };
   useEffect(() => {
-    if (library && activeId)
-      void library
-        .versions(activeId)
-        .then((items) =>
-          setVersions(items.map((item) => ({ revision: item.revision, title: item.title, createdAt: item.createdAt }))),
-        ).catch(cause => store.setState({ error: cause instanceof Error ? cause.message : '历史正文无法读取，原始记录已保留。' }));
-  }, [library, activeId, store]);
-  void versions;
-  useEffect(() => {
     const button = document.querySelector<HTMLButtonElement>('button[aria-label="导入资料"]');
     if (!button) return;
     const open = () => fileInputRef.current?.click();
@@ -379,7 +372,7 @@ export function App({
         return;
       }
       if (key === 'k') {
-        if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable="true"]') && !event.target.closest('.cm-content,.prose-editor')) return;
+        if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable="true"]') && !event.target.closest('.cm-content,.prose-editor,.markdown-native-input')) return;
         event.preventDefault();
         searchRef.current?.focus();
       }
@@ -389,7 +382,7 @@ export function App({
       }
       if (key === 's') {
         event.preventDefault();
-        void store.getState().save();
+        void store.getState().save(true);
       }
     };
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -411,7 +404,7 @@ export function App({
     };
   }, [store, confirmDelete, backupOpen]);
 
-  const statusText =
+  const statusText = recoveryHold ? '恢复草稿尚未保存' :
     saveStatus === 'saved'
       ? '已保存在本机'
       : saveStatus === 'dirty'
@@ -769,10 +762,12 @@ export function App({
       </div>
       <footer className="statusbar">
         <span aria-live="polite">
-          {offline ? '离线 · 更改保存在本机' : active && !active.deletedAt ? statusText : '本地工作区'}
+          {offline ? '离线 · ' : ''}{active && !active.deletedAt ? statusText : '本地工作区'}
         </span>
-        <span>{working ? '任务进行中…' : 'AI：手动触发'}</span>
-        <span>本地优先 · 隐私保护</span>
+        <DraftRecoveryControl store={store} />
+        {library && <NoteHistoryControl store={store} backend={library} />}
+        <span className="workspace-status-hint">{working ? '任务进行中…' : 'AI：手动触发'}</span>
+        <span className="workspace-status-hint">本地优先 · 隐私保护</span>
       </footer>
       {confirmDelete && (
         <ConfirmDelete
@@ -785,7 +780,7 @@ export function App({
           }}
         />
       )}
-      {backupOpen && backups && <BackupPanel store={store} service={backups} onClose={() => setBackupOpen(false)} />}
+      {backupOpen && backups && <BackupPanel store={store} service={backups} onClose={() => setBackupOpen(false)} onRestored={async () => { if (core) onProjectsChanged?.(await core.listAllProjects()); }} />}
     </div>
   );
 }

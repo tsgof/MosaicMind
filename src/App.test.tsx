@@ -5,7 +5,8 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { encodeBackup } from './domain/backup';
+import { createDocumentBackup } from './services/documentBackup';
+import type { BackupSummary, DocumentBackupPort } from './domain/documentBackup';
 import { App } from './App';
 import { type Note, type NoteDraft, type NoteSummary, type NoteView } from './domain/notes';
 import type { NoteRepository } from './repositories/noteRepository';
@@ -332,7 +333,30 @@ describe('desktop workspace UI', () => {
     await user.click(screen.getByRole('button', { name: '显示检视器' }));
     expect(screen.getByLabelText('当前内容检视器')).toBeVisible();
     await user.click(screen.getByRole('button', { name: '已同步' }));
-    expect(screen.getByText('离线 · 更改保存在本机')).toBeVisible();
+    expect(screen.getByText('离线 · 本地工作区')).toBeVisible();
+    store.getState().dispose();
+  });
+
+  it.each([false, true])('T12 create/preflight/confirm preserve real CodeMirror, dirty source, undo and recoveryHold=%s without saving', async hold => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    await store.getState().setProjectId(null); await store.getState().createNote();
+    const summary: BackupSummary = { id: crypto.randomUUID(), phase: 'checking', format: 'v2', createdAt: new Date().toISOString(), notes: 1, history: 1, resources: 0, trash: 0, bytes: 0, records: 0, external: 0, legacy: false, packageHash: 'a'.repeat(64), mapping: {}, result: null };
+    const port: DocumentBackupPort = { begin: vi.fn(async id => ({...summary,id})), record:vi.fn(),check:vi.fn(),finish:vi.fn(async id=>({...summary,id})),confirm:vi.fn(async id=>({id,phase:'restored',result:{committed:true}})),inspect:vi.fn(async()=>[]),cancel:vi.fn(),release:vi.fn() };
+    const backups = createDocumentBackup(port); render(<App store={store} backups={backups}/>);
+    const body=screen.getByRole('textbox',{name:'笔记正文'}),editor=EditorView.findFromDOM(body)!;
+    act(()=>editor.dispatch({changes:{from:0,insert:'\ufeff未提交 e\u0301 🧩  \n'},selection:{anchor:2,head:5},annotations:isolateHistory.of('full')}));
+    const session=store.getState().session!,draft=store.getState().draft,selection=editor.state.selection,depth=undoDepth(editor.state);
+    act(()=>{session.recoveryHold=hold;store.setState({recoveryHold:hold});});
+    const save=vi.spyOn(store.getState(),'save'), committed=structuredClone([...repository.records.values()]);
+    const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'本地备份与恢复'}));
+    await user.click(screen.getByRole('button',{name:'创建本地备份'}));await screen.findByText(/完整备份成功/);
+    await user.click(screen.getByRole('button',{name:'结束本次结果'}));
+    await user.click(screen.getByRole('button',{name:'选择备份并预检'}));await screen.findByText(/完整性预检通过/);
+    await user.click(screen.getByRole('button',{name:'确认恢复为副本'}));await waitFor(()=>expect(backups.getState().phase).toBe('restored'));
+    await user.click(screen.getByRole('button',{name:'返回编辑'}));
+    expect(save).not.toHaveBeenCalled();expect([...repository.records.values()]).toEqual(committed);
+    expect(store.getState().session).toBe(session);expect(store.getState().draft).toBe(draft);expect(store.getState().recoveryHold).toBe(hold);expect(session.recoveryHold).toBe(hold);
+    expect(EditorView.findFromDOM(body)).toBe(editor);expect(editor.state.selection).toBe(selection);expect(undoDepth(editor.state)).toBe(depth);
     store.getState().dispose();
   });
 
@@ -340,21 +364,22 @@ describe('desktop workspace UI', () => {
     const user = userEvent.setup();
     const repository = new UiRepository();
     const store = createWorkspaceStore(repository);
-    const backups = { export: vi.fn().mockResolvedValue('local-backup.json'), restore: vi.fn().mockResolvedValue(0) };
+    const summary: BackupSummary = { id: crypto.randomUUID(), phase: 'checking', format: 'v2', createdAt: new Date().toISOString(), notes: 0, history: 0, resources: 0, trash: 0, bytes: 0, records: 0, external: 0, legacy: false, packageHash: 'a'.repeat(64), mapping: {}, result: null };
+    const port: DocumentBackupPort = { begin: vi.fn().mockImplementation(async (id: string) => ({ ...summary, id })), record: vi.fn(), check: vi.fn(), finish: vi.fn(), confirm: vi.fn().mockImplementation(async (id: string) => ({ id, phase: 'restored', result: { committed: true, notes: 0 } })), inspect: vi.fn().mockResolvedValue([]), cancel: vi.fn(), release: vi.fn() };
+    const backups = createDocumentBackup(port);
+    const save = vi.spyOn(store.getState(), 'save');
     render(<App store={store} backups={backups} />);
     await user.click(screen.getByRole('button', { name: '本地备份与恢复' }));
     await user.keyboard('{Control>}n{/Control}');
     expect(repository.records.size).toBe(0);
-    const content = await encodeBackup([]);
-    const file = new File([content], 'notes.json', { type: 'application/json' });
-    // File.text is unavailable in this jsdom version; supply the actual selected file contents.
-    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
-    await user.upload(screen.getByLabelText('选择备份文件'), file);
-    await screen.findByText(/文件完整性校验通过/);
-    expect(backups.restore).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '选择备份并预检' }));
+    await screen.findByText(/完整性预检通过/);
+    expect(port.confirm).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: '确认恢复为副本' }));
-    await screen.findByText(/恢复完成/);
-    expect(backups.restore).toHaveBeenCalledWith(content, expect.any(String));
+    await waitFor(() => expect(backups.getState().phase).toBe('restored'));
+    expect(port.confirm).toHaveBeenCalledWith(backups.getState().id);
+    expect(save).not.toHaveBeenCalled();
     store.getState().dispose();
   });
   it('locks deletion to the displayed note and suppresses shortcuts until cancellation or confirmation', async () => {

@@ -20,8 +20,8 @@ import { deriveMarkdown, type MarkdownDerived } from '../editor/markdownDerived'
 import { resourceId } from '../domain/resourceReferences';
 import { exportTargets, type ExportTargets } from './markdownExportSource';
 
-export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets }
-export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string }
+export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets; previewKeys?: string[]; timings?: Record<string, number> }
+export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' }
 export interface MarkdownParseResult { noteId: string; localVersion: number; analysis: MarkdownAnalysis }
 
 interface FrontMatter { type: 'frontMatter'; value: string; position: NonNullable<MarkdownRoot['position']> }
@@ -52,7 +52,8 @@ const sanitizer = unified().use(rehypeSanitize, previewSchema);
 export const sanitizePreviewTree = (tree: Root): Root => sanitizer.runSync(tree) as Root;
 
 /** Derived data only: never serialize the AST back into authoritative Markdown. */
-export function analyzeMarkdown(source: string): MarkdownAnalysis {
+export function analyzeMarkdown(source: string, purpose?: 'references'): MarkdownAnalysis {
+  const started = performance.now(); let highlightMs = 0;
   const rawBlock = (value: string): Element => ({ type: 'element', tagName: 'pre', properties: { className: ['md-frontmatter'] },
     children: [{ type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value }] }] });
   const options: Options = {
@@ -89,9 +90,11 @@ export function analyzeMarkdown(source: string): MarkdownAnalysis {
           ...(node.position ? { position: node.position } : {}) };
       },
       code(_state, node: Code) {
+        const start = performance.now();
         const language = node.lang ?? '';
         const name = aliases[language.toLowerCase()] ?? language.toLowerCase();
         const children = highlighter.registered(name) ? highlighter.highlight(name, node.value).children.filter(child => child.type !== 'doctype') : [{ type: 'text' as const, value: node.value }];
+        highlightMs += performance.now() - start;
         return { type: 'element', tagName: 'pre', properties: {},
           children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
           ...(node.position ? { position: node.position } : {}) };
@@ -118,6 +121,13 @@ export function analyzeMarkdown(source: string): MarkdownAnalysis {
     restore(ast);
   }
   if (matter) ast.children.unshift(matter);
+  const parsed = performance.now();
+  // Export/backup/recovery require the COMPLETE AST and exact original-source
+  // targets, but never display a preview. Skip only the unused HAST/highlighting.
+  if (purpose === 'references') return { ast, tree: { type: 'root', children: [] }, exportTargets: exportTargets(ast, source), timings: { parseMs: parsed - started, totalMs: performance.now() - started } };
   const tree = processor.runSync(ast) as unknown as Root;
-  return { ast, tree: sanitizePreviewTree(tree), derived: deriveMarkdown(ast, source), exportTargets: exportTargets(ast, source) };
+  const converted = performance.now(), sanitized = sanitizePreviewTree(tree), cleaned = performance.now();
+  const derived = deriveMarkdown(ast, source), targets = exportTargets(ast, source), derivedAt = performance.now();
+  const previewKeys = sanitized.children.map(node => JSON.stringify(node));
+  return { ast, tree: sanitized, derived, exportTargets: targets, previewKeys, timings: { parseMs: parsed-started, transformMs: converted-parsed, highlightMs, sanitizeMs: cleaned-converted, deriveMs: derivedAt-cleaned, keyMs: performance.now()-derivedAt, totalMs: performance.now()-started } };
 }

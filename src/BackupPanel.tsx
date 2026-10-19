@@ -1,66 +1,57 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useStore } from 'zustand';
-import { decodeBackup, MAX_BACKUP_BYTES } from './domain/backup';
-import { errorMessage } from './domain/notes';
 import type { WorkspaceStore } from './state/workspace';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
-
-export interface BackupService {
-  export(): Promise<string>;
-  restore(file: string, operationId: string): Promise<number>;
-}
-
-export function BackupPanel({ store, service, onClose }: { store: WorkspaceStore; service: BackupService; onClose(): void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const [candidate, setCandidate] = useState<{ file: string; count: number; trash: number; operationId: string } | null>(null);
-  const [message, setMessage] = useState('');
-  const [failed, setFailed] = useState(false);
-  const [running, setRunning] = useState(false);
-  const closing = useStore(store, state => state.closing);
+import { BACKUP_SCOPE, BACKUP_EXCLUSIONS } from './domain/documentBackup';
+import type { DocumentBackupStore } from './services/documentBackup';
+export type BackupService = DocumentBackupStore;
+const phases: Record<string, string> = {
+  idle: '等待选择', snapshot: '读取一致快照 / 选择并校验备份', checking: '逐项校验正文与引用',
+  writing: '流式写入、刷新及完整回读', ready: '完整性预检通过，等待明确确认', preparing: '固定意图落盘 / 准备受管文件',
+  committing: '整批事务提交中，此边界不能取消', complete: '完整备份成功', restored: '恢复完成，独立副本已提交',
+  failed: '任务失败，未报告完整成功', unknown: '恢复结果未知，请核对原操作', uncommitted: '原恢复尚未提交，可固定重试', cancelled: '任务已取消',
+};
+export function BackupPanel({ store, service, onClose, onRestored }: { store: WorkspaceStore; service: BackupService; onClose(): void; onRestored?(): Promise<void> }) {
+  const dialogRef = useRef<HTMLDialogElement>(null), closeRef = useRef<HTMLButtonElement>(null);
+  const state = useStore(service), closing = useStore(store, s => s.closing);
+  const refreshed = useRef<string | null>(null);
   useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousFocus = document.activeElement;
-    dialog?.showModal();
-    closeRef.current?.focus();
-    return () => { dialog?.close(); if (previousFocus instanceof HTMLElement) previousFocus.focus(); };
+    const dialog = dialogRef.current, previous = document.activeElement;
+    dialog?.showModal(); closeRef.current?.focus();
+    return () => { dialog?.close(); if (previous instanceof HTMLElement) previous.focus(); };
   }, []);
-
-  const run = async (action: () => Promise<string>) => {
-    if (store.getState().busy || store.getState().closing || running) return;
-    store.setState({ busy: true });
-    setRunning(true); setFailed(false); setMessage('正在处理本地数据…');
-    try {
-      if (!(await store.getState().save())) throw new Error('Save failed');
-      setMessage(await action());
-    } catch (error) { setFailed(true); setMessage(errorMessage(error)); }
-    finally { store.setState({ busy: false }); setRunning(false); }
-  };
-
-  return <dialog ref={dialogRef} className="dialog backup-dialog" aria-labelledby="backup-title" onKeyDown={keepDialogFocus} onCancel={event => { event.preventDefault(); if (!running) onClose(); }}>
+  useEffect(() => { void service.getState().inspect(); }, [service]);
+  useEffect(() => {
+    if (state.phase === 'restored' && state.id && refreshed.current !== state.id) {
+      refreshed.current = state.id; void store.getState().refresh(); void onRestored?.();
+    }
+  }, [state.phase, state.id, store, onRestored]);
+  const summary = state.summary, disabled = state.busy || closing;
+  const newTaskDisabled = disabled || state.phase === 'unknown' || state.restores.some(r => r.phase !== 'restored');
+  return <dialog ref={dialogRef} className="dialog backup-dialog" aria-labelledby="backup-title" onKeyDown={keepDialogFocus} onCancel={e => { e.preventDefault(); onClose(); }}>
     <h2 id="backup-title">本地备份与恢复</h2>
-    <p>备份包含所有笔记和回收站内容，不包含应用设置或凭据。文件保存在本机，可自行复制到其他磁盘。</p>
-    <button type="button" disabled={running || closing} onClick={() => void run(async () => '备份已写入并回读验证：' + await service.export())}>创建本地备份</button>
-    <label className="backup-file">选择备份文件<input aria-label="选择备份文件" type="file" accept=".json" disabled={running || closing} onChange={event => {
-      const file = event.target.files?.[0];
-      event.target.value = '';
-      setCandidate(null);
-      if (!file) return;
-      void run(async () => {
-        if (file.size > MAX_BACKUP_BYTES) throw new Error('File too large');
-        const contents = await file.text();
-        const payload = await decodeBackup(contents);
-        setCandidate({ file: contents, count: payload.notes.length, trash: payload.notes.filter(note => note.deletedAt).length, operationId: crypto.randomUUID() });
-        return '文件完整性校验通过。请确认是否恢复。';
-      });
-    }} /></label>
-    {candidate && <div className="restore-confirmation"><p>将恢复 {candidate.count} 篇笔记，其中 {candidate.trash} 篇在回收站。恢复为独立副本，不覆盖当前笔记。</p><button type="button" disabled={running || closing} onClick={() => void run(async () => {
-      const count = await service.restore(candidate.file, candidate.operationId);
-      setCandidate(null);
-      await store.getState().refresh();
-      return '恢复完成：' + count + ' 篇独立副本。';
-    })}>确认恢复为副本</button></div>}
-    {message && <p className="backup-message" role={failed ? 'alert' : 'status'}>{message}</p>}
-    <div className="dialog-actions"><button ref={closeRef} type="button" disabled={running} onClick={onClose}>关闭</button></div>
+    <p>{BACKUP_SCOPE}</p><p>{BACKUP_EXCLUSIONS}</p>
+    <p>截止于数据库读取事务固定的已提交快照；检查不会保存、丢弃或替换可见草稿。新包无压缩：单资源 32 MiB、资源 4096 项、清单 64 MiB、总包 512 MiB；文档 10000 篇、历史 50000 条、总记录 100000 条。超限或受管资源缺失会整项失败。</p>
+    {!state.id && <div className="backup-actions"><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('create')}>创建本地备份</button><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('restore')}>选择备份并预检</button></div>}
+    <p role="status" data-backup-phase={state.phase}>{phases[state.phase] ?? state.phase}{state.busy && summary ? `：正文 ${state.completed}/${summary.records}` : ''}</p>
+    {summary && <section aria-label="备份预检清单">
+      <p>{summary.format} · {summary.createdAt}<br />{summary.notes} 篇文档（回收站 {summary.trash}） / {summary.history} 条保留历史 / {summary.resources} 个资源 / 逻辑字节 {summary.bytes.toLocaleString()}</p>
+      {summary.legacy && <p>旧 v1 只有笔记和回收站；不含项目、整理、资源和历史。仅以当前正文建立历史基线，不声称找回原历史。</p>}
+      <p>恢复将新建项目/工作区、文件夹、标签、文档和保留历史的独立副本；同内容受管资源仅在核实目标文件后复用。现有文档和资源不会被覆盖。</p>
+      <p>检测到 {summary.external} 项外部、相邻或未识别的链接；这些链接不会下载或绑定到目标库。包内文档关系按 note_links 映射；当前未启用正文内部文档 URI 协议。</p>
+      {summary.packageHash && <p className="backup-hash">包 SHA-256：{summary.packageHash}</p>}
+      <details><summary>ID 映射清单</summary><pre>{JSON.stringify(summary.mapping, null, 2)}</pre></details>
+      {state.phase === 'complete' && <p className="backup-output">已写入并回读验证：{String((summary.result as { path?: string } | null)?.path ?? '')}。可复制此文件到其他磁盘。</p>}
+    </section>}
+    {state.pendingConfirmation && <button type="button" disabled={disabled} onClick={() => void state.confirm()}>确认恢复为副本</button>}
+    {state.error && <p role="alert">{state.error}</p>}
+    {state.id && !state.busy && ['failed', 'uncommitted', 'unknown'].includes(state.phase) && !state.cancelled && <button type="button" disabled={closing} onClick={() => void state.retry()}>重试原任务</button>}
+    {state.id && !['complete', 'cancelled', 'committing', 'restored', 'unknown', 'uncommitted'].includes(state.phase) && <button type="button" disabled={closing} onClick={() => void state.cancel()}>取消本次任务</button>}
+    {state.confirmed && state.phase !== 'restored' && <p>本次确认已固定包、目标、operationId 和全部映射。不会另开操作；准备后进入整批事务时不能取消。失败留下的本任务文件保守保留供核对。</p>}
+    {state.id && !state.busy && state.phase !== 'unknown' && <button type="button" onClick={() => void state.dismiss()}>结束本次结果</button>}
+    <section aria-label="持久恢复结果"><h3>本机已确认过的恢复</h3><button type="button" disabled={disabled} onClick={() => void state.inspect()}>核对持久回执</button>
+      {state.restores.map(r => <div key={r.id} data-restore-id={r.id}><code>{r.id}</code><p>{phases[r.phase] ?? r.phase}</p>{r.error && <p role="alert">{r.error}</p>}{!state.id && r.phase !== 'restored' && <button type="button" disabled={disabled} onClick={() => void state.resume(r.id)}>重试原恢复</button>}</div>)}
+    </section>
+    <div className="dialog-actions"><button ref={closeRef} type="button" onClick={onClose}>返回编辑</button></div>
   </dialog>;
 }

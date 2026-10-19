@@ -1,6 +1,8 @@
 import type { Note, NoteDraft, NoteSummary, NoteView } from '../domain/notes';
 import type { NoteCursor, NoteFolder, NoteListFilter, NoteOrganization, NotePage } from '../domain/organization';
 import type { ImportTarget } from '../services/markdownImport';
+import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
+import type { HistoryRestore } from '../domain/noteHistory';
 
 export interface NoteRepository {
   list(query: string, view: NoteView, projectId?: string | null): Promise<NoteSummary[]>;
@@ -12,8 +14,11 @@ export interface NoteRepository {
   getOrganization(id: string): Promise<NoteOrganization>;
   organize(id: string, patch: Partial<NoteOrganization>): Promise<void>;
   get(id: string): Promise<Note>;
+  find(id: string): Promise<Note | null>;
+  inspectSave(request: SaveIntent): Promise<Note | null>;
+  createRecoveryCopy(record: DraftRecord, resources: string[]): Promise<Note>;
   create(draft: NoteDraft, operationId?: string, importTarget?: ImportTarget): Promise<Note>;
   inspectImport(draft: NoteDraft, operationId: string, target: ImportTarget): Promise<Note | null>;
-  save(id: string, draft: NoteDraft, expectedRevision: number, operationId?: string): Promise<Note>;
+  save(id: string, draft: NoteDraft, expectedRevision: number, operationId?: string, historyRestore?: HistoryRestore): Promise<Note>;
   setDeleted(id: string, deleted: boolean, expectedRevision: number, operationId?: string): Promise<Note>;
 }

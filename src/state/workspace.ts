@@ -9,8 +9,17 @@ import { createMarkdownImport, type MarkdownFilePort, type MarkdownImportStore }
 import { createResourceTasks, type ResourceFiles, type ResourceTaskStore } from '../services/documentResources';
 import type { ResourceBackend } from '../domain/documentResources';
 import { createDocumentExport, type DocumentExportStore, type ExportFiles } from '../services/documentExport';
+import { createDraftRecovery, recoveryResources, type DraftRecovery } from '../services/draftRecovery';
+import type { DraftPort, DraftRecord } from '../domain/draftRecovery';
+import type { HistoryDetail } from '../domain/noteHistory';
 
 export interface WorkspaceState {
+  draftRecovery: DraftRecovery | null;
+  recoveryHold: boolean;
+  restoreHistory(detail: HistoryDetail, expected: { sessionId: string; revision: number; version: number }): Promise<boolean>;
+  restoreDraft(sessionId: string, copy: boolean): Promise<void>;
+  checkpointDraft(): Promise<boolean>;
+  setComposition(composing: boolean): void;
   markdownImport: MarkdownImportStore;
   resourceTasks: ResourceTaskStore;
   documentExport: DocumentExportStore;
@@ -60,14 +69,14 @@ export interface WorkspaceState {
   edit(draft: NoteDraft): void;
   acceptEditorUpdate(draft: NoteDraft): void;
   reportEditorError(): void;
-  save(): Promise<boolean>;
+  save(explicit?: boolean): Promise<boolean>;
   saveAsNew(): Promise<void>;
   setDeleted(deleted: boolean, target?: { id: string; revision: number }): Promise<void>;
   retry(): Promise<void>;
   dispose(): void;
 }
 
-export function createWorkspaceStore(repository: NoteRepository, debounceMs = 600, markdownFiles?: MarkdownFilePort, resources?: { backend: ResourceBackend; files?: ResourceFiles }, exportFiles?: ExportFiles) {
+export function createWorkspaceStore(repository: NoteRepository, debounceMs = 600, markdownFiles?: MarkdownFilePort, resources?: { backend: ResourceBackend; files?: ResourceFiles }, exportFiles?: ExportFiles, draftOptions?: { port: DraftPort; verifyResource?(noteId: string, id: string): Promise<void>; resources?(record: DraftRecord): Promise<string[]> }) {
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let listRequest = 0;
   let folderRequest = 0;
@@ -77,10 +86,12 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
   let retryAction: (() => Promise<unknown>) | null = null;
 
   const store = createStore<WorkspaceState>((set, get) => {
+    const recovery = draftOptions ? createDraftRecovery(repository, draftOptions.port) : null;
     const select = (note: Note | null) => {
       coordinator.reset();
       const session = note ? new DocumentSession(note) : null;
-      set({ active: note, session, draft: session?.draft ?? null, saveStatus: 'saved', editorInvalid: false,
+      recovery?.track(session, note);
+      set({ active: note, session, draft: session?.draft ?? null, saveStatus: 'saved', editorInvalid: false, recoveryHold: false,
         ...(note ? { organizations: { ...get().organizations, [note.id]: get().organizations[note.id] ?? defaultOrganization() } } : {}) });
     };
     const fail = (error: unknown, action: () => Promise<unknown>) => {
@@ -89,7 +100,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     };
     const coordinator = createSaveCoordinator(repository, {
       session: () => get().session,
-      invalid: () => get().editorInvalid,
+      invalid: () => get().editorInvalid || !!get().session?.composing,
+      recovery: recovery ?? undefined,
       status: saveStatus => set({ saveStatus }),
       committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null }),
       failed: error => fail(error, get().save),
@@ -137,6 +149,82 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     };
 
     return {
+      draftRecovery: recovery, recoveryHold: false,
+      restoreHistory: async (detail, expected) => {
+        const state = get(), prior = state.session, note = state.active;
+        if (!recovery || !prior || !note || state.busy || state.closing || state.editorInvalid || prior.composing ||
+          state.saveStatus !== 'saved' || prior.recoveryHold || coordinator.isSaving() || coordinator.hasConflict() ||
+          prior.localVersion !== prior.committedVersion || prior.sessionId !== expected.sessionId ||
+          prior.baseRevision !== expected.revision || prior.localVersion !== expected.version ||
+          detail.noteId !== note.id || !detail.content || detail.issue || detail.content.format !== 'markdown' || note.content.format !== 'markdown' || note.deletedAt) {
+          set({ error: '当前草稿或保存状态已变化；请保留现有输入，先处理保存/冲突或恢复暂停，再重新确认历史恢复。' }); return false;
+        }
+        // No await before fixing the request. Repository validates external identity/revision in
+        // the atomic save; never refresh expectedRevision and force a restore through a conflict.
+        const session = new DocumentSession(note);
+        session.apply({ title: detail.title, content: structuredClone(detail.content), ...(note.projectId !== undefined ? { projectId: note.projectId } : {}) });
+        session.historyRestore = { versionId: detail.id, revision: detail.revision, createdAt: note.createdAt, projectId: note.projectId ?? null, raw: detail.raw };
+        coordinator.reset(); coordinator.restore(session.capture()); recovery.track(session, note);
+        set({ session, draft: session.draft, saveStatus: 'dirty', error: null });
+        return coordinator.flush();
+      },
+      checkpointDraft: async () => recovery ? recovery.flush() : true,
+      setComposition: composing => {
+        const session = get().session;
+        if (!session) return;
+        session.composing = composing;
+        set({ session });
+        if (composing) coordinator.cancel();
+        else { recovery?.changed(session); if (session.localVersion !== session.committedVersion) coordinator.schedule(); }
+      },
+      restoreDraft: async (sessionId, copy) => {
+        if (!recovery || get().busy || get().closing || get().session?.composing) return;
+        await recovery.store.getState().scan();
+        const entry = recovery.store.getState().entries.find(e => e.record.sessionId === sessionId);
+        if (!entry || entry.state === 'unknown' || (!copy && !['ready','retry'].includes(entry.state))) return;
+        if (get().session?.localVersion !== get().session?.committedVersion && !(await get().save())) return;
+        set({ busy: true });
+        try {
+          const record = entry.record;
+          let note: Note;
+          let next: DraftRecord;
+          let session: DocumentSession;
+          if (copy) {
+            const ids = await (draftOptions?.resources ?? recoveryResources)(record);
+            for (const id of ids) {
+              if (!draftOptions?.verifyResource) throw new Error('Resource verification required');
+              await draftOptions.verifyResource(record.noteId, id);
+            }
+            await repository.createRecoveryCopy(record, ids);
+            const current = await repository.find(record.sessionId);
+            if (!current || current.deletedAt || current.revision !== 1 || current.content.format !== 'markdown' || current.content.source !== '') throw new Error('Copy already changed');
+            note = current;
+            session = new DocumentSession(note);
+            session.apply({ ...structuredClone(record.draft), title: note.title });
+            next = { ...record, sessionId: session.sessionId, noteId: note.id, createdAt: note.createdAt, generation: 0,
+              baseRevision: note.revision, draft: session.draft, localVersion: 1, committedVersion: 0, pending: null, ignored: false, supersedes: record.sessionId };
+          } else {
+            const current = await repository.find(record.noteId);
+            if (!current || current.deletedAt || current.createdAt !== record.createdAt || (current.projectId ?? null) !== record.projectId || current.revision !== record.baseRevision) throw new Error('Document changed');
+            note = current;
+            session = new DocumentSession(note, record.sessionId);
+            session.draft = structuredClone(record.draft);
+            session.localVersion = record.localVersion;
+            session.committedVersion = record.committedVersion;
+            next = { ...record, ignored: false };
+          }
+          session.recoveryHold = true;
+          const organization = await repository.getOrganization(note.id);
+          const restored = await recovery.prepareRestore(next);
+          coordinator.reset();
+          recovery.track(session, note, restored);
+          coordinator.restore(next.pending);
+          set({ active: note, session, draft: session.draft, saveStatus: 'dirty', recoveryHold: true, editorInvalid: false,
+            view: 'notes', error: null, organizations: { ...get().organizations, [note.id]: organization } });
+          await get().refresh();
+        } catch { set({ error: '恢复尚未完成：文档、副本、资源或检查点无法核实；原记录已保留，请重新核对。已有副本不会重复创建。' }); }
+        finally { set({ busy: false }); await recovery.store.getState().scan(); }
+      },
       documentExport: createDocumentExport(() => {
         const { active, draft, session, saveStatus, closing, busy, editorInvalid } = get();
         if (closing || busy || editorInvalid || !active || !session || draft?.content.format !== 'markdown') return null;
@@ -153,7 +241,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       saveStatus: 'saved', editorInvalid: false, error: null,
       loadingMore: false, nextCursor: null, listError: null, folderId: undefined, favoritesOnly: false,
       folders: [], foldersLoading: false, foldersError: null, organizationBusy: false, organizationError: null, organizations: {}, rowErrors: {},
-      initialize: async () => { await Promise.all([get().refresh(), get().refreshFolders()]); },
+      initialize: async () => { await Promise.all([get().refresh(), get().refreshFolders(), recovery?.store.getState().scan()]); },
       refresh: async () => {
         clearTimeout(searchTimer);
         const request = ++listRequest;
@@ -268,6 +356,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         const session = get().session;
         if (!session) return;
         session.apply(draft);
+        recovery?.changed(session);
         set({ draft: session.draft, saveStatus: get().editorInvalid || coordinator.hasConflict() ? 'error' : 'dirty' });
         coordinator.schedule();
       },
@@ -280,7 +369,12 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         coordinator.cancel();
         set({ editorInvalid: true, saveStatus: 'error', error: '正文包含暂不支持的格式，尚未保存。请撤销最近的粘贴或编辑；在格式恢复前，窗口会阻止关闭。' });
       },
-      save: () => coordinator.flush(),
+      save: explicit => {
+        const session = get().session;
+        if (explicit && session && !session.composing) { session.recoveryHold = false; set({ recoveryHold: false }); }
+        if (session?.recoveryHold) { set({ error: '恢复内容仍为当前草稿，尚未保存正文。请点击“保存恢复草稿”或使用 Ctrl+S 明确保存。' }); return Promise.resolve(false); }
+        return coordinator.flush();
+      },
       saveAsNew: async () => {
         if (get().busy || get().closing || !get().draft || coordinator.isSaving() || get().editorInvalid) return;
         const draft = structuredClone(get().draft);
@@ -323,7 +417,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         await perform();
       },
       retry: async () => { if (!coordinator.hasConflict()) set({ error: null }); await retryAction?.(); },
-      dispose: () => { coordinator.cancel(); clearTimeout(searchTimer); ++listRequest; ++folderRequest; },
+      dispose: () => { coordinator.cancel(); recovery?.dispose(); clearTimeout(searchTimer); ++listRequest; ++folderRequest; },
     };
   });
   return store;

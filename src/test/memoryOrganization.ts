@@ -1,9 +1,13 @@
 import type { Note } from '../domain/notes';
+import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import { defaultOrganization, type NoteCursor, type NoteFolder, type NoteListFilter, type NoteOrganization, type NotePage } from '../domain/organization';
 
 // In-memory counterpart for UI/state tests; SQL constraints are tested with real migrations.
 export abstract class MemoryOrganization {
   abstract readonly records: Map<string, Note>;
+  async find(id: string) { return structuredClone(this.records.get(id) ?? null); }
+  async inspectSave(request: SaveIntent): Promise<Note | null> { void request; return null; }
+  async createRecoveryCopy(record: DraftRecord, resources: string[]): Promise<Note> { void record; void resources; throw new Error('Recovery copy backend required'); }
   async inspectImport(_draft: unknown, operationId: string) { return this.records.get(operationId) ?? null; }
   readonly folders = new Map<string, NoteFolder>();
   readonly organization = new Map<string, NoteOrganization>();

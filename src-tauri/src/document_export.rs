@@ -6,8 +6,8 @@ use tauri::{Manager,Emitter};
 use crate::{document_files::validate_file_path,resource_files::{valid_id,read_bounded,FILE_LIMIT}};
 #[cfg(windows)]use crate::document_files::handle_path;
 #[cfg(not(windows))]fn handle_path(_file:&File)->Result<PathBuf,String>{Err("导出暂支持 Windows".into())}
-#[cfg(not(windows))]fn file_identity(_file:&File)->Result<(u32,u64),String>{Err("导出暂支持 Windows".into())}
-#[cfg(not(windows))]fn remove_owned(_path:&Path,_expected:(u32,u64))->Result<(),String>{Err("导出暂支持 Windows".into())}
+#[cfg(not(windows))]pub(crate) fn file_identity(_file:&File)->Result<(u32,u64),String>{Err("导出暂支持 Windows".into())}
+#[cfg(not(windows))]pub(crate) fn remove_owned(_path:&Path,_expected:(u32,u64))->Result<(),String>{Err("导出暂支持 Windows".into())}
 #[cfg(not(windows))]fn remove_directory_owned(_path:&Path,_expected:(u32,u64))->Result<(),String>{Err("导出暂支持 Windows".into())}
 #[cfg(not(windows))]fn publish_directory(_stage:&Path,_target:&Path,_expected:(u32,u64))->Result<(),String>{Err("导出暂支持 Windows".into())}
 const SOURCE_LIMIT:usize=4_000_000;
@@ -15,12 +15,12 @@ const TOTAL_LIMIT:u64=32*1024*1024;
 #[derive(Default)]
 pub struct Exports(tauri::async_runtime::Mutex<HashMap<String,Operation>>);
 struct Operation { request:Value,parent:PathBuf,parent_identity:(u32,u64),name:String,stage:PathBuf,stage_identity:Option<(u32,u64)>,state:String,files:Vec<(String,String,u64)>,identities:HashMap<String,(u32,u64)>,issues:Vec<Value>,resources:Option<Vec<(String,Result<(String,String,String,i64),String>)>>,partial:Option<bool>,stage_owned:bool }
-#[cfg(windows)]fn file_identity(file:&File)->Result<(u32,u64),String>{
+#[cfg(windows)]pub(crate) fn file_identity(file:&File)->Result<(u32,u64),String>{
     use std::os::windows::io::AsRawHandle;use windows::Win32::{Foundation::HANDLE,Storage::FileSystem::{GetFileInformationByHandle,BY_HANDLE_FILE_INFORMATION}};
     let mut info=BY_HANDLE_FILE_INFORMATION::default();unsafe{GetFileInformationByHandle(HANDLE(file.as_raw_handle()),&mut info)}.map_err(|_|"无法核实文件归属")?;
     Ok((info.dwVolumeSerialNumber,(u64::from(info.nFileIndexHigh)<<32)|u64::from(info.nFileIndexLow)))
 }
-#[cfg(windows)]fn remove_owned(path:&Path,expected:(u32,u64))->Result<(),String>{
+#[cfg(windows)]pub(crate) fn remove_owned(path:&Path,expected:(u32,u64))->Result<(),String>{
     use std::os::windows::{fs::OpenOptionsExt,io::AsRawHandle};use windows::Win32::{Foundation::HANDLE,Storage::FileSystem::{SetFileInformationByHandle,FileDispositionInfo,FILE_DISPOSITION_INFO}};
     validate_file_path(path)?;
     let file=OpenOptions::new().read(true).access_mode(0x80000000|0x00010000).share_mode(3).open(path).map_err(|_|"清理无法锁定本项文件")?;
@@ -60,7 +60,7 @@ fn uri(value:&str)->String{let mut result=String::new();for b in value.bytes(){i
 
 // Pin every ancestor with delete sharing denied on Windows. No rename/reparse swap can redirect
 // staging/publication while these handles live. Re-open and compare canonical paths each command.
-fn pin_directory(path:&Path)->Result<(PathBuf,Vec<File>),String>{
+pub(crate) fn pin_directory(path:&Path)->Result<(PathBuf,Vec<File>),String>{
     if !path.is_absolute()||path.components().any(|c|matches!(c,Component::ParentDir|Component::CurDir)){return Err("目标目录拒绝相对路径或穿越".into());}
     let mut current=PathBuf::new();let mut pins=vec![];
     for component in path.components(){current.push(component);if matches!(component,Component::Prefix(_)){continue;}
@@ -116,7 +116,7 @@ pub async fn select_document_export(app:tauri::AppHandle,window:tauri::WebviewWi
     let mut ops=state.0.lock().await;if let Some(op)=ops.get(&id){if op.request!=request{return Err("导出身份已绑定其他快照".into());}return Ok(Some(summary(op)));}
     if ops.len()>=16{return Err("请先关闭已结束的导出结果".into());}
     let suggested=filename(string(&request,"title")?);let suggested=if request["mode"]=="markdown"{format!("{suggested}.md")}else{suggested};
-    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.");
+    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.")));
     let destination=tauri::async_runtime::spawn_blocking(move||{
         if fixture{if let Ok(path)=std::env::var("MOSAICMIND_EXPORT_SAVE_FIXTURE"){return serde_json::from_slice::<Option<String>>(&read_bounded(Path::new(&path),65536)?).map(|v|v.map(PathBuf::from)).map_err(|_|"导出测试清单无效".into());}}
         #[cfg(windows)]{pick(&suggested)}

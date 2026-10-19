@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
+import { nativeMarkdownElement } from './nativeMarkdownInput';
 
 export function blockPosition(view: EditorView, block: SourceBlock): number | null {
   if (block.line < 1 || block.line > view.state.doc.lines) return null;
@@ -27,6 +28,13 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (mapping() !== blocks) return;
+      const native = nativeMarkdownElement(view);
+      if (native) {
+        const source = side === 'source' ? native : pane, target = side === 'source' ? pane : native;
+        guard.program(side === 'source' ? 'preview' : 'source', performance.now());
+        target.scrollTop = source.scrollTop / Math.max(1, source.scrollHeight - source.clientHeight) * Math.max(0, target.scrollHeight - target.clientHeight);
+        return;
+      }
       if (side === 'source') {
         const top = view.scrollDOM.getBoundingClientRect().top;
         const position = view.lineBlockAtHeight(view.scrollDOM.scrollTop).from;
@@ -62,15 +70,15 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
       }
     });
   };
-  const source = () => onScroll('source'), preview = () => onScroll('preview');
+  const source = (event: Event) => { if (event.target === (nativeMarkdownElement(view) ?? view.scrollDOM)) onScroll('source'); }, preview = () => onScroll('preview');
   const userSource = () => guard.user('source'), userPreview = () => guard.user('preview');
-  view.scrollDOM.addEventListener('scroll', source); pane.addEventListener('scroll', preview);
-  for (const event of ['wheel', 'pointerdown', 'keydown']) { view.scrollDOM.addEventListener(event, userSource); pane.addEventListener(event, userPreview); }
+  view.dom.addEventListener('scroll', source, true); pane.addEventListener('scroll', preview);
+  for (const event of ['wheel', 'pointerdown', 'keydown']) { view.dom.addEventListener(event, userSource); pane.addEventListener(event, userPreview); }
   const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { guard.reset(); cancelAnimationFrame(frame); });
   resize?.observe(pane); resize?.observe(view.dom);
   return () => {
     cancelAnimationFrame(frame); resize?.disconnect();
-    view.scrollDOM.removeEventListener('scroll', source); pane.removeEventListener('scroll', preview);
-    for (const event of ['wheel', 'pointerdown', 'keydown']) { view.scrollDOM.removeEventListener(event, userSource); pane.removeEventListener(event, userPreview); }
+    view.dom.removeEventListener('scroll', source, true); pane.removeEventListener('scroll', preview);
+    for (const event of ['wheel', 'pointerdown', 'keydown']) { view.dom.removeEventListener(event, userSource); pane.removeEventListener(event, userPreview); }
   };
 }

@@ -8,8 +8,9 @@ const RichTextEditor = lazy(() => import('./RichTextEditor').then(module => ({ d
 export function EditorHost({ store, disabled }: { store: WorkspaceStore; disabled: boolean }) {
   const note = useStore(store, state => state.active);
   const format = useStore(store, state => state.draft?.content.format);
+  const sessionId = useStore(store, state => state.session?.sessionId);
   if (!note) return null;
-  return format === 'markdown' ? <MarkdownSourceEditor store={store} disabled={disabled} /> :
+  return format === 'markdown' ? <MarkdownSourceEditor key={sessionId} store={store} disabled={disabled} /> :
     <Suspense fallback={<p role="status">正在打开富文本编辑器…</p>}><LegacySession store={store} disabled={disabled} /></Suspense>;
 }
 

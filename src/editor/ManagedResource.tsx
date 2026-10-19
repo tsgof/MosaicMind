@@ -11,11 +11,11 @@ export function ManagedImage({ noteId, id, label }: { noteId: string; id: string
   useEffect(() => {
     if (!host.current) return;
     if (!globalThis.IntersectionObserver) { setVisible(true); return; }
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); } });
+    const observer = new IntersectionObserver(entries => { setVisible(entries.some(entry => entry.isIntersecting)); }, { rootMargin: '160px' });
     observer.observe(host.current); return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) { setUrl(null); return; }
     setUrl(null); setError(null);
     const dispose = managedImageLease(noteId, id, next => setUrl(next), setError);
     release.current = dispose;

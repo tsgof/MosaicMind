@@ -1,6 +1,7 @@
 import { RepositoryError, type Note } from '../domain/notes';
 import type { NoteRepository } from '../repositories/noteRepository';
 import type { DocumentSession } from './documentSession';
+import type { DraftRecovery } from '../services/draftRecovery';
 
 type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error';
 function freeze<T>(value: T): T {
@@ -19,6 +20,7 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
   committed(note: Note, status: SaveStatus): void;
   failed(error: unknown): void;
   refreshed(): void;
+  recovery?: DraftRecovery | undefined;
 }, debounceMs = 600) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saving: Promise<boolean> | null = null;
@@ -32,13 +34,19 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
     const run = async () => {
       const session = options.session();
       if (!session) return true;
+      if (session.recoveryHold) return false;
       while (session.localVersion !== session.committedVersion) {
         if (options.invalid()) return false;
         options.status('saving');
         try {
           pending ??= freeze(session.capture());
-          const note = await repository.save(pending.id, pending.draft, pending.revision, pending.operationId);
+          await options.recovery?.beforeSubmit(session, pending);
+          const note = pending.historyRestore
+            ? await repository.save(pending.id, pending.draft, pending.revision, pending.operationId, pending.historyRestore)
+            : await repository.save(pending.id, pending.draft, pending.revision, pending.operationId);
+          await options.recovery?.confirmed(session, pending, note);
           session.confirm(pending.version, note.revision);
+          session.historyRestore = undefined;
           pending = null;
           options.committed(note, options.invalid() ? 'error' : session.localVersion === session.committedVersion ? 'saved' : 'dirty');
         } catch (error) {
@@ -56,9 +64,10 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
   };
   return {
     flush,
-    schedule() { cancel(); if (!conflict && !options.invalid()) timer = setTimeout(() => { void flush(); }, debounceMs); },
+    schedule() { cancel(); if (!conflict && !options.invalid() && !options.session()?.recoveryHold) timer = setTimeout(() => { void flush(); }, debounceMs); },
     cancel,
     reset() { cancel(); pending = null; conflict = false; },
+    restore(request: NonNullable<typeof pending> | null) { cancel(); pending = request ? freeze(structuredClone(request)) : null; conflict = false; },
     isSaving: () => saving !== null,
     hasConflict: () => conflict,
   };

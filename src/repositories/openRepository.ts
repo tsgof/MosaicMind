@@ -1,9 +1,8 @@
 import Database from '@tauri-apps/plugin-sql';
 import { SqliteNoteRepository } from './sqliteNoteRepository';
-import { BackupRepository } from './backupRepository';
-import { invoke } from '@tauri-apps/api/core';
+import { DocumentBackupRepository } from './backupRepository';
 import type { BackupService } from '../BackupPanel';
-import { decodeBackup } from '../domain/backup';
+import { createDocumentBackup } from '../services/documentBackup';
 import { LibraryRepository } from './libraryRepository';
 import { AIRepository } from './aiRepository';
 import { CoreRepository } from './coreRepository';
@@ -38,14 +37,7 @@ export async function openExplorerRepository(): Promise<ExplorerRepository> {
 }
 
 export async function openBackupService(): Promise<BackupService> {
-  const database = await Database.load('sqlite:mosaicmind.db');
-  const backups = new BackupRepository(database);
-  return {
-    export: async () => {
-      const contents = await backups.export();
-      await decodeBackup(contents);
-      return invoke<string>('write_local_backup', { contents });
-    },
-    restore: (file, operationId) => backups.restore(file, operationId),
-  };
+  const service = createDocumentBackup(new DocumentBackupRepository());
+  await service.getState().inspect();
+  return service;
 }

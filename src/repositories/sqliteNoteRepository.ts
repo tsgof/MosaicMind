@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
-import { decodeNoteContent } from '../domain/noteContent';
+import { decodeNoteContent, markdownContent } from '../domain/noteContent';
+import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import { prepareNote } from '../services/prepareNote';
+import { historyHashes } from '../services/historyHash';
+import type { HistoryRestore } from '../domain/noteHistory';
 import type { ImportTarget } from '../services/markdownImport';
 import type { NoteRepository } from './noteRepository';
 import { folderNameSchema, type NoteCursor, type NoteFolder, type NoteListFilter, type NoteOrganization, type NotePage } from '../domain/organization';
@@ -141,6 +144,29 @@ export class SqliteNoteRepository implements NoteRepository {
     return this.decode(rows[0]);
   }
 
+  async find(id: string): Promise<Note | null> {
+    const rows = await this.db.select<unknown[]>(`SELECT ${columns}, content_json, plain_text FROM notes WHERE id=$1`, [id]);
+    return rows.length ? this.decode(rows[0]) : null;
+  }
+
+  private saveRequest(id: string, draft: NoteDraft, expectedRevision: number, historyRestore?: HistoryRestore) {
+    const prepared = prepareNote(draft);
+    return { kind: 'save', id, revision: expectedRevision, title: draft.title, content: prepared.contentJson, text: prepared.plainText, ...(historyRestore ? { historyRestore } : {}) };
+  }
+
+  async inspectSave(request: SaveIntent): Promise<Note | null> {
+    return this.receipt(request.operationId, JSON.stringify(this.saveRequest(request.id, request.draft, request.revision, request.historyRestore)));
+  }
+
+  async createRecoveryCopy(record: DraftRecord, resources: string[]): Promise<Note> {
+    z.array(z.string().uuid()).max(4096).parse(resources);
+    const title = record.draft.title.slice(0, 190).replace(/[\uD800-\uDBFF]$/, '') + '（恢复副本）';
+    const prepared = prepareNote({ title, content: markdownContent() });
+    return this.mutate(record.sessionId, { kind: 'recovery_copy', id: record.sessionId, originId: record.noteId,
+      originCreatedAt: record.createdAt, projectId: record.projectId, resources: [...new Set(resources)].sort(),
+      title: prepared.draft.title, content: prepared.contentJson, text: prepared.plainText });
+  }
+
   private decode(row: unknown): Note {
     const parsed = rowSchema.safeParse(row);
     if (!parsed.success) throw new RepositoryError('storage', '笔记不存在或数据格式异常，未覆盖原始记录。');
@@ -165,9 +191,8 @@ export class SqliteNoteRepository implements NoteRepository {
     return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
   }
 
-  async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
-    const prepared = prepareNote(draft);
-    return this.mutate(operationId, { kind: 'save', id, revision: expectedRevision, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
+  async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID(), historyRestore?: HistoryRestore): Promise<Note> {
+    return this.mutate(operationId, this.saveRequest(id, draft, expectedRevision, historyRestore));
   }
 
   async setDeleted(id: string, deleted: boolean, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {
@@ -177,12 +202,15 @@ export class SqliteNoteRepository implements NoteRepository {
   private async mutate(operationId: string, request: Record<string, unknown>): Promise<Note> {
     z.string().uuid().parse(operationId);
     const json = JSON.stringify(request);
+    const hashes = typeof request.content === 'string' && typeof request.title === 'string' ? historyHashes(request.title, request.content) : null;
     try {
       await this.db.execute(
-        'INSERT INTO note_operations(operation_id, request_json) VALUES ($1, $2) ON CONFLICT(operation_id) DO NOTHING',
-        [operationId, json],
+        'INSERT INTO note_commit_envelopes(operation_id,request_json,content_hash,snapshot_hash) VALUES($1,$2,$3,$4)',
+        [operationId, json, hashes?.contentHash ?? null, hashes?.snapshotHash ?? null],
       );
     } catch (error) {
+      if (String(error).includes('note_operation_expired')) throw new RepositoryError('invalid', '该操作的精确收据已过期；旧操作 ID 永久禁止再次执行，不能更换请求重试。');
+      if (String(error).includes('note_request_mismatch')) throw new RepositoryError('invalid', '重试操作与原请求不一致，未写入数据。');
       if (String(error).includes('import_target_unavailable')) throw new RepositoryError('invalid', '导入目标项目或文件夹已失效，未改投其他位置。');
       if (String(error).includes('note_revision_conflict')) {
         throw new RepositoryError('conflict', '笔记已在别处修改或移除，保存已停止。当前编辑仍保留，可另存为新笔记。');
@@ -196,7 +224,11 @@ export class SqliteNoteRepository implements NoteRepository {
 
   private async receipt(operationId: string, json: string): Promise<Note | null> {
     const rows = await this.db.select<unknown[]>('SELECT request_json, result_json FROM note_operations WHERE operation_id=$1', [operationId]);
-    if (!rows.length) return null;
+    if (!rows.length) {
+      const expired = await this.db.select<unknown[]>('SELECT operation_id FROM note_operation_tombstones WHERE operation_id=$1', [operationId]);
+      if (expired.length) throw new RepositoryError('invalid', '该操作精确结果已过期，旧 ID 禁止重新执行；原意图已保留，请人工核对。');
+      return null;
+    }
     const receipt = z.object({ request_json: z.string(), result_json: z.string() }).parse(rows[0]);
     if (receipt.request_json !== json) throw new RepositoryError('invalid', '重试操作与原请求不一致，未写入数据。');
     return this.decode(JSON.parse(receipt.result_json) as unknown);

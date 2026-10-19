@@ -49,7 +49,9 @@ export class CoreRepository {
   constructor(private readonly db: SqlClient) {}
 
   async listWorkspaces(): Promise<Workspace[]> {
-    const rows = await this.db.select<unknown[]>('SELECT * FROM workspaces WHERE deleted_at IS NULL ORDER BY updated_at DESC,id');
+    const rows = await this.db.select<unknown[]>(
+      'SELECT * FROM workspaces WHERE deleted_at IS NULL ORDER BY updated_at DESC,id',
+    );
     return rows.map((row) => mapWorkspace(workspaceRow.parse(row)));
   }
 
@@ -77,7 +79,9 @@ export class CoreRepository {
   }
 
   async listAllProjects(): Promise<Project[]> {
-    const rows = await this.db.select<unknown[]>('SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE,id');
+    const rows = await this.db.select<unknown[]>(
+      'SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE,id',
+    );
     return rows.map((row) => mapProject(projectRow.parse(row)));
   }
 

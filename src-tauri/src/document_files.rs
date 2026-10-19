@@ -145,7 +145,7 @@ pub async fn select_markdown_files(app: tauri::AppHandle, window: tauri::Webview
     if window.label() != "main" { return Err("仅工作区主窗口可选择文档".into()); }
     // Release smoke may replace ONLY native selection with a bounded fixture manifest. It cannot
     // be activated for the normal app identifier and is never set from Markdown or IPC arguments.
-    let isolated = app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t7.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.");
+    let isolated = app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t7.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12."))));
     let paths = tauri::async_runtime::spawn_blocking(move || {
         if isolated {
             if let Ok(manifest) = std::env::var("MOSAICMIND_MARKDOWN_PICK_FIXTURE") {

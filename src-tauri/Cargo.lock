@@ -2076,6 +2076,7 @@ name = "mosaicmind"
 version = "0.1.1"
 dependencies = [
  "image",
+ "serde",
  "serde_json",
  "sha2",
  "sqlx",

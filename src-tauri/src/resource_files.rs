@@ -60,7 +60,7 @@ pub(crate) fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
 }
 
 // Check signatures and dimensions before decoding or allocating pixels. Only raster PNG/JPEG.
-fn inspect(bytes: &[u8], name: &str) -> Result<Value, String> {
+pub(crate) fn inspect(bytes: &[u8], name: &str) -> Result<Value, String> {
     safe_name(name)?;
     if bytes.is_empty() || bytes.len() as u64 > FILE_LIMIT { return Err("策略拒绝：空文件或单文件超过 8 MiB".into()); }
     let extension = Path::new(name).extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
@@ -123,7 +123,7 @@ fn authorize(paths: Vec<PathBuf>, grants: &mut HashMap<String, PathBuf>) -> Resu
 #[tauri::command]
 pub async fn select_document_resources(app: tauri::AppHandle, window: tauri::WebviewWindow, state: tauri::State<'_,ResourceSelections>) -> Result<Vec<Value>,String> {
     main_window(&window)?;
-    let isolated=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.");
+    let isolated=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||(app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12."))));
     let paths=tauri::async_runtime::spawn_blocking(move || {
         if isolated {
             if let Ok(manifest)=std::env::var("MOSAICMIND_RESOURCE_PICK_FIXTURE") {
@@ -203,8 +203,14 @@ pub(crate) async fn resolve(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<
     valid_id(id)?; valid_id(note_id)?;
     let instances=app.state::<tauri_plugin_sql::DbInstances>(); let dbs=instances.0.read().await;
     let Some(tauri_plugin_sql::DbPool::Sqlite(pool))=dbs.get("sqlite:mosaicmind.db") else {return Err("数据库：资源连接不可用".into());};
-    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,o.name,o.sha256,o.size FROM document_resource_operations o JOIN asset_records a ON a.id=o.asset_id JOIN asset_attachments x ON x.asset_id=a.id AND x.note_id=o.note_id JOIN notes n ON n.id=o.note_id WHERE o.id=? AND o.note_id=?").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源关联")?;
-    row.ok_or("资源缺失或未获此文档关联授权".into())
+    resolve_in(pool,note_id,id).await
+}
+pub(crate) async fn resolve_in(pool:&sqlx::SqlitePool,note_id:&str,id:&str)->Result<(String,String,String,i64),String>{
+    valid_id(id)?;valid_id(note_id)?;
+    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,o.name,o.sha256,o.size FROM document_resource_operations o JOIN asset_records a ON a.id=o.asset_id JOIN asset_attachments x ON x.asset_id=a.id JOIN notes n ON n.id=x.note_id WHERE o.id=? AND n.id=? AND (o.note_id=n.id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=n.id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=o.id)))").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源关联")?;
+    if let Some(row)=row { return Ok(row); }
+    let restored:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size FROM document_backup_resources b JOIN document_backup_restores receipt ON receipt.operation_id=b.restore_operation_id JOIN asset_records a ON a.id=b.asset_id JOIN asset_attachments x ON x.asset_id=a.id JOIN notes n ON n.id=x.note_id WHERE b.id=? AND n.id=? AND (b.note_id=n.id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=n.id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=b.id)))").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实备份恢复资源授权")?;
+    restored.ok_or("资源缺失或未获此文档关联授权".into())
 }
 pub(crate) async fn resource_bytes(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(Vec<u8>,Value),String> {
     let (source,name,hash,size)=resolve(app,note_id,id).await?;
@@ -266,7 +272,7 @@ pub async fn save_document_attachment(app:tauri::AppHandle,window:tauri::Webview
     tauri::async_runtime::spawn_blocking(move||{
         #[cfg(windows)]{
             // OS save-result injection is available only in an independently identified test build.
-            if app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") {
+            if app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||(app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.")))) {
                 if let Ok(manifest)=std::env::var("MOSAICMIND_RESOURCE_SAVE_FIXTURE") {
                     let data=read_bounded(Path::new(&manifest),65536)?;
                     let destination:Option<String>=serde_json::from_slice(&data).map_err(|_|"另存测试清单错误")?;

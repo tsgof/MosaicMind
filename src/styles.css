@@ -345,7 +345,10 @@ button, input { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 640px) {
   .project-control { max-width: none; }
-  .topbar { grid-template-columns: 37px minmax(70px, 1fr) 32px; }
+  /* 窄屏：顶栏三列布局只给操作区留 32px，操作按钮允许横向滚动而不撑宽页面，
+     避免 documentElement 横向溢出；flex:none 保持各按钮完整 32px 可点击尺寸。 */
+  .topbar { grid-template-columns: 37px minmax(70px, 1fr) 32px; overflow-x: auto; }
+  .top-actions { flex: none; }
   .project-control { grid-column: 2; grid-row: 1; }
   .search-field { display: none; }
   .top-actions { grid-column: 3; }
@@ -383,6 +386,10 @@ button, input { -webkit-tap-highlight-color: transparent; }
 .editor-host-frame > .editor-panel { flex: 1; min-width: 0; }
 .markdown-panel { display: flex; flex-direction: column; min-height: 0; }
 .markdown-source { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.markdown-source .cm-native-input { display: flex; flex-direction: column; }
+.cm-native-input .cm-scroller { display: none !important; }
+.markdown-native-input { flex: 1; min-height: 0; width: 100%; max-width: var(--markdown-width, 800px); margin: 0 auto; padding: 16px 12px 80px; border: 0; border-radius: 0; resize: none; box-sizing: border-box; background: transparent; color: var(--text); caret-color: var(--text); font-family: var(--markdown-font); font-size: var(--markdown-size, 15px); line-height: 1.7; tab-size: 2; overflow: auto; }
+.markdown-panel .markdown-native-input:focus-visible { outline: none; }
 .markdown-panel > .title-input { width: calc(100% - 40px); margin: 12px 20px 0; flex-shrink: 0; }
 .source-label { font-size: 12px; color: var(--muted); padding: 0 10px; }
 .markdown-panel { container-type: inline-size; position: relative; }
@@ -453,6 +460,7 @@ button, input { -webkit-tap-highlight-color: transparent; }
 .markdown-outline button:hover { background: var(--hover); }
 .markdown-preview { font-family: var(--markdown-font); font-size: var(--markdown-size, 15px); }
 .markdown-preview-body { max-width: var(--markdown-width, 800px); margin-inline: auto; }
+.markdown-preview-body > * { content-visibility: auto; contain-intrinsic-size: auto 80px; }
 .markdown-find { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 8px; max-height: 122px; overflow: auto; background: var(--panel); color: var(--text); }
 .markdown-find textarea { flex: 1 1 120px; width: 120px; min-width: 70px; min-height: 27px; max-height: 65px; padding: 4px; font: inherit; resize: vertical; }
 .markdown-find label { display: inline-flex; align-items: center; font-size: 11px; }
@@ -492,3 +500,37 @@ button, input { -webkit-tap-highlight-color: transparent; }
 .markdown-import-results p[role="alert"] { margin: 4px 0; color: var(--danger); }
 .markdown-import-dialog .dialog-actions .primary-button { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .markdown-import-dialog .dialog-actions { flex-wrap: wrap; gap: 8px; }
+.draft-recovery-control { display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 11px; }
+.draft-recovery-control > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.draft-recovery-control > button { white-space: nowrap; padding: 2px 6px; flex-shrink: 0; }
+@media (max-width: 1100px) { .statusbar .workspace-status-hint { display: none; } }
+.draft-recovery-control button, .draft-recovery-dialog button { border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+.draft-recovery-dialog { width: min(780px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; color: var(--text); background: var(--bg); }
+.draft-recovery-dialog section { padding: 12px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.draft-recovery-dialog p { font-size: 13px; }
+.draft-recovery-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.recovery-source { max-height: 240px; overflow: auto; white-space: pre-wrap; padding: 10px; background: var(--hover); }
+.note-history-dialog { width: min(1100px, calc(100vw - 28px)); max-width: calc(100vw - 28px); max-height: calc(100vh - 28px); overflow: auto; color: var(--text); white-space: normal; font-size: 13px; line-height: 1.55; }
+.note-history-control > button, .note-history-dialog button { border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+.note-history-dialog button:disabled { opacity: .55; cursor: default; }
+.note-history-dialog p { overflow-wrap: anywhere; }
+.history-heading, .history-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.history-heading { justify-content: space-between; }
+.history-columns { display: grid; grid-template-columns: minmax(180px, 28%) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.history-list { max-height: 52vh; overflow: auto; }
+.history-list button { display: flex; flex-direction: column; width: 100%; text-align: left; gap: 5px; padding: 10px; margin: 4px 0; }
+.history-list button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.history-detail { min-width: 0; }
+.history-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow: auto; padding: 12px; background: var(--hover); user-select: text; }
+.history-detail code { overflow-wrap: anywhere; user-select: text; }
+.history-preview { max-height: 42vh; overflow: auto; }
+.history-confirm { border: 1px solid var(--accent); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.note-history-dialog button:focus-visible, .note-history-dialog pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 800px) { .history-columns { grid-template-columns: 1fr; } .history-list { max-height: 22vh; } .note-history-dialog { padding: 14px; } }
+.backup-dialog { width: min(880px, calc(100vw - 28px)); max-width: calc(100vw - 28px); max-height: calc(100vh - 28px); overflow: auto; color: var(--text); font-size: 13px; line-height: 1.6; }
+.backup-dialog p, .backup-dialog code { overflow-wrap: anywhere; user-select: text; }
+.backup-dialog pre { max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.backup-dialog button { padding: 6px 10px; margin: 3px; border: 1px solid var(--border); border-radius: 5px; color: var(--text); background: var(--panel); cursor: pointer; }
+.backup-dialog button:disabled { opacity: .55; cursor: default; }
+.backup-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.backup-dialog section { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }

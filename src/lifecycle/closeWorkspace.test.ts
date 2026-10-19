@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '../state/workspace';
 import { listenForWorkspaceClose, type CloseWindow } from './closeWorkspace';
 
-async function setup(flushViews?: () => Promise<void>) {
-  const repository = { inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
+async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Promise<boolean>) {
+  const repository = { find: vi.fn(), inspectSave: vi.fn(), createRecoveryCopy: vi.fn(), inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
   const store = createWorkspaceStore(repository);
   const save = vi.fn().mockResolvedValue(true);
   store.setState({ save });
@@ -12,12 +12,31 @@ async function setup(flushViews?: () => Promise<void>) {
   const unlisten = vi.fn();
   const dispose = await listenForWorkspaceClose(store, {
     onCloseRequested: callback => { handler = callback; return Promise.resolve(unlisten); }, destroy,
-  }, flushViews);
+  }, flushViews, flushBackups);
   const preventDefault = vi.fn();
   return { store, save, destroy, unlisten, dispose, preventDefault, close: () => handler({ preventDefault }) };
 }
 
 describe('desktop close protection', () => {
+  it.each(['unknown', 'unreadable'])('T12 keeps close blocked for %s while completing body, checkpoint and resource protection', async result => {
+    const backup = vi.fn(async () => { if (result === 'unreadable') throw new Error('receipt unavailable'); return false; });
+    const context = await setup(undefined, backup);
+    const checkpoint = vi.spyOn(context.store.getState(), 'checkpointDraft');
+    const resources = vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush');
+    await context.close();
+    expect(context.save).toHaveBeenCalledOnce(); expect(checkpoint).toHaveBeenCalledOnce(); expect(resources).toHaveBeenCalledOnce();
+    expect(context.destroy).not.toHaveBeenCalled(); expect(context.store.getState().error).toContain('备份恢复结果未知');
+    backup.mockResolvedValue(true); await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('T10 waits for checkpoint completion and independently attempts body and T8/T9 protection', async () => {
+    const context = await setup(); let finish!: (ok: boolean) => void;
+    const checkpoint = vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; })); context.store.setState({ checkpointDraft: checkpoint });
+    const resources = vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush'), exports = vi.spyOn(context.store.getState().documentExport.getState(), 'flush');
+    const closing = context.close(); await vi.waitFor(() => expect(checkpoint).toHaveBeenCalledOnce());
+    expect(context.save).toHaveBeenCalledOnce(); expect(resources).toHaveBeenCalledOnce(); expect(exports).toHaveBeenCalledOnce(); expect(context.destroy).not.toHaveBeenCalled();
+    finish(false); await closing; expect(context.destroy).not.toHaveBeenCalled(); expect(context.store.getState().error).toContain('检查点尚未落盘');
+    context.store.setState({ checkpointDraft: async () => true }); await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+  });
   it('T9 blocks window destruction on unknown export while still saving body and other tasks', async () => {
     const context = await setup();
     const exports = vi.spyOn(context.store.getState().documentExport.getState(), 'flush').mockResolvedValue(false);

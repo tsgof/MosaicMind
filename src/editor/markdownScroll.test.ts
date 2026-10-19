@@ -50,4 +50,13 @@ describe('scroll synchronization across real DOM events', () => {
     expect(f.dispatch).not.toHaveBeenCalled(); f.stop(); f.pane.scrollTop = 0;
     f.source.dispatchEvent(new Event('scroll')); expect(f.pane.scrollTop).toBe(0);
   });
+  it('synchronizes the compatible textarea in both directions and removes its delegated listener', () => {
+    const f = fixture(), input = document.createElement('textarea'); input.className = 'markdown-native-input'; f.source.append(input);
+    Object.defineProperty(input, 'scrollHeight', { value: 400 }); Object.defineProperty(input, 'clientHeight', { value: 100 });
+    Object.defineProperty(f.pane, 'scrollHeight', { value: 600 }); Object.defineProperty(f.pane, 'clientHeight', { value: 100 });
+    input.scrollTop = 150; input.dispatchEvent(new Event('scroll')); expect(f.pane.scrollTop).toBe(250);
+    f.pane.dispatchEvent(new Event('wheel')); f.pane.scrollTop = 500; f.pane.dispatchEvent(new Event('scroll')); expect(input.scrollTop).toBe(300);
+    expect(f.dispatch).not.toHaveBeenCalled(); f.stop(); f.pane.scrollTop = 0;
+    input.dispatchEvent(new Event('scroll')); expect(f.pane.scrollTop).toBe(0);
+  });
 });

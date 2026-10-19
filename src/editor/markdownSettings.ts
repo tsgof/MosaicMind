@@ -9,6 +9,7 @@ export const appearanceSchema = z.object({
   font: z.enum(['mono', 'sans', 'serif']).catch('mono'), fontSize: z.number().int().min(12).max(28).catch(15),
   wrap: z.boolean().catch(true), width: z.number().int().min(480).max(1200).catch(800),
   split: z.number().int().min(30).max(70).catch(50), sync: z.boolean().catch(true),
+  inputMode: z.enum(['auto', 'standard', 'compatible']).catch('auto'),
 });
 export type MarkdownAppearance = z.infer<typeof appearanceSchema>;
 export const defaultAppearance = appearanceSchema.parse({});

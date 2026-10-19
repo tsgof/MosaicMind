@@ -15,6 +15,9 @@ import type { ExplorerRepository } from './repositories/explorerRepository';
 import type { Project } from './domain/core';
 import './styles.css';
 import { markdownSettings } from './editor/markdownSettings';
+import { nativeDraftPort } from './services/draftRecovery';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export function Bootstrap() {
   const [store, setStore] = useState<WorkspaceStore | null>(null);
@@ -45,7 +48,9 @@ export function Bootstrap() {
         const explorer = await openExplorerRepository();
         await ai.recoverInterrupted();
         const backupService = await openBackupService();
-        current = createWorkspaceStore(repository, 600, undefined, { backend: library });
+        current = createWorkspaceStore(repository, 600, undefined, { backend: library }, undefined, {
+          port: nativeDraftPort, verifyResource: (noteId, id) => invoke('verify_document_resource', { noteId, id }),
+        });
         const projects = await core.listAllProjects();
         const storedProject = localStorage.getItem('mosaicmind-project');
         const initialProject = storedProject === '__unassigned' ? null : projects.some(project => project.id === storedProject) ? storedProject : projects[0]?.id ?? null;
@@ -55,7 +60,10 @@ export function Bootstrap() {
         try {
           unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), async () => {
             await Promise.all([viewWorkspace.getState().flushPending(), markdownSettings.getState().flush()]);
-          });
+          }, () => backupService.getState().flush());
+          const unlistenBackup = await listen<{ id: string; phase: string }>('document-backup-progress', event => backupService.getState().progress(event.payload.id, event.payload.phase));
+          const unlistenClose = unlisten;
+          unlisten = () => { unlistenBackup(); unlistenClose(); };
         } catch {
           if (!cancelled) setError('无法注册关闭保护，工作区尚未开放编辑。请重试或检查桌面窗口权限。');
           return;
