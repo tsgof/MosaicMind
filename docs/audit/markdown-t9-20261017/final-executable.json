@@ -1,9 +1,0 @@
-{
-  "executable": "src-tauri/target/release/mosaicmind.exe",
-  "sha256": "b194c71ac7a5c8d5a802fbe24d219d686ee28480f3c2f576a24d618b0659070d",
-  "embeddedIdentifierLiterals": [
-    "com.mosaicmind.desktop"
-  ],
-  "defaultIdentifierVerified": true,
-  "method": "Static compiled identifier literal plus successful default-config build/restore logs. Does not launch the default app or access its database; Tauri does not embed a serialized JSON config."
-}

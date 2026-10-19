@@ -1,9 +1,0 @@
-﻿{
-    "description":  "",
-    "devtoolsFrontendUrl":  "https://aka.ms/docs-landing-page/serve_rev/@6c7df6d8a61da958d863a718cc0403efd161d40d/inspector.html?ws=127.0.0.1:19421/devtools/page/B1CC254569FBBBD53E1791FE616404F9",
-    "id":  "B1CC254569FBBBD53E1791FE616404F9",
-    "title":  "about:blank",
-    "type":  "page",
-    "url":  "http://127.0.0.1:5173/",
-    "webSocketDebuggerUrl":  "ws://127.0.0.1:19421/devtools/page/B1CC254569FBBBD53E1791FE616404F9"
-}

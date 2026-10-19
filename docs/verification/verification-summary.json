@@ -1,0 +1,315 @@
+{
+  "generatedAt": "2026-10-19T06:06:28.620Z",
+  "phase": "T14",
+  "conclusion": "暂不可发布",
+  "automationExecutionComplete": true,
+  "requiredCommandChecksPassed": true,
+  "automatedRequiredScenariosPassed": false,
+  "manualAcceptanceComplete": false,
+  "requiredAcceptanceComplete": false,
+  "releaseReady": false,
+  "matrixCounts": {
+    "passed": 40,
+    "failed": 1,
+    "pending": 13
+  },
+  "blockers": [
+    {
+      "id": "V1-03",
+      "scenario": "明确创建 Markdown 副本",
+      "status": "failed",
+      "evidence": [
+        "native-desktop-6/legacy-conversion-gap.json",
+        "native-desktop-6/legacy-copy-entry-missing.png"
+      ]
+    },
+    {
+      "id": "V2-04",
+      "scenario": "微软拼音真实组合矩阵",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V2-05",
+      "scenario": "百度 IME 候选与通道重验",
+      "status": "pending",
+      "evidence": [
+        "source-inventory.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V2-07",
+      "scenario": "OS 位图及 100k/1 MiB 大粘贴",
+      "status": "pending",
+      "evidence": [
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/os-clipboard-bitmap-focus-refused.json",
+        "native-desktop-6/os-paste-T13-1MiB-focus-refused.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V2-08",
+      "scenario": "从外部程序真实拖入",
+      "status": "pending",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V4-04",
+      "scenario": "附件真实 Save 另存/取消/重名",
+      "status": "pending",
+      "evidence": [
+        "editing-release-1/physical-resource-verification.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V5-08",
+      "scenario": "真实磁盘满与 ACL 故障",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V5-09",
+      "scenario": "真实断电恢复",
+      "status": "pending",
+      "evidence": [
+        "manual-acceptance.md",
+        "t10-crash-1/process-evidence.json"
+      ]
+    },
+    {
+      "id": "V7-03",
+      "scenario": "125%/150%实际系统 DPI",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V7-04",
+      "scenario": "完整键盘关键路径",
+      "status": "pending",
+      "evidence": [
+        "native-desktop-3/native-edit-results.json",
+        "native-desktop-6/native-edit-results.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V7-05",
+      "scenario": "实际读屏名称/状态/错误播报",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V7-07",
+      "scenario": "隔离干净安装/首次启动",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "user-environment-boundary.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V7-08",
+      "scenario": "真实旧0.1.0→0.1.1升级保留",
+      "status": "pending",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ]
+    },
+    {
+      "id": "V7-09",
+      "scenario": "卸载/重装的数据保留行为",
+      "status": "pending",
+      "evidence": [
+        "manual-acceptance.md"
+      ]
+    }
+  ],
+  "productSourcesChanged": false,
+  "productTreeSha256": "fdeb1d1a3db04d20f61e5b9025b34ade64212aba3d0076554226e043e85f891e",
+  "tests": {
+    "frontendFiles": 36,
+    "frontendTests": 542,
+    "integrationSubset": 121,
+    "rustLibraryTests": 71,
+    "integrationAlreadyIncluded": true,
+    "evidence": "candidate-results.json"
+  },
+  "desktop": {
+    "editChecks": 219,
+    "restartChecks": 90,
+    "physical": {
+      "export": 114,
+      "resources": 61,
+      "import": 32,
+      "sqlite": 13,
+      "native": 32
+    },
+    "t10": {
+      "processes": 6,
+      "forced": 4,
+      "normal": 2
+    },
+    "t11": {
+      "processes": 5,
+      "forced": 3,
+      "normal": 2
+    },
+    "t12": {
+      "processes": 6,
+      "forced": 3,
+      "normal": 3
+    },
+    "native": {
+      "processes": 2,
+      "normal": 2,
+      "editChecks": 15,
+      "restartChecks": 12
+    },
+    "note": "Counts are separate scope assertions, not one inflated combined test total. Failed harness attempts are retained."
+  },
+  "performance": {
+    "summary": "performance-summary.json",
+    "finalRun": "candidate-performance-3",
+    "priorFailedRunsRetained": [
+      "candidate-performance-1",
+      "candidate-performance-2"
+    ],
+    "candidateSoak": "candidate-soak-1",
+    "historicalSoak": "../markdown-t13-20261019/after-final/soak.json"
+  },
+  "artifacts": {
+    "signed": false,
+    "version": "0.1.1",
+    "upgraded": false,
+    "exitCode": 0,
+    "finishedAt": "2026-10-19T13:48:20.7405849+08:00",
+    "defaultApplicationLaunched": false,
+    "installed": false,
+    "startedAt": "2026-10-19T13:47:26.6590315+08:00",
+    "files": [
+      {
+        "sha256": "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+        "productVersion": "0.1.1",
+        "bytes": 16436224,
+        "signature": "NotSigned",
+        "archive": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-mosaicmind.exe",
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\mosaicmind.exe",
+        "fileVersion": "0.1.1"
+      },
+      {
+        "sha256": "B5039A41406C491BE66EAB63FB7F0934174DBE376C5AC036049898562B47ED1D",
+        "productVersion": "0.1.1",
+        "bytes": 4800809,
+        "signature": "NotSigned",
+        "archive": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-MosaicMind_0.1.1_x64-setup.exe",
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\bundle\\nsis\\MosaicMind_0.1.1_x64-setup.exe",
+        "fileVersion": "0.1.1"
+      }
+    ],
+    "uninstalled": false,
+    "target": "x86_64-pc-windows-msvc / NSIS",
+    "boundary": "Actual supported installer built and hashed. No installer run on current Windows user. Isolated runtime EXEs have separate identifiers; default binary is statically checked only.",
+    "identifier": "com.mosaicmind.desktop"
+  },
+  "preservation": {
+    "passed": true,
+    "baselineFiles": 6392,
+    "unchanged": 6391,
+    "privateFiles": 815,
+    "privateUnchanged": true,
+    "headUnchanged": true,
+    "stagedUnchanged": true,
+    "productSourcesUnchanged": true
+  },
+  "defaultEnvironment": {
+    "artifactChecks": [
+      {
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\mosaicmind.exe",
+        "sha256": "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+        "bytes": 16436224,
+        "passed": true
+      },
+      {
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-mosaicmind.exe",
+        "sha256": "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+        "bytes": 16436224,
+        "passed": true
+      },
+      {
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\bundle\\nsis\\MosaicMind_0.1.1_x64-setup.exe",
+        "sha256": "B5039A41406C491BE66EAB63FB7F0934174DBE376C5AC036049898562B47ED1D",
+        "bytes": 4800809,
+        "passed": true
+      },
+      {
+        "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-MosaicMind_0.1.1_x64-setup.exe",
+        "sha256": "B5039A41406C491BE66EAB63FB7F0934174DBE376C5AC036049898562B47ED1D",
+        "bytes": 4800809,
+        "passed": true
+      }
+    ],
+    "version": "0.1.1",
+    "passed": true,
+    "embeddedTestIdentifiers": [],
+    "finalPackageArtifactsVerified": true,
+    "defaultApplicationLaunched": false,
+    "sha256": "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+    "isolatedIdentifiersChecked": [
+      "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055",
+      "com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701",
+      "com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114",
+      "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019125050",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019130918",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019131121",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019131335",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019131554",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019131937",
+      "com.mosaicmind.releasesmoke.markdown20261017.t9.run20261019132217",
+      "com.mosaicmind.releasesmoke.markdown20261017.t10.run20261019125340",
+      "com.mosaicmind.releasesmoke.markdown20261018.t11.run20261019125547",
+      "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019125756",
+      "com.mosaicmind.releasesmoke.markdown20261018.t12.target20261019125756"
+    ],
+    "checkedAt": "2026-10-19T14:06:24.6939711+08:00",
+    "executable": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\mosaicmind.exe",
+    "boundary": "Isolated Release runtime checked separately; default packaged binary identity checked statically without opening the real user database.",
+    "remainingTestPorts": [],
+    "remainingProcesses": [],
+    "identifier": "com.mosaicmind.desktop"
+  },
+  "manualSteps": "manual-acceptance.md",
+  "notPerformed": [
+    "真实用户安装/卸载/默认应用启动",
+    "发布、上传、暂存、提交、reset",
+    "真实数据磁盘满/ACL/断电",
+    "新增语法/AI/图谱/云/ZIP/资源GC/VACUUM/通用重放"
+  ],
+  "boundaries": [
+    "T9仅Windows目录包，无ZIP",
+    "T10仅最近已完成检查点，不承诺断电每字符耐久",
+    "T11保护优先软预算，无资源GC/VACUUM",
+    "T12仅已提交快照，容量/授权/整批恢复保护保持",
+    "没有单一completed=true遮盖必要待验"
+  ]
+}

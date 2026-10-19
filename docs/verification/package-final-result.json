@@ -1,0 +1,34 @@
+﻿{
+    "signed":  false,
+    "version":  "0.1.1",
+    "upgraded":  false,
+    "exitCode":  0,
+    "finishedAt":  "2026-10-19T13:48:20.7405849+08:00",
+    "defaultApplicationLaunched":  false,
+    "installed":  false,
+    "startedAt":  "2026-10-19T13:47:26.6590315+08:00",
+    "files":  [
+                  {
+                      "sha256":  "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+                      "productVersion":  "0.1.1",
+                      "bytes":  16436224,
+                      "signature":  "NotSigned",
+                      "archive":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-mosaicmind.exe",
+                      "path":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\mosaicmind.exe",
+                      "fileVersion":  "0.1.1"
+                  },
+                  {
+                      "sha256":  "B5039A41406C491BE66EAB63FB7F0934174DBE376C5AC036049898562B47ED1D",
+                      "productVersion":  "0.1.1",
+                      "bytes":  4800809,
+                      "signature":  "NotSigned",
+                      "archive":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-MosaicMind_0.1.1_x64-setup.exe",
+                      "path":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\bundle\\nsis\\MosaicMind_0.1.1_x64-setup.exe",
+                      "fileVersion":  "0.1.1"
+                  }
+              ],
+    "uninstalled":  false,
+    "target":  "x86_64-pc-windows-msvc / NSIS",
+    "boundary":  "Actual supported installer built and hashed. No installer run on current Windows user. Isolated runtime EXEs have separate identifiers; default binary is statically checked only.",
+    "identifier":  "com.mosaicmind.desktop"
+}

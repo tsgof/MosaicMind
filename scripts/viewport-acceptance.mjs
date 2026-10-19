@@ -158,13 +158,24 @@ for (const [viewportWidth, viewportHeight] of [[width, height], [320, 568]]) {
         const points=[[.5,.5],[.08,.08],[.92,.08],[.08,.92],[.92,.92]].map(([x,y]) => { const hit=document.elementFromPoint(r.left+r.width*x,r.top+r.height*y); return !!hit&&(hit===item||item.contains(hit)); });
         return { rect:r.toJSON(), root:currentRoot?.toJSON(), tag:item.tagName.toLowerCase(), disabled:item.matches(':disabled'), hits:points, label:item.getAttribute('aria-label')||item.textContent?.trim()||'' };
       });
-      return { view:${JSON.stringify(tab)}, scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth, root:rootRect?.toJSON(), controls:measured };
+      // Diagnostics for horizontal overflow: list visible in-flow elements whose
+      // right edge exceeds the visual viewport, so failures name the culprit.
+      const wide=[...document.querySelectorAll('body *')].filter(el => {
+        const st=getComputedStyle(el);
+        if (st.display==='none' || st.visibility==='hidden' || st.position==='fixed') return false;
+        const r=el.getBoundingClientRect();
+        return r.width>0 && r.right > document.documentElement.clientWidth + 1;
+      }).slice(0, 40).map(el => {
+        const r=el.getBoundingClientRect();
+        return { tag:el.tagName.toLowerCase(), cls:typeof el.className==='string'?el.className.slice(0,80):'', id:el.id||'', left:Math.round(r.left), right:Math.round(r.right), width:Math.round(r.width), label:(el.getAttribute('aria-label')||el.getAttribute('title')||el.textContent||'').trim().replace(/\s+/g,' ').slice(0,24), text:(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,40) };
+      });
+      return { view:${JSON.stringify(tab)}, scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth, root:rootRect?.toJSON(), controls:measured, wide };
     })()`);
     const horizontalOverflow = geometry.scrollWidth > geometry.clientWidth + 1;
     const controlsBad = geometry.controls.some(item => !item.disabled && (item.hits.some(hit => !hit) || item.rect.width < 24 || item.rect.height < (item.tag === 'input' ? 18 : 24) || (item.root && (item.rect.left < item.root.left - 1 || item.rect.right > item.root.right + 1 || item.rect.top < item.root.top - 1 || item.rect.bottom > item.root.bottom + 1))));
     currentPhase = `${viewportWidth}x${viewportHeight} ${tab} assertions`;
     const tabSelected = await evaluate(`document.querySelector('[role="tab"][aria-selected="true"]')?.textContent.includes(${JSON.stringify(tab)})`);
-    if (horizontalOverflow) throw new Error(`${tab} 在 ${viewportWidth}px 存在横向溢出: ${geometry.scrollWidth} > ${geometry.clientWidth}`);
+    if (horizontalOverflow) throw new Error(`${tab} 在 ${viewportWidth}px 存在横向溢出: ${geometry.scrollWidth} > ${geometry.clientWidth}；超宽元素: ${JSON.stringify(geometry.wide)}`);
     if (!tabSelected) throw new Error(`${tab} 在 ${viewportWidth}px 未能切换或视图不可点击。`);
     if (controlsBad) throw new Error(`${tab} 在 ${viewportWidth}px 存在遮挡或不可点击控件: ${JSON.stringify(geometry.controls)}`);
     report.push({ ...geometry, width: viewportWidth, height: viewportHeight, passed: true });

@@ -1,10 +1,10 @@
-param([string]$EvidenceDirectory='docs/audit/markdown-t8-20261017/native-upgrade',[int]$CdpPort=19504)
+param([Parameter(Mandatory=$true)][string]$SourceEvidenceFile,[string]$EvidenceDirectory='docs/audit/markdown-t8-20261017/native-upgrade',[int]$CdpPort=19504)
 $ErrorActionPreference='Stop'
 $projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $evidencePath=[IO.Path]::GetFullPath((Join-Path $projectRoot $EvidenceDirectory))
 New-Item -ItemType Directory -Force -Path $evidencePath | Out-Null
 if(Get-NetTCPConnection -LocalPort $CdpPort -State Listen -ErrorAction SilentlyContinue){throw 'Upgrade CDP port occupied'}
-$sourceEvidence=Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'docs/audit/markdown-t7-20261017/release-verified-8/process-evidence.json') | ConvertFrom-Json
+$sourceEvidence=Get-Content -Raw -LiteralPath $SourceEvidenceFile | ConvertFrom-Json
 if($sourceEvidence.appId -notmatch '^com\.mosaicmind\.releasesmoke\.markdown20261017\.t7\.' -or -not $sourceEvidence.normalClose){throw 'Expected a closed isolated T7 database fixture'}
 $sourceDatabase=Join-Path $sourceEvidence.databaseDirectory 'mosaicmind.db'
 $appId='com.mosaicmind.releasesmoke.markdown20261017.t8.upgrade'+(Get-Date -Format yyyyMMddHHmmss)

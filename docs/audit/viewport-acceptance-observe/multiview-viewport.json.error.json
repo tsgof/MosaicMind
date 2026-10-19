@@ -1,6 +1,0 @@
-{
-  "phase": "390x844 思维导图 stable",
-  "message": "[390x844 思维导图 stable] CDP 超时: Runtime.evaluate（8000ms）；表达式：document.querySelector('[role=\"tab\"][aria-selected=\"true\"]')?.textContent.includes(\"思维导图\")",
-  "viewport": "390",
-  "timestamp": "2026-10-15T10:00:03.084Z"
-}

@@ -1,0 +1,128 @@
+{
+  "recordedAt": "2026-10-19T07:56:17.365310+00:00",
+  "engineeringChecksPassedAfterTestCleanupFix": true,
+  "desktopAcceptanceRerun": false,
+  "releaseReady": false,
+  "frontend": {
+    "files": 36,
+    "tests": 542,
+    "passed": true
+  },
+  "integration": {
+    "tests": 121,
+    "includedInFrontendTotal": true,
+    "passed": true
+  },
+  "rust": {
+    "tests": 71,
+    "passed": true,
+    "parallelDefaultCommand": true
+  },
+  "initialRun": {
+    "evidence": "docs/audit/checks-20261019-154532-11a4cca6/results.json",
+    "checks": [
+      {
+        "exitCode": 0,
+        "name": "typecheck",
+        "startedAt": "2026-10-19T15:45:32.4648437+08:00",
+        "finishedAt": "2026-10-19T15:45:34.1455766+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\typecheck.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "lint",
+        "startedAt": "2026-10-19T15:45:34.1896593+08:00",
+        "finishedAt": "2026-10-19T15:45:39.2127300+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\lint.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "test",
+        "startedAt": "2026-10-19T15:45:39.2148708+08:00",
+        "finishedAt": "2026-10-19T15:45:58.3081407+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\test.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "integration",
+        "startedAt": "2026-10-19T15:45:58.3106606+08:00",
+        "finishedAt": "2026-10-19T15:46:06.6821723+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\integration.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "build",
+        "startedAt": "2026-10-19T15:46:06.6831791+08:00",
+        "finishedAt": "2026-10-19T15:46:10.7237139+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\build.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "worker",
+        "startedAt": "2026-10-19T15:46:10.7257271+08:00",
+        "finishedAt": "2026-10-19T15:46:10.8469391+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\worker.log"
+      },
+      {
+        "exitCode": 101,
+        "name": "cargo",
+        "startedAt": "2026-10-19T15:46:10.8479391+08:00",
+        "finishedAt": "2026-10-19T15:46:33.3104470+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\cargo.log"
+      },
+      {
+        "exitCode": 0,
+        "name": "release",
+        "startedAt": "2026-10-19T15:46:33.3129913+08:00",
+        "finishedAt": "2026-10-19T15:47:22.5526851+08:00",
+        "log": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\checks-20261019-154532-11a4cca6\\release.log"
+      }
+    ]
+  },
+  "rustFollowups": [
+    {
+      "exitCode": 0,
+      "finishedAt": "2026-10-19T15:51:35.9346859+08:00",
+      "startedAt": "2026-10-19T15:51:03.7761657+08:00",
+      "reason": "Bounded retry for Windows sharing/lock violations during temporary test database cleanup only; business assertions unchanged.",
+      "evidence": "docs/audit/cargo-final-20261019-155103"
+    },
+    {
+      "exitCode": 101,
+      "finishedAt": "2026-10-19T15:50:39.5348228+08:00",
+      "startedAt": "2026-10-19T15:50:36.8508316+08:00",
+      "reason": "Bounded retry for Windows sharing/lock violations during temporary test database cleanup only; business assertions unchanged.",
+      "evidence": "docs/audit/cargo-fixed-20261019-155036"
+    },
+    {
+      "exitCode": 101,
+      "finishedAt": "2026-10-19T15:48:23.0601516+08:00",
+      "startedAt": "2026-10-19T15:48:03.5676566+08:00",
+      "reason": "First run reached assertions but Windows sharing violation occurred removing a temporary test database directory.",
+      "evidence": "docs/audit/cargo-retry-20261019-154803"
+    }
+  ],
+  "isolatedRustTest": {
+    "passed": true,
+    "test": "organization_containers_hierarchy_tags_links_trash_and_immutable_source",
+    "scope": "one exact test, before bounded cleanup fix"
+  },
+  "preservation": {
+    "productAndConfigFilesCompared": 241,
+    "unchangedFiles": 240,
+    "testOnlyException": "document_backup_tests.rs: bounded retry of fixture cleanup, all assertions unchanged",
+    "migrations": 15,
+    "activeScripts": 60,
+    "nodeAndPythonSyntax": true,
+    "scriptDependencies": true,
+    "markdownLinks": true,
+    "removedFiles": 8279
+  },
+  "notes": [
+    "Initial and unchanged full Rust retry: 70 passed, one sharing violation during fixture directory cleanup after business assertions.",
+    "First fix compile attempt referenced unavailable tokio; corrected to test-only std sleep, no dependency added.",
+    "Final full default-parallel Rust suite: 71 passed. Other seven successful checks remain applicable because only test fixture cleanup changed.",
+    "PowerShell AST syntax for all retained scripts passed; migration/package wrapper changes statically checked, not executed as fresh desktop/installer acceptance.",
+    "Raw logs are ignored local evidence; pre-cleanup raw evidence remains in verified external ZIP."
+  ]
+}

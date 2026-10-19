@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import initSqlJs from 'sql.js';
 const [mode,output,argument,port='19504']=process.argv.slice(2);
+const targetVersion=Math.max(...fs.readdirSync('src-tauri/migrations').filter(name=>/^\d+_.+\.sql$/.test(name)).map(name=>Number(name.split('_')[0])));
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const quote=name=>'"'+name.replaceAll('"','""')+'"';
 if(mode==='snapshot'){
@@ -37,7 +38,7 @@ if(mode==='snapshot'){
     if(mode==='verify'){
       for(let i=0;i<150;i++){if(await evaluate('!!document.querySelector(".app-shell")'))break;await new Promise(r=>setTimeout(r,100));}
       const expected=JSON.parse(fs.readFileSync(path.join(output,'old-database-snapshot.json'),'utf8'));
-      check('Native plugin applied only additive migration 12',(await select('SELECT max(version) AS version FROM _sqlx_migrations'))[0].version===12);
+      check('Native plugin applied additive migrations through '+targetVersion,(await select('SELECT max(version) AS version FROM _sqlx_migrations'))[0].version===targetVersion);
       for(const table of expected.tables)check('Native upgrade preserves every column/byte of '+table.name,JSON.stringify((await select(table.query)).map(row=>JSON.parse(row.row_json)))===JSON.stringify(table.rows));
       check('New resource receipt table initially empty',(await select('SELECT count(*) AS total FROM document_resource_operations'))[0].total===0);
       check('Native upgraded SQLite integrity',(await select('PRAGMA integrity_check'))[0].integrity_check==='ok');

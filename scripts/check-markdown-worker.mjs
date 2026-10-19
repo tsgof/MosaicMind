@@ -7,7 +7,7 @@ const bundles = fs.readdirSync('dist/assets').filter(name => /^markdownPreview\.
 assert.equal(bundles.length, 1, 'Build the frontend first');
 const messages = [];
 const self = { postMessage: message => messages.push(message) };
-const context = vm.createContext({ self }, { codeGeneration: { strings: false, wasm: false } });
+const context = vm.createContext({ self, performance }, { codeGeneration: { strings: false, wasm: false } });
 vm.runInContext(fs.readFileSync(`dist/assets/${bundles[0]}`, 'utf8'), context, { timeout: 5000 });
 const source = '# &copy; 中文\r\n\r\n```js\r\nconst safe = "&";\r\n```\r\n';
 self.onmessage({ data: { requestId: 7, noteId: 'production-worker-check', localVersion: 3, source } });

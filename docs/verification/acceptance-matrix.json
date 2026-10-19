@@ -1,0 +1,1071 @@
+{
+  "generatedAt": "2026-10-19T06:06:28.618Z",
+  "candidate": {
+    "identifier": "com.mosaicmind.desktop",
+    "version": "0.1.1",
+    "sourceTreeSha256": "fdeb1d1a3db04d20f61e5b9025b34ade64212aba3d0076554226e043e85f891e",
+    "package": {
+      "signed": false,
+      "version": "0.1.1",
+      "upgraded": false,
+      "exitCode": 0,
+      "finishedAt": "2026-10-19T13:48:20.7405849+08:00",
+      "defaultApplicationLaunched": false,
+      "installed": false,
+      "startedAt": "2026-10-19T13:47:26.6590315+08:00",
+      "files": [
+        {
+          "sha256": "8D21C29D076A3A7DC8952890CDE3FAA6C550A1D71A1EB01394881F531B90EBF9",
+          "productVersion": "0.1.1",
+          "bytes": 16436224,
+          "signature": "NotSigned",
+          "archive": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-mosaicmind.exe",
+          "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\mosaicmind.exe",
+          "fileVersion": "0.1.1"
+        },
+        {
+          "sha256": "B5039A41406C491BE66EAB63FB7F0934174DBE376C5AC036049898562B47ED1D",
+          "productVersion": "0.1.1",
+          "bytes": 4800809,
+          "signature": "NotSigned",
+          "archive": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t14-artifacts\\candidate-final-MosaicMind_0.1.1_x64-setup.exe",
+          "path": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\release\\bundle\\nsis\\MosaicMind_0.1.1_x64-setup.exe",
+          "fileVersion": "0.1.1"
+        }
+      ],
+      "uninstalled": false,
+      "target": "x86_64-pc-windows-msvc / NSIS",
+      "boundary": "Actual supported installer built and hashed. No installer run on current Windows user. Isolated runtime EXEs have separate identifiers; default binary is statically checked only.",
+      "identifier": "com.mosaicmind.desktop"
+    }
+  },
+  "statusVocabulary": {
+    "passed": "本行明确边界内有实测证据",
+    "failed": "必要行为缺失/实际不符",
+    "pending": "所需环境/操作/证据未完成，不能抵扣"
+  },
+  "counts": {
+    "passed": 40,
+    "failed": 1,
+    "pending": 13
+  },
+  "manualAcceptanceComplete": false,
+  "releaseReady": false,
+  "rows": [
+    {
+      "id": "V1-01",
+      "validation": "V1",
+      "scenario": "双格式、索引与完整正文",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立新库；Markdown/旧 TipTap/坏记录合成夹具",
+      "operations": "新建/导入、修改、保存、列表检索、正常关闭和新进程重开",
+      "expected": "content.source 唯一权威；索引与格式/修订一致；坏记录不污染当前稿",
+      "actual": "219 项编辑＋90 项新进程检查通过；实体 SQL/原文字节另外核对",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/restart-results.json",
+        "editing-release-1/physical-sqlite-verification.json",
+        "editing-release-1/physical-import-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V1-02",
+      "validation": "V1",
+      "scenario": "旧 TipTap 原格式继续编辑",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "SQL 明确准备旧 bare doc + bold；仅测试数据",
+      "operations": "打开旧文、编辑、自动保存、正常关闭和新进程重开",
+      "expected": "旧文本/粗体保留，保存为 TipTap 封装，不隐式转 Markdown",
+      "actual": "实际 Release 编辑与重开通过；此轮输入为 CDP，不能算 OS 剪贴板",
+      "evidence": [
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/native-restart-results.json",
+        "native-desktop-6/native-expected.json"
+      ],
+      "automationHumanBoundary": "SQL 仅用于旧库夹具准备；CDP 编辑真实 TipTap，完整原 JSON/索引/修订由实体检查确认。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V1-03",
+      "validation": "V1",
+      "scenario": "明确创建 Markdown 副本",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "旧 TipTap 合成文，原文有 bold",
+      "operations": "检查旧文工具栏及转换入口；要求明确创建副本并保留原格式/原文",
+      "expected": "有可确认的副本创建和损失说明；原文不覆盖",
+      "actual": "失败 T14-G01：实际 UI 只有粗体/斜体/列表/撤销/重做，没有 Markdown 副本入口",
+      "evidence": [
+        "native-desktop-6/legacy-conversion-gap.json",
+        "native-desktop-6/legacy-copy-entry-missing.png"
+      ],
+      "automationHumanBoundary": "Release UI 与源代码共同核实；未用已知丢格式的遗留转换器代替。补齐完整转换/损失确认链不是本轮可安全伪造的最小修复。",
+      "status": "failed",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V1-04",
+      "validation": "V1",
+      "scenario": "固定请求、修订、收据和冲突",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "已保存文档；在途编辑/失败/外部 revision 写入夹具",
+      "operations": "保存期间继续编辑；丢响应/查回执/失败固定重试；制造真实 revision 冲突",
+      "expected": "原 operationId/request/expectedRevision 不变，不重放新稿或覆盖冲突",
+      "actual": "编辑回归与 T10/T11/T12 新进程及物理收据核对通过",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "t10-crash-1/physical-final.json",
+        "t11-history-1/physical-final.json",
+        "t12-backup-1/physical-after-restart.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V1-05",
+      "validation": "V1",
+      "scenario": "迁移及先存工作/私有数据保留",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "本轮写入前 6392 文件、815 私有文件新基线",
+      "operations": "逐文件 SHA、0001—0015、HEAD/暂存区、179 产品配置文件比较",
+      "expected": "既有文件不丢失；允许的阶段计划以外原文件不变；私有字节不变",
+      "actual": "全部通过；产品源码树保持相同",
+      "evidence": [
+        "baseline-summary.json",
+        "preservation.json",
+        "source-inventory.json"
+      ],
+      "automationHumanBoundary": "新 T14 基线的只读字节比较；未复制私人正文。T13 旧基线不替代本轮。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V2-01",
+      "validation": "V2",
+      "scenario": "工具栏、选区与单次撤销",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "Markdown、反向选区、失败草稿",
+      "operations": "应用格式；一次撤销；视图/图谱/文档往返；在保存中继续输入",
+      "expected": "同一当前实例、选区、undo、完整草稿保持",
+      "actual": "Release 对应工具栏、编辑事务、在途保存、选区/滚动及 undo 断言通过",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/restart-results.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V2-02",
+      "validation": "V2",
+      "scenario": "查找替换及焦点返回",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "长短文、中文/Unicode/空白边界",
+      "operations": "查找、逐项/全文替换、输入中刷新匹配、一次撤销、Escape 退出",
+      "expected": "精确源码改变；完整替换可一次撤销；关闭返回正文",
+      "actual": "实际 CM Release 通过；native-desktop-3 另有真实 Ctrl+H/Escape 及焦点断言",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "native-desktop-3/native-edit-results.json",
+        "native-desktop-3/os-find-result.json",
+        "native-desktop-3/os-find-escape-result.json"
+      ],
+      "automationHumanBoundary": "native-desktop-3 后续文件选择驱动失败，但此前已完成并保存的 OS 快捷键断言仍是局部证据，不表示该整轮通过。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V2-03",
+      "validation": "V2",
+      "scenario": "目录、滚动同步、模式及设置",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "多标题长文；持久设置",
+      "operations": "目录跳转、源码/预览滚动、关闭同步、切模式和字号/宽度/输入通道、重开",
+      "expected": "导航/设置不改正文、选区和 undo；旧结果不覆盖当前版本",
+      "actual": "Release T5/T6 对应断言及重启设置检查通过",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/restart-results.json",
+        "editing-release-1/12a-t5-settings-760x560.png"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V2-04",
+      "validation": "V2",
+      "scenario": "微软拼音真实组合矩阵",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "本机布局已登记，未取得候选窗完整人工观察",
+      "operations": "执行人工 M01：组合/数字选词/取消/中间选区/撤销/输入中切换",
+      "expected": "候选、提交/取消及草稿/选区正确",
+      "actual": "未执行完整真实微软拼音矩阵；CDP ASCII 不抵扣",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "需真实 IME 候选观察，按 M01 记录版本与截图/录像。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V2-05",
+      "validation": "V2",
+      "scenario": "百度 IME 候选与通道重验",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "已有独立百度 IME 审计；本轮产品源码未改",
+      "operations": "在候选构建按 M01 复验自动/兼容/标准和切换",
+      "expected": "尊重原独立结论；新增结果独立记录",
+      "actual": "原审计保留；本轮未伪造新候选操作",
+      "evidence": [
+        "source-inventory.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "既有 2026-10-18-baidu-ime.md 仅历史证据；本轮 CDP 不重写结论。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V2-06",
+      "validation": "V2",
+      "scenario": "真实 OS Unicode 小文剪贴板与撤销",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "native-desktop-3 的合成 Unicode 文本",
+      "operations": "Windows Forms Clipboard + 已核实前台 PID 的真实 Ctrl+V/Z/Y",
+      "expected": "全文精确粘贴，一次撤销/重做恢复完整内容",
+      "actual": "native-desktop-3 在后续 Open 驱动失败前，实际 OS 粘贴/撤销/重做均通过",
+      "evidence": [
+        "native-desktop-3/native-edit-results.json",
+        "native-desktop-3/os-clipboard-small-result.json",
+        "native-desktop-3/os-undo-result.json",
+        "native-desktop-3/os-redo-result.json"
+      ],
+      "automationHumanBoundary": "实际系统剪贴板与 native keybd_event；保护/恢复原剪贴板对象且不记录内容。不是 DOM paste。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V2-07",
+      "validation": "V2",
+      "scenario": "OS 位图及 100k/1 MiB 大粘贴",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成位图与两份精确大文文本",
+      "operations": "M01：前台测试窗真实粘贴、预览、一次 undo/redo、导出核对",
+      "expected": "不丢字符/FEFF/资源；一步撤销可恢复",
+      "actual": "native-desktop-6 前台 PID 校验拒绝按键；大粘贴/位图未执行；fallback 与跳过明确记录",
+      "evidence": [
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/os-clipboard-bitmap-focus-refused.json",
+        "native-desktop-6/os-paste-T13-1MiB-focus-refused.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "Windows 前台不属于已核实测试 PID 时不发键；CDP 夹具与真实 OS 验收分开。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V2-08",
+      "validation": "V2",
+      "scenario": "从外部程序真实拖入",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "资源管理器中合成 PNG/JPEG/附件",
+      "operations": "M02：拖入、确认/取消、插入、撤销重做、保存和重开",
+      "expected": "固定目标、受管副本、资源来源与原文不丢",
+      "actual": "既有 Release DOM drop 夹具通过，真实 Explorer 拖放待验",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "DOM DataTransfer 不等于 Explorer/OS 拖放。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V3-01",
+      "validation": "V3",
+      "scenario": "CommonMark/GFM、未知语法及源码保真",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "Unicode、嵌套列表、表格、代码、未知 HTML/语法、空白",
+      "operations": "真实 Release 编辑/预览/重启；前端安全夹具与实体导出比较",
+      "expected": "展示按支持范围；未知源码不改写；代码内 URI 不重写",
+      "actual": "全部既有前端/集成测试通过；Release 安全/原文断言及导出字节通过",
+      "evidence": [
+        "candidate-results.json",
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-export-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V3-02",
+      "validation": "V3",
+      "scenario": "实际 CSP 与禁止 eval",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "隔离正式 Release；Runtime CSP 绕过显式关闭",
+      "operations": "取实际响应头；allowUnsafeEvalBlockedByCSP:false 下构造 Function",
+      "expected": "self 脚本策略，无 unsafe-eval，实际抛 EvalError",
+      "actual": "native-desktop-6 两进程均得到 EvalError；首次 DevTools 默认绕过误测保留",
+      "evidence": [
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/native-restart-results.json",
+        "native-desktop-1/native-edit-results.json"
+      ],
+      "automationHumanBoundary": "CDP 默认绕过会使探针失真；修正的是探针参数，产品 CSP 无变更。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V3-03",
+      "validation": "V3",
+      "scenario": "生产 Worker 实际运行、无 Dev 依赖",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立 Release 嵌入静态资源",
+      "operations": "实际输入触发生产 Worker/预览；记录网络、post/receive 和异常",
+      "expected": "正式 Worker 加载，非 Dev 服务器，无未捕获运行时异常",
+      "actual": "编辑/恢复各轮实际运行通过；性能原始 Worker trace 保留",
+      "evidence": [
+        "candidate-worker.log",
+        "editing-release-1/edit-results.json",
+        "native-desktop-6/native-edit-results.json",
+        "performance-summary.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V3-04",
+      "validation": "V3",
+      "scenario": "危险链接、资源路径及授权拒绝",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "既有注入/危险协议/越权逻辑 ID/非法源夹具",
+      "operations": "在 Release 激活与调用真实 native 保护；安全预览",
+      "expected": "危险协议不执行；其他文档资源、file:/相邻/未知路径不读取",
+      "actual": "T8/T9 Release 及实体检查通过；合法系统浏览器另有实际目的页证据",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-resource-verification.json",
+        "editing-release-1/physical-export-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-01",
+      "validation": "V4",
+      "scenario": "真实 Open：中文/空格/双 FEFF/CRLF/长行及取消",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立 18078 字节 UTF-8 文件，编码 BOM 和正文 FEFF 均在",
+      "operations": "UIAutomation 实际文件名框及原生 IDOK；取消一次、确认导入一次",
+      "expected": "完整源码和 textFormat 正确，源文件只读不变",
+      "actual": "真实系统 Open 与导入后 SQL/源码/原文件核对通过",
+      "evidence": [
+        "native-desktop-6/os-open-cancel-result.json",
+        "native-desktop-6/os-open-import-result.json",
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/physical-native.json"
+      ],
+      "automationHumanBoundary": "清空全部选择结果注入变量。Open split button 以真实 HWND BM_CLICK；不是替换选择返回值。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-02",
+      "validation": "V4",
+      "scenario": "真实 Save、重名、正常关闭和新进程原文导出",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "上行真实导入文件与已存在输出",
+      "operations": "实际 Save 新路径、同名拒绝；正常关闭；新进程再次 Save",
+      "expected": "两个输出与最初输入逐字节相同；已存在文件不覆盖",
+      "actual": "18078 字节源文件和两份实际 Save 输出 SHA/字节相同，重名保护通过",
+      "evidence": [
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/native-restart-results.json",
+        "native-desktop-6/process-evidence.json",
+        "native-desktop-6/physical-native.json"
+      ],
+      "automationHumanBoundary": "真实 OS Save 对话框；不是环境清单注入。新进程 PID/StartTime 独立。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-03",
+      "validation": "V4",
+      "scenario": "真实受管图片 Open 与预览",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成 PNG，独立 appId/assets",
+      "operations": "真实系统选择 PNG；明确准备/插入；读取 Blob 预览并重开",
+      "expected": "operation→asset→source→storage 精确授权；图片解码成功",
+      "actual": "真实资源 Open 与预览通过；受管文件 SHA 和映射实体核对通过",
+      "evidence": [
+        "native-desktop-6/os-resource-open-result.json",
+        "native-desktop-6/native-edit-results.json",
+        "native-desktop-6/physical-native.json"
+      ],
+      "automationHumanBoundary": "位图剪贴板因前台受限未执行，本行只覆盖真实文件选择资源。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-04",
+      "validation": "V4",
+      "scenario": "附件真实 Save 另存/取消/重名",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成普通附件与已存在目标",
+      "operations": "M02：点击附件并操作真实 Save，比较完整字节",
+      "expected": "取消不写；重名不覆盖；新路径相同 SHA",
+      "actual": "T8 注入 Save 结果链通过，附件原生 Save 尚未实际操作",
+      "evidence": [
+        "editing-release-1/physical-resource-verification.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "正文原生 Save 通过不抵扣附件专用 Save。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V4-05",
+      "validation": "V4",
+      "scenario": "图片出入视口、缺失、读取失败和重试",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成多引用受管 PNG/JPEG",
+      "operations": "Release 滚动；仅对已核实测试资源移走/还原，点击重试",
+      "expected": "按需读取；失败可见；恢复后可重试；源码不变",
+      "actual": "T8 Release 读取失败/重试通过；新连续冒烟另覆盖图片往返",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-resource-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-06",
+      "validation": "V4",
+      "scenario": "固定导出快照期间继续编辑",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "当前可见草稿及导出任务",
+      "operations": "启动导出、返回继续编辑、发布原固定快照、核对目录包",
+      "expected": "后续修改不污染固定导出；仅 AST 目标改副本；目录无取消残留",
+      "actual": "114 项实体导出检查通过，原文/相对引用/资源哈希完整",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-export-verification.json",
+        "editing-release-1/export-expected.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-07",
+      "validation": "V4",
+      "scenario": "真实独立 Markdown 阅读器",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "T14 实际完整目录包，合成内容",
+      "operations": "VS Code 独立 user-data/shared-data/extensions；打开真实预览并检查图片解码",
+      "expected": "正文及中文/空格/重名相对图片可显示，尺寸非零",
+      "actual": "VS Code 1.131.0 真实预览通过，六处图片引用解码；未知数学夹具按阅读器规则显示 KaTeX 错误，原文未变",
+      "evidence": [
+        "external-reader-3/reader-results.json",
+        "external-reader-3/reader-process.json",
+        "external-reader-3/external-reader.png",
+        "external-reader-3/reader-cleanup.json"
+      ],
+      "automationHumanBoundary": "实际外部 GUI/内置 Markdown renderer，CDP 激活真实预览按钮并观察 DOM；未发送 native Ctrl+Shift+V，不抵扣键盘验收。首轮未指定 shared-data-dir 的隔离不足与前两轮驱动失败保留。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-08",
+      "validation": "V4",
+      "scenario": "合法链接实际打开系统浏览器目的页",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成本机 HTTP 页、唯一随机 token，不含用户数据",
+      "operations": "从实际预览点击；核对 HTTP receipt、外部 Edge 标题/地址和主 WebView；关闭测试 tab",
+      "expected": "合法页确在外部浏览器，主窗口仍嵌入 Release",
+      "actual": "Edge 实际标题/地址和目的页 HTTP 请求均通过；仅唯一测试 Tab 的 UIA Close 已完成",
+      "evidence": [
+        "native-desktop-6/external-browser.json",
+        "native-desktop-6/external-browser-ui.json",
+        "native-desktop-6/external-browser-cleanup.json"
+      ],
+      "automationHumanBoundary": "本地 HTTP 仅是合法目的页夹具；应用本身无 Dev 服务器依赖。未检查其他用户标签页内容或关闭浏览器进程。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V4-09",
+      "validation": "V4",
+      "scenario": "缺失/未知/越界引用与导出问题清单",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "缺失/外部/file:/代码围栏/共享与重名资源",
+      "operations": "导出完整/部分包；明确确认问题；检查 issues.json 和目录字节",
+      "expected": "不私读相邻或危险路径；未知原文保留；部分包不冒称完整",
+      "actual": "Release 及114项实体导出检查通过",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-export-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-01",
+      "validation": "V5",
+      "scenario": "提交前失败、响应丢失、收据失败及固定重试",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立库，严格原有故障门和真实 SQL revision 冲突",
+      "operations": "触发失败/未知；核实回执；原请求重试；草稿继续编辑",
+      "expected": "不覆盖较新稿、不重复 revision；未知阻止销毁",
+      "actual": "T10 六进程与编辑/T11/T12 对应测试通过",
+      "evidence": [
+        "t10-crash-1/process-evidence.json",
+        "t10-crash-1/physical-final.json",
+        "editing-release-1/edit-results.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-02",
+      "validation": "V5",
+      "scenario": "已完成检查点后强杀与新进程恢复",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立草稿日志和固定待提交意图",
+      "operations": "等待持久检查点；核实 PID/path/StartTime 后强杀；新进程查看/恢复/保存",
+      "expected": "仅保证最近已完成检查点；固定意图和原回执不换",
+      "actual": "T10 6进程、4次指定 PID 强杀、2次正常关闭，21项最终实体检查通过",
+      "evidence": [
+        "t10-crash-1/process-evidence.json",
+        "t10-crash-1/physical-final.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-03",
+      "validation": "V5",
+      "scenario": "较新/删除原文、未知与 recoveryHold",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "已保存历史；原文外部修改/删除夹具",
+      "operations": "重启恢复、选择安全副本；未知回执核对；恢复后明确保存",
+      "expected": "不覆盖较新/删除原文；未知保留；恢复稿不自动提交",
+      "actual": "T10/T11 真实新进程、日志和事务核对通过",
+      "evidence": [
+        "t10-crash-1/physical-final.json",
+        "t11-history-1/physical-final.json",
+        "t11-history-1/process-evidence.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-04",
+      "validation": "V5",
+      "scenario": "历史分页、差异、安全预览与恢复保护",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "保留历史和当前可见草稿",
+      "operations": "分页、精确比较、安全预览、确认恢复为新修订、维护/过期请求重试",
+      "expected": "哈希精确，保护版本保留，永久过期不能重执行",
+      "actual": "T11 5进程、3强杀、2正常关闭；87项最终实体检查通过",
+      "evidence": [
+        "t11-history-1/process-evidence.json",
+        "t11-history-1/physical-final.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-05",
+      "validation": "V5",
+      "scenario": "本轮备份→独立空目标→恢复/编辑/导出/重启",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "本轮新 source/target 独立 appId；合成库和资源",
+      "operations": "UI 创建/预检/明确确认、固定映射、恢复后继续编辑/历史恢复/再导出/重启",
+      "expected": "已提交一致快照，副本独立，原库不覆盖，完整原文字节与资源一致",
+      "actual": "T12 6进程、3强杀、3正常关闭及独立目标最终核对通过",
+      "evidence": [
+        "t12-backup-1/process-evidence.json",
+        "t12-backup-1/phase-verify-results.json",
+        "t12-backup-1/physical-after-restart.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-06",
+      "validation": "V5",
+      "scenario": "恢复整批回滚、未知结果核对、取消与关闭",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "T12 专属固定意图/映射与故障夹具",
+      "operations": "资源写入中断、事务前/提交后中断、丢响应；重启核对原操作",
+      "expected": "整批原子、映射不换、收据不可读时未知保留",
+      "actual": "T12 对应中断/新进程及实体结果通过",
+      "evidence": [
+        "t12-backup-1/phase-write-interrupt-results.json",
+        "t12-backup-1/phase-rollback-interrupt-results.json",
+        "t12-backup-1/phase-response-interrupt-results.json",
+        "t12-backup-1/physical-after-restart.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-07",
+      "validation": "V5",
+      "scenario": "UI/SQLite-WAL/原文/资源/历史/收据交叉核对",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "所有合成测试库和已授权实体文件",
+      "operations": "各轮关闭/强杀后 mode=ro 读取，核对 integrity/FK、完整 JSON/index/revision、SHA 与 framed hash",
+      "expected": "持久结果与 UI/固定请求对应，不仅比较表行数",
+      "actual": "编辑114/61/32/13项、T10最终21项、T11最终87项、原生32项均通过",
+      "evidence": [
+        "editing-release-1/physical-export-verification.json",
+        "editing-release-1/physical-resource-verification.json",
+        "t10-crash-1/physical-final.json",
+        "t11-history-1/physical-final.json",
+        "native-desktop-6/physical-native.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V5-08",
+      "validation": "V5",
+      "scenario": "真实磁盘满与 ACL 故障",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "可还原 VM/测试卷尚未提供",
+      "operations": "M07：独立卷不足空间/拒绝写，保存/检查点/历史/备份/导出，再恢复重试",
+      "expected": "明确失败、草稿保留、未知核对和关闭保护",
+      "actual": "SQL/门控故障已有通过证据；真实 OS 满盘/ACL 未做",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "不对当前用户磁盘或真实库做破坏试验。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V5-09",
+      "validation": "V5",
+      "scenario": "真实断电恢复",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "可还原 VM、已经完成的检查点",
+      "operations": "M07：VM 断电、启动、核对完整性/最近完成检查点/收据",
+      "expected": "保留已完成检查点；不承诺每个未落盘字符",
+      "actual": "仅有精确 PID 进程强杀结果；不等同断电",
+      "evidence": [
+        "manual-acceptance.md",
+        "t10-crash-1/process-evidence.json"
+      ],
+      "automationHumanBoundary": "实际断电仅在隔离 VM 执行。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V5-10",
+      "validation": "V5",
+      "scenario": "首轮大历史备份超时原因核实",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "候选首轮2100键留下52条历史；原库原样保留",
+      "operations": "不删历史/不改上限，重开原隔离 EXE 再执行备份并逐阶段采集",
+      "expected": "错误真实可见；若容量超限明确拒绝；不冒称备份成功",
+      "actual": "诊断终态 failed，清单超过 64 MiB；耗时 65767 ms",
+      "evidence": [
+        "candidate-performance-1/failed.json",
+        "backup-diagnostic-2/diagnostic-results.json"
+      ],
+      "automationHumanBoundary": "首轮原始样本/失败完整保留。此行只验明失败原因；不是给首轮连续使用补写成功。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-01",
+      "validation": "V6",
+      "scenario": "100k 逐键输入预算",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "同机新鲜合成100k；自动实际兼容/标准通道",
+      "operations": "每通道3×100个独立CDP ASCII键，两个时钟、DOM字符/可见几何、全源/索引核对",
+      "expected": "主机到双帧 p95≤50ms；保留所有慢值",
+      "actual": "[{\"group\":\"T13-100k:auto\",\"n\":300,\"p95\":29.319900000002235,\"limit\":50,\"passed\":true},{\"group\":\"T13-100k:standard\",\"n\":300,\"p95\":26.21379999999772,\"limit\":50,\"passed\":true}]",
+      "evidence": [
+        "performance-summary.json",
+        "candidate-performance-3/raw.json",
+        "candidate-performance-3/measurement-exact-source.json"
+      ],
+      "automationHumanBoundary": "两种时钟分别统计；双 rAF 不等于物理屏幕扫描；不代表真实 IME。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-02",
+      "validation": "V6",
+      "scenario": "100k 完整预览预算",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "同机两种通道；原150ms防抖",
+      "operations": "每通道10次空闲单键和3次连续100键后等待完整对应版本",
+      "expected": "扣原150ms后p95≤300ms；同时给出总延迟",
+      "actual": "[{\"group\":\"T13-100k:auto\",\"n\":10,\"p95\":235.19999998807907,\"limit\":300,\"passed\":true},{\"group\":\"T13-100k:standard\",\"n\":10,\"p95\":250.19999998807907,\"limit\":300,\"passed\":true}]",
+      "evidence": [
+        "performance-summary.json",
+        "candidate-performance-3/raw.json"
+      ],
+      "automationHumanBoundary": "nearest-rank；n10 的p95=max，不拼接更好轮次；只扣约定150ms，其他成本保留。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-03",
+      "validation": "V6",
+      "scenario": "1 MiB 首开/预热重开",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "新夹具首次打开n1；同进程预热重开n5",
+      "operations": "打开到可编辑双帧；新进程另做完整源核对",
+      "expected": "首开≤2s，预热重开≤700ms",
+      "actual": "[{\"group\":\"T13-1MiB:first-open\",\"n\":1,\"max\":95.43600000000151,\"limit\":2000,\"passed\":true},{\"group\":\"T13-1MiB:reopen\",\"n\":5,\"max\":94.2442999999912,\"limit\":700,\"passed\":true}]",
+      "evidence": [
+        "performance-summary.json",
+        "candidate-performance-3/raw.json",
+        "candidate-performance-3/restart-results.json"
+      ],
+      "automationHumanBoundary": "未清 OS 文件缓存；不是磁盘冷开，不是跨文档会话/undo缓存，不含完整预览完成时间。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-04",
+      "validation": "V6",
+      "scenario": "1 MiB 慢输入和完整预览如实披露",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "1 MiB 完整混合 Markdown，原容量/安全保护",
+      "operations": "与100k同一测量轮输入/空闲和连续预览，不丢慢样本",
+      "expected": "不提高预算、不隐藏成本，不默认关闭预览",
+      "actual": "全部 p50/p95/max、总/扣防抖和慢值保存在 performance-summary.json",
+      "evidence": [
+        "performance-summary.json",
+        "candidate-performance-3/raw.json"
+      ],
+      "automationHumanBoundary": "本行通过仅指披露/测量完整，绝不表示1MiB输入每键≤50ms或完整预览轻快。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-05",
+      "validation": "V6",
+      "scenario": "候选连续使用＋T13完整30分钟有效边界",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "产品179文件 SHA 与T14起点相同；T13历史完整证据",
+      "operations": "本轮资源/编辑/撤销/模式/图片失败重试/固定导出备份/关闭重启；对照历史30分钟",
+      "expected": "无产品生命周期改动时可引用历史30m并加候选冒烟，不混称新30m",
+      "actual": "本轮 81927ms / 3循环；历史1812891ms/65循环单列",
+      "evidence": [
+        "candidate-soak-1/soak.json",
+        "candidate-soak-1/restart-results.json",
+        "preservation.json",
+        "prior-evidence-review.json"
+      ],
+      "automationHumanBoundary": "本轮1分钟目标不是30分钟；T13 30m12.891s/65循环仅历史。输入/订阅/Worker/缓存/保存/关闭产品源码均未变。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-06",
+      "validation": "V6",
+      "scenario": "资源缓存/内存与关闭释放",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "本轮短冒烟＋T13历史观察",
+      "operations": "多次切文档、图片出入、失败重试，记录进程/DOM/堆/Worker/Blob及正常关闭",
+      "expected": "有限观察内无持续无界增长，明确窗口与预算",
+      "actual": "历史完整与本轮短观察分开；没有强制GC、没有跨文档会话缓存",
+      "evidence": [
+        "performance-summary.json",
+        "source-inventory.json"
+      ],
+      "automationHumanBoundary": "短候选冒烟不证明长期无泄漏；更长历史观察只在产品源码相同时引用。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V6-07",
+      "validation": "V6",
+      "scenario": "组织、SQL游标分页与搜索边界",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "合成分页/组合筛选/坏记录/故障夹具",
+      "operations": "搜索已保存标题和索引、项目/文件夹/收藏、稳定分页及快速切换",
+      "expected": "不混入未保存草稿；旧结果不污染查询；错误可重试",
+      "actual": "T6完整Release回归及实体结果通过；没有声称任意10k项目规模的性能预算",
+      "evidence": [
+        "editing-release-1/edit-results.json",
+        "editing-release-1/physical-sqlite-verification.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V7-01",
+      "validation": "V7",
+      "scenario": "实际 Release 首启/后续新进程/正常关闭",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "独立标识 EXE、空库及后续库",
+      "operations": "逐次核对 EXE/PID/StartTime/appId/SQLite/草稿/资源；关闭/新进程",
+      "expected": "正式静态资源/Worker、无Dev依赖，可靠正常退出",
+      "actual": "编辑2、T10 6、T11 5、T12 6、原生2进程有独立记录，强杀与正常关闭分开",
+      "evidence": [
+        "editing-release-1/process-evidence.json",
+        "t10-crash-1/process-evidence.json",
+        "t11-history-1/process-evidence.json",
+        "t12-backup-1/process-evidence.json",
+        "native-desktop-6/process-evidence.json"
+      ],
+      "automationHumanBoundary": "实际隔离 Release UI 由 CDP 驱动；SQL/文件只读核对，故障/选择结果夹具明确记录。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V7-02",
+      "validation": "V7",
+      "scenario": "深浅主题、760×560、100%系统 DPI",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "96 DPI/DPR1 的真实 Release窗口",
+      "operations": "缩至最小、深浅切换，检查编辑/导入/资源/导出/设置/列表与焦点",
+      "expected": "可滚动、无页面横向溢出；关键按钮可达",
+      "actual": "当前Release对应断言/截图通过；已人工查看宽窗及760×560截图",
+      "evidence": [
+        "editing-release-1/03-dark-760x560.png",
+        "editing-release-1/04-light-760x560.png",
+        "editing-release-1/edit-results.json",
+        "native-desktop-6/edit-window-result.json"
+      ],
+      "automationHumanBoundary": "96 DPI为实际GetDpiForWindow；不能抵扣125%/150%。截图人工查看只覆盖已列窗口。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V7-03",
+      "validation": "V7",
+      "scenario": "125%/150%实际系统 DPI",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "未获得可修改缩放的隔离环境",
+      "operations": "M04：VM设置、注销重登、最小宽窗/候选/对话框及焦点",
+      "expected": "无裁切/错位/不可达操作",
+      "actual": "未修改当前真实用户缩放；浏览器缩放不冒充",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "需隔离系统环境真实执行。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-04",
+      "validation": "V7",
+      "scenario": "完整键盘关键路径",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "部分Ctrl+H/Escape/Z/Y已有，其他路径未完整人工走查",
+      "operations": "M03：仅键盘进入/操作/退出所有面板、错误/未知/recoveryHold分支",
+      "expected": "焦点可见、无陷阱、返回触发处、错误可处理",
+      "actual": "局部原生键盘通过；后续前台限制阻止完整OS路径",
+      "evidence": [
+        "native-desktop-3/native-edit-results.json",
+        "native-desktop-6/native-edit-results.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "CDP焦点/DOM click断言不当作完整人工键盘体验。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-05",
+      "validation": "V7",
+      "scenario": "实际读屏名称/状态/错误播报",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "当前未运行屏幕阅读器",
+      "operations": "M03：在隔离环境启动 Narrator/NVDA，实际聆听关键反馈",
+      "expected": "名称/模式/保存/检查点/失败/恢复确认可理解且可操作",
+      "actual": "只有静态ARIA/焦点检查；没有实际音频或读屏结果",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "UIAutomation可访问控件不等于读屏实际播报。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-06",
+      "validation": "V7",
+      "scenario": "支持的 NSIS 安装候选构建",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "默认com.mosaicmind.desktop / 0.1.1 / x64",
+      "operations": "tauri build --bundles nsis；归档EXE/setup并取版本/SHA/签名",
+      "expected": "实际支持产物构建成功、身份可追溯",
+      "actual": "实际NSIS构建成功，完整SHA/大小/签名状态及日志保存",
+      "evidence": [
+        "package-final-result.json",
+        "package-final-nsis.log"
+      ],
+      "automationHumanBoundary": "只构建和静态核实，未在当前真实用户安装或运行默认应用。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    },
+    {
+      "id": "V7-07",
+      "validation": "V7",
+      "scenario": "隔离干净安装/首次启动",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "非管理员；Hyper-V查询拒绝；用户已确认没有可用测试VM/账户",
+      "operations": "M06：在可丢弃测试环境安装本轮SHA对应包、首启/后启",
+      "expected": "真实安装路径、权限、身份、Worker/CSP及新数据正确",
+      "actual": "安装包已构建；用户要求保留待验并交付步骤，没有覆盖当前真实安装",
+      "evidence": [
+        "desktop-environment.json",
+        "user-environment-boundary.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "用户明确确认无隔离环境；此项待验及阻断保留，不操作真实用户安装。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-08",
+      "validation": "V7",
+      "scenario": "真实旧0.1.0→0.1.1升级保留",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "真实旧NSIS已归档，版本/PE/SHA可核实；独立旧库尚待生成",
+      "operations": "M06：实际安装旧包建合成旧库；逐表/原文/资源/设置/历史/收据基线，执行候选升级",
+      "expected": "旧数据保留、迁移正常、原文/资源与操作结果一致",
+      "actual": "旧包不是缺项；缺可用隔离环境及实际旧安装/旧库配对与升级结果",
+      "evidence": [
+        "desktop-environment.json",
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "同版本重装不当作升级；T10—T12 migration副本测试不替代NSIS真实旧包升级。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-09",
+      "validation": "V7",
+      "scenario": "卸载/重装的数据保留行为",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "可丢弃安装环境及合成数据库/资源",
+      "operations": "M06：正常关闭、快照、默认卸载/重装；显式清理选项另测",
+      "expected": "行为与界面说明一致，不静默删除保留数据",
+      "actual": "未在当前真实用户卸载；实际行为待验",
+      "evidence": [
+        "manual-acceptance.md"
+      ],
+      "automationHumanBoundary": "只在测试账户/VM上做，不用编译结果推断卸载行为。",
+      "status": "pending",
+      "required": true,
+      "blocking": "release-blocking"
+    },
+    {
+      "id": "V7-10",
+      "validation": "V7",
+      "scenario": "签名状态如实记录",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "未提供签名材料",
+      "operations": "Get-AuthenticodeSignature 记录候选状态",
+      "expected": "不伪造受信发布者、不索取/输出密钥",
+      "actual": "候选 NotSigned；签名未实施，不能称已签名发行",
+      "evidence": [
+        "package-final-result.json"
+      ],
+      "automationHumanBoundary": "该行只核实状态，不自行新增“必须签名”的产品放行条件。",
+      "status": "passed",
+      "required": false,
+      "blocking": "none"
+    },
+    {
+      "id": "V7-11",
+      "validation": "V7",
+      "scenario": "默认产物恢复与零测试残留",
+      "environment": "Windows 11 Enterprise 10.0.26300；i7-12700H；WebView2/Chromium 149；隔离 Release，默认 1280×820 / 96 DPI，特定行另列。",
+      "preData": "默认配置与本轮所有独立标识/进程/端口清单",
+      "operations": "恢复默认Release；静态查嵌入ID/SHA；核对测试PID/WebView/reader与19814—19823端口",
+      "expected": "默认com.mosaicmind.desktop；无测试进程或端口；不启动默认app",
+      "actual": "默认静态身份和零残留通过",
+      "evidence": [
+        "final-environment.json"
+      ],
+      "automationHumanBoundary": "默认产物仅静态验证；隔离Release运行证据单列，未打开真实用户库。",
+      "status": "passed",
+      "required": true,
+      "blocking": "none"
+    }
+  ]
+}

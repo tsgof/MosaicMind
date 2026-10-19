@@ -1,0 +1,2183 @@
+{
+  "at": "2026-10-19T05:48:38.508Z",
+  "statistics": "Nearest rank; all retained samples, no slow values excluded and no pooling of different runs.",
+  "clockBoundary": "Host CDP keyDown/up to browser two-rAF return includes protocol and pre-event costs; event clock starts at beforeinput. DOM character/geometry assertions do not measure physical scanout or real IME.",
+  "previewBoundary": "Total includes original 150ms debounce, queue, Worker, transfer, commit and two rAF. Minus150 subtracts only that fixed debounce. n=10 p95=max.",
+  "historicalSoak": {
+    "path": "../markdown-t13-20261019/after-final/soak.json",
+    "elapsedMs": 1812891,
+    "cycles": 65,
+    "role": "Historical 30m evidence only; product source equality separately checked. Candidate smoke reported independently."
+  },
+  "runs": {
+    "candidate-performance-1": {
+      "evidence": "failed.json",
+      "runCompleted": false,
+      "machine": {
+        "power": "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+        "fresh": true,
+        "backups": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055\\backups-v2",
+        "recordedAt": "2026-10-19T13:01:51.6611419+08:00",
+        "cpu": {
+          "Name": "12th Gen Intel(R) Core(TM) i7-12700H",
+          "NumberOfCores": 14,
+          "NumberOfLogicalProcessors": 20,
+          "MaxClockSpeed": 2300
+        },
+        "appId": "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055",
+        "drafts": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055\\drafts-v1",
+        "database": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055\\mosaicmind.db",
+        "assets": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055\\assets",
+        "os": {
+          "Caption": "Microsoft Windows 11 Enterprise",
+          "Version": "10.0.26300",
+          "BuildNumber": "26300",
+          "TotalVisibleMemorySize": 16474616,
+          "FreePhysicalMemory": 4295536
+        },
+        "executable": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t13-20261019130055\\mosaicmind.exe",
+        "root": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019130055",
+        "sha256": "D544A47414234AA67CCB453EE66D8924971A8641773BFBB9D371DC5A225D1041"
+      },
+      "startedAt": "2026-10-19T05:01:54.164Z",
+      "failures": [
+        {
+          "time": "2026-10-19T05:07:44.667Z",
+          "error": "Error: Timed out document.querySelector('[data-backup-phase]')?.dataset.backupPhase==='complete'\n    at until (file:///C:/Users/LCX/Desktop/MosaicMind/scripts/markdown-t14-performance.mjs:19:189)\n    at async backupFixed (file:///C:/Users/LCX/Desktop/MosaicMind/scripts/markdown-t13-soak.mjs:47:70)\n    at async continuousUse (file:///C:/Users/LCX/Desktop/MosaicMind/scripts/markdown-t13-soak.mjs:60:68)\n    at async file:///C:/Users/LCX/Desktop/MosaicMind/scripts/markdown-t14-performance.mjs:95:26"
+        }
+      ],
+      "domVerified": 2100,
+      "inputCount": 2100,
+      "hostToSecondFrame": [
+        {
+          "group": "T13-small:auto",
+          "n": 300,
+          "p50": 15.138600000000224,
+          "p95": 18.8729000000003,
+          "max": 24.834499999999935
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 15.450199999999313,
+          "p95": 18.61070000000109,
+          "max": 22.90020000000004
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 300,
+          "p50": 25.57180000000517,
+          "p95": 28.840000000003783,
+          "max": 54.12619999999879
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 22.43630000000121,
+          "p95": 25.856699999996636,
+          "max": 35.919300000001385
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 300,
+          "p50": 152.46600000000035,
+          "p95": 350.58739999998943,
+          "max": 457.13679999999295
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 72.05879999999888,
+          "p95": 123.78350000001956,
+          "max": 301.9829000000027
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 14.50580000001355,
+          "p95": 17.933100000023842,
+          "max": 26.482399999978952
+        }
+      ],
+      "eventToFirstFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 3.199999988079071,
+          "p95": 6.699999988079071,
+          "max": 7.799999952316284
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 4.199999988079071,
+          "p95": 7.099999964237213,
+          "max": 9
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 8.300000011920929,
+          "p95": 9.199999988079071,
+          "max": 23.399999976158142
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 6.100000023841858,
+          "p95": 7.199999988079071,
+          "max": 18.30000001192093
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 67.80000001192093,
+          "p95": 75.40000003576279,
+          "max": 138.39999997615814
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 34,
+          "p95": 48,
+          "max": 124.59999996423721
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 2.899999976158142,
+          "p95": 6.199999988079071,
+          "max": 6.800000011920929
+        }
+      ],
+      "eventToSecondFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 10.100000023841858,
+          "p95": 13.5,
+          "max": 14.199999988079071
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 10.400000035762787,
+          "p95": 13.5,
+          "max": 14
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 13.5,
+          "p95": 15.199999988079071,
+          "max": 29.80000001192093
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 10.300000011920929,
+          "p95": 13.800000011920929,
+          "max": 21.700000047683716
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 120.10000002384186,
+          "p95": 133.5999999642372,
+          "max": 219.60000002384186
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 57.60000002384186,
+          "p95": 80,
+          "max": 151.39999997615814
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 9.799999952316284,
+          "p95": 13,
+          "max": 13.700000047683716
+        }
+      ],
+      "previewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 200.0999999642372,
+          "p95": 209,
+          "max": 209
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 200.69999998807907,
+          "p95": 214.30000001192093,
+          "max": 214.30000001192093
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 366.80000001192093,
+          "p95": 394.69999998807907,
+          "max": 394.69999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 380.60000002384186,
+          "p95": 387.60000002384186,
+          "max": 387.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 2938.5,
+          "p95": 3241.300000011921,
+          "max": 3241.300000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 2832.300000011921,
+          "p95": 2980.899999976158,
+          "max": 2980.899999976158
+        }
+      ],
+      "previewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 50.09999996423721,
+          "p95": 59,
+          "max": 59
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 50.69999998807907,
+          "p95": 64.30000001192093,
+          "max": 64.30000001192093
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 216.80000001192093,
+          "p95": 244.69999998807907,
+          "max": 244.69999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 230.60000002384186,
+          "p95": 237.60000002384186,
+          "max": 237.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 2788.5,
+          "p95": 3091.300000011921,
+          "max": 3091.300000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 2682.300000011921,
+          "p95": 2830.899999976158,
+          "max": 2830.899999976158
+        }
+      ],
+      "continuousPreviewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 166,
+          "p95": 166.30000001192093,
+          "max": 166.30000001192093
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 169.5,
+          "p95": 169.9000000357628,
+          "max": 169.9000000357628
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 358.30000001192093,
+          "p95": 360.5,
+          "max": 360.5
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 351.80000001192093,
+          "p95": 358.60000002384186,
+          "max": 358.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 3312.199999988079,
+          "p95": 4043.800000011921,
+          "max": 4043.800000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 2859.899999976158,
+          "p95": 3023.300000011921,
+          "max": 3023.300000011921
+        }
+      ],
+      "continuousPreviewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 16,
+          "p95": 16.30000001192093,
+          "max": 16.30000001192093
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 19.5,
+          "p95": 19.900000035762787,
+          "max": 19.900000035762787
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 208.30000001192093,
+          "p95": 210.5,
+          "max": 210.5
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 201.80000001192093,
+          "p95": 208.60000002384186,
+          "max": 208.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 3162.199999988079,
+          "p95": 3893.800000011921,
+          "max": 3893.800000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 2709.899999976158,
+          "p95": 2873.300000011921,
+          "max": 2873.300000011921
+        }
+      ],
+      "opens": [
+        {
+          "group": "T13-small:first-open",
+          "n": 1,
+          "p50": 105.61580000000004,
+          "p95": 105.61580000000004,
+          "max": 105.61580000000004
+        },
+        {
+          "group": "T13-100k:first-open",
+          "n": 1,
+          "p50": 51.86869999999908,
+          "p95": 51.86869999999908,
+          "max": 51.86869999999908
+        },
+        {
+          "group": "T13-1MiB:first-open",
+          "n": 1,
+          "p50": 86.44069999999192,
+          "p95": 86.44069999999192,
+          "max": 86.44069999999192
+        },
+        {
+          "group": "T13-legacy:first-open",
+          "n": 1,
+          "p50": 135.58379999999306,
+          "p95": 135.58379999999306,
+          "max": 135.58379999999306
+        },
+        {
+          "group": "T13-small:reopen",
+          "n": 5,
+          "p50": 47.99949999997625,
+          "p95": 61.04279999999562,
+          "max": 61.04279999999562
+        },
+        {
+          "group": "T13-100k:reopen",
+          "n": 5,
+          "p50": 48.192600000009406,
+          "p95": 55.74829999997746,
+          "max": 55.74829999997746
+        },
+        {
+          "group": "T13-1MiB:reopen",
+          "n": 5,
+          "p50": 84.61730000001262,
+          "p95": 94.86840000000666,
+          "max": 94.86840000000666
+        }
+      ],
+      "soak": null,
+      "budgets": {
+        "input100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 300,
+            "p95": 28.840000000003783,
+            "limit": 50,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 300,
+            "p95": 25.856699999996636,
+            "limit": 50,
+            "passed": true
+          }
+        ],
+        "preview100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 10,
+            "p95": 244.69999998807907,
+            "limit": 300,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 10,
+            "p95": 237.60000002384186,
+            "limit": 300,
+            "passed": true
+          }
+        ],
+        "open1MiB": [
+          {
+            "group": "T13-1MiB:first-open",
+            "n": 1,
+            "max": 86.44069999999192,
+            "limit": 2000,
+            "passed": true
+          },
+          {
+            "group": "T13-1MiB:reopen",
+            "n": 5,
+            "max": 94.86840000000666,
+            "limit": 700,
+            "passed": true
+          }
+        ]
+      }
+    },
+    "candidate-performance-2": {
+      "evidence": "failed.json",
+      "runCompleted": false,
+      "machine": {
+        "power": "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+        "fresh": true,
+        "backups": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701\\backups-v2",
+        "recordedAt": "2026-10-19T13:27:55.5050048+08:00",
+        "cpu": {
+          "Name": "12th Gen Intel(R) Core(TM) i7-12700H",
+          "NumberOfCores": 14,
+          "NumberOfLogicalProcessors": 20,
+          "MaxClockSpeed": 2300
+        },
+        "appId": "com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701",
+        "drafts": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701\\drafts-v1",
+        "database": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701\\mosaicmind.db",
+        "assets": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701\\assets",
+        "os": {
+          "Caption": "Microsoft Windows 11 Enterprise",
+          "Version": "10.0.26300",
+          "BuildNumber": "26300",
+          "TotalVisibleMemorySize": 16474616,
+          "FreePhysicalMemory": 3712020
+        },
+        "executable": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t13-20261019132701\\mosaicmind.exe",
+        "root": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019132701",
+        "sha256": "AA862CCC1CDCD0D205E910A6EECE85CBA9E3A3EB8A4A339C4979968D2D03CEFF"
+      },
+      "startedAt": "2026-10-19T05:27:58.154Z",
+      "failures": [
+        {
+          "time": "2026-10-19T05:32:01.836Z",
+          "error": "Error: Full source/index mismatch after all individual keys: T13-legacy\n    at file:///C:/Users/LCX/Desktop/MosaicMind/scripts/markdown-t14-performance.mjs:97:387"
+        }
+      ],
+      "domVerified": 2100,
+      "inputCount": 2100,
+      "hostToSecondFrame": [
+        {
+          "group": "T13-small:auto",
+          "n": 300,
+          "p50": 15.093899999999849,
+          "p95": 18.399900000000343,
+          "max": 24.460700000000088
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 15.196400000000722,
+          "p95": 18.21350000000166,
+          "max": 22.62289999999848
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 300,
+          "p50": 25.788899999999558,
+          "p95": 29.33139999999912,
+          "max": 50.685199999999895
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 22.37260000000242,
+          "p95": 26.752599999999802,
+          "max": 34.554400000000896
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 300,
+          "p50": 140.01350000000093,
+          "p95": 184.28160000000207,
+          "max": 507.70640000001004
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 70.35799999997835,
+          "p95": 112.52410000000964,
+          "max": 379.9447999999975
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 14.4829000000027,
+          "p95": 17.917799999995623,
+          "max": 24.82610000000568
+        }
+      ],
+      "eventToFirstFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 3,
+          "p95": 6.5,
+          "max": 7.699999988079071
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 3.900000035762787,
+          "p95": 6.900000035762787,
+          "max": 9
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 8.5,
+          "p95": 9.5,
+          "max": 22.200000047683716
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 6.199999988079071,
+          "p95": 8.300000011920929,
+          "max": 17.5
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 63.5,
+          "p95": 73.19999998807907,
+          "max": 152
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 33.59999996423721,
+          "p95": 42.80000001192093,
+          "max": 130.80000001192093
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 2.600000023841858,
+          "p95": 6.300000011920929,
+          "max": 7.5
+        }
+      ],
+      "eventToSecondFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 9.899999976158142,
+          "p95": 13.300000011920929,
+          "max": 14.199999988079071
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 10.399999976158142,
+          "p95": 13.300000011920929,
+          "max": 13.800000011920929
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 13.799999952316284,
+          "p95": 15.899999976158142,
+          "max": 28.30000001192093
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 10.399999976158142,
+          "p95": 13.899999976158142,
+          "max": 20.799999952316284
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 109,
+          "p95": 128.19999998807907,
+          "max": 242.10000002384186
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 56.700000047683716,
+          "p95": 74,
+          "max": 153.60000002384186
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 9.600000023841858,
+          "p95": 13.199999988079071,
+          "max": 14.400000035762787
+        }
+      ],
+      "previewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 199.9000000357628,
+          "p95": 206.0999999642372,
+          "max": 206.0999999642372
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 199.39999997615814,
+          "p95": 213.39999997615814,
+          "max": 213.39999997615814
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 360.5,
+          "p95": 392.60000002384186,
+          "max": 392.60000002384186
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 360,
+          "p95": 408.60000002384186,
+          "max": 408.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 2894.199999988079,
+          "p95": 2998.099999964237,
+          "max": 2998.099999964237
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 2894.5,
+          "p95": 2998.600000023842,
+          "max": 2998.600000023842
+        }
+      ],
+      "previewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 49.90000003576279,
+          "p95": 56.09999996423721,
+          "max": 56.09999996423721
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 49.39999997615814,
+          "p95": 63.39999997615814,
+          "max": 63.39999997615814
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 210.5,
+          "p95": 242.60000002384186,
+          "max": 242.60000002384186
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 210,
+          "p95": 258.60000002384186,
+          "max": 258.60000002384186
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 2744.199999988079,
+          "p95": 2848.099999964237,
+          "max": 2848.099999964237
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 2744.5,
+          "p95": 2848.600000023842,
+          "max": 2848.600000023842
+        }
+      ],
+      "continuousPreviewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 171,
+          "p95": 171.60000002384186,
+          "max": 171.60000002384186
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 170.4000000357628,
+          "p95": 170.9000000357628,
+          "max": 170.9000000357628
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 360.60000002384186,
+          "p95": 364.69999998807907,
+          "max": 364.69999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 360.5,
+          "p95": 362.5,
+          "max": 362.5
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 3137,
+          "p95": 4039.5,
+          "max": 4039.5
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 2876.900000035763,
+          "p95": 2897.300000011921,
+          "max": 2897.300000011921
+        }
+      ],
+      "continuousPreviewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 21,
+          "p95": 21.600000023841858,
+          "max": 21.600000023841858
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 20.400000035762787,
+          "p95": 20.900000035762787,
+          "max": 20.900000035762787
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 210.60000002384186,
+          "p95": 214.69999998807907,
+          "max": 214.69999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 210.5,
+          "p95": 212.5,
+          "max": 212.5
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 2987,
+          "p95": 3889.5,
+          "max": 3889.5
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 2726.900000035763,
+          "p95": 2747.300000011921,
+          "max": 2747.300000011921
+        }
+      ],
+      "opens": [
+        {
+          "group": "T13-small:first-open",
+          "n": 1,
+          "p50": 108.20039999999972,
+          "p95": 108.20039999999972,
+          "max": 108.20039999999972
+        },
+        {
+          "group": "T13-100k:first-open",
+          "n": 1,
+          "p50": 56.8234999999986,
+          "p95": 56.8234999999986,
+          "max": 56.8234999999986
+        },
+        {
+          "group": "T13-1MiB:first-open",
+          "n": 1,
+          "p50": 107.48709999999846,
+          "p95": 107.48709999999846,
+          "max": 107.48709999999846
+        },
+        {
+          "group": "T13-legacy:first-open",
+          "n": 1,
+          "p50": 163.74319999999716,
+          "p95": 163.74319999999716,
+          "max": 163.74319999999716
+        },
+        {
+          "group": "T13-small:reopen",
+          "n": 5,
+          "p50": 48.2043999999878,
+          "p95": 55.01259999998729,
+          "max": 55.01259999998729
+        },
+        {
+          "group": "T13-100k:reopen",
+          "n": 5,
+          "p50": 47.008399999991525,
+          "p95": 48.039300000004005,
+          "max": 48.039300000004005
+        },
+        {
+          "group": "T13-1MiB:reopen",
+          "n": 5,
+          "p50": 75.77700000000186,
+          "p95": 84.28169999999227,
+          "max": 84.28169999999227
+        }
+      ],
+      "soak": null,
+      "budgets": {
+        "input100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 300,
+            "p95": 29.33139999999912,
+            "limit": 50,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 300,
+            "p95": 26.752599999999802,
+            "limit": 50,
+            "passed": true
+          }
+        ],
+        "preview100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 10,
+            "p95": 242.60000002384186,
+            "limit": 300,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 10,
+            "p95": 258.60000002384186,
+            "limit": 300,
+            "passed": true
+          }
+        ],
+        "open1MiB": [
+          {
+            "group": "T13-1MiB:first-open",
+            "n": 1,
+            "max": 107.48709999999846,
+            "limit": 2000,
+            "passed": true
+          },
+          {
+            "group": "T13-1MiB:reopen",
+            "n": 5,
+            "max": 84.28169999999227,
+            "limit": 700,
+            "passed": true
+          }
+        ]
+      }
+    },
+    "candidate-performance-3": {
+      "evidence": "raw.json",
+      "runCompleted": true,
+      "machine": {
+        "power": "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+        "fresh": true,
+        "backups": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114\\backups-v2",
+        "recordedAt": "2026-10-19T13:42:05.8471735+08:00",
+        "cpu": {
+          "Name": "12th Gen Intel(R) Core(TM) i7-12700H",
+          "NumberOfCores": 14,
+          "NumberOfLogicalProcessors": 20,
+          "MaxClockSpeed": 2300
+        },
+        "appId": "com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114",
+        "drafts": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114\\drafts-v1",
+        "database": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114\\mosaicmind.db",
+        "assets": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114\\assets",
+        "os": {
+          "Caption": "Microsoft Windows 11 Enterprise",
+          "Version": "10.0.26300",
+          "BuildNumber": "26300",
+          "TotalVisibleMemorySize": 16474616,
+          "FreePhysicalMemory": 3813516
+        },
+        "executable": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t13-20261019134114\\mosaicmind.exe",
+        "root": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261019.t13.run20261019134114",
+        "sha256": "5CE0582689808ADCF2E14B8929CA2C342942417242EB584ABE95BC1E5DE9EC34"
+      },
+      "startedAt": "2026-10-19T05:42:08.271Z",
+      "failures": [],
+      "domVerified": 2100,
+      "inputCount": 2100,
+      "hostToSecondFrame": [
+        {
+          "group": "T13-small:auto",
+          "n": 300,
+          "p50": 15.377900000000409,
+          "p95": 18.794799999999668,
+          "max": 27.236499999999978
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 15.360199999999168,
+          "p95": 18.80329999999958,
+          "max": 22.89589999999953
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 300,
+          "p50": 25.727200000001176,
+          "p95": 29.319900000002235,
+          "max": 54.33360000000175
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 22.308900000003632,
+          "p95": 26.21379999999772,
+          "max": 39.290899999999965
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 300,
+          "p50": 156.9244999999937,
+          "p95": 353.59889999999723,
+          "max": 478.7320999999938
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 73.31099999998696,
+          "p95": 143.45960000000196,
+          "max": 353.8264999999956
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 15.226900000008754,
+          "p95": 18.754199999995762,
+          "max": 32.170799999992596
+        }
+      ],
+      "eventToFirstFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 3.099999964237213,
+          "p95": 6.599999964237213,
+          "max": 9.099999964237213
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 4,
+          "p95": 6.800000011920929,
+          "max": 8.699999988079071
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 8.5,
+          "p95": 9.5,
+          "max": 24.399999976158142
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 6.200000047683716,
+          "p95": 7.600000023841858,
+          "max": 19.5
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 69.10000002384186,
+          "p95": 80.89999997615814,
+          "max": 140.30000001192093
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 34.39999997615814,
+          "p95": 48,
+          "max": 132.20000004768372
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 3.199999988079071,
+          "p95": 6.300000011920929,
+          "max": 7.5
+        }
+      ],
+      "eventToSecondFrame": [
+        {
+          "group": "T13-small:compatible",
+          "n": 300,
+          "p50": 10,
+          "p95": 13.300000011920929,
+          "max": 14.199999988079071
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 300,
+          "p50": 10.5,
+          "p95": 13.300000011920929,
+          "max": 13.900000035762787
+        },
+        {
+          "group": "T13-100k:compatible",
+          "n": 300,
+          "p50": 13.899999976158142,
+          "p95": 15.399999976158142,
+          "max": 31.80000001192093
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 300,
+          "p50": 10.299999952316284,
+          "p95": 13.899999976158142,
+          "max": 24.400000035762787
+        },
+        {
+          "group": "T13-1MiB:compatible",
+          "n": 300,
+          "p50": 123.30000001192093,
+          "p95": 138.70000004768372,
+          "max": 221.10000002384186
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 300,
+          "p50": 58.40000003576279,
+          "p95": 77.90000003576279,
+          "max": 155.20000004768372
+        },
+        {
+          "group": "T13-legacy:tiptap",
+          "n": 300,
+          "p50": 10.200000047683716,
+          "p95": 13.300000011920929,
+          "max": 14.400000035762787
+        }
+      ],
+      "previewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 200.10000002384186,
+          "p95": 211.5999999642372,
+          "max": 211.5999999642372
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 200.30000001192093,
+          "p95": 207.19999998807907,
+          "max": 207.19999998807907
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 381.19999998807907,
+          "p95": 385.19999998807907,
+          "max": 385.19999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 385.89999997615814,
+          "p95": 400.19999998807907,
+          "max": 400.19999998807907
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 3118.2000000476837,
+          "p95": 3252.300000011921,
+          "max": 3252.300000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 3019.7000000476837,
+          "p95": 3123.099999964237,
+          "max": 3123.099999964237
+        }
+      ],
+      "previewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 10,
+          "p50": 50.10000002384186,
+          "p95": 61.59999996423721,
+          "max": 61.59999996423721
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 10,
+          "p50": 50.30000001192093,
+          "p95": 57.19999998807907,
+          "max": 57.19999998807907
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 10,
+          "p50": 231.19999998807907,
+          "p95": 235.19999998807907,
+          "max": 235.19999998807907
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 10,
+          "p50": 235.89999997615814,
+          "p95": 250.19999998807907,
+          "max": 250.19999998807907
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 10,
+          "p50": 2968.2000000476837,
+          "p95": 3102.300000011921,
+          "max": 3102.300000011921
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 10,
+          "p50": 2869.7000000476837,
+          "p95": 2973.099999964237,
+          "max": 2973.099999964237
+        }
+      ],
+      "continuousPreviewTotal": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 170.10000002384186,
+          "p95": 171.80000001192093,
+          "max": 171.80000001192093
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 162.39999997615814,
+          "p95": 174.39999997615814,
+          "max": 174.39999997615814
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 367.30000001192093,
+          "p95": 371.4000000357628,
+          "max": 371.4000000357628
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 353,
+          "p95": 361.19999998807907,
+          "max": 361.19999998807907
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 4169.100000023842,
+          "p95": 5572.5,
+          "max": 5572.5
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 3109.800000011921,
+          "p95": 5653.5,
+          "max": 5653.5
+        }
+      ],
+      "continuousPreviewMinus150": [
+        {
+          "group": "T13-small:auto",
+          "n": 3,
+          "p50": 20.100000023841858,
+          "p95": 21.80000001192093,
+          "max": 21.80000001192093
+        },
+        {
+          "group": "T13-small:standard",
+          "n": 3,
+          "p50": 12.399999976158142,
+          "p95": 24.399999976158142,
+          "max": 24.399999976158142
+        },
+        {
+          "group": "T13-100k:auto",
+          "n": 3,
+          "p50": 217.30000001192093,
+          "p95": 221.4000000357628,
+          "max": 221.4000000357628
+        },
+        {
+          "group": "T13-100k:standard",
+          "n": 3,
+          "p50": 203,
+          "p95": 211.19999998807907,
+          "max": 211.19999998807907
+        },
+        {
+          "group": "T13-1MiB:auto",
+          "n": 3,
+          "p50": 4019.100000023842,
+          "p95": 5422.5,
+          "max": 5422.5
+        },
+        {
+          "group": "T13-1MiB:standard",
+          "n": 3,
+          "p50": 2959.800000011921,
+          "p95": 5503.5,
+          "max": 5503.5
+        }
+      ],
+      "opens": [
+        {
+          "group": "T13-small:first-open",
+          "n": 1,
+          "p50": 113.36360000000013,
+          "p95": 113.36360000000013,
+          "max": 113.36360000000013
+        },
+        {
+          "group": "T13-100k:first-open",
+          "n": 1,
+          "p50": 59.75,
+          "p95": 59.75,
+          "max": 59.75
+        },
+        {
+          "group": "T13-1MiB:first-open",
+          "n": 1,
+          "p50": 95.43600000000151,
+          "p95": 95.43600000000151,
+          "max": 95.43600000000151
+        },
+        {
+          "group": "T13-legacy:first-open",
+          "n": 1,
+          "p50": 163.41440000000875,
+          "p95": 163.41440000000875,
+          "max": 163.41440000000875
+        },
+        {
+          "group": "T13-small:reopen",
+          "n": 5,
+          "p50": 50.99629999999888,
+          "p95": 68.14379999999073,
+          "max": 68.14379999999073
+        },
+        {
+          "group": "T13-100k:reopen",
+          "n": 5,
+          "p50": 48.20799999998417,
+          "p95": 55.01419999997597,
+          "max": 55.01419999997597
+        },
+        {
+          "group": "T13-1MiB:reopen",
+          "n": 5,
+          "p50": 82.71170000001439,
+          "p95": 94.2442999999912,
+          "max": 94.2442999999912
+        }
+      ],
+      "soak": null,
+      "budgets": {
+        "input100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 300,
+            "p95": 29.319900000002235,
+            "limit": 50,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 300,
+            "p95": 26.21379999999772,
+            "limit": 50,
+            "passed": true
+          }
+        ],
+        "preview100k": [
+          {
+            "group": "T13-100k:auto",
+            "n": 10,
+            "p95": 235.19999998807907,
+            "limit": 300,
+            "passed": true
+          },
+          {
+            "group": "T13-100k:standard",
+            "n": 10,
+            "p95": 250.19999998807907,
+            "limit": 300,
+            "passed": true
+          }
+        ],
+        "open1MiB": [
+          {
+            "group": "T13-1MiB:first-open",
+            "n": 1,
+            "max": 95.43600000000151,
+            "limit": 2000,
+            "passed": true
+          },
+          {
+            "group": "T13-1MiB:reopen",
+            "n": 5,
+            "max": 94.2442999999912,
+            "limit": 700,
+            "passed": true
+          }
+        ]
+      }
+    },
+    "candidate-soak-1": {
+      "evidence": "raw.json",
+      "runCompleted": true,
+      "machine": {
+        "power": "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)",
+        "fresh": true,
+        "backups": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255\\backups-v2",
+        "recordedAt": "2026-10-19T13:33:48.6593459+08:00",
+        "cpu": {
+          "Name": "12th Gen Intel(R) Core(TM) i7-12700H",
+          "NumberOfCores": 14,
+          "NumberOfLogicalProcessors": 20,
+          "MaxClockSpeed": 2300
+        },
+        "appId": "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255",
+        "drafts": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255\\drafts-v1",
+        "database": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255\\mosaicmind.db",
+        "assets": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255\\assets",
+        "os": {
+          "Caption": "Microsoft Windows 11 Enterprise",
+          "Version": "10.0.26300",
+          "BuildNumber": "26300",
+          "TotalVisibleMemorySize": 16474616,
+          "FreePhysicalMemory": 4693664
+        },
+        "executable": "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t13-20261019133255\\mosaicmind.exe",
+        "root": "C:\\Users\\LCX\\AppData\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255",
+        "sha256": "2E9F035F2BF90295D330D0E8F15AD82DCD6A6A68DC2337703F7460997316B74E"
+      },
+      "startedAt": "2026-10-19T05:33:51.061Z",
+      "failures": [],
+      "domVerified": 0,
+      "inputCount": 0,
+      "hostToSecondFrame": [],
+      "eventToFirstFrame": [],
+      "eventToSecondFrame": [],
+      "previewTotal": [],
+      "previewMinus150": [],
+      "continuousPreviewTotal": [],
+      "continuousPreviewMinus150": [],
+      "opens": [],
+      "soak": {
+        "startedAt": "2026-10-19T05:33:52.636Z",
+        "finishedAt": "2026-10-19T05:35:14.563Z",
+        "elapsedMs": 81927,
+        "cycles": 3,
+        "counts": {
+          "resource-ui-import": 1,
+          "image-viewport-fixture": 1,
+          "input-probe": 2,
+          "fixed-export": 2,
+          "history-diff": 4,
+          "history-preview": 4,
+          "history-close": 4,
+          "fixed-backup": 1,
+          "switch": 9,
+          "display-mode": 27,
+          "edit-undo-redo-save": 5,
+          "image-viewport": 12,
+          "outline-jump": 3,
+          "find-replace-undo": 2,
+          "appearance": 1,
+          "cycle": 3,
+          "image-failure": 1,
+          "image-retry": 1
+        },
+        "timeline": [
+          {
+            "time": "2026-10-19T05:33:54.306Z",
+            "elapsed": 1670,
+            "kind": "resource-ui-import",
+            "files": 3
+          },
+          {
+            "time": "2026-10-19T05:33:55.131Z",
+            "elapsed": 2495,
+            "kind": "image-viewport-fixture",
+            "references": 24
+          },
+          {
+            "time": "2026-10-19T05:34:00.240Z",
+            "elapsed": 7604,
+            "kind": "input-probe",
+            "period": "early",
+            "samples": [
+              32.14800000000014,
+              22.108500000000276,
+              24.242299999999886,
+              18.933899999999994,
+              42.657499999999345,
+              23.01800000000003,
+              18.481000000000677,
+              21.606299999999464,
+              25.019999999999527,
+              20.59770000000026,
+              17.21680000000015,
+              20.27430000000004,
+              22.680099999999584,
+              17.960000000000036,
+              22.629500000000007,
+              18.812600000000202,
+              22.44789999999921,
+              17.09639999999945,
+              21.878899999999703,
+              24.346300000000156,
+              19.801900000000387,
+              22.95589999999993,
+              18.53939999999966,
+              20.520800000000236,
+              23.383499999999913,
+              18.851599999999962,
+              21.994299999999384,
+              23.000500000000102,
+              17.88379999999961,
+              21.03020000000015,
+              22.486400000000685,
+              18.253200000000106,
+              21.326200000000426,
+              16.978800000000774,
+              20.997599999999693,
+              22.123599999999897,
+              16.631899999999405,
+              21.629300000000512,
+              21.230599999999868,
+              22.588600000000042,
+              23.777600000000348,
+              18.277099999999336,
+              21.96349999999984,
+              16.889099999999416,
+              20.421400000000176,
+              22.43119999999999,
+              17.53060000000005,
+              20.765399999999318,
+              22.54059999999936,
+              18.500500000000102,
+              20.465799999999945,
+              22.585900000000038,
+              17.17910000000029,
+              22.055599999999686,
+              23.72320000000036,
+              18.359800000000178,
+              23.04869999999937,
+              24.150700000000143,
+              20.085299999999734,
+              21.516500000000633,
+              22.986300000000483,
+              17.07720000000063,
+              21.231000000000677,
+              22.29529999999977,
+              17.542499999999563,
+              23.1859000000004,
+              17.44589999999971,
+              22.191000000000713,
+              16.609699999999975,
+              22.771600000000035,
+              23.16269999999986,
+              17.960799999999836,
+              21.519899999999325,
+              16.981400000000576,
+              19.815999999999804,
+              21.346400000000358,
+              23.911000000000058,
+              19.075299999998606,
+              22.372600000000602,
+              16.6221000000005,
+              21.41570000000138,
+              22.458699999999226,
+              17.4354000000003,
+              21.683000000000902,
+              23.348500000000058,
+              19.147899999999936,
+              16.20100000000093,
+              20.295799999999872,
+              23.257900000000518,
+              19.118599999999788,
+              20.176900000000387,
+              22.527099999999336,
+              23.180900000001202,
+              17.336999999999534,
+              21.22019999999975,
+              22.188599999999497,
+              18.42410000000018,
+              21.97650000000067,
+              17.14520000000084,
+              19.442199999999502
+            ]
+          },
+          {
+            "time": "2026-10-19T05:34:01.102Z",
+            "elapsed": 8466,
+            "kind": "fixed-export",
+            "target": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t14-20261019\\candidate-soak-1\\soak-fixed-0.md",
+            "bytes": 9365
+          },
+          {
+            "time": "2026-10-19T05:34:02.192Z",
+            "elapsed": 9556,
+            "kind": "history-diff"
+          },
+          {
+            "time": "2026-10-19T05:34:02.272Z",
+            "elapsed": 9636,
+            "kind": "history-preview"
+          },
+          {
+            "time": "2026-10-19T05:34:02.283Z",
+            "elapsed": 9647,
+            "kind": "history-close"
+          },
+          {
+            "time": "2026-10-19T05:34:07.353Z",
+            "elapsed": 14717,
+            "kind": "fixed-backup",
+            "filename": "\\\\?\\C:\\Users\\LCX\\AppData\\Local\\Packages\\OpenAI.Codex_2p2nqsd0c76g0\\LocalCache\\Roaming\\com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019133255\\backups-v2\\681e7bd4-d388-4e07-a79d-34e7ee308892.mosaicmind-backup",
+            "bytes": 5720726,
+            "records": 8
+          },
+          {
+            "time": "2026-10-19T05:34:07.377Z",
+            "elapsed": 14741,
+            "kind": "switch",
+            "title": "T13-small",
+            "ms": 8.429299999999785
+          },
+          {
+            "time": "2026-10-19T05:34:07.379Z",
+            "elapsed": 14743,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:07.381Z",
+            "elapsed": 14745,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:07.383Z",
+            "elapsed": 14747,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:08.101Z",
+            "elapsed": 15465,
+            "kind": "edit-undo-redo-save",
+            "title": "T13-small",
+            "saveFromLastKey": 683.7533000000003
+          },
+          {
+            "time": "2026-10-19T05:34:08.226Z",
+            "elapsed": 15590,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:08.352Z",
+            "elapsed": 15716,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:08.477Z",
+            "elapsed": 15841,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:08.600Z",
+            "elapsed": 15964,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:08.611Z",
+            "elapsed": 15975,
+            "kind": "outline-jump"
+          },
+          {
+            "time": "2026-10-19T05:34:09.332Z",
+            "elapsed": 16696,
+            "kind": "find-replace-undo"
+          },
+          {
+            "time": "2026-10-19T05:34:09.415Z",
+            "elapsed": 16779,
+            "kind": "history-diff"
+          },
+          {
+            "time": "2026-10-19T05:34:09.486Z",
+            "elapsed": 16850,
+            "kind": "history-preview"
+          },
+          {
+            "time": "2026-10-19T05:34:09.497Z",
+            "elapsed": 16861,
+            "kind": "history-close"
+          },
+          {
+            "time": "2026-10-19T05:34:09.537Z",
+            "elapsed": 16901,
+            "kind": "appearance"
+          },
+          {
+            "time": "2026-10-19T05:34:09.751Z",
+            "elapsed": 17115,
+            "kind": "switch",
+            "title": "T13-100k",
+            "ms": 208.96039999999994
+          },
+          {
+            "time": "2026-10-19T05:34:09.754Z",
+            "elapsed": 17118,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:09.772Z",
+            "elapsed": 17136,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:09.777Z",
+            "elapsed": 17141,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:10.791Z",
+            "elapsed": 18155,
+            "kind": "edit-undo-redo-save",
+            "title": "T13-100k",
+            "saveFromLastKey": 715.0331000000006
+          },
+          {
+            "time": "2026-10-19T05:34:11.985Z",
+            "elapsed": 19349,
+            "kind": "switch",
+            "title": "T13-1MiB",
+            "ms": 1163.5135999999984
+          },
+          {
+            "time": "2026-10-19T05:34:11.988Z",
+            "elapsed": 19352,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:12.146Z",
+            "elapsed": 19510,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:12.172Z",
+            "elapsed": 19536,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:16.005Z",
+            "elapsed": 23369,
+            "kind": "edit-undo-redo-save",
+            "title": "T13-1MiB",
+            "saveFromLastKey": 1287.7862999999998
+          },
+          {
+            "time": "2026-10-19T05:34:17.163Z",
+            "elapsed": 24527,
+            "kind": "cycle",
+            "cycle": 1
+          },
+          {
+            "time": "2026-10-19T05:34:27.612Z",
+            "elapsed": 34976,
+            "kind": "switch",
+            "title": "T13-small",
+            "ms": 228.49820000000182
+          },
+          {
+            "time": "2026-10-19T05:34:27.617Z",
+            "elapsed": 34981,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:27.625Z",
+            "elapsed": 34989,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:27.633Z",
+            "elapsed": 34997,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:28.346Z",
+            "elapsed": 35710,
+            "kind": "edit-undo-redo-save",
+            "title": "T13-small",
+            "saveFromLastKey": 669.523500000003
+          },
+          {
+            "time": "2026-10-19T05:34:28.470Z",
+            "elapsed": 35834,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:28.595Z",
+            "elapsed": 35959,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:28.718Z",
+            "elapsed": 36082,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:28.842Z",
+            "elapsed": 36206,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:28.853Z",
+            "elapsed": 36217,
+            "kind": "outline-jump"
+          },
+          {
+            "time": "2026-10-19T05:34:28.941Z",
+            "elapsed": 36305,
+            "kind": "history-diff"
+          },
+          {
+            "time": "2026-10-19T05:34:29.013Z",
+            "elapsed": 36377,
+            "kind": "history-preview"
+          },
+          {
+            "time": "2026-10-19T05:34:29.027Z",
+            "elapsed": 36391,
+            "kind": "history-close"
+          },
+          {
+            "time": "2026-10-19T05:34:29.212Z",
+            "elapsed": 36576,
+            "kind": "switch",
+            "title": "T13-100k",
+            "ms": 180.1209000000017
+          },
+          {
+            "time": "2026-10-19T05:34:29.214Z",
+            "elapsed": 36578,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:29.216Z",
+            "elapsed": 36580,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:29.220Z",
+            "elapsed": 36584,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:30.385Z",
+            "elapsed": 37749,
+            "kind": "switch",
+            "title": "T13-1MiB",
+            "ms": 1162.311099999999
+          },
+          {
+            "time": "2026-10-19T05:34:30.387Z",
+            "elapsed": 37751,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:30.527Z",
+            "elapsed": 37891,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:30.549Z",
+            "elapsed": 37913,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:31.515Z",
+            "elapsed": 38879,
+            "kind": "image-failure"
+          },
+          {
+            "time": "2026-10-19T05:34:31.561Z",
+            "elapsed": 38925,
+            "kind": "image-retry"
+          },
+          {
+            "time": "2026-10-19T05:34:32.627Z",
+            "elapsed": 39991,
+            "kind": "cycle",
+            "cycle": 2
+          },
+          {
+            "time": "2026-10-19T05:34:47.404Z",
+            "elapsed": 54768,
+            "kind": "switch",
+            "title": "T13-small",
+            "ms": 9.16540000000532
+          },
+          {
+            "time": "2026-10-19T05:34:47.406Z",
+            "elapsed": 54770,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:47.408Z",
+            "elapsed": 54772,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:47.409Z",
+            "elapsed": 54773,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:48.111Z",
+            "elapsed": 55475,
+            "kind": "edit-undo-redo-save",
+            "title": "T13-small",
+            "saveFromLastKey": 664.4179999999978
+          },
+          {
+            "time": "2026-10-19T05:34:48.233Z",
+            "elapsed": 55597,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:48.359Z",
+            "elapsed": 55723,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:48.484Z",
+            "elapsed": 55848,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:48.610Z",
+            "elapsed": 55974,
+            "kind": "image-viewport"
+          },
+          {
+            "time": "2026-10-19T05:34:48.618Z",
+            "elapsed": 55982,
+            "kind": "outline-jump"
+          },
+          {
+            "time": "2026-10-19T05:34:49.373Z",
+            "elapsed": 56737,
+            "kind": "find-replace-undo"
+          },
+          {
+            "time": "2026-10-19T05:34:49.454Z",
+            "elapsed": 56818,
+            "kind": "history-diff"
+          },
+          {
+            "time": "2026-10-19T05:34:49.529Z",
+            "elapsed": 56893,
+            "kind": "history-preview"
+          },
+          {
+            "time": "2026-10-19T05:34:49.539Z",
+            "elapsed": 56903,
+            "kind": "history-close"
+          },
+          {
+            "time": "2026-10-19T05:34:49.742Z",
+            "elapsed": 57106,
+            "kind": "switch",
+            "title": "T13-100k",
+            "ms": 201.86869999999908
+          },
+          {
+            "time": "2026-10-19T05:34:49.744Z",
+            "elapsed": 57108,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:49.767Z",
+            "elapsed": 57131,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:49.772Z",
+            "elapsed": 57136,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:51.137Z",
+            "elapsed": 58501,
+            "kind": "switch",
+            "title": "T13-1MiB",
+            "ms": 1291.0996999999988
+          },
+          {
+            "time": "2026-10-19T05:34:51.142Z",
+            "elapsed": 58506,
+            "kind": "display-mode",
+            "mode": "源码"
+          },
+          {
+            "time": "2026-10-19T05:34:51.280Z",
+            "elapsed": 58644,
+            "kind": "display-mode",
+            "mode": "预览"
+          },
+          {
+            "time": "2026-10-19T05:34:51.307Z",
+            "elapsed": 58671,
+            "kind": "display-mode",
+            "mode": "分栏"
+          },
+          {
+            "time": "2026-10-19T05:34:52.941Z",
+            "elapsed": 60305,
+            "kind": "cycle",
+            "cycle": 3
+          },
+          {
+            "time": "2026-10-19T05:35:12.763Z",
+            "elapsed": 80127,
+            "kind": "input-probe",
+            "period": "late",
+            "samples": [
+              30.59219999999914,
+              21.78399999999965,
+              21.8069000000105,
+              39.1475000000064,
+              36.207500000004075,
+              23.018500000005588,
+              24.057800000009593,
+              19.732499999998254,
+              21.952699999994365,
+              23.425900000002002,
+              17.72520000000077,
+              21.71700000000419,
+              23.179999999993015,
+              25.04340000000957,
+              20.93180000000575,
+              22.36609999999928,
+              24.0399000000034,
+              20.13069999999425,
+              22.458599999998114,
+              17.896300000007614,
+              21.982099999993807,
+              17.885800000003655,
+              22.03880000000936,
+              23.057300000000396,
+              18.6987999999983,
+              22.45910000000731,
+              17.908199999990757,
+              21.5112999999983,
+              22.99680000000808,
+              17.549499999993714,
+              21.021999999997206,
+              23.642399999996996,
+              18.608299999992596,
+              21.33190000000468,
+              22.807800000009593,
+              24.79639999999199,
+              20.88640000000305,
+              22.79110000000219,
+              18.242599999997765,
+              21.67029999999795,
+              17.365399999995134,
+              20.374300000010408,
+              22.342700000008335,
+              18.42960000000312,
+              20.793899999989662,
+              23.434600000007777,
+              24.73760000000766,
+              19.50800000000163,
+              23.160499999998137,
+              23.36009999999078,
+              19.025299999993877,
+              22.735399999990477,
+              18.380199999999604,
+              22.243900000001304,
+              23.67750000000524,
+              18.131300000008196,
+              21.516499999997905,
+              23.56130000000121,
+              19.626800000012736,
+              22.624100000000908,
+              17.914400000008754,
+              21.630999999993946,
+              16.975399999995716,
+              27.205100000006496,
+              22.509699999995064,
+              17.500199999994948,
+              22.31940000000759,
+              24.193799999993644,
+              20.181400000001304,
+              21.372500000012224,
+              24.022299999996903,
+              19.37489999999525,
+              22.503599999996368,
+              17.938399999999092,
+              22.328800000002957,
+              25.234499999991385,
+              25.680399999997462,
+              19.869800000000396,
+              22.264400000000023,
+              23.92819999999483,
+              18.37029999999504,
+              22.04649999999674,
+              23.97929999999178,
+              19.185599999997066,
+              23.159599999999045,
+              23.828699999998207,
+              19.074599999992643,
+              21.41689999999653,
+              22.992199999993318,
+              17.85899999999674,
+              21.52270000000135,
+              23.17379999998957,
+              17.949699999997392,
+              21.399499999999534,
+              23.54639999999199,
+              17.75140000000829,
+              22.51009999999951,
+              23.581200000000536,
+              18.296799999996438,
+              21.908699999999953
+            ]
+          },
+          {
+            "time": "2026-10-19T05:35:13.588Z",
+            "elapsed": 80952,
+            "kind": "fixed-export",
+            "target": "C:\\Users\\LCX\\Desktop\\MosaicMind\\docs\\audit\\markdown-t14-20261019\\candidate-soak-1\\soak-fixed-1.md",
+            "bytes": 9370
+          }
+        ],
+        "forcedGC": false
+      },
+      "budgets": {
+        "input100k": [],
+        "preview100k": [],
+        "open1MiB": []
+      }
+    }
+  }
+}

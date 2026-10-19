@@ -1,7 +1,0 @@
-﻿{
-    "path":  "C:\\Users\\LCX\\Desktop\\MosaicMind\\src-tauri\\target\\markdown-t5-smoke\\mosaicmind.exe",
-    "pid":  20792,
-    "cleanupAt":  "2026-10-16T17:58:02.7398148+08:00",
-    "normalCloseRequested":  true,
-    "diagnostic":  "100k CDP Input.insertText timed out at 15s; Runtime.evaluate remained unresponsive for another 7s; test-only process terminated for cleanup, NOT a successful normal close or restart"
-}
