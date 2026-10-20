@@ -19,6 +19,7 @@ import { previewSchema } from './markdownPreviewSchema';
 import { deriveMarkdown, type MarkdownDerived } from '../editor/markdownDerived';
 import { resourceId } from '../domain/resourceReferences';
 import { exportTargets, type ExportTargets } from './markdownExportSource';
+import { previewSignatures } from './markdownPreviewCache';
 
 export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets; previewKeys?: string[]; timings?: Record<string, number> }
 export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' }
@@ -53,7 +54,7 @@ export const sanitizePreviewTree = (tree: Root): Root => sanitizer.runSync(tree)
 
 /** Derived data only: never serialize the AST back into authoritative Markdown. */
 export function analyzeMarkdown(source: string, purpose?: 'references'): MarkdownAnalysis {
-  const started = performance.now(); let highlightMs = 0;
+  const started = performance.now(); let highlightMs = 0, highlightedCharacters = 0;
   const rawBlock = (value: string): Element => ({ type: 'element', tagName: 'pre', properties: { className: ['md-frontmatter'] },
     children: [{ type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value }] }] });
   const options: Options = {
@@ -93,7 +94,9 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
         const start = performance.now();
         const language = node.lang ?? '';
         const name = aliases[language.toLowerCase()] ?? language.toLowerCase();
-        const children = highlighter.registered(name) ? highlighter.highlight(name, node.value).children.filter(child => child.type !== 'doctype') : [{ type: 'text' as const, value: node.value }];
+        const highlight = node.value.length <= 16_384 && highlightedCharacters + node.value.length <= 65_536 && highlighter.registered(name);
+        if (highlight) highlightedCharacters += node.value.length;
+        const children = highlight ? highlighter.highlight(name, node.value).children.filter(child => child.type !== 'doctype') : [{ type: 'text' as const, value: node.value }];
         highlightMs += performance.now() - start;
         return { type: 'element', tagName: 'pre', properties: {},
           children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
@@ -128,6 +131,6 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   const tree = processor.runSync(ast) as unknown as Root;
   const converted = performance.now(), sanitized = sanitizePreviewTree(tree), cleaned = performance.now();
   const derived = deriveMarkdown(ast, source), targets = exportTargets(ast, source), derivedAt = performance.now();
-  const previewKeys = sanitized.children.map(node => JSON.stringify(node));
+  const previewKeys = previewSignatures(sanitized);
   return { ast, tree: sanitized, derived, exportTargets: targets, previewKeys, timings: { parseMs: parsed-started, transformMs: converted-parsed, highlightMs, sanitizeMs: cleaned-converted, deriveMs: derivedAt-cleaned, keyMs: performance.now()-derivedAt, totalMs: performance.now()-started } };
 }

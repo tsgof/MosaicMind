@@ -215,7 +215,7 @@ describe('desktop workspace UI', () => {
     const selection = editor.state.selection;
     const depth = undoDepth(editor.state);
     await screen.findByRole('heading', { name: '实时预览' });
-    for (const mode of ['预览', '源码', '分栏', '预览', '源码']) {
+    for (const mode of ['阅读预览', '源码', '分栏', '即时编辑', '阅读预览', '源码']) {
       await act(async () => screen.getByRole('button', { name: mode }).click());
       expect(EditorView.findFromDOM(body)).toBe(editor);
       expect(editor.state.selection.eq(selection)).toBe(true);

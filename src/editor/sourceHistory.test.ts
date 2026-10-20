@@ -6,6 +6,20 @@ import { sourceHistory } from './sourceHistory';
 import { markdownSources } from '../test/fixtures/noteFidelity';
 
 describe('CodeMirror source fidelity and history', () => {
+  it('reuses original separator metadata across edits before CRLFs and rebuilds it only for changed line structure', () => {
+    const original = '\uFEFF长段 🧩 e\u0301\r\n第二\n第三\r\n';
+    const tracked = sourceHistory(markdownContent(original));
+    let state = EditorState.create({ doc: original, extensions: [tracked.extensions, history()] });
+    const target = { get state() { return state; }, dispatch(transaction: Transaction) { state = transaction.state; } };
+    for (let n = 0; n < 20; n++) state = state.update({ changes: { from: 1, insert: '中文' }, annotations: Transaction.userEvent.of('input.type') }).state;
+    expect(state.field(tracked.source)).toBe('\uFEFF' + '中文'.repeat(20) + original.slice(1));
+    const end = state.doc.length;
+    state = state.update({ changes: [{ from: 1, insert: '\n' }, { from: end - 3, to: end - 2, insert: 'e\u0301\n新' }], annotations: isolateHistory.of('full') }).state;
+    const edited = state.field(tracked.source); expect(edited).toContain('\r\n');
+    undo(target); expect(state.field(tracked.source)).toBe('\uFEFF' + '中文'.repeat(20) + original.slice(1));
+    undo(target); expect(state.field(tracked.source)).toBe(original);
+    redo(target); redo(target); expect(state.field(tracked.source)).toBe(edited);
+  });
   it('maps sparse CRLF boundaries across multiple edits without changing lone CR or FEFF', () => {
     const original = '\uFEFF甲\r\n🧩\r乙\n尾  \r\n';
     const source = sourceHistory(markdownContent(original));

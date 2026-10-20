@@ -12,6 +12,16 @@ $config=Join-Path $evidencePath 'tauri-isolated.json'
 $variables=@('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','MOSAICMIND_DRAFT_FAULT_FILE','MOSAICMIND_HISTORY_FAULT_FILE','MOSAICMIND_MARKDOWN_PICK_FIXTURE','MOSAICMIND_RESOURCE_PICK_FIXTURE')
 $previous=@{};foreach($name in $variables){$previous[$name]=[Environment]::GetEnvironmentVariable($name,'Process')}
 $process=$null;$processes=[System.Collections.Generic.List[object]]::new()
+Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class MarkdownHistoryCloseWindow {
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+}
+'@
 function Node-Check([string[]]$Arguments,[string]$Log){$preference=$ErrorActionPreference;$ErrorActionPreference='Continue';& node @Arguments *> $Log;$code=$LASTEXITCODE;$ErrorActionPreference=$preference;if($code -ne 0){throw "T11 check failed: $Log"}}
 function Physical([string]$Stage){$preference=$ErrorActionPreference;$ErrorActionPreference='Continue';& python scripts/check-markdown-t11-database.py $evidencePath $appId $Stage $ExpectedMigration *> (Join-Path $evidencePath "physical-$Stage.log");$code=$LASTEXITCODE;$ErrorActionPreference=$preference;if($code -ne 0){throw "T11 physical check failed: $Stage"}}
 function Stop-Verified([bool]$Crash,[int]$Phase){
@@ -21,7 +31,21 @@ function Stop-Verified([bool]$Crash,[int]$Phase){
   $identity=Get-Content -LiteralPath (Join-Path $evidencePath "phase-$Phase-identity.json") -Raw -Encoding utf8 | ConvertFrom-Json
   if(-not $identity.verified -or $identity.appId -ne $appId -or $identity.pid -ne $process.Id){throw 'Native identity/PID must be verified before termination'}
   if($Crash){Stop-Process -Id $process.Id -Force; $process.WaitForExit(20000) | Out-Null}
-  else{if(-not $process.CloseMainWindow()){throw 'Normal close request failed'};if(-not $process.WaitForExit(20000)){throw 'Normal close did not exit'};if($process.ExitCode -ne 0){throw 'Normal close exit failure'}}
+  else{
+    $observer=$null
+    if($Phase -eq 5){
+      $observer=Start-Process -FilePath (Get-Command node).Source -ArgumentList @('scripts/markdown-close-watch.mjs',('"'+$evidencePath+'"'),$appId,"$CdpPort","$($process.Id)",'maintenance') -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $evidencePath 'maintenance-close-watch.log') -RedirectStandardError (Join-Path $evidencePath 'maintenance-close-watch-error.log')
+      $observerHandle=$observer.Handle;$ready=Join-Path $evidencePath 'maintenance-close-watch-ready.json';$deadline=(Get-Date).AddSeconds(8)
+      while(-not (Test-Path -LiteralPath $ready)){if($observer.HasExited -or (Get-Date) -gt $deadline){throw 'Maintenance close observer unavailable'};Start-Sleep -Milliseconds 50}
+    }
+    $process.Refresh();$hwnd=$process.MainWindowHandle;[uint32]$owner=0;[MarkdownHistoryCloseWindow]::GetWindowThreadProcessId($hwnd,[ref]$owner)|Out-Null
+    $class=[Text.StringBuilder]::new(256);[MarkdownHistoryCloseWindow]::GetClassName($hwnd,$class,256)|Out-Null
+    if($hwnd -eq [IntPtr]::Zero -or $owner -ne $process.Id -or -not [MarkdownHistoryCloseWindow]::IsWindowVisible($hwnd)){throw 'History close HWND identity mismatch'}
+    $requested=$process.CloseMainWindow()
+    @{pid=$process.Id;path=$verifiedExecutable;startTime=$process.StartTime.ToString('o');windowHandle=$hwnd.ToInt64();windowOwner=$owner;windowClass=$class.ToString();title=$process.MainWindowTitle;closeRequested=$requested;requestedAt=(Get-Date).ToString('o')}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "phase-$Phase-close-request.json")
+    if(-not $requested){throw 'Normal close request failed'};if(-not $process.WaitForExit(20000)){throw 'Normal close did not exit'};if($process.ExitCode -ne 0){throw 'Normal close exit failure'}
+    if($observer -and (-not $observer.WaitForExit(8000) -or $observer.ExitCode -ne 0)){throw 'Maintenance close observer failed'}
+  }
   $processes.Add([ordered]@{phase=$Phase;pid=$process.Id;startedAt=$process.StartTime.ToString('o');executable=$verifiedExecutable;termination=$(if($Crash){'forced_exact_pid'}else{'normal_close'});exitCode=$process.ExitCode})
 }
 Push-Location $projectRoot
@@ -41,6 +65,9 @@ try{
   foreach($phase in 1..5){
     $process=Start-Process -FilePath $executable -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden
     Node-Check @('scripts/markdown-t11-history.mjs',$evidencePath,$appId,"$phase","$CdpPort","$($process.Id)") (Join-Path $evidencePath "phase-$phase.log")
+    if($phase -eq 5){
+      Node-Check @('scripts/markdown-maintenance-close-probe.mjs',$evidencePath,$appId,"$CdpPort","$($process.Id)") (Join-Path $evidencePath 'maintenance-close.log')
+    }
     Stop-Verified ($phase -le 3) $phase
     $process=$null
     Physical "after-$phase"

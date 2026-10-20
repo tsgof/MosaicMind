@@ -17,6 +17,10 @@ describe('derived outline, block mapping and source statistics', () => {
     expect(sourceStats('# 中文 hello-world can\'t 🧩 e\u0301\r\n')).toEqual({ characters: 28, han: 2, english: 3 });
     expect(sourceStats('a\r\nb\rc\n')).toEqual({ characters: 6, han: 0, english: 3 });
   });
+  it('keeps duplicate and literal numeric-suffix heading anchors compatible while reusing the next suffix', () => {
+    const source = '# a\n\n# a-1\n\n# a\n\n# a-2\n\n# a\n\n# a-1\n\n# a\n';
+    expect(analyzeMarkdown(source).derived!.outline.map(entry => entry.key)).toEqual(['a', 'a-1', 'a-2', 'a-2-1', 'a-3', 'a-1-1', 'a-4']);
+  });
   it('rejects wrong document, stale versions and preview failure', () => {
     const result = { noteId: 'one', localVersion: 3 };
     expect(validMapping(result, 'one', 3)).toBe(true);

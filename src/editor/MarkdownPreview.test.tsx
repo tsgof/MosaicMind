@@ -11,6 +11,7 @@ import type { NoteRepository } from '../repositories/noteRepository';
 import type { Note, NoteDraft } from '../domain/notes';
 import { markdownContent } from '../domain/noteContent';
 import { markdownSources } from '../test/fixtures/noteFidelity';
+import { managedImageCache } from '../services/resourceResolver';
 
 vi.mock('../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: vi.fn() }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
@@ -21,6 +22,23 @@ function show(source: string, openLink = vi.fn().mockResolvedValue(undefined)) {
 }
 
 describe('actual CommonMark and GFM preview rendering', () => {
+  it('keeps cached links working across analyses and cleans images only at note change or unmount', async () => {
+    const clear = vi.spyOn(managedImageCache, 'clear'), openLink = vi.fn().mockResolvedValue(undefined);
+    const first = analyzeMarkdown('[链接](https://example.com)\n\nfirst'), next = analyzeMarkdown('[链接](https://example.com)\n\nnext');
+    const view = render(<MarkdownPreviewContent analysis={first} noteId="first-note" openLink={openLink} />);
+    const link = screen.getByRole('link', { name: '链接' });
+    view.rerender(<MarkdownPreviewContent analysis={next} noteId="first-note" openLink={openLink} />);
+    expect(screen.getByRole('link', { name: '链接' })).toBe(link);
+    expect(clear).not.toHaveBeenCalled();
+    openLink.mockImplementationOnce(() => { throw new Error('同步打开失败'); });
+    fireEvent.click(link);
+    expect(await screen.findByRole('alert')).toHaveTextContent('同步打开失败');
+    view.rerender(<MarkdownPreviewContent analysis={next} noteId="second-note" openLink={openLink} />);
+    expect(clear.mock.calls).toEqual([['first-note']]);
+    view.unmount();
+    expect(clear.mock.calls).toEqual([['first-note'], ['second-note']]);
+    clear.mockRestore();
+  });
   it('keeps CRLF Front Matter opaque and preserves following source positions, while unclosed blocks remain visible', () => {
     const source = '---\r\ntitle: 🧩\r\n...\r\n\r\n# after\r\n';
     const { container, analysis } = show(source);
@@ -147,14 +165,40 @@ async function workspace(source = '# initial', id = 'note-one') {
   return { store, save };
 }
 function deferredAnalyzer() {
-  const requests: { request: MarkdownParseRequest; resolve: (result: MarkdownParseResult) => void; reject: (error: Error) => void }[] = [];
+  const requests: { request: MarkdownParseRequest; resolve: (result: MarkdownParseResult) => void; reject: (error: Error) => void; isCurrent?: (() => boolean) | undefined }[] = [];
   vi.mocked(createMarkdownAnalyzer).mockReturnValue({
-    analyze: request => new Promise((resolve, reject) => { requests.push({ request, resolve, reject }); }), dispose: vi.fn(),
+    analyze: (request, isCurrent) => new Promise((resolve, reject) => { requests.push({ request, resolve, reject, isCurrent }); }), dispose: vi.fn(),
   });
   const resolve = (index: number) => { const entry = requests[index]!; entry.resolve({ ...entry.request, analysis: analyzeMarkdown(entry.request.source) }); };
   return { requests, resolve };
 }
 describe('draft version scheduling and failure isolation', () => {
+  it('invalidates the pre-decode guard immediately on edit and unmount, before the next debounce', async () => {
+    const { requests } = deferredAnalyzer();
+    const { store } = await workspace();
+    const { unmount } = render(<MarkdownPreview store={store} />);
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]!.isCurrent?.()).toBe(true);
+    act(() => store.getState().edit({ ...store.getState().draft!, content: markdownContent('# changed') }));
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.isCurrent?.()).toBe(false);
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]!.isCurrent?.()).toBe(true);
+    unmount(); expect(requests[1]!.isCurrent?.()).toBe(false);
+    store.getState().dispose();
+  });
+  it('keeps the same bounded analyzer and derived results while hidden live mode skips the complete preview DOM', async () => {
+    const { requests, resolve } = deferredAnalyzer();
+    const { store } = await workspace(); const receive = vi.fn();
+    const { rerender, container } = render(<MarkdownPreview store={store} onAnalysis={receive} renderContent={false} />);
+    await waitFor(() => expect(requests).toHaveLength(1)); await act(async () => resolve(0));
+    expect(receive.mock.calls.at(-1)?.[0]).toMatchObject({ noteId: 'note-one', localVersion: 0 });
+    expect(container.querySelector('.markdown-preview-body')).toBeNull();
+    rerender(<MarkdownPreview store={store} onAnalysis={receive} renderContent />);
+    expect(screen.getByRole('heading', { name: 'initial' })).toBeInTheDocument();
+    expect(createMarkdownAnalyzer).toHaveBeenCalledTimes(1); expect(requests).toHaveLength(1);
+    store.getState().dispose();
+  });
   it('retains the previous preview DOM while a new draft is waiting for its Worker result', async () => {
     const { requests, resolve } = deferredAnalyzer();
     const { store } = await workspace(); render(<MarkdownPreview store={store} />);

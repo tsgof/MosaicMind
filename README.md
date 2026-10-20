@@ -6,6 +6,7 @@
 
 - [当前能力、验证与待办](docs/STATUS.md)：开发前先读。
 - [开发入口与检查命令](docs/DEVELOPMENT.md)：按任务定位模块与回归脚本。
+- [Markdown 即时编辑](docs/verification/markdown-live-editing.md)：已实现行为、输入通道边界与性能复测。
 - [数据、编辑、安全与性能约束](docs/CONTRACTS.md)：改相关链路前读。
 - [产品方向](docs/PRODUCT.md)：区分现有功能和待开发方向。
 - [验收摘要、人工步骤及历史恢复](docs/verification/README.md)。

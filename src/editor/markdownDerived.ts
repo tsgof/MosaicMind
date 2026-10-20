@@ -18,6 +18,7 @@ function label(node: Nodes): string {
 }
 export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
   const outline: OutlineEntry[] = [], blocks: SourceBlock[] = [], used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   function visit(node: Nodes) {
     const p = node.position;
     if (p?.start.offset !== undefined && p.end.offset !== undefined) {
@@ -26,8 +27,9 @@ export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
       if (node.type === 'heading') {
         const text = label(node);
         const base = text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}\p{S}\s_-]/gu, '').trim().replace(/\s+/g, '-') || 'section';
-        let key = base, suffix = 1;
+        let key = base, suffix = nextSuffix.get(base) ?? 1;
         while (used.has(key)) key = `${base}-${suffix++}`;
+        nextSuffix.set(base, suffix);
         used.add(key);
         outline.push({ ...block, key, depth: node.depth, text: text || '（空标题）' });
       }

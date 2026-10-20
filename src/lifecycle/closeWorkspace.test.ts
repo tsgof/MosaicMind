@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '../state/workspace';
-import { listenForWorkspaceClose, type CloseWindow } from './closeWorkspace';
+import { closeStageEvent, listenForWorkspaceClose, type CloseStage, type CloseWindow } from './closeWorkspace';
 
 async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Promise<boolean>) {
   const repository = { find: vi.fn(), inspectSave: vi.fn(), createRecoveryCopy: vi.fn(), inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
@@ -18,6 +19,46 @@ async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Prom
 }
 
 describe('desktop close protection', () => {
+  it.each(['exports', 'resources', 'imports', 'organization', 'body'])('continues all independent protections when %s throws and permits retry', async stage => {
+    const context = await setup();
+    const targets = {
+      exports: vi.spyOn(context.store.getState().documentExport.getState(), 'flush'),
+      resources: vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush'),
+      imports: vi.spyOn(context.store.getState().markdownImport.getState(), 'flush'),
+      organization: vi.spyOn(context.store.getState(), 'flushOrganization'),
+      body: context.save,
+    };
+    const checkpoint = vi.spyOn(context.store.getState(), 'checkpointDraft');
+    targets[stage as keyof typeof targets].mockRejectedValueOnce(new Error('synthetic private message'));
+    const events: CloseStage[] = [];
+    const record = (event: Event) => events.push((event as CustomEvent<CloseStage>).detail);
+    globalThis.addEventListener(closeStageEvent, record);
+    try {
+      await context.close();
+      for (const target of Object.values(targets)) expect(target).toHaveBeenCalledOnce();
+      expect(checkpoint).toHaveBeenCalledOnce(); expect(context.destroy).not.toHaveBeenCalled();
+      expect(events).toContainEqual(expect.objectContaining({ stage, state: 'failed' }));
+      expect(JSON.stringify(events)).not.toContain('private');
+      await context.close(); expect(context.destroy).toHaveBeenCalledOnce();
+    } finally { globalThis.removeEventListener(closeStageEvent, record); }
+  });
+
+  it('identifies a pending phase and duplicate request without bypassing it', async () => {
+    let finish!: (value: boolean) => void;
+    const context = await setup(undefined, () => new Promise(resolve => { finish = resolve; }));
+    const events: CloseStage[] = [];
+    const record = (event: Event) => events.push((event as CustomEvent<CloseStage>).detail);
+    globalThis.addEventListener(closeStageEvent, record);
+    try {
+      const closing = context.close(); await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+      await context.close();
+      expect(events).toContainEqual(expect.objectContaining({ stage: 'backups', state: 'start' }));
+      expect(events).not.toContainEqual(expect.objectContaining({ stage: 'backups', state: 'complete' }));
+      expect(events).toContainEqual(expect.objectContaining({ stage: 'request', state: 'duplicate' }));
+      expect(context.destroy).not.toHaveBeenCalled(); finish(true); await closing;
+      expect(events).toContainEqual(expect.objectContaining({ stage: 'checkpoint', state: 'complete' }));
+    } finally { globalThis.removeEventListener(closeStageEvent, record); }
+  });
   it.each(['unknown', 'unreadable'])('T12 keeps close blocked for %s while completing body, checkpoint and resource protection', async result => {
     const backup = vi.fn(async () => { if (result === 'unreadable') throw new Error('receipt unavailable'); return false; });
     const context = await setup(undefined, backup);
@@ -99,7 +140,7 @@ describe('desktop close protection', () => {
     expect(context.store.getState().closing).toBe(true);
     await context.close();
     expect(context.destroy).not.toHaveBeenCalled();
-    expect(context.save).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(context.save).toHaveBeenCalledTimes(1));
     release(true);
     await pending;
     expect(context.destroy).toHaveBeenCalledTimes(1);

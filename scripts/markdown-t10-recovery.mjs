@@ -28,7 +28,14 @@ const button=async(text,selector='')=>{
 };
 const input=async(selector,text)=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus();document.querySelector(${JSON.stringify(selector)}).select?.()`);await call('Input.insertText',{text});};
 const editor='document.querySelector(".cm-content").cmTile.root.view', visible=`${editor}.state.doc.toString()`;
-const append=async text=>{await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});(${editor}.dom.querySelector('.markdown-native-input')??${editor}.contentDOM).focus()`);await call('Input.insertText',{text});};
+const append=async text=>{
+  // Explicitly select standard input in this independent synthetic app so crash
+  // recovery also exercises the live decoration path. Real IME remains manual.
+  if(await evaluate(`!!document.querySelector('.markdown-native-input')`)){
+    await click('编辑外观');await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await until(`!document.querySelector('.markdown-native-input')`);await click('编辑外观');
+  }
+  await button('即时编辑');await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});${editor}.focus()`);await call('Input.insertText',{text});
+};
 const saved=()=>until(`document.querySelector('.statusbar')?.textContent.includes('已保存在本机')`);
 const failed=()=>until(`document.querySelector('.statusbar')?.textContent.includes('保存失败')`);
 const checkpoint=()=>until(`document.querySelector('[data-checkpoint-status]')?.dataset.checkpointStatus==='durable'`);

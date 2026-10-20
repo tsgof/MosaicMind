@@ -13,11 +13,57 @@ class FakeWorker {
   postMessage(request: MarkdownParseRequest & { requestId: number }) { this.sent.push(request); }
   reply(index: number, error?: string) {
     const request = this.sent[index]!;
-    this.onmessage?.({ data: { ...request, ...(error ? { error } : { analysis: analyzeMarkdown(request.source) }) } } as MessageEvent);
+    this.onmessage?.({ data: { ...request, ...(error ? { error } : { analysisJson: JSON.stringify(analyzeMarkdown(request.source)) }) } } as MessageEvent);
   }
 }
 afterEach(() => vi.unstubAllGlobals());
 describe('preview Worker protocol', () => {
+  it('rejects stale input before JSON decode while the newer debounce has not queued a request', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const client = createMarkdownAnalyzer({ latest: true }), worker = FakeWorker.latest;
+    let current = true;
+    const stale = expect(client.analyze({ noteId: 'n', localVersion: 1, source: '保留' }, () => current)).rejects.toMatchObject({ name: 'AbortError' });
+    current = false;
+    worker.onmessage?.({ data: { requestId: worker.sent[0]!.requestId, analysisJson: '{' } } as MessageEvent);
+    await stale; expect(client.diagnostics?.()).toEqual({ active: 0, queued: 0 });
+    const latest = client.analyze({ noteId: 'n', localVersion: 2, source: '# current' }, () => true);
+    worker.reply(1); expect((await latest).analysis.ast.children[0]?.type).toBe('heading'); client.dispose();
+  });
+  it('carries the current-session guard through the latest queue without cancelling full consumers', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const client = createMarkdownAnalyzer({ latest: true }), worker = FakeWorker.latest;
+    const first = expect(client.analyze({ noteId: 'n', localVersion: 1, source: '' })).rejects.toMatchObject({ name: 'AbortError' });
+    const queued = expect(client.analyze({ noteId: 'n', localVersion: 2, source: '' }, () => false)).rejects.toMatchObject({ name: 'AbortError' });
+    worker.reply(0); await first;
+    worker.onmessage?.({ data: { requestId: worker.sent[1]!.requestId, analysisJson: '{' } } as MessageEvent);
+    await queued; client.dispose();
+    const complete = createMarkdownAnalyzer();
+    const fixed = complete.analyze({ noteId: 'fixed', localVersion: 1, source: '# fixed', purpose: 'references' }, () => false);
+    FakeWorker.latest.reply(0); expect((await fixed).analysis.ast.children[0]?.type).toBe('heading'); complete.dispose();
+  });
+  it('skips obsolete JSON before decode and continues the latest queued request', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const client = createMarkdownAnalyzer({ latest: true }), worker = FakeWorker.latest;
+    const failed = expect(client.analyze({ noteId: 'n', localVersion: 1, source: '保留原文' })).rejects.toMatchObject({ name: 'AbortError' });
+    const next = client.analyze({ noteId: 'n', localVersion: 2, source: '# newer' });
+    worker.onmessage?.({ data: { requestId: worker.sent[0]!.requestId, noteId: 'n', localVersion: 1, analysisJson: '{' } } as MessageEvent);
+    await failed; expect(worker.sent).toHaveLength(2);
+    worker.reply(1); expect((await next).analysis.ast.children[0]?.type).toBe('heading');
+    expect(client.diagnostics?.()).toEqual({ active: 0, queued: 0 }); client.dispose();
+  });
+  it('still reports malformed current transport and preserves independent complete results', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const client = createMarkdownAnalyzer({ latest: true }), worker = FakeWorker.latest;
+    const bad = expect(client.analyze({ noteId: 'n', localVersion: 1, source: '原文' })).rejects.toThrow('无法解码');
+    worker.onmessage?.({ data: { requestId: worker.sent[0]!.requestId, analysisJson: '{' } } as MessageEvent);
+    await bad; client.dispose();
+    const complete = createMarkdownAnalyzer(), fullWorker = FakeWorker.latest;
+    const first = complete.analyze({ noteId: 'n', localVersion: 1, source: '[x][ref]\n\n[ref]: /target', purpose: 'references' });
+    const second = complete.analyze({ noteId: 'n', localVersion: 2, source: '# latest' });
+    fullWorker.reply(0); fullWorker.reply(1);
+    expect((await first).analysis.exportTargets?.targets).toHaveLength(1);
+    expect((await second).analysis.ast.children[0]?.type).toBe('heading'); complete.dispose();
+  });
   it('associates out-of-order responses with document/version requests', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const client = createMarkdownAnalyzer();

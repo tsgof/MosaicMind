@@ -16,7 +16,7 @@ const SQL=await initSqlJs();const databasePath=path.join(processEvidence.databas
 const rows=(query,values=[])=>{const s=db.prepare(query);try{s.bind(values);const out=[];while(s.step())out.push(s.getAsObject());return out;}finally{s.free();}};
 const workerFile=fs.readdirSync('dist/assets').find(n=>/^markdownPreview\.worker-.*\.js$/.test(n));
 let result;const self={postMessage:value=>{result=value;}};const context=vm.createContext({self,performance},{codeGeneration:{strings:false,wasm:false}});vm.runInContext(fs.readFileSync(path.join('dist/assets',workerFile),'utf8'),context,{timeout:5000});
-const parse=source=>{self.onmessage({data:{source,noteId:'independent-export-check',localVersion:1,requestId:1}});if(result.error)throw Error(result.error);return result.analysis.exportTargets;};
+const parse=source=>{self.onmessage({data:{source,noteId:'independent-export-check',localVersion:1,requestId:1}});if(result.error)throw Error(result.error);return JSON.parse(result.analysisJson).exportTargets;};
 const patched=(source,mapping)=>{const targets=parse(source);if(targets.rejected)throw Error('Unexpected unlocated AST destination');for(const t of [...targets.targets].reverse()){const name=mapping.get(t.url);if(name)source=source.slice(0,t.start)+encodeURIComponent(name).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())+source.slice(t.end);}return source;};
 try{
   const outputRoot=path.dirname(expected.bundle);

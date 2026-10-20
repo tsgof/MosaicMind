@@ -23,7 +23,7 @@ export async function continuousUse(c) {
  };
  const memory=async cycle=>{
    const metrics=await call('Performance.getMetrics'),dom=await call('Memory.getDOMCounters');
-   const renderer=await evaluate(`({live:__t13.live,urls:{...__t13.urls},previewCache:[...document.querySelectorAll('[data-cache-entries]')].map(n=>({entries:+n.dataset.cacheEntries,bytes:+n.dataset.cacheBytes})),heap:performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize}:null,images:document.querySelectorAll('img[src^="blob:"]').length,targets:__t13.workers.slice(-8),native:__t13.native?.slice(-50)})`);
+   const renderer=await evaluate(`({activeElements:document.querySelectorAll('*').length,activeEditorElements:document.querySelectorAll('.cm-editor *').length,live:__t13.live,urls:{...__t13.urls},previewCache:[...document.querySelectorAll('[data-cache-entries]')].map(n=>({entries:+n.dataset.cacheEntries,bytes:+n.dataset.cacheBytes})),heap:performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize}:null,images:document.querySelectorAll('img[src^="blob:"]').length,targets:__t13.workers.slice(-8),native:__t13.native?.slice(-50)})`);
    const processRows=JSON.parse(execFileSync('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File','scripts/markdown-t13-process-memory.ps1','-RootPid',String(pid)],{encoding:'utf8'}).replace(/^\uFEFF/,''));
    raw.memory.push({cycle,time:new Date().toISOString(),elapsed:Date.now()-started,metrics,dom,renderer,processRows});
    save('soak-progress',{startedAt:new Date(started).toISOString(),elapsed:Date.now()-started,counts,timeline,memory:raw.memory});
@@ -64,9 +64,9 @@ export async function continuousUse(c) {
    const cycleAt=Date.now();
    for(const title of ['T13-small','T13-100k','T13-1MiB']){
      const switchMs=await open(title);record('switch',{title,ms:switchMs});
-     for(const mode of ['源码','预览','分栏']){await button(mode);record('display-mode',{mode})}
+     for(const mode of ['源码','即时编辑','阅读预览','分栏']){await button(mode);record('display-mode',{mode})}
      if(title==='T13-small'||title==='T13-100k'&&cycle%3===0||title==='T13-1MiB'&&cycle%9===0){
-       await focus();await key('q','KeyQ',81);await key('z','KeyZ',90,2);await key('y','KeyY',89,2);const t=performance.now();await saved();record('edit-undo-redo-save',{title,saveFromLastKey:performance.now()-t});
+       await click('编辑外观');await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value=${cycle%2===0?"'standard'":"'auto'"};s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await click('编辑外观');await button('即时编辑');await focus();await key('q','KeyQ',81);await key('z','KeyZ',90,2);await key('y','KeyY',89,2);const t=performance.now();await saved();record('edit-undo-redo-save',{title,mode:'live',channel:cycle%2===0?'standard':'auto',saveFromLastKey:performance.now()-t});await button('分栏');
      }
      if(title==='T13-small'){
        await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`);

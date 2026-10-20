@@ -10,8 +10,15 @@ export function blockPosition(view: EditorView, block: SourceBlock): number | nu
 }
 export function previewBlock(pane: HTMLElement, block: SourceBlock) {
   // Numeric locations generated from the current AST, never user-supplied IDs or selectors.
-  return Array.from(pane.querySelectorAll<HTMLElement>('[data-source-start]')).find(node =>
-    Number(node.dataset.sourceStart) === block.start && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'HR', 'CODE'].includes(node.tagName));
+  return previewLocations(pane).get(block.start);
+}
+export function previewLocations(pane: HTMLElement) {
+  const locations = new Map<number, HTMLElement>();
+  for (const node of pane.querySelectorAll<HTMLElement>('[data-source-start]')) {
+    const offset = Number(node.dataset.sourceStart);
+    if (!locations.has(offset) && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'HR', 'CODE'].includes(node.tagName)) locations.set(offset, node);
+  }
+  return locations;
 }
 export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, current: () => {
   result: MarkdownParseResult | null; noteId: string; version: number; enabled: boolean;

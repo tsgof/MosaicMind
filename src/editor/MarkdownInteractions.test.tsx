@@ -398,7 +398,7 @@ describe('T8 actual CodeMirror resource insertion', () => {
   });
   it('refuses insertion in preview or composition and retains the resource for a later explicit insert', async () => {
     const { store, body, content } = await show('base'); act(() => { readyResource(store); });
-    fireEvent.click(screen.getByRole('button', { name: '预览' })); act(() => store.getState().resourceTasks.getState().insert()); expect(store.getState().draft!.content).toEqual(content);
+    fireEvent.click(screen.getByRole('button', { name: '阅读预览' })); act(() => store.getState().resourceTasks.getState().insert()); expect(store.getState().draft!.content).toEqual(content);
     fireEvent.click(screen.getByRole('button', { name: '源码' })); fireEvent.compositionStart(body); act(() => store.getState().resourceTasks.getState().insert()); expect(store.getState().draft!.content).toEqual(content);
     expect(store.getState().resourceTasks.getState().items[0]!.status).toBe('就绪');
   });
@@ -461,6 +461,54 @@ describe('current-document search in the real editor', () => {
 });
 
 describe('selection, settings, TOC and input boundaries', () => {
+  it('edits, searches, locates and saves in live mode with shared source, history and readonly guards', async () => {
+    const original = '# 标题 🧩\r\n\r\n正文 **保留**\r\n\r\n- [ ] 检查\r\n\r\n';
+    const { editor, store, body, save, settings, rerender } = await show(original);
+    act(() => editor.dispatch({ selection: { anchor: editor.state.doc.length } }));
+    fireEvent.click(screen.getByRole('button', { name: '即时编辑' }));
+    expect(editor.dom).toHaveClass('cm-live-markdown');
+    const task = screen.getByRole('checkbox', { name: '切换任务状态' }); fireEvent.click(task);
+    expect(store.getState().draft?.content).toMatchObject({ source: original.replace('[ ]', '[x]') });
+    expect(undoDepth(editor.state)).toBe(1);
+    find(body, true); fireEvent.input(screen.getByLabelText('查找文本'), { target: { value: '正文' } });
+    fireEvent.input(screen.getByLabelText('替换为'), { target: { value: '中文 e\u0301' } });
+    fireEvent.click(screen.getByRole('button', { name: '全部替换（1 项）' }));
+    expect(screen.getByRole('button', { name: '即时编辑' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '关闭查找' }));
+    fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
+    fireEvent.click(await screen.findByRole('button', { name: '标题 🧩' })); expect(editor.state.selection.main.head).toBe(0);
+    expect(document.querySelector('.markdown-preview-body')).toBeNull();
+    for (const mode of ['源码', '分栏', '即时编辑']) fireEvent.click(screen.getByRole('button', { name: mode }));
+    expect(EditorView.findFromDOM(body)).toBe(editor); expect(undoDepth(editor.state)).toBe(2);
+    act(() => { undo(editor); undo(editor); }); expect(store.getState().draft?.content).toMatchObject({ source: original });
+    act(() => { redo(editor); redo(editor); });
+    await act(async () => { expect(await store.getState().save()).toBe(true); });
+    expect(save.mock.calls.at(-1)![1].content).toMatchObject({ source: original.replace('[ ]', '[x]').replace('正文', '中文 e\u0301') });
+    rerender(<MarkdownSourceEditor store={store} settings={settings} disabled />);
+    expect(screen.getByRole('button', { name: '加粗' })).toBeDisabled();
+    expect(editor.state.readOnly).toBe(true);
+  });
+  it('keeps live composition DOM and settings intact until the final native commit, and preserves recoveryHold', async () => {
+    const { editor, body, store, settings, content, save } = await show('**原文**\r\n\r\n', new MemoryDrafts());
+    fireEvent.click(screen.getByRole('button', { name: '即时编辑' }));
+    act(() => { editor.dispatch({ selection: { anchor: 3 } }); store.getState().session!.recoveryHold = true; store.setState({ recoveryHold: true }); });
+    const host = editor.contentDOM, size = document.querySelector('.markdown-panel')!.getAttribute('style');
+    fireEvent.compositionStart(body);
+    const controlMouse = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    act(() => screen.getByRole('button', { name: '编辑外观' }).dispatchEvent(controlMouse));
+    fireEvent.click(screen.getByRole('button', { name: '编辑外观' }));
+    expect(controlMouse.defaultPrevented).toBe(true); expect(screen.queryByRole('group', { name: 'Markdown 外观设置' })).toBeNull();
+    fireEvent.mouseDown(screen.getByRole('button', { name: '源码' })); fireEvent.click(screen.getByRole('button', { name: '源码' }));
+    await act(async () => { await settings.getState().change({ fontSize: 25, inputMode: 'compatible' }); });
+    expect(editor.contentDOM).toBe(host); expect(document.querySelector('.markdown-native-input')).toBeNull();
+    expect(document.querySelector('.markdown-panel')!.getAttribute('style')).toBe(size);
+    expect(screen.getByRole('button', { name: '即时编辑' })).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => { expect(await store.getState().save()).toBe(false); }); expect(save).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(body);
+    await waitFor(() => expect(document.querySelector('.markdown-native-input')).not.toBeNull());
+    expect(store.getState().draft?.content).toEqual(content); expect(store.getState().recoveryHold).toBe(true);
+    expect(screen.getByText(/兼容输入当前以源码编辑/)).toBeInTheDocument();
+  });
   it('shows source-based selection statistics and leaves body untouched when the title changes', async () => {
     const { editor, store, content } = await show('中文 one 🧩 e\u0301\r\n');
     act(() => editor.dispatch({ selection: EditorSelection.create([EditorSelection.range(0, 2), EditorSelection.range(3, 6), EditorSelection.range(7, 9)]) }));
@@ -481,7 +529,7 @@ describe('selection, settings, TOC and input boundaries', () => {
     act(() => editor.dispatch({ changes: { from: 0, insert: 'x' }, selection: { anchor: 1, head: 3 } }));
     const selection = editor.state.selection.toJSON(), depth = undoDepth(editor.state), content = store.getState().draft?.content;
     await act(async () => { await settings.getState().load(); await settings.getState().change({ font: 'serif', fontSize: 21, wrap: false, width: 960, split: 61 }); });
-    for (const mode of ['预览', '源码', '分栏']) fireEvent.click(screen.getByRole('button', { name: mode }));
+    for (const mode of ['阅读预览', '源码', '即时编辑', '分栏']) fireEvent.click(screen.getByRole('button', { name: mode }));
     expect(EditorView.findFromDOM(body)).toBe(editor); expect(editor.state.selection.toJSON()).toEqual(selection); expect(undoDepth(editor.state)).toBe(depth); expect(store.getState().draft?.content).toEqual(content);
     rerender(<MarkdownSourceEditor store={store} settings={settings} disabled />);
     expect(screen.getByRole('button', { name: '加粗' })).toBeDisabled(); find(body, true); expect(screen.getByLabelText('替换为')).toBeDisabled();
@@ -509,7 +557,7 @@ describe('selection, settings, TOC and input boundaries', () => {
       await waitFor(() => expect(store.getState().session!.composing).toBe(false));
       find(body); expect(screen.getByRole('search')).toBeInTheDocument();
       global.mockClear(); fireEvent.keyDown(screen.getByLabelText('查找文本'), { key: 'f', ctrlKey: true }); expect(global).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: '关闭查找' })); fireEvent.click(screen.getByRole('button', { name: '预览' }));
+      fireEvent.click(screen.getByRole('button', { name: '关闭查找' })); fireEvent.click(screen.getByRole('button', { name: '阅读预览' }));
       expect(screen.getByRole('button', { name: '加粗' })).toBeDisabled();
       fireEvent.keyDown(screen.getByLabelText('Markdown 预览'), { key: 'b', ctrlKey: true }); expect(store.getState().draft?.content).toEqual(content);
       find(screen.getByLabelText('Markdown 预览')); expect(screen.getByRole('search')).toBeInTheDocument(); expect(editor.state.doc.toString()).toBe('中文\n');

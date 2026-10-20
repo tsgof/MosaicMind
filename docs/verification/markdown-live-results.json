@@ -1,0 +1,1719 @@
+{
+  "clock": "host beforeinput to second rAF via renderer performance.now; nearest-rank, no removed samples; projection time excludes CM parse/layout; full preview excludes only fixed 150ms debounce",
+  "machine": {
+    "cpu": {
+      "Name": "12th Gen Intel(R) Core(TM) i7-12700H",
+      "NumberOfCores": 14,
+      "NumberOfLogicalProcessors": 20,
+      "MaxClockSpeed": 2300
+    },
+    "os": {
+      "Caption": "Microsoft Windows 11 Enterprise",
+      "Version": "10.0.26300",
+      "BuildNumber": "26300",
+      "TotalVisibleMemorySize": 16474616,
+      "FreePhysicalMemory": 3573964
+    },
+    "power": "电源方案 GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (平衡)"
+  },
+  "baseline": {
+    "evidence": "docs/audit/markdown-t14-20261019/live-baseline-20261019-1",
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+      "width": 1280,
+      "height": 820,
+      "dpr": 1,
+      "visibility": "visible",
+      "hardwareConcurrency": 20,
+      "memory": 16
+    },
+    "fixtures": [
+      {
+        "title": "T13-small",
+        "characters": 301,
+        "utf16": 306,
+        "utf8": 402,
+        "sha256": "eed61bfe7c4ddcbddbd6b8c8aa64812dd56723fa1c83c2813c0fb92f36a8cd8e"
+      },
+      {
+        "title": "T13-100k",
+        "characters": 100002,
+        "utf16": 102372,
+        "utf8": 129674,
+        "sha256": "3d05e0c7f31e57854b4a8f21c35d6dd4f745fadbc48db002f38607a97886b62c"
+      },
+      {
+        "title": "T13-1MiB",
+        "characters": 810549,
+        "utf16": 829588,
+        "utf8": 1048578,
+        "sha256": "a3e823872c35841c13b45a9153a37528adc07c6bb390b256a2a7cc6a2b9d1109"
+      },
+      {
+        "title": "T13-legacy"
+      }
+    ],
+    "input": [
+      {
+        "group": "T13-small:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 3.199999988079071,
+          "p50": 10,
+          "p95": 13.199999988079071,
+          "max": 14.699999988079071
+        }
+      },
+      {
+        "group": "T13-small:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 6.300000011920929,
+          "p50": 10.800000011920929,
+          "p95": 13.600000023841858,
+          "max": 14.899999976158142
+        }
+      },
+      {
+        "group": "T13-100k:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 14.399999976158142,
+          "p50": 20.80000001192093,
+          "p95": 26.100000023841858,
+          "max": 51.60000002384186
+        }
+      },
+      {
+        "group": "T13-100k:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 11.699999988079071,
+          "p50": 17,
+          "p95": 23.5,
+          "max": 43.5
+        }
+      },
+      {
+        "group": "T13-1MiB:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 155.80000001192093,
+          "p50": 193.19999998807907,
+          "p95": 221.70000004768372,
+          "max": 363.69999998807907
+        }
+      },
+      {
+        "group": "T13-1MiB:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 88.5,
+          "p50": 113.69999998807907,
+          "p95": 141,
+          "max": 275.5999999642372
+        }
+      },
+      {
+        "group": "T13-legacy:tiptap",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 2.899999976158142,
+          "p50": 10.299999952316284,
+          "p95": 13.299999952316284,
+          "max": 15.300000011920929
+        }
+      }
+    ],
+    "preview": [
+      {
+        "group": "T13-small:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 35.69999998807907,
+          "p50": 49.89999997615814,
+          "p95": 61.19999998807907,
+          "max": 61.19999998807907
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 13.100000023841858,
+          "p50": 14.199999988079071,
+          "p95": 15.5,
+          "max": 15.5
+        }
+      },
+      {
+        "group": "T13-small:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 35.69999998807907,
+          "p50": 56.59999996423721,
+          "p95": 63.69999998807907,
+          "max": 63.69999998807907
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 15.400000035762787,
+          "p50": 15.699999988079071,
+          "p95": 19.099999964237213,
+          "max": 19.099999964237213
+        }
+      },
+      {
+        "group": "T13-100k:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 375,
+          "p50": 389.5999999642372,
+          "p95": 437.30000001192093,
+          "max": 437.30000001192093
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 359.60000002384186,
+          "p50": 376.60000002384186,
+          "p95": 376.80000001192093,
+          "max": 376.80000001192093
+        }
+      },
+      {
+        "group": "T13-100k:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 348.2999999523163,
+          "p50": 382.80000001192093,
+          "p95": 451.60000002384186,
+          "max": 451.60000002384186
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 381.80000001192093,
+          "p50": 382.10000002384186,
+          "p95": 407.0999999642372,
+          "max": 407.0999999642372
+        }
+      },
+      {
+        "group": "T13-1MiB:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 4768.300000011921,
+          "p50": 4948.800000011921,
+          "p95": 5429.900000035763,
+          "max": 5429.900000035763
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 7140.900000035763,
+          "p50": 8252.199999988079,
+          "p95": 8260.199999988079,
+          "max": 8260.199999988079
+        }
+      },
+      {
+        "group": "T13-1MiB:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 4541.900000035763,
+          "p50": 4773,
+          "p95": 5369.5,
+          "max": 5369.5
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 6874.099999964237,
+          "p50": 7585.600000023842,
+          "p95": 8305.599999964237,
+          "max": 8305.599999964237
+        }
+      }
+    ],
+    "open1MiBMs": {
+      "first": {
+        "n": 1,
+        "min": 142.17759999999544,
+        "p50": 142.17759999999544,
+        "p95": 142.17759999999544,
+        "max": 142.17759999999544
+      },
+      "warm": {
+        "n": 5,
+        "min": 151.0175000000163,
+        "p50": 158.05790000001434,
+        "p95": 186.52460000000428,
+        "max": 186.52460000000428
+      }
+    },
+    "longTasks": {
+      "n": 1191,
+      "min": 50,
+      "p50": 79,
+      "p95": 292,
+      "max": 1288
+    },
+    "failures": [],
+    "lifecycle": {
+      "measure": {
+        "normalClose": true,
+        "exitCode": 0
+      },
+      "restart": {
+        "normalClose": true,
+        "exitCode": 0
+      }
+    }
+  },
+  "after": {
+    "evidence": "docs/audit/markdown-t14-20261019/live-final-performance-4",
+    "environment": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+      "width": 1280,
+      "height": 820,
+      "dpr": 1,
+      "visibility": "visible",
+      "hardwareConcurrency": 20,
+      "memory": 16
+    },
+    "fixtures": [
+      {
+        "title": "T13-small",
+        "characters": 301,
+        "utf16": 306,
+        "utf8": 402,
+        "sha256": "eed61bfe7c4ddcbddbd6b8c8aa64812dd56723fa1c83c2813c0fb92f36a8cd8e"
+      },
+      {
+        "title": "T13-100k",
+        "characters": 100002,
+        "utf16": 102372,
+        "utf8": 129674,
+        "sha256": "3d05e0c7f31e57854b4a8f21c35d6dd4f745fadbc48db002f38607a97886b62c"
+      },
+      {
+        "title": "T13-1MiB",
+        "characters": 810549,
+        "utf16": 829588,
+        "utf8": 1048578,
+        "sha256": "a3e823872c35841c13b45a9153a37528adc07c6bb390b256a2a7cc6a2b9d1109"
+      },
+      {
+        "title": "T13-legacy"
+      }
+    ],
+    "input": [
+      {
+        "group": "T13-small:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 2.899999976158142,
+          "p50": 9.800000011920929,
+          "p95": 13.300000011920929,
+          "max": 17.5
+        }
+      },
+      {
+        "group": "T13-small:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 6.199999988079071,
+          "p50": 10.599999964237213,
+          "p95": 13.599999964237213,
+          "max": 14
+        }
+      },
+      {
+        "group": "T13-100k:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 13.699999988079071,
+          "p50": 18.900000035762787,
+          "p95": 27.100000023841858,
+          "max": 40.39999997615814
+        }
+      },
+      {
+        "group": "T13-100k:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 9.100000023841858,
+          "p50": 13.099999964237213,
+          "p95": 21.600000023841858,
+          "max": 51.59999996423721
+        }
+      },
+      {
+        "group": "T13-1MiB:compatible",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 122.5,
+          "p50": 147.10000002384186,
+          "p95": 208.5,
+          "max": 264.10000002384186
+        }
+      },
+      {
+        "group": "T13-1MiB:standard",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 59.59999996423721,
+          "p50": 76.10000002384186,
+          "p95": 96.80000001192093,
+          "max": 197
+        }
+      },
+      {
+        "group": "T13-legacy:tiptap",
+        "hostToSecondRafMs": {
+          "n": 300,
+          "min": 2.300000011920929,
+          "p50": 9.900000035762787,
+          "p95": 13.199999988079071,
+          "max": 13.900000035762787
+        }
+      }
+    ],
+    "preview": [
+      {
+        "group": "T13-small:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 28.299999952316284,
+          "p50": 36.19999998807907,
+          "p95": 62.60000002384186,
+          "max": 62.60000002384186
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 12.100000023841858,
+          "p50": 12.5,
+          "p95": 15,
+          "max": 15
+        }
+      },
+      {
+        "group": "T13-small:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 35.10000002384186,
+          "p50": 50.59999996423721,
+          "p95": 65,
+          "max": 65
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 11.899999976158142,
+          "p50": 18,
+          "p95": 21.100000023841858,
+          "max": 21.100000023841858
+        }
+      },
+      {
+        "group": "T13-100k:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 278.69999998807907,
+          "p50": 312.39999997615814,
+          "p95": 340.5,
+          "max": 340.5
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 252.39999997615814,
+          "p50": 289.0999999642372,
+          "p95": 365.89999997615814,
+          "max": 365.89999997615814
+        }
+      },
+      {
+        "group": "T13-100k:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 237.70000004768372,
+          "p50": 259,
+          "p95": 278.80000001192093,
+          "max": 278.80000001192093
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 242.0999999642372,
+          "p50": 310.19999998807907,
+          "p95": 312.19999998807907,
+          "max": 312.19999998807907
+        }
+      },
+      {
+        "group": "T13-1MiB:auto",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 3382.800000011921,
+          "p50": 3611.5,
+          "p95": 4090.5,
+          "max": 4090.5
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 6232.299999952316,
+          "p50": 6935.099999964237,
+          "p95": 7263.399999976158,
+          "max": 7263.399999976158
+        }
+      },
+      {
+        "group": "T13-1MiB:standard",
+        "afterDebounceMs": {
+          "n": 10,
+          "min": 3244.399999976158,
+          "p50": 3389.800000011921,
+          "p95": 3480.800000011921,
+          "max": 3480.800000011921
+        },
+        "continuousAfterDebounceMs": {
+          "n": 3,
+          "min": 4097.099999964237,
+          "p50": 5113.100000023842,
+          "p95": 5153.199999988079,
+          "max": 5153.199999988079
+        }
+      }
+    ],
+    "open1MiBMs": {
+      "first": {
+        "n": 1,
+        "min": 126.88499999999476,
+        "p50": 126.88499999999476,
+        "p95": 126.88499999999476,
+        "max": 126.88499999999476
+      },
+      "warm": {
+        "n": 5,
+        "min": 102.89620000001742,
+        "p50": 109.08659999998054,
+        "p95": 122.37320000003092,
+        "max": 122.37320000003092
+      }
+    },
+    "longTasks": {
+      "n": 852,
+      "min": 50,
+      "p50": 80,
+      "p95": 250,
+      "max": 753
+    },
+    "failures": [],
+    "lifecycle": {
+      "measure": {
+        "normalClose": true,
+        "exitCode": 0
+      },
+      "restart": {
+        "normalClose": true,
+        "exitCode": 0
+      }
+    }
+  },
+  "live": {
+    "environment": {
+      "appId": "com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019194544",
+      "pid": 39308,
+      "clock": "renderer performance.now; host beforeinput to second rAF; nearest-rank",
+      "input": "CDP ASCII keyDown/up; not IME or photon latency",
+      "local": "projection build only; excludes CM parse/layout; distinct from full preview",
+      "sizes": "10k/100k code points; 1 MiB exact UTF-8 bytes",
+      "startedAt": "2026-10-19T11:52:28.909Z"
+    },
+    "checks": {
+      "passed": 35,
+      "failed": []
+    },
+    "groups": [
+      {
+        "size": 10000,
+        "shape": "mixed",
+        "fixture": {
+          "codePoints": 9800,
+          "utf16": 10080,
+          "utf8": 15960
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.600000023841858,
+          "p50": 11.700000047683716,
+          "p95": 13.900000035762787,
+          "max": 17.200000047683716
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0.09999996423721313,
+          "p50": 0.19999998807907104,
+          "p95": 0.3999999761581421,
+          "max": 0.3999999761581421
+        },
+        "fullAnalysisAfterDebounceMs": 43.30000001192093,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 3162,
+          "jsEventListeners": 1146
+        },
+        "renderer": {
+          "decorations": 114,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 4,
+            "revoked": 4
+          },
+          "images": 0,
+          "heap": 40058020,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 37807392
+      },
+      {
+        "size": 10000,
+        "shape": "headings",
+        "fixture": {
+          "codePoints": 10000,
+          "utf16": 10000,
+          "utf8": 18696
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.300000011920929,
+          "p50": 11.5,
+          "p95": 13.399999976158142,
+          "max": 13.5
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "fullAnalysisAfterDebounceMs": 71.39999997615814,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 703,
+          "jsEventListeners": 279
+        },
+        "renderer": {
+          "decorations": 18,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 4,
+            "revoked": 4
+          },
+          "images": 0,
+          "heap": 20623668,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 18337224
+      },
+      {
+        "size": 10000,
+        "shape": "listQuote",
+        "fixture": {
+          "codePoints": 10000,
+          "utf16": 10000,
+          "utf8": 16088
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.599999964237213,
+          "p50": 10.5,
+          "p95": 13.5,
+          "max": 13.799999952316284
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0.09999996423721313,
+          "p50": 0.19999998807907104,
+          "p95": 0.2999999523162842,
+          "max": 0.30000001192092896
+        },
+        "fullAnalysisAfterDebounceMs": 154.80000001192093,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1683,
+          "jsEventListeners": 615
+        },
+        "renderer": {
+          "decorations": 79,
+          "widgets": 21,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 4,
+            "revoked": 4
+          },
+          "images": 0,
+          "heap": 46118752,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 43850952
+      },
+      {
+        "size": 10000,
+        "shape": "paragraph",
+        "fixture": {
+          "codePoints": 9580,
+          "utf16": 10059,
+          "utf8": 17244
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 9.799999952316284,
+          "p50": 11.900000035762787,
+          "p95": 14.600000023841858,
+          "max": 20.700000047683716
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fullAnalysisAfterDebounceMs": 28.69999998807907,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 685,
+          "jsEventListeners": 435
+        },
+        "renderer": {
+          "decorations": 0,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 4,
+            "revoked": 4
+          },
+          "images": 0,
+          "heap": 23792590,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 21536480
+      },
+      {
+        "size": 10000,
+        "shape": "fence",
+        "fixture": {
+          "codePoints": 9802,
+          "utf16": 10108,
+          "utf8": 12250
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.099999964237213,
+          "p50": 9.600000023841858,
+          "p95": 12.899999976158142,
+          "max": 13
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.20000004768371582
+        },
+        "fullAnalysisAfterDebounceMs": 19.599999964237213,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1141,
+          "jsEventListeners": 742
+        },
+        "renderer": {
+          "decorations": 38,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 4,
+            "revoked": 4
+          },
+          "images": 0,
+          "heap": 31660403,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 29211364
+      },
+      {
+        "size": 10000,
+        "shape": "tableImage",
+        "fixture": {
+          "codePoints": 10000,
+          "utf16": 10000,
+          "utf8": 10982
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 6.600000023841858,
+          "p50": 10.199999988079071,
+          "p95": 13.199999988079071,
+          "max": 13.5
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "max": 0.30000001192092896
+        },
+        "fullAnalysisAfterDebounceMs": 44.10000002384186,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 2052,
+          "jsEventListeners": 1116
+        },
+        "renderer": {
+          "decorations": 30,
+          "widgets": 6,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 4
+          },
+          "images": 6,
+          "heap": 44166933,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 41539152
+      },
+      {
+        "size": 10000,
+        "shape": "incomplete",
+        "fixture": {
+          "codePoints": 9890,
+          "utf16": 10120,
+          "utf8": 17250
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 8.100000023841858,
+          "p50": 10.799999952316284,
+          "p95": 12.899999976158142,
+          "max": 13.399999976158142
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "fullAnalysisAfterDebounceMs": 13.100000023841858,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 801,
+          "jsEventListeners": 436
+        },
+        "renderer": {
+          "decorations": 37,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 21461496,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 19195920
+      },
+      {
+        "size": 100000,
+        "shape": "mixed",
+        "fixture": {
+          "codePoints": 97300,
+          "utf16": 100080,
+          "utf8": 158460
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 6.800000011920929,
+          "p50": 10.700000047683716,
+          "p95": 13.599999964237213,
+          "max": 14.400000035762787
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0.09999996423721313,
+          "p50": 0.19999998807907104,
+          "p95": 0.30000001192092896,
+          "max": 0.5
+        },
+        "fullAnalysisAfterDebounceMs": 433.80000001192093,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1147,
+          "jsEventListeners": 437
+        },
+        "renderer": {
+          "decorations": 108,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 52924025,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 72,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 48785028
+      },
+      {
+        "size": 100000,
+        "shape": "headings",
+        "fixture": {
+          "codePoints": 100000,
+          "utf16": 100000,
+          "utf8": 186956
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7,
+          "p50": 13,
+          "p95": 15.5,
+          "max": 20
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.20000004768371582
+        },
+        "fullAnalysisAfterDebounceMs": 725.1999999880791,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 959,
+          "jsEventListeners": 503
+        },
+        "renderer": {
+          "decorations": 18,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 134897069,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 52,
+            "p50": 73,
+            "p95": 254,
+            "max": 264
+          }
+        },
+        "heap": 131605924
+      },
+      {
+        "size": 100000,
+        "shape": "listQuote",
+        "fixture": {
+          "codePoints": 100000,
+          "utf16": 100000,
+          "utf8": 160870
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 6.700000047683716,
+          "p50": 11,
+          "p95": 13.400000035762787,
+          "max": 13.600000023841858
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "max": 0.30000001192092896
+        },
+        "fullAnalysisAfterDebounceMs": 2236.800000011921,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 54279,
+          "jsEventListeners": 668
+        },
+        "renderer": {
+          "decorations": 78,
+          "widgets": 20,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 149248763,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 54,
+            "p50": 89,
+            "p95": 264,
+            "max": 314
+          }
+        },
+        "heap": 146154152
+      },
+      {
+        "size": 100000,
+        "shape": "paragraph",
+        "fixture": {
+          "codePoints": 95280,
+          "utf16": 100044,
+          "utf8": 171504
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 22.799999952316284,
+          "p50": 27.19999998807907,
+          "p95": 37.30000001192093,
+          "max": 43.10000002384186
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fullAnalysisAfterDebounceMs": 60.299999952316284,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 828,
+          "jsEventListeners": 501
+        },
+        "renderer": {
+          "decorations": 0,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 73736619,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 54,
+            "p50": 89,
+            "p95": 264,
+            "max": 314
+          }
+        },
+        "heap": 69576116
+      },
+      {
+        "size": 100000,
+        "shape": "fence",
+        "fixture": {
+          "codePoints": 97066,
+          "utf16": 100099,
+          "utf8": 121330
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.300000011920929,
+          "p50": 10.800000011920929,
+          "p95": 13.5,
+          "max": 13.699999988079071
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.10000002384185791,
+          "max": 0.20000004768371582
+        },
+        "fullAnalysisAfterDebounceMs": 28.899999976158142,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1290,
+          "jsEventListeners": 809
+        },
+        "renderer": {
+          "decorations": 39,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 5,
+            "revoked": 5
+          },
+          "images": 0,
+          "heap": 95246433,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 54,
+            "p50": 89,
+            "p95": 264,
+            "max": 314
+          }
+        },
+        "heap": 89218780
+      },
+      {
+        "size": 100000,
+        "shape": "tableImage",
+        "fixture": {
+          "codePoints": 100000,
+          "utf16": 100000,
+          "utf8": 109808
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 6.800000011920929,
+          "p50": 11.100000023841858,
+          "p95": 13.800000011920929,
+          "max": 13.900000035762787
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.19999998807907104
+        },
+        "fullAnalysisAfterDebounceMs": 316.39999997615814,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1212,
+          "jsEventListeners": 506
+        },
+        "renderer": {
+          "decorations": 31,
+          "widgets": 6,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 5
+          },
+          "images": 6,
+          "heap": 66636956,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 50,
+            "p50": 89,
+            "p95": 264,
+            "max": 314
+          }
+        },
+        "heap": 62875356
+      },
+      {
+        "size": 100000,
+        "shape": "incomplete",
+        "fixture": {
+          "codePoints": 97825,
+          "utf16": 100100,
+          "utf8": 170625
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.300000011920929,
+          "p50": 11.099999964237213,
+          "p95": 13.199999988079071,
+          "max": 13.600000023841858
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fullAnalysisAfterDebounceMs": 66.69999998807907,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1659,
+          "jsEventListeners": 814
+        },
+        "renderer": {
+          "decorations": 37,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 78400036,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 50,
+            "p50": 89,
+            "p95": 264,
+            "max": 314
+          }
+        },
+        "heap": 73254384
+      },
+      {
+        "size": 1048576,
+        "shape": "mixed",
+        "fixture": {
+          "codePoints": 643862,
+          "utf16": 662258,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 6.699999988079071,
+          "p50": 12.699999988079071,
+          "p95": 27.19999998807907,
+          "max": 27.69999998807907
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "max": 0.30000001192092896
+        },
+        "fullAnalysisAfterDebounceMs": 2432.099999964237,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1189,
+          "jsEventListeners": 299
+        },
+        "renderer": {
+          "decorations": 114,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 151963468,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 50,
+            "p50": 88,
+            "p95": 314,
+            "max": 557
+          }
+        },
+        "heap": 147766328
+      },
+      {
+        "size": 1048576,
+        "shape": "headings",
+        "fixture": {
+          "codePoints": 560866,
+          "utf16": 560866,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.899999976158142,
+          "p50": 13.5,
+          "p95": 66.10000002384186,
+          "max": 70.10000002384186
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.20000004768371582
+        },
+        "fullAnalysisAfterDebounceMs": 9967.199999988079,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 878,
+          "jsEventListeners": 299
+        },
+        "renderer": {
+          "decorations": 18,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 530391669,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 50,
+            "p50": 68,
+            "p95": 755,
+            "max": 852
+          }
+        },
+        "heap": 528365628
+      },
+      {
+        "size": 1048576,
+        "shape": "listQuote",
+        "fixture": {
+          "codePoints": 651818,
+          "utf16": 651818,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 8.300000011920929,
+          "p50": 13.5,
+          "p95": 35.80000001192093,
+          "max": 36.69999998807907
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "max": 0.40000003576278687
+        },
+        "fullAnalysisAfterDebounceMs": 163983.10000002384,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1081,
+          "jsEventListeners": 301
+        },
+        "renderer": {
+          "decorations": 78,
+          "widgets": 20,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 526914910,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 50,
+            "p50": 71,
+            "p95": 1306,
+            "max": 1390
+          }
+        },
+        "heap": 524887888
+      },
+      {
+        "size": 1048576,
+        "shape": "paragraph",
+        "fixture": {
+          "codePoints": 582542,
+          "utf16": 611669,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 102.29999995231628,
+          "p50": 115.20000004768372,
+          "p95": 141.9000000357628,
+          "max": 186.80000001192093
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fullAnalysisAfterDebounceMs": 378.10000002384186,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1241,
+          "jsEventListeners": 615
+        },
+        "renderer": {
+          "decorations": 0,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 663217598,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 84,
+            "p50": 110,
+            "p95": 122,
+            "max": 126
+          }
+        },
+        "heap": 653764600
+      },
+      {
+        "size": 1048576,
+        "shape": "fence",
+        "fixture": {
+          "codePoints": 838864,
+          "utf16": 865078,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.099999964237213,
+          "p50": 11.099999964237213,
+          "p95": 13,
+          "max": 13.399999976158142
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.20000004768371582
+        },
+        "fullAnalysisAfterDebounceMs": 164.89999997615814,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 1701,
+          "jsEventListeners": 924
+        },
+        "renderer": {
+          "decorations": 38,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 6,
+            "revoked": 6
+          },
+          "images": 0,
+          "heap": 741182518,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 79,
+            "p50": 105,
+            "p95": 120,
+            "max": 122
+          }
+        },
+        "heap": 726899104
+      },
+      {
+        "size": 1048576,
+        "shape": "tableImage",
+        "fixture": {
+          "codePoints": 954952,
+          "utf16": 954952,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 7.199999988079071,
+          "p50": 13.5,
+          "p95": 30.900000035762787,
+          "max": 31.5
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.19999998807907104,
+          "p95": 0.30000001192092896,
+          "max": 0.30000001192092896
+        },
+        "fullAnalysisAfterDebounceMs": 2933.5,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 2391,
+          "jsEventListeners": 1269
+        },
+        "renderer": {
+          "decorations": 32,
+          "widgets": 6,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 8,
+            "revoked": 7
+          },
+          "images": 6,
+          "heap": 1018429762,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 79,
+            "p50": 110,
+            "p95": 122,
+            "max": 557
+          }
+        },
+        "heap": 995269664
+      },
+      {
+        "size": 1048576,
+        "shape": "incomplete",
+        "fixture": {
+          "codePoints": 601184,
+          "utf16": 615165,
+          "utf8": 1048576
+        },
+        "hostToSecondRafMs": {
+          "n": 24,
+          "min": 9.699999988079071,
+          "p50": 11.800000011920929,
+          "p95": 13.700000047683716,
+          "max": 15.200000047683716
+        },
+        "projectionBuildMs": {
+          "n": 24,
+          "min": 0,
+          "p50": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.19999998807907104
+        },
+        "fullAnalysisAfterDebounceMs": 298.0999999642372,
+        "domIncludingDetached": {
+          "documents": 1,
+          "nodes": 2773,
+          "jsEventListeners": 1578
+        },
+        "renderer": {
+          "decorations": 37,
+          "widgets": 0,
+          "liveWorkers": 1,
+          "urls": {
+            "created": 8,
+            "revoked": 8
+          },
+          "images": 0,
+          "heap": 1096994001,
+          "cache": [],
+          "longTaskTailMs": {
+            "n": 20,
+            "min": 64,
+            "p50": 100,
+            "p95": 120,
+            "max": 557
+          }
+        },
+        "heap": 1058980480
+      }
+    ],
+    "failures": [],
+    "scrollAnchor": {
+      "before": 99969,
+      "after": 99966,
+      "difference": -3
+    },
+    "endState": {
+      "status": "已保存在本机恢复草稿（0）草稿检查点已落盘 v532有 1 条日志诊断历史版本AI：手动触发本地优先 · 隐私保护",
+      "checkpoint": "durable",
+      "composition": false,
+      "alerts": []
+    }
+  },
+  "hardGates": {
+    "input100k": true,
+    "preview100k": false,
+    "first1MiB": true,
+    "warm1MiB": true
+  },
+  "soak": {
+    "evidence": "docs/audit/markdown-t14-20261019/live-final-soak-7",
+    "startedAt": "2026-10-19T12:39:56.694Z",
+    "finishedAt": "2026-10-19T13:10:12.691Z",
+    "elapsedMs": 1815997,
+    "cycles": 66,
+    "counts": {
+      "resource-ui-import": 1,
+      "image-viewport-fixture": 1,
+      "input-probe": 2,
+      "fixed-export": 2,
+      "history-diff": 67,
+      "history-preview": 67,
+      "history-close": 67,
+      "fixed-backup": 1,
+      "switch": 198,
+      "display-mode": 792,
+      "edit-undo-redo-save": 96,
+      "image-viewport": 264,
+      "outline-jump": 66,
+      "find-replace-undo": 33,
+      "appearance": 14,
+      "continuous-checkpoint-burst": 9,
+      "automatic-maintenance-window": 9,
+      "cycle": 66,
+      "image-failure": 1,
+      "image-retry": 1,
+      "history-page": 64
+    },
+    "forcedGC": false,
+    "memoryScope": "heap is the renderer JS isolate only; processTree sums separately measured app and descendant processes, not a JS heap or leak claim",
+    "memory": {
+      "n": 67,
+      "first": {
+        "cycle": 1,
+        "elapsed": 91379,
+        "heap": 91939776,
+        "activeElements": 438,
+        "activeEditorElements": 96,
+        "workers": 1,
+        "urls": {
+          "created": 5,
+          "revoked": 5
+        },
+        "previewCache": [],
+        "processTree": {
+          "count": 7,
+          "privateBytes": 943931392,
+          "workingSet": 1088475136
+        }
+      },
+      "last": {
+        "cycle": 66,
+        "elapsed": 1815991,
+        "heap": 168143808,
+        "activeElements": 673,
+        "activeEditorElements": 144,
+        "workers": 1,
+        "urls": {
+          "created": 238,
+          "revoked": 238
+        },
+        "previewCache": [
+          {
+            "entries": 159,
+            "bytes": 87786
+          }
+        ],
+        "processTree": {
+          "count": 7,
+          "privateBytes": 1254125568,
+          "workingSet": 1169674240
+        }
+      },
+      "heapBytes": {
+        "n": 67,
+        "min": 20962780,
+        "p50": 40587508,
+        "p95": 157843496,
+        "max": 189888656
+      },
+      "activeElements": {
+        "n": 67,
+        "min": 438,
+        "p50": 665,
+        "p95": 1039,
+        "max": 1039
+      },
+      "activeEditorElements": {
+        "n": 67,
+        "min": 96,
+        "p50": 187,
+        "p95": 697,
+        "max": 697
+      },
+      "privateBytes": {
+        "n": 67,
+        "min": 657731584,
+        "p50": 1494257664,
+        "p95": 2157694976,
+        "max": 2241568768
+      },
+      "workingSet": {
+        "n": 67,
+        "min": 574918656,
+        "p50": 1460039680,
+        "p95": 2044182528,
+        "max": 2237243392
+      },
+      "workerCounts": [
+        1
+      ],
+      "maxOutstandingUrls": 1,
+      "previewCacheEntries": {
+        "n": 2,
+        "min": 159,
+        "p50": 159,
+        "p95": 159,
+        "max": 159
+      },
+      "previewCacheBytes": {
+        "n": 2,
+        "min": 86756,
+        "p50": 86756,
+        "p95": 87786,
+        "max": 87786
+      }
+    },
+    "failures": [],
+    "lifecycle": {
+      "measure": {
+        "normalClose": true,
+        "exitCode": 0
+      },
+      "restart": {
+        "normalClose": true,
+        "exitCode": 0
+      }
+    }
+  }
+}

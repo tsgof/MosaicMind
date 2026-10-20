@@ -1,6 +1,6 @@
-import sys, json, sqlite3, pathlib, os, hashlib
+import sys, json, sqlite3, pathlib, os, hashlib, re
 out, app_id, stage = sys.argv[1:]
-assert app_id.startswith(('com.mosaicmind.releasesmoke.markdown20261019.t13.run','com.mosaicmind.releasesmoke.markdown20261018.t12.source20261019'))
+assert re.fullmatch(r'com\.mosaicmind\.releasesmoke\.(markdown20261019\.t13\.run|markdown20261018\.t12\.source)\d{14}', app_id)
 root = pathlib.Path(os.environ['APPDATA']) / app_id
 db = sqlite3.connect((root / 'mosaicmind.db').as_uri() + '?mode=ro', uri=True)
 assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'

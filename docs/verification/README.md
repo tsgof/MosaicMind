@@ -2,6 +2,17 @@
 
 日常开发先读 ../STATUS.md。本目录只保留影响下一步决策的精简证据，不作为每次任务的必读上下文。
 
+## 本轮 Markdown 即时编辑
+
+- [markdown-live-editing.md](markdown-live-editing.md)：行为、架构取舍、两条输入通道的实际边界、验证和复现。
+- markdown-live-results.json：同口径基线/修改后及 21 组即时专项的精简性能记录。
+- [markdown-live-followup.md](markdown-live-followup.md) / markdown-live-followup-results.json：关闭阶段保护、上一轮大文档性能与长稳，以及原关闭超时根因未定的边界。
+- [markdown-live-memory-performance.md](markdown-live-memory-performance.md) / markdown-live-memory-performance-results.json：固定状态内存归因、完整解析与缓存优化、24 组性能、关闭故障与维护交叠，以及新的独立新库长稳。以该报告指定的最终证据路径为准，不把中间轮文件名中的 final 当作最终实现。
+- [markdown-live-input-parser-continuation.md](markdown-live-input-parser-continuation.md) / [结果 JSON](markdown-live-input-parser-continuation-results.json)：最新续测，普通 1 MiB 回退、Lezer 链接重复扫描、失效结果解码、双 isolate 内存及新的 30 分钟长稳；保留全部失败轮和未改善项，关闭超时根因仍未定。
+- [markdown-live-long-tail.md](markdown-live-long-tail.md) / [结果 JSON](markdown-live-long-tail-results.json)：长段事件数组成本、完整终态逐请求时间线、分析对象持有路径及重复编辑诊断；区分采集工具持有、产品闭包与正常 React/历史状态，继续保留原发布阻断。
+
+本轮结果独立记录，不改写下列 T14 冻结矩阵；功能实现不表示产品可以发布。
+
 ## T14 冻结依据
 
 - acceptance-matrix.json：54 项原始矩阵，40 通过/1 失败/13 待验。
@@ -36,3 +47,9 @@ ZIP 174,543,084 字节，SHA-256：
 恢复时先核对 ZIP SHA，解压到新的仓库外目录，再对照 manifest 选择文件；不要覆盖当前源码或应用数据。旧二进制仍保留在原本忽略的 src-tauri/target/markdown-t14-artifacts；这些大文件不进入日常上下文。归档目录属于本机恢复材料，其他机器需单独复制。
 
 后续原始证据写 docs/audit（已忽略）；只更新当前状态和必要结果，避免继续叠加阶段报告。已有 Git 历史仍含旧审计文件，普通检索不再包含它们。
+
+## 2026-10-20 归档与清理
+
+- 本轮 5,964 文件、10,487,181,477 字节的 docs/audit 证据先逐文件 SHA-256 记录于仓库外 `C:\Users\LCX\Desktop\MosaicMind-cleanup-20261020\audit-manifest-20261020.json`，再 robocopy 镜像到同目录 `audit-mirror-20261020\`（保留时间戳）；对镜像全量复核 5,964/5,964 一致后才删除仓库内原件。报告引用的证据路径按需从镜像提取。
+- 未沿用 ZIP：bsdtar 3.8.9 打包含 emoji/特殊字符的夹具名（如 resource-source-files 的 `中文 🧩 [图] &()#.png`）稳定崩溃（0xC0000005），改用镜像＋manifest。同目录另存清理前 status/working-tree.patch/head 快照与 ime-regression-evidence\。
+- src-tauri/target 只保留 release（桌面脚本唯一的 mosaicmind.exe/NSIS 来源）；删除 debug 与孤立 ime-fixed、ime-regression。磁盘净释放约 52 GB。

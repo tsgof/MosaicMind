@@ -44,7 +44,17 @@ function Start-SmokeApp {
   $env:MOSAICMIND_SMOKE_EXECUTABLE = $smokeExecutable
   return $process
 }
+function Assert-SmokeIdentity($process) {
+  $actual=Get-Process -Id $process.Id -ErrorAction Stop
+  $verified=$false
+  foreach($identityName in @('edit-identity.json','restart-identity.json')){
+    $identityFile=Join-Path $evidencePath $identityName
+    if(Test-Path -LiteralPath $identityFile){$identity=Get-Content -LiteralPath $identityFile -Raw|ConvertFrom-Json;if($identity.appId -eq $appId -and $identity.pid -eq $process.Id -and $identity.database -eq (Join-Path $env:APPDATA "$appId/mosaicmind.db")){$verified=$true}}
+  }
+  if($actual.Path -ne $smokeExecutable -or $actual.StartTime -ne $process.StartTime -or -not $verified){throw 'Exact EXE/StartTime/native app/storage identity required before close'}
+}
 function Close-SmokeApp($process) {
+  Assert-SmokeIdentity $process
   $process.Refresh()
   if ($process.HasExited) { throw 'App exited before normal-close request' }
   $process.CloseMainWindow() | Out-Null
@@ -88,6 +98,7 @@ try {
 } finally {
   if ($session -and -not $session.HasExited) {
     if ($MarkdownImport -or $Resources) { Run-Node @('scripts/cleanup-markdown-smoke.mjs', "$CdpPort", $appId) (Join-Path $evidencePath 'failed-attempt-cleanup.log') | Out-Null }
+    Assert-SmokeIdentity $session
     $session.CloseMainWindow() | Out-Null
     if(-not $session.WaitForExit(20000)){
       $actual=Get-Process -Id $session.Id -ErrorAction SilentlyContinue

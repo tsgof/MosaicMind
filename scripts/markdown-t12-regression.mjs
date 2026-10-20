@@ -77,7 +77,7 @@ const editorView = 'document.querySelector(".cm-content").cmTile.root.view';
 const nativeSize = (width, height) => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/resize-smoke-window.ps1', '-Width', String(width), '-Height', String(height)], { encoding: 'utf8' }).replace(/^\uFEFF/, ''));
 const screenshot = async name => { const shot = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(output, name + '.png'), Buffer.from(shot.data, 'base64')); };
 const saved = () => until('document.querySelector(".statusbar")?.textContent.includes("已保存在本机")');
-const displayMode = name => evaluate(`[...document.querySelectorAll('.markdown-display-modes button')].find(node=>node.textContent===${JSON.stringify(name)}).click()`);
+const displayMode = name => evaluate(`[...document.querySelectorAll('.markdown-display-modes button,.markdown-reading')].find(node=>node.textContent===${JSON.stringify(name)}).click()`);
 const previewReady = () => until('document.querySelector(".markdown-preview")?.getAttribute("aria-busy")==="false" && !!document.querySelector(".markdown-preview-body")');
 const previewChecks = async () => {
   await previewReady();
@@ -132,7 +132,7 @@ try {
       check('wide mode displays source and preview columns', await evaluate(`document.querySelector('.markdown-source').getBoundingClientRect().width>200 && document.querySelector('.markdown-preview-pane').getBoundingClientRect().width>200`));
       await screenshot('00-live-split-dark');
       await evaluate(`window.__t4Editor=document.querySelector('.cm-content').cmTile.root.view; window.__t4Editor.dispatch({selection:{anchor:4,head:9}}); window.__t4Selection=window.__t4Editor.state.selection.toJSON()`);
-      for (const mode of ['预览', '源码', '分栏']) await displayMode(mode);
+      for (const mode of ['阅读预览', '源码', '即时编辑', '分栏']) await displayMode(mode);
       check('display toggles and preview preserve instance and selection', await evaluate(`window.__t4Editor===document.querySelector('.cm-content').cmTile.root.view && JSON.stringify(window.__t4Editor.state.selection.toJSON())===JSON.stringify(window.__t4Selection)`) && await evaluate(editorSource) === source);
       let refused = false;
       try { await invoke('open_markdown_link', { url: 'file:///C:/secret' }); } catch { refused = true; }
@@ -202,7 +202,7 @@ try {
     await click('切换浅色主题'); await screenshot('04-light-760x560');
     if (withPreview) {
       check('narrow split degrades to a single source column', await evaluate(`getComputedStyle(document.querySelector('.markdown-preview-pane')).display==='none' && document.querySelector('.cm-content').getBoundingClientRect().width>100`));
-      await displayMode('预览'); await previewReady();
+      await displayMode('阅读预览'); await previewReady();
       check('narrow preview uses a single visible column without overflow', await evaluate(`document.querySelector('.markdown-source').getBoundingClientRect().width===0 && document.querySelector('.markdown-preview-pane').getBoundingClientRect().width>100 && document.documentElement.scrollWidth<=innerWidth`));
       await screenshot('06-preview-light-760x560'); await click('切换深色主题'); await screenshot('07-preview-dark-760x560');
       await displayMode('源码');

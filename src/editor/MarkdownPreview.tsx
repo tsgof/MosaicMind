@@ -9,9 +9,20 @@ import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks
 import { resourceId } from '../domain/resourceReferences';
 import { ManagedAttachment, ManagedImage } from './ManagedResource';
 import { managedImageCache } from '../services/resourceResolver';
+import { previewCacheLimits } from '../services/markdownPreviewCache';
 
 const allowedTags = new Set(previewTags);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+// These bound callbacks must not close over a render's complete analysis.
+// Effects and cached link elements can outlive that render for the same note.
+function usePreviewImages(noteId: string | undefined) {
+  useEffect(() => () => { if (noteId) managedImageCache.clear(noteId); }, [noteId]);
+}
+async function activatePreviewLink(openLink: (url: string) => Promise<void>, setError: (error: string | null) => void, value: string) {
+  setError(null);
+  try { await openLink(value); } catch (error) { setError(message(error)); }
+}
 
 class PreviewBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: string | null; resetKey: string }> {
   override state = { error: null as string | null, resetKey: '' };
@@ -26,13 +37,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   analysis: MarkdownAnalysis; openLink?: (url: string) => Promise<void>; noteId?: string | undefined; accessAllowed?: (() => boolean) | undefined;
 }) {
   const [linkError, setLinkError] = useState<string | null>(null);
-  useEffect(() => () => { if (noteId) managedImageCache.clear(noteId); }, [noteId]);
+  usePreviewImages(noteId);
   const cache = useRef<{ noteId: typeof noteId; openLink: typeof openLink; accessAllowed: typeof accessAllowed; nodes: Map<string, ReactNode> } | null>(null);
   if (!cache.current || cache.current.noteId !== noteId || cache.current.openLink !== openLink || cache.current.accessAllowed !== accessAllowed) cache.current = { noteId, openLink, accessAllowed, nodes: new Map() };
-  const open = async (value: string) => {
-    setLinkError(null);
-    try { await openLink(value); } catch (error) { setLinkError(message(error)); }
-  };
   function nodeView(node: RootContent, key: number): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element' || !allowedTags.has(node.tagName)) return null;
@@ -51,7 +58,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
       const url = typeof properties.href === 'string' ? externalMarkdownUrl(properties.href) : null;
       // No href: middle-click, context menus, drag/drop and browser defaults cannot navigate the WebView.
       return url ? <button key={key} {...location} type="button" role="link" className="preview-link" title={url}
-        onClick={() => { void open(url); }}>{children}</button> : <span key={key} {...location} className="preview-disabled-link">{children}（链接未启用）</span>;
+        onClick={activatePreviewLink.bind(null, openLink, setLinkError, url)}>{children}</button> : <span key={key} {...location} className="preview-disabled-link">{children}（链接未启用）</span>;
     }
     if (node.tagName === 'input') return <input key={key} {...location} type="checkbox" disabled checked={properties.checked === true} aria-label="只读任务状态" />;
     if (node.tagName === 'pre') {
@@ -76,7 +83,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
     const signature = analysis.previewKeys?.[index];
     const key = signature ? `${index}:${signature}` : undefined;
     const rendered = key && cache.current!.nodes.has(key) ? cache.current!.nodes.get(key) : nodeView(node, index);
-    if (key && nextCache.size < 2048 && cacheBytes + key.length * 2 <= 4 * 1024 * 1024) { nextCache.set(key, rendered); cacheBytes += key.length * 2; }
+    if (key && nextCache.size < previewCacheLimits.entries && cacheBytes + key.length * 2 <= previewCacheLimits.bytes) { nextCache.set(key, rendered); cacheBytes += key.length * 2; }
     return rendered;
   });
   cache.current.nodes = nextCache;
@@ -86,7 +93,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   </>;
 });
 
-export function MarkdownPreview({ store, onAnalysis }: { store: WorkspaceStore; onAnalysis?: (result: MarkdownParseResult | null) => void }) {
+export function MarkdownPreview({ store, onAnalysis, renderContent = true }: { store: WorkspaceStore; onAnalysis?: (result: MarkdownParseResult | null) => void; renderContent?: boolean }) {
   const session = useStore(store, state => state.session);
   const source = useStore(store, state => state.draft?.content.format === 'markdown' ? state.draft.content.source : '');
   const localVersion = useStore(store, state => state.session?.localVersion ?? 0);
@@ -109,7 +116,7 @@ export function MarkdownPreview({ store, onAnalysis }: { store: WorkspaceStore; 
     const timer = setTimeout(() => {
       if (!session || !analyzer.current) return;
       setError(null);
-      void analyzer.current.analyze({ noteId: session.noteId, localVersion, source }).then(next => {
+      void analyzer.current.analyze({ noteId: session.noteId, localVersion, source }, current).then(next => {
         if (current() && next.noteId === session.noteId && next.localVersion === localVersion) { setResult(next); onAnalysis?.(next); }
       }).catch(error => { if (current()) { setError(message(error)); onAnalysis?.(null); } });
     }, 150);
@@ -123,10 +130,10 @@ export function MarkdownPreview({ store, onAnalysis }: { store: WorkspaceStore; 
       <span>CommonMark / GFM · 任务状态只读</span>
     </div>
     <details className="preview-limits"><summary>预览范围与安全降级</summary>
-      <p>支持 CommonMark 基础结构与 GFM。HTML 和 Front Matter 按原文显示；公式、脚注和未知扩展不作专门渲染，Mermaid 按代码显示。仅加载本篇明确关联的受管 PNG/JPEG；附件由用户另存副本。远程、相对、file: 及其他未知图片显示地址占位，不请求网络或相邻文件。HTTP/HTTPS 链接交给系统浏览器。</p>
+      <p>支持 CommonMark 基础结构与 GFM。HTML 和 Front Matter 按原文显示；公式、脚注和未知扩展不作专门渲染，Mermaid 按代码显示。代码高亮限单块 16,384、每篇 65,536 个 UTF-16 单元，超预算保留完整纯文本。仅加载本篇明确关联的受管 PNG/JPEG；附件由用户另存副本。远程、相对、file: 及其他未知图片显示地址占位，不请求网络或相邻文件。HTTP/HTTPS 链接交给系统浏览器。</p>
     </details>
     {error ? <div role="alert" className="preview-error">预览解析失败：{error}。源码仍可编辑和保存。
       <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试预览</button>
-    </div> : currentResult && <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} /></PreviewBoundary>}
+    </div> : renderContent && currentResult && <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} /></PreviewBoundary>}
   </section>;
 }
