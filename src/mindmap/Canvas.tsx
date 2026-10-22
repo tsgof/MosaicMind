@@ -307,7 +307,10 @@ export function Canvas({
         panOnDrag={[1, 2]}
         panActivationKeyCode="Space"
         nodesConnectable={false}
-        onNodeClick={(e, n) => onTopic(n.id, e.ctrlKey || e.metaKey || e.shiftKey)}
+        onNodeClick={(e, n) => {
+          onTopic(n.id, e.ctrlKey || e.metaKey || e.shiftKey);
+          if (!s.composing) canvasRef.current?.focus({ preventScroll: true });
+        }}
         onNodeDoubleClick={(_, n) => workspace.beginEdit(n.id)}
         onNodesChange={(changes) => {
           const select = changes.filter((c) => c.type === 'select');
@@ -326,6 +329,7 @@ export function Canvas({
         }}
         onPaneClick={() => {
           if (!relationshipSource) workspace.select([]);
+          canvasRef.current?.focus({ preventScroll: true });
         }}
         onNodeContextMenu={(e, n) => {
           e.preventDefault();
