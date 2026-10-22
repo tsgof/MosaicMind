@@ -62,6 +62,7 @@ export interface NoteSummary {
   revision: number;
   format?: 'markdown' | 'tiptap' | 'unknown';
   folderId?: string | null;
+  folderName?: string | null;
   favorite?: boolean;
   issue?: string;
 }
@@ -81,4 +82,4 @@ export function errorMessage(error: unknown): string {
   return '本地数据操作失败。请检查磁盘空间和文件权限后重试；当前编辑仍保留在窗口中。';
 }
 
-export const displayTitle = (title: string): string => title.trim() || '未命名笔记';
+export const displayTitle = (title: string): string => title.trim() || '未命名文档';

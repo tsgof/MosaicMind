@@ -1,4 +1,4 @@
-param([string]$Phase='before',[int]$CdpPort=19713,[double]$SoakMinutes=0,[switch]$QuickSetup,[switch]$Live,[switch]$Attribution,[switch]$CloseFaults,[switch]$Selection,[switch]$TelemetryCheck,[switch]$Isolate)
+param([string]$Phase='before',[int]$CdpPort=19713,[double]$SoakMinutes=0,[switch]$QuickSetup,[switch]$Live,[switch]$Attribution,[switch]$CloseFaults,[switch]$Selection,[switch]$TelemetryCheck,[switch]$Isolate,[switch]$Workbench)
 $ErrorActionPreference='Stop'
 $projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $evidencePath=Join-Path $projectRoot "docs/audit/markdown-t14-20261019/$Phase"
@@ -37,7 +37,7 @@ try {
   $power=powercfg /GETACTIVESCHEME
   @{appId=$appId;root=$appRoot;database=(Join-Path $appRoot 'mosaicmind.db');drafts=(Join-Path $appRoot 'drafts-v1');assets=(Join-Path $appRoot 'assets');backups=(Join-Path $appRoot 'backups-v2');executable=$executable;sha256=(Get-FileHash $executable -Algorithm SHA256).Hash;cpu=$cpu;os=$os;power=$power;fresh=$true;recordedAt=(Get-Date).ToString('o')} | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 (Join-Path $evidencePath 'machine.json')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$CdpPort"
-  if($SoakMinutes -gt 0 -or $Live){$env:MOSAICMIND_BACKUP_PICK_FIXTURE=Join-Path $evidencePath 'backup-pick.json';$env:MOSAICMIND_BACKUP_FAULT_FILE=Join-Path $evidencePath 'backup-fault.txt';$env:MOSAICMIND_RESOURCE_PICK_FIXTURE=Join-Path $evidencePath 'resource-pick.json';$env:MOSAICMIND_EXPORT_SAVE_FIXTURE=Join-Path $evidencePath 'export-pick.json'}
+  if($SoakMinutes -gt 0 -or $Live -or $Workbench){$env:MOSAICMIND_BACKUP_PICK_FIXTURE=Join-Path $evidencePath 'backup-pick.json';$env:MOSAICMIND_BACKUP_FAULT_FILE=Join-Path $evidencePath 'backup-fault.txt';$env:MOSAICMIND_RESOURCE_PICK_FIXTURE=Join-Path $evidencePath 'resource-pick.json';$env:MOSAICMIND_EXPORT_SAVE_FIXTURE=Join-Path $evidencePath 'export-pick.json'}
   foreach($run in @('measure','restart')){
     $process=Start-Process -FilePath $executable -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden
     $startedAt=$null;$launchReads=@();$launchDeadline=(Get-Date).AddSeconds(10)
@@ -53,6 +53,7 @@ try {
     if($launched.Path -ne $executable -or $launched.StartTime -ne $startedAt){throw 'Launch process identity not verified'}
     @{appId=$appId;pid=$process.Id;startedAt=$startedAt.ToString('o');executable=$launched.Path;database=(Join-Path $appRoot 'mosaicmind.db');drafts=(Join-Path $appRoot 'drafts-v1');assets=(Join-Path $appRoot 'assets');verifiedBeforeDriver=$true}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "$run-launch-process.json")
     $liveArguments=@();if($Live){$liveArguments+='--live'};if($Attribution){$liveArguments+='--attribution'};if($CloseFaults){$liveArguments+='--close-faults'};if($Selection){$liveArguments+='--selection'}
+    if($Workbench){$liveArguments+='--workbench'}
     if($Isolate){$liveArguments+='--isolate'}
     if($TelemetryCheck){$liveArguments+='--telemetry-check'}
     Node-Check (@('scripts/markdown-t14-performance.mjs',$evidencePath,$appId,$run,"$CdpPort","$($process.Id)","$SoakMinutes","$QuickSetup")+$liveArguments) (Join-Path $evidencePath "$run.log")

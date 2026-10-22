@@ -6,11 +6,12 @@ import { contentPlainText } from '../services/prepareNote';
 import type { WorkspaceStore } from '../state/workspace';
 import type { ExplorerEntity, ExplorerRelation, ExplorerEvidence } from '../domain/explorer';
 
-export function NoteInspector({ store, busy, inspectorData, selectEntity, selectRelation, onDelete }: {
+export function NoteInspector({ store, busy, inspectorData, selectEntity, selectRelation, onDelete, onCopy }: {
   store: WorkspaceStore; busy: boolean;
   inspectorData: { entities: ExplorerEntity[]; relations: ExplorerRelation[]; evidence: ExplorerEvidence[] };
   selectEntity(entity: ExplorerEntity): void; selectRelation(relation: ExplorerRelation): void;
   onDelete(target: { id: string; revision: number; title: string }): void;
+  onCopy(): void;
 }) {
   const active = useStore(store, state => state.active);
   const title = useStore(store, state => state.draft?.title);
@@ -41,6 +42,12 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
                     <div>
                       <dt>字符数</dt>
                       <dd><DraftCharacterCount store={store} /></dd>
+                    </div>
+                    <div>
+                      <dt>格式</dt><dd>{active.content.format === 'markdown' ? 'Markdown' : '旧富文本'}</dd>
+                    </div>
+                    <div>
+                      <dt>创建于</dt><dd>{formatDate(active.createdAt)}</dd>
                     </div>
                     <div>
                       <dt>更新于</dt>
@@ -75,8 +82,8 @@ export function NoteInspector({ store, busy, inspectorData, selectEntity, select
                       <button type="button" onClick={() => void store.getState().save()}>
                         重试保存
                       </button>
-                      <button type="button" onClick={() => void store.getState().saveAsNew()}>
-                        另存为新笔记
+                      <button type="button" onClick={onCopy}>
+                        创建工作区副本
                       </button>
                     </>
                   )}

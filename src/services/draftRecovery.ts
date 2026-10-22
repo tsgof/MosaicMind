@@ -222,7 +222,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
 }
 export type DraftRecovery = ReturnType<typeof createDraftRecovery>;
 
-export async function recoveryResources(record: DraftRecord): Promise<string[]> {
+export async function recoveryResources(record: Pick<DraftRecord, 'draft' | 'noteId' | 'localVersion'>): Promise<string[]> {
   if (record.draft.content.format !== 'markdown') return [];
   // Use the same AST semantics as preview/export, including the leading FEFF offset fix.
   const worker = createMarkdownAnalyzer();

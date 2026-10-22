@@ -2,6 +2,15 @@
 
 日常开发先读 ../STATUS.md。本目录只保留影响下一步决策的精简证据，不作为每次任务的必读上下文。
 
+## 本轮工作台与文件工作流
+
+- [workbench-file-workflow.md](workbench-file-workflow.md)：真实命令、文档管理、持久副本、有损格式转换、快捷键、截图及新增验证。G01 具体缺口已解决，原冻结矩阵保留；整体仍不可发布。
+
+## 本轮独立思维导图
+
+- 独立思维导图（迁移 0017、src/mindmap/、src-tauri/src/mindmap.rs、mindmap_io.rs）已实现：主题树/自由主题、关系、备注、折叠、双向/右向/自由布局、大纲、撤销、保存/草稿恢复、版本历史与 `.mosaicmap` 导入导出。设计记录见 ../standalone-mindmap-design.md。
+- 桌面/数据库/Worker 验证脚本：scripts/run-mindmap-validation.ps1（串行 smoke/restart/crash-ready/crash-recover/measure/soak/final-restart）、mindmap-desktop.mjs、check-mindmap-database.py、check-mindmap-worker.mjs。证据写入已忽略的 docs/audit/；尚无独立精简验收报告，本轮未据此变更发布状态。
+
 ## 本轮 Markdown 即时编辑
 
 - [markdown-live-editing.md](markdown-live-editing.md)：行为、架构取舍、两条输入通道的实际边界、验证和复现。

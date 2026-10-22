@@ -1,0 +1,125 @@
+import { invoke } from '@tauri-apps/api/core';
+import { z } from 'zod';
+import { validateDocument, type MapRecord, type MindmapDocument } from './domain';
+
+export interface Request {
+  operationId: string;
+  mapId: string;
+  sessionId: string;
+  localVersion: number;
+  expectedRevision: number;
+  kind: 'create' | 'save' | 'trash' | 'restore';
+  snapshot: MindmapDocument;
+}
+export interface Intent {
+  request: string;
+  requestHash: string;
+  value: Request;
+}
+export interface Receipt {
+  operationId: string;
+  requestHash: string;
+  mapId: string;
+  revision: number;
+  localVersion: number;
+  deletedAt: string | null;
+  updatedAt: string;
+}
+export interface MapSummary {
+  id: string;
+  title: string;
+  revision: number;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+export interface MapList {
+  items: MapSummary[];
+  more: boolean;
+}
+export interface ViewState {
+  viewport: { x: number; y: number; zoom: number };
+  selection: string[];
+  outline: boolean;
+  inspector: boolean;
+}
+export const viewSchema = z.object({
+  viewport: z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.05).max(3) }),
+  selection: z.array(z.string()).max(5000),
+  outline: z.boolean(),
+  inspector: z.boolean(),
+});
+export interface Checkpoint {
+  recoveryOf?: string | null;
+  sessionId: string;
+  generation: number;
+  document: MindmapDocument;
+  baseline: MindmapDocument;
+  revision: number;
+  version: number;
+  savedVersion: number;
+  pending: Intent | null;
+  edit: { topicId: string; text: string } | null;
+  deletedAt: string | null;
+  view: ViewState;
+}
+export interface MindmapRepository {
+  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean): Promise<MapList>;
+  load(mapId: string): Promise<MapRecord | null>;
+  commit(intent: Intent): Promise<Receipt>;
+  receipt(intent: Intent): Promise<Receipt | null>;
+  checkpoint(record: Checkpoint): Promise<void>;
+  checkpoints(): Promise<Checkpoint[]>;
+  clearCheckpoint(sessionId: string, generation: number): Promise<void>;
+  view(mapId: string, state?: ViewState): Promise<ViewState | null>;
+  clearRecent(projectId: string | null): Promise<void>;
+}
+export async function makeIntent(value: Request): Promise<Intent> {
+  const fixed = structuredClone(value),
+    request = JSON.stringify(fixed);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request));
+  return {
+    value: fixed,
+    request,
+    requestHash: Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join(''),
+  };
+}
+export class NativeMindmapRepository implements MindmapRepository {
+  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean) {
+    return invoke<MapList>('mindmap_list', { projectId, query, trash, offset, recent });
+  }
+  async load(mapId: string) {
+    const r = await invoke<MapRecord | null>('mindmap_load', { mapId });
+    if (r) validateDocument(r.document);
+    return r;
+  }
+  commit(intent: Intent) {
+    return invoke<Receipt>('mindmap_commit', { request: intent.request, requestHash: intent.requestHash });
+  }
+  receipt(intent: Intent) {
+    return invoke<Receipt | null>('mindmap_receipt', {
+      operationId: intent.value.operationId,
+      requestHash: intent.requestHash,
+    });
+  }
+  checkpoint(record: Checkpoint) {
+    return invoke<void>('mindmap_checkpoint', { record });
+  }
+  checkpoints() {
+    return invoke<Checkpoint[]>('mindmap_checkpoints');
+  }
+  clearCheckpoint(sessionId: string, generation: number) {
+    return invoke<void>('mindmap_clear_checkpoint', { sessionId, generation });
+  }
+  async view(mapId: string, state?: ViewState) {
+    const r = await invoke<unknown>('mindmap_view', {
+      mapId,
+      state: state ?? null,
+      clearRecent: false,
+      projectId: null,
+    });
+    return r === null ? null : viewSchema.parse(r);
+  }
+  clearRecent(projectId: string | null) {
+    return invoke<void>('mindmap_view', { mapId: '', state: null, clearRecent: true, projectId }).then(() => undefined);
+  }
+}

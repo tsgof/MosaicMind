@@ -207,10 +207,8 @@ pub(crate) async fn resolve(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<
 }
 pub(crate) async fn resolve_in(pool:&sqlx::SqlitePool,note_id:&str,id:&str)->Result<(String,String,String,i64),String>{
     valid_id(id)?;valid_id(note_id)?;
-    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,o.name,o.sha256,o.size FROM document_resource_operations o JOIN asset_records a ON a.id=o.asset_id JOIN asset_attachments x ON x.asset_id=a.id JOIN notes n ON n.id=x.note_id WHERE o.id=? AND n.id=? AND (o.note_id=n.id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=n.id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=o.id)))").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源关联")?;
-    if let Some(row)=row { return Ok(row); }
-    let restored:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size FROM document_backup_resources b JOIN document_backup_restores receipt ON receipt.operation_id=b.restore_operation_id JOIN asset_records a ON a.id=b.asset_id JOIN asset_attachments x ON x.asset_id=a.id JOIN notes n ON n.id=x.note_id WHERE b.id=? AND n.id=? AND (b.note_id=n.id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=n.id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=b.id)))").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实备份恢复资源授权")?;
-    restored.ok_or("资源缺失或未获此文档关联授权".into())
+    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size FROM document_resource_bindings b JOIN asset_records a ON a.id=b.asset_id WHERE b.id=? AND b.note_id=?").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源授权")?;
+    row.ok_or("资源缺失或未获此文档关联授权".into())
 }
 pub(crate) async fn resource_bytes(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(Vec<u8>,Value),String> {
     let (source,name,hash,size)=resolve(app,note_id,id).await?;

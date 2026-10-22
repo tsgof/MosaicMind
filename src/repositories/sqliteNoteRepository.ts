@@ -7,6 +7,7 @@ import { historyHashes } from '../services/historyHash';
 import type { HistoryRestore } from '../domain/noteHistory';
 import type { ImportTarget } from '../services/markdownImport';
 import type { NoteRepository } from './noteRepository';
+import { documentCopySchema, type DocumentCopy, type DocumentOrigin } from '../domain/documentFiles';
 import { folderNameSchema, type NoteCursor, type NoteFolder, type NoteListFilter, type NoteOrganization, type NotePage } from '../domain/organization';
 
 export interface SqlClient {
@@ -30,6 +31,46 @@ function summary(row: z.infer<typeof summarySchema>): NoteSummary {
 
 export class SqliteNoteRepository implements NoteRepository {
   constructor(private readonly db: SqlClient) {}
+  async documentOrigin(id: string): Promise<DocumentOrigin | null> {
+    const rows = await this.db.select<{ origin_id: string; title: string; conversion: number }[]>('SELECT c.origin_id,n.title,c.conversion FROM document_copies c JOIN notes n ON n.id=c.origin_id WHERE c.note_id=$1', [id]);
+    return rows[0] ? { originId: rows[0].origin_id, title: rows[0].title, conversion: rows[0].conversion === 1 } : null;
+  }
+  async stageCopy(request: DocumentCopy): Promise<void> {
+    const raw = JSON.stringify(documentCopySchema.parse(request));
+    await this.db.execute('INSERT INTO document_copy_intents(operation_id,request_json) VALUES($1,$2) ON CONFLICT(operation_id) DO NOTHING', [request.operationId, raw]);
+    const rows = await this.db.select<{ request_json: string }[]>('SELECT request_json FROM document_copy_intents WHERE operation_id=$1', [request.operationId]);
+    if (rows[0]?.request_json !== raw) throw new RepositoryError('invalid', '副本重试意图与原请求不同。');
+  }
+  async pendingCopy(): Promise<DocumentCopy | null> {
+    const rows = await this.db.select<{ request_json: string }[]>('SELECT request_json FROM document_copy_intents ORDER BY rowid LIMIT 1');
+    if (!rows[0]) return null;
+    return documentCopySchema.parse(JSON.parse(rows[0].request_json));
+  }
+  async resolveCopy(request: DocumentCopy): Promise<void> {
+    await this.db.execute('DELETE FROM document_copy_intents WHERE operation_id=$1 AND request_json=$2', [request.operationId, JSON.stringify(documentCopySchema.parse(request))]);
+  }
+
+  async copyDocument(request: DocumentCopy, resources: string[]): Promise<Note> {
+    z.array(z.string().uuid()).max(4096).parse(resources);
+    z.object({ operationId: z.string().uuid(), originId: z.string().uuid(), originCreatedAt: timestampSchema,
+      originRevision: z.number().int().positive(), projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable(), conversion: z.boolean() }).parse(request);
+    if ((request.draft.projectId ?? null) !== request.projectId) throw new RepositoryError('invalid', '副本必须保存在原项目中。');
+    const prepared = prepareNote(request.draft);
+    return this.mutate(request.operationId, { kind: 'workspace_copy', id: request.operationId, originId: request.originId,
+      originCreatedAt: request.originCreatedAt, originRevision: request.originRevision, projectId: request.projectId,
+      folderId: request.folderId, conversion: request.conversion, resources: [...new Set(resources)].sort(),
+      title: request.draft.title, content: prepared.contentJson, text: prepared.plainText });
+  }
+  async recordRecent(id: string): Promise<void> {
+    await this.db.execute("INSERT INTO document_recent(note_id,opened_at) VALUES($1,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(note_id) DO UPDATE SET opened_at=excluded.opened_at", [id]);
+  }
+  async recent(projectId?: string | null): Promise<NoteSummary[]> {
+    const rows = await this.db.select<unknown[]>(`SELECT n.id,n.project_id,n.title,'' AS excerpt,n.created_at,n.updated_at,n.deleted_at,n.revision FROM document_recent r JOIN notes n ON n.id=r.note_id WHERE n.deleted_at IS NULL AND ($1=0 OR n.project_id IS $2) ORDER BY r.opened_at DESC,r.note_id LIMIT 10`, [projectId === undefined ? 0 : 1, projectId ?? null]);
+    return rows.flatMap(row => { const parsed = summarySchema.safeParse(row); return parsed.success ? [summary(parsed.data)] : []; });
+  }
+  async clearRecent(projectId?: string | null): Promise<void> {
+    await this.db.execute('DELETE FROM document_recent WHERE note_id IN(SELECT id FROM notes WHERE $1=0 OR project_id IS $2)', [projectId === undefined ? 0 : 1, projectId ?? null]);
+  }
 
   async list(query: string, view: NoteView, projectId?: string | null): Promise<NoteSummary[]> {
     return (await this.listPage({ query, view, ...(projectId !== undefined ? { projectId } : {}) })).items;
@@ -42,7 +83,7 @@ export class SqliteNoteRepository implements NoteRepository {
     // Only surrounding query whitespace is ignored. No full content is transferred or parsed here.
     const rows = await this.db.select<Record<string, unknown>[]>(
       `SELECT n.id,n.project_id,n.title,substr(n.plain_text,1,100) AS excerpt,
-        n.created_at,n.updated_at,n.deleted_at,n.revision,o.folder_id,coalesce(o.favorite,0) AS favorite,
+        n.created_at,n.updated_at,n.deleted_at,n.revision,o.folder_id,(SELECT name FROM folders WHERE id=o.folder_id) AS folder_name,coalesce(o.favorite,0) AS favorite,
         CASE WHEN json_valid(n.content_json) THEN CASE
           WHEN json_extract(n.content_json,'$.type')='doc' AND json_type(n.content_json,'$.content')='array' THEN 'tiptap'
           WHEN json_extract(n.content_json,'$.schemaVersion')=1 THEN CASE
@@ -74,7 +115,7 @@ export class SqliteNoteRepository implements NoteRepository {
         createdAt: '', updatedAt: '', deletedAt: filter.view === 'trash' ? 'unknown' : null, revision: 0,
         format: 'unknown' as const, issue: '字段校验失败；原始记录已保留。',
       };
-      return { ...summary(parsed.data), folderId: organization.data.folder_id, favorite: organization.data.favorite === 1, format,
+      return { ...summary(parsed.data), folderId: organization.data.folder_id, folderName: typeof row.folder_name === 'string' ? row.folder_name : null, favorite: organization.data.favorite === 1, format,
         ...(format === 'unknown' ? { issue: '正文损坏或格式/版本不受支持；原始记录已保留。' } : {}) };
     });
     const last = selected.at(-1);
@@ -213,7 +254,7 @@ export class SqliteNoteRepository implements NoteRepository {
       if (String(error).includes('note_request_mismatch')) throw new RepositoryError('invalid', '重试操作与原请求不一致，未写入数据。');
       if (String(error).includes('import_target_unavailable')) throw new RepositoryError('invalid', '导入目标项目或文件夹已失效，未改投其他位置。');
       if (String(error).includes('note_revision_conflict')) {
-        throw new RepositoryError('conflict', '笔记已在别处修改或移除，保存已停止。当前编辑仍保留，可另存为新笔记。');
+        throw new RepositoryError('conflict', '文档已在其他位置更新或移除，保存已停止。当前草稿仍保留，可创建工作区副本。');
       }
       throw error;
     }

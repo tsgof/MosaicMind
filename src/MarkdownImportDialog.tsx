@@ -1,28 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useImperativeHandle, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from './domain/core';
 import type { WorkspaceStore } from './state/workspace';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 
-export function MarkdownImportControl({ store, projects }: { store: WorkspaceStore; projects: Project[] }) {
+export function MarkdownImportControl({ store, projects, controlRef, hidden = false, onOpened }: { store: WorkspaceStore; projects: Project[]; controlRef?: Ref<{ open(): void }>; hidden?: boolean; onOpened?(): void }) {
   const { importer, projectId, folderId, closing } = useStore(store, useShallow(s => ({ importer: s.markdownImport, projectId: s.projectId, folderId: s.folderId, closing: s.closing })));
   const phase = useStore(importer, s => s.phase);
   const [visible, setVisible] = useState(false);
-  return <>
-    <button type="button" className="icon-button markdown-import-entry" aria-label={phase === 'idle' ? '导入 Markdown 文档' : '查看 Markdown 导入'} title="导入 Markdown 文档（成为可编辑笔记）" disabled={closing || phase === 'selecting' || projectId === undefined} onClick={() => {
+  const open = () => {
       setVisible(true);
       if (phase === 'idle') {
         const projectName = projectId ? projects.find(p => p.id === projectId)?.name ?? '所选项目' : '未归属内容';
         const folderName = folderId ? store.getState().folders.find(f => f.id === folderId)?.name ?? '所选文件夹' : '未分类';
         void importer.getState().choose({ projectId: projectId!, folderId: folderId ?? null }, `${projectName} / ${folderName}`);
       }
-    }}>{phase === 'idle' ? 'MD↓' : phase === 'selecting' ? '选择中…' : 'MD · 结果'}</button>
-    {visible && !['idle', 'selecting'].includes(phase) && <MarkdownImportDialog store={store} onHide={() => setVisible(false)} />}
+  };
+  useImperativeHandle(controlRef, () => ({ open }));
+  return <>
+    <button hidden={hidden} type="button" className="icon-button markdown-import-entry" aria-label={phase === 'idle' ? '导入 Markdown 文档' : '查看 Markdown 导入'} title="导入 Markdown 文档（成为可编辑笔记）" disabled={closing || phase === 'selecting' || projectId === undefined} onClick={open}>{phase === 'idle' ? 'MD↓' : phase === 'selecting' ? '选择中…' : 'MD · 结果'}</button>
+    {visible && !['idle', 'selecting'].includes(phase) && <MarkdownImportDialog store={store} onHide={() => setVisible(false)} onOpened={onOpened} />}
   </>;
 }
 
-function MarkdownImportDialog({ store, onHide }: { store: WorkspaceStore; onHide(): void }) {
+function MarkdownImportDialog({ store, onHide, onOpened }: { store: WorkspaceStore; onHide(): void; onOpened?: (() => void) | undefined }) {
   const importer = store.getState().markdownImport;
   const state = useStore(importer);
   const closing = useStore(store, s => s.closing);
@@ -42,7 +44,7 @@ function MarkdownImportDialog({ store, onHide }: { store: WorkspaceStore; onHide
     setOpening(true); setNavigationError(null);
     try {
       await store.getState().openNote(id); // existing draft flush, retry payload and conflict protection
-      if (store.getState().active?.id === id) onHide();
+      if (store.getState().active?.id === id) { onOpened?.(); onHide(); }
       else setNavigationError('打开结果失败：当前文档导航保存未完成或存在修订冲突。请先在编辑区处理保存，再打开此结果。');
     } finally { setOpening(false); }
   };

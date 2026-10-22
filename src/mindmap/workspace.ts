@@ -1,0 +1,605 @@
+import { createStore } from 'zustand/vanilla';
+import {
+  applyCommand,
+  importDocument,
+  newDocument,
+  uid,
+  validateDocument,
+  type Command,
+  type MindmapDocument,
+} from './domain';
+import {
+  makeIntent,
+  type Checkpoint,
+  type Intent,
+  type MindmapRepository,
+  type Receipt,
+  type ViewState,
+} from './repository';
+import { computeLayout, type LayoutTopic } from './layout';
+
+export type SavePhase = 'saved' | 'dirty' | 'saving' | 'unknown' | 'conflict' | 'error' | 'recoveryHold';
+export interface MindmapSession extends Checkpoint {
+  phase: SavePhase;
+  error: string | null;
+  composing: boolean;
+  history: MindmapDocument[];
+  future: MindmapDocument[];
+  historyKey: string | null;
+  historyTime: number;
+  relationId: string | null;
+  operationMode: boolean;
+}
+interface State {
+  sessions: Record<string, MindmapSession>;
+  activeId: string | null;
+  recovered: string[];
+  error: string | null;
+  listVersion: number;
+  closing: boolean;
+}
+const emptyView = (): ViewState => ({
+  viewport: { x: 300, y: 240, zoom: 1 },
+  selection: [],
+  outline: false,
+  inspector: true,
+});
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
+      : item,
+  );
+export class MindmapWorkspace {
+  readonly blockers = new Map<string, () => Promise<boolean>>();
+  readonly measurements = new Map<string, LayoutTopic[]>();
+  readonly store = createStore<State>(() => ({
+    sessions: {},
+    activeId: null,
+    recovered: [],
+    error: null,
+    listVersion: 0,
+    closing: false,
+  }));
+  private saves = new Map<string, Promise<boolean>>();
+  private saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private checkpointTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private journals = new Map<string, Promise<void>>();
+  private viewTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private views = new Map<string, Promise<unknown>>();
+  private disposed = false;
+  private openSequence = 0;
+  constructor(readonly repository: MindmapRepository) {}
+  get(id = this.store.getState().activeId) {
+    return id ? this.store.getState().sessions[id] : undefined;
+  }
+  private put(id: string, patch: Partial<MindmapSession>) {
+    const state = this.store.getState(),
+      s = state.sessions[id];
+    if (s) this.store.setState({ sessions: { ...state.sessions, [id]: { ...s, ...patch } } });
+  }
+  private install(s: MindmapSession, active = true) {
+    let state = this.store.getState();
+    if (!state.sessions[s.document.id] && Object.keys(state.sessions).length >= 64) {
+      const clean = Object.values(state.sessions).find(
+        (candidate) =>
+          candidate.document.id !== state.activeId &&
+          candidate.phase === 'saved' &&
+          !candidate.edit &&
+          !candidate.pending &&
+          !this.saves.has(candidate.document.id) && !candidate.recoveryOf,
+      );
+      if (!clean) throw Error('最多保留 64 个导图会话；请先处理未保存或恢复中的导图。');
+      this.remove(clean.document.id);
+      state = this.store.getState();
+    }
+    this.store.setState({
+      sessions: { ...state.sessions, [s.document.id]: s },
+      ...(active ? { activeId: s.document.id } : {}),
+    });
+  }
+  private session(document: MindmapDocument, revision: number, deletedAt: string | null = null): MindmapSession {
+    return {
+      document,
+      baseline: document,
+      revision,
+      deletedAt,
+      sessionId: uid(),
+      version: 0,
+      savedVersion: revision ? 0 : -1,
+      generation: 0,
+      pending: null,
+      edit: null,
+      phase: revision ? 'saved' : 'dirty',
+      error: null,
+      composing: false,
+      history: [],
+      future: [],
+      historyKey: null,
+      historyTime: 0,
+      view: emptyView(),
+      relationId: null,
+      operationMode: false,
+      recoveryOf: null,
+    };
+  }
+  async initialize() {
+    const checkpoints = await this.repository.checkpoints();
+    for (const c of checkpoints) {
+      validateDocument(c.document);
+      validateDocument(c.baseline);
+      const s: MindmapSession = {
+        ...this.session(c.document, c.revision, c.deletedAt),
+        ...c,
+        phase: 'recoveryHold',
+        history: [],
+        future: [],
+        composing: false,
+      };
+      if (s.pending) {
+        const original = JSON.parse(s.pending.request) as Intent['value'];
+        if (
+          canonical(original) !== canonical(s.pending.value) ||
+          s.pending.value.mapId !== s.document.id ||
+          s.pending.value.sessionId !== s.sessionId
+        )
+          throw Error('导图恢复意图身份损坏，检查点保留。');
+        validateDocument(original.snapshot);
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.pending.request));
+        const requestHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+        if (requestHash !== s.pending.requestHash) throw Error('导图恢复意图哈希损坏，检查点保留。');
+        s.pending = { ...s.pending, value: original };
+        try {
+          const r = await this.repository.receipt(s.pending);
+          if (r) this.accept(s, s.pending, r);
+        } catch (e) {
+          s.error = message(e);
+        }
+      }
+      if (s.version === s.savedVersion && !s.pending && !s.edit) {
+        if (s.recoveryOf) {
+          s.phase = 'saved';
+          this.install(s, false);
+          continue;
+        }
+        await this.repository.clearCheckpoint(s.sessionId, s.generation);
+        continue;
+      }
+      s.phase = 'recoveryHold';
+      this.install(s, false);
+      this.store.setState((st) => ({ recovered: [...st.recovered, s.document.id] }));
+    }
+    for (const s of Object.values(this.store.getState().sessions))
+      if (s.phase === 'saved' && s.recoveryOf) await this.finishRecoveryCopy(s.document.id);
+  }
+  async open(id: string) {
+    const sequence = ++this.openSequence;
+    try {
+      if (this.get()?.composing) throw Error('请先完成当前候选输入。');
+      if (this.get(id)) {
+        this.store.setState({ activeId: id });
+        await this.repository.view(id);
+        this.store.setState((st) => ({ listVersion: st.listVersion + 1 }));
+        return;
+      }
+      const record = await this.repository.load(id);
+      if (sequence !== this.openSequence) return;
+      if (!record) throw Error('导图不存在。');
+      const view = await this.repository.view(id);
+      if (sequence !== this.openSequence) return;
+      const s = this.session(record.document, record.revision, record.deletedAt);
+      if (view) s.view = view;
+      this.install(s);
+      this.store.setState({ error: null, listVersion: this.store.getState().listVersion + 1 });
+    } catch (e) {
+      this.store.setState({ error: message(e) });
+    }
+  }
+  async create(projectId: string | null, source?: MindmapDocument, recoveryOf: string | null = null) {
+    if (this.get()?.composing || this.store.getState().closing) return;
+    this.openSequence++;
+    const d = source
+      ? importDocument({ format: 'mosaicmind-mindmap', formatVersion: 1, document: source }, projectId)
+      : newDocument(projectId);
+    if (source) d.title = `${source.title.slice(0, 190)} · 副本`;
+    const s = this.session(d, 0);
+    s.recoveryOf = recoveryOf;
+    s.view.selection = [d.rootId];
+    this.install(s);
+    await this.save(d.id);
+    if (this.get(d.id)?.revision) await this.repository.view(d.id);
+    return d.id;
+  }
+  visible(id = this.store.getState().activeId): MindmapDocument | null {
+    const s = this.get(id);
+    if (!s) return null;
+    return s.edit
+      ? {
+          ...s.document,
+          topics: s.document.topics.map((t) => (t.id === s.edit!.topicId ? { ...t, text: s.edit!.text } : t)),
+        }
+      : s.document;
+  }
+  canEdit(id = this.store.getState().activeId) {
+    const s = this.get(id);
+    return !!s && !s.deletedAt && !s.composing && !this.store.getState().closing;
+  }
+  command(command: Command, key: string | null = null, id = this.store.getState().activeId, textInput = false) {
+    const s = this.get(id);
+    if (!s || !id || s.deletedAt || this.store.getState().closing || (s.composing && !textInput) || s.edit)
+      return false;
+    try {
+      let next = applyCommand(s.document, command);
+      if (command.type === 'document' && command.patch.layout === 'free' && s.document.layout !== 'free') {
+        const measured =
+          this.measurements.get(id) ?? s.document.topics.map((t) => ({ ...t, width: t.style.width, height: 64 }));
+        const result = computeLayout({
+          mapId: id,
+          sessionId: s.sessionId,
+          localVersion: s.version,
+          requestId: 0,
+          measurementVersion: 0,
+          layout: s.document.layout,
+          gap: s.document.gap,
+          topics: measured.map((t) => ({ ...t, collapsed: false })),
+        });
+        next = applyCommand(next, { type: 'positions', positions: result.positions });
+      }
+      if (JSON.stringify(next) === JSON.stringify(s.document)) return true;
+      let history = s.history;
+      const now = Date.now();
+      if (!key || s.historyKey !== key || now - s.historyTime > 700) history = [...history, s.document];
+      let bytes = JSON.stringify(history).length * 2;
+      while (history.length > 1 && (history.length > 100 || bytes > 32 * 1024 * 1024)) {
+        bytes -= JSON.stringify(history[0]).length * 2;
+        history = history.slice(1);
+      }
+      this.put(id, {
+        document: next,
+        version: s.version + 1,
+        generation: s.generation + 1,
+        history,
+        future: [],
+        historyKey: key,
+        historyTime: now,
+        phase: ['unknown', 'conflict', 'recoveryHold'].includes(s.phase) ? s.phase : 'dirty',
+        error: ['unknown', 'conflict', 'recoveryHold'].includes(s.phase) ? s.error : null,
+      });
+      this.schedule(id);
+      return true;
+    } catch (e) {
+      this.put(id, { error: message(e) });
+      return false;
+    }
+  }
+  history(redo: boolean) {
+    const s = this.get(),
+      id = s?.document.id;
+    if (!s || !id || !this.canEdit() || s.edit) return;
+    const stack = redo ? s.future : s.history,
+      next = stack.at(-1);
+    if (!next) return;
+    this.put(id, {
+      document: next,
+      history: redo ? [...s.history, s.document] : s.history.slice(0, -1),
+      future: redo ? s.future.slice(0, -1) : [...s.future, s.document],
+      version: s.version + 1,
+      generation: s.generation + 1,
+      historyKey: null,
+      phase: ['unknown', 'conflict', 'recoveryHold'].includes(s.phase) ? s.phase : 'dirty',
+    });
+    this.schedule(id);
+  }
+  beginEdit(topicId: string) {
+    const s = this.get();
+    if (!s || !this.canEdit()) return;
+    if (s.edit) this.finishEdit(true);
+    const text = s.document.topics.find((t) => t.id === topicId)?.text;
+    if (text !== undefined) this.put(s.document.id, { edit: { topicId, text }, generation: s.generation + 1 });
+  }
+  input(text: string) {
+    const s = this.get();
+    if (s?.edit && text.length <= 4096) {
+      this.put(s.document.id, { edit: { ...s.edit, text }, generation: s.generation + 1 });
+      this.schedule(s.document.id);
+    }
+  }
+  composition(value: boolean) {
+    const s = this.get();
+    if (s) {
+      this.put(s.document.id, { composing: value });
+      if (!value) this.schedule(s.document.id);
+    }
+  }
+  finishEdit(commit: boolean) {
+    const s = this.get();
+    if (!s?.edit || s.composing) return false;
+    const edit = s.edit;
+    this.put(s.document.id, { edit: null, generation: s.generation + 1 });
+    if (commit) this.command({ type: 'topics', ids: [edit.topicId], patch: { text: edit.text } });
+    this.schedule(s.document.id);
+    return true;
+  }
+  select(ids: string[], relationId: string | null = null) {
+    const s = this.get();
+    if (s) {
+      this.put(s.document.id, { view: { ...s.view, selection: ids }, relationId });
+      this.persistView(s.document.id);
+    }
+  }
+  view(patch: Partial<ViewState>) {
+    const s = this.get();
+    if (s) {
+      this.put(s.document.id, { view: { ...s.view, ...patch } });
+      this.persistView(s.document.id);
+    }
+  }
+  mode(value: boolean) {
+    const s = this.get();
+    if (s) this.put(s.document.id, { operationMode: value });
+  }
+  private persistView(id: string) {
+    clearTimeout(this.viewTimers.get(id));
+    this.viewTimers.set(
+      id,
+      setTimeout(() => {
+        this.viewTimers.delete(id);
+        const s = this.get(id);
+        if (s?.revision) {
+          const job = this.repository.view(id, s.view).catch((e) => {
+            this.put(id, { error: message(e) });
+            throw e;
+          });
+          this.views.set(id, job);
+          void job.catch(() => undefined);
+        }
+      }, 400),
+    );
+  }
+  private schedule(id: string) {
+    if (this.disposed) return;
+    clearTimeout(this.checkpointTimers.get(id));
+    this.checkpointTimers.set(
+      id,
+      setTimeout(() => {
+        this.checkpointTimers.delete(id);
+        void this.checkpoint(id).catch((e) => this.put(id, { error: message(e) }));
+      }, 750),
+    );
+    clearTimeout(this.saveTimers.get(id));
+    this.saveTimers.set(
+      id,
+      setTimeout(() => {
+        this.saveTimers.delete(id);
+        const s = this.get(id);
+        if (s && !s.edit && !s.composing && !['unknown', 'conflict', 'recoveryHold'].includes(s.phase))
+          void this.save(id);
+      }, 600),
+    );
+  }
+  async checkpoint(id: string) {
+    const s = this.get(id);
+    if (!s) return;
+    const record: Checkpoint = structuredClone({
+      sessionId: s.sessionId,
+      recoveryOf: s.recoveryOf ?? null,
+      generation: s.generation,
+      document: s.document,
+      baseline: s.baseline,
+      revision: s.revision,
+      version: s.version,
+      savedVersion: s.savedVersion,
+      pending: s.pending,
+      edit: s.edit,
+      deletedAt: s.deletedAt,
+      view: s.view,
+    });
+    const previous = this.journals.get(id) ?? Promise.resolve();
+    const job = previous.catch(() => undefined).then(() => this.repository.checkpoint(record));
+    this.journals.set(id, job);
+    await job;
+  }
+  private accept(s: MindmapSession, intent: Intent, receipt: Receipt) {
+    const req = intent.value;
+    if (
+      receipt.operationId !== req.operationId ||
+      receipt.requestHash !== intent.requestHash ||
+      receipt.mapId !== req.mapId ||
+      receipt.localVersion !== req.localVersion ||
+      receipt.revision !== req.expectedRevision + 1
+    )
+      throw Error('回执身份不符，保留原请求待核实。');
+    s.revision = receipt.revision;
+    s.baseline = req.snapshot;
+    s.savedVersion = req.localVersion;
+    s.pending = null;
+    s.deletedAt = receipt.deletedAt;
+  }
+  save(id = this.store.getState().activeId, kind: 'save' | 'trash' | 'restore' = 'save'): Promise<boolean> {
+    if (!id) return Promise.resolve(true);
+    const running = this.saves.get(id);
+    if (running) return running;
+    const job = this.doSave(id, kind).finally(() => {
+      this.saves.delete(id);
+      const s = this.get(id);
+      if (s?.phase === 'dirty') this.schedule(id);
+    });
+    this.saves.set(id, job);
+    return job;
+  }
+  private async doSave(id: string, kind: 'save' | 'trash' | 'restore'): Promise<boolean> {
+    let s = this.get(id);
+    if (!s) return true;
+    if (s.composing || s.phase === 'recoveryHold' || s.phase === 'conflict') {
+      await this.checkpoint(id);
+      return false;
+    }
+    if (s.edit) {
+      if (this.store.getState().activeId !== id || !this.finishEdit(true)) {
+        await this.checkpoint(id);
+        return false;
+      }
+      s = this.get(id)!;
+    }
+    if (!s.pending && s.version === s.savedVersion && kind === 'save') return true;
+    try {
+      if (!s.pending) {
+        const version = s.version,
+          snapshot = structuredClone(s.document),
+          revision = s.revision;
+        const intent = await makeIntent({
+          operationId: uid(),
+          mapId: id,
+          sessionId: s.sessionId,
+          localVersion: version,
+          expectedRevision: revision,
+          kind: revision ? kind : 'create',
+          snapshot,
+        });
+        this.put(id, { pending: intent, generation: this.get(id)!.generation + 1 });
+      }
+      const intent = this.get(id)!.pending!;
+      this.put(id, { phase: 'saving', error: null });
+      await this.checkpoint(id);
+      const prior = await this.repository.receipt(intent),
+        receipt = prior ?? (await this.repository.commit(intent));
+      const latest = { ...this.get(id)! };
+      this.accept(latest, intent, receipt);
+      latest.generation++;
+      latest.phase = latest.version === latest.savedVersion && !latest.edit ? 'saved' : 'dirty';
+      latest.error = null;
+      this.put(id, latest);
+      await this.checkpoint(id);
+      if (this.get(id)!.phase === 'saved' && !latest.recoveryOf) await this.repository.clearCheckpoint(latest.sessionId, latest.generation);
+      if (this.get(id)!.phase === 'saved' && latest.recoveryOf) await this.finishRecoveryCopy(id);
+      this.store.setState((st) => ({ listVersion: st.listVersion + 1 }));
+      return this.get(id)!.phase === 'saved';
+    } catch (e) {
+      const error = message(e);
+      this.put(id, {
+        phase: error.includes('conflict') ? 'conflict' : this.get(id)?.pending ? 'unknown' : 'error',
+        error,
+      });
+      try {
+        await this.checkpoint(id);
+      } catch {
+        /* original checkpoint remains */
+      }
+      return false;
+    }
+  }
+  async recover(id: string, copy: boolean) {
+    const s = this.get(id);
+    if (!s || (s.phase !== 'recoveryHold' && s.phase !== 'conflict')) return;
+    if (copy) {
+      const existing = Object.values(this.store.getState().sessions).find((candidate) => candidate.recoveryOf === s.sessionId);
+      const result = existing?.document.id ?? await this.create(s.document.projectId, this.visible(id)!, s.sessionId);
+      if (existing) {
+        this.store.setState({ activeId: existing.document.id });
+        if (existing.phase === 'recoveryHold') this.put(existing.document.id, { phase: existing.pending ? 'unknown' : 'dirty' });
+        await this.save(existing.document.id);
+      }
+      if (!result || this.get(result)?.phase !== 'saved') return;
+      await this.finishRecoveryCopy(result);
+      return;
+    }
+    const current = await this.repository.load(id);
+    if ((current?.revision ?? 0) !== s.revision || current?.deletedAt) {
+      this.put(id, { error: '原图已更新或删除，请恢复为安全副本。' });
+      return;
+    }
+    this.put(id, { phase: s.pending ? 'unknown' : 'dirty', error: null });
+    this.store.setState((st) => ({ activeId: id, recovered: st.recovered.filter((x) => x !== id) }));
+    await this.save(id);
+    if (this.get(id)?.phase === 'saved') await this.finishRecoveryCopy(id);
+  }
+  private async finishRecoveryCopy(id: string) {
+    const target = this.get(id);
+    if (!target?.recoveryOf || target.phase !== 'saved') return;
+    const source = Object.values(this.store.getState().sessions).find((s) => s.sessionId === target.recoveryOf);
+    if (source) {
+      await this.repository.clearCheckpoint(source.sessionId, source.generation);
+      this.remove(source.document.id);
+    }
+    await this.repository.clearCheckpoint(target.sessionId, target.generation);
+    this.put(id, { recoveryOf: null });
+    this.store.setState((st) => ({ recovered: st.recovered.filter((value) => value !== id) }));
+  }
+  private remove(id: string) {
+    const st = this.store.getState(),
+      sessions = { ...st.sessions };
+    delete sessions[id];
+    this.measurements.delete(id);
+    for (const timers of [this.saveTimers, this.checkpointTimers, this.viewTimers]) {
+      clearTimeout(timers.get(id));
+      timers.delete(id);
+    }
+    this.journals.delete(id);
+    this.views.delete(id);
+    this.store.setState({
+      sessions,
+      activeId: st.activeId === id ? null : st.activeId,
+      recovered: st.recovered.filter((x) => x !== id),
+    });
+  }
+  async close() {
+    const s = this.get();
+    if (!s || s.composing) return;
+    if (!(await this.save(s.document.id))) return;
+    await this.checkpoint(s.document.id);
+    await this.repository.clearCheckpoint(s.sessionId, this.get(s.document.id)!.generation);
+    this.store.setState({ activeId: null }); /* closed sessions retain in-memory history */
+  }
+  async recycle(id: string, revision: number, restore = false) {
+    if (!this.get(id)) await this.open(id);
+    const s = this.get(id);
+    if (!s || s.revision !== revision || s.composing) return false;
+    if (!restore && !(await this.save(id))) return false;
+    return this.save(id, restore ? 'restore' : 'trash');
+  }
+  async flush(): Promise<boolean> {
+    this.store.setState({ closing: true });
+    const ids = Object.keys(this.store.getState().sessions);
+    // Commit each input before setting the edit gate; composing inputs are checkpointed and block close.
+    this.store.setState({ closing: false });
+    for (const id of ids) {
+      const s = this.get(id);
+      if (s?.edit && !s.composing) {
+        const activeId = this.store.getState().activeId;
+        this.store.setState({ activeId: id });
+        this.finishEdit(true);
+        this.store.setState({ activeId });
+      }
+    }
+    this.store.setState({ closing: true });
+    let ok = true;
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const s = this.get(id)!;
+        let result = !s.composing && !['conflict', 'recoveryHold'].includes(s.phase);
+        if (result) {
+          await this.save(id);
+          const after = this.get(id)!;
+          if (after.phase === 'dirty') await this.save(id);
+          result = this.get(id)!.phase === 'saved';
+        }
+        await this.checkpoint(id);
+        const latest = this.get(id)!;
+        if (result) await this.repository.clearCheckpoint(latest.sessionId, latest.generation);
+        await this.repository.view(id, latest.view);
+        return result;
+      }),
+    );
+    for (const r of results) if (r.status === 'rejected' || !r.value) ok = false;
+    for (const r of await Promise.allSettled([...this.blockers.values()].map((flush) => flush())))
+      if (r.status === 'rejected' || !r.value) ok = false;
+    this.store.setState({ closing: false });
+    return ok;
+  }
+  dispose() {
+    this.disposed = true;
+    for (const timers of [this.saveTimers, this.checkpointTimers, this.viewTimers])
+      for (const timer of timers.values()) clearTimeout(timer);
+  }
+}

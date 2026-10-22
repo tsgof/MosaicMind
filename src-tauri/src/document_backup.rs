@@ -149,7 +149,7 @@ pub(crate) async fn snapshot(p: &SqlitePool) -> Result<Value, String> {
                 .collect::<Result<_, _>>()?,
         );
     }
-    let query="SELECT json_object('id',o.id,'note_id',x.note_id,'asset_id',a.id,'name',o.name,'sha256',o.sha256,'size',o.size,'mime',o.mime,'kind',o.kind) FROM document_resource_operations o JOIN asset_records a ON a.id=o.asset_id JOIN asset_attachments x ON x.asset_id=a.id WHERE o.note_id=x.note_id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=x.note_id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=o.id)) UNION ALL SELECT json_object('id',b.id,'note_id',x.note_id,'asset_id',b.asset_id,'name',b.name,'sha256',b.sha256,'size',b.size,'mime',b.mime,'kind',b.kind) FROM document_backup_resources b JOIN document_backup_restores r ON r.operation_id=b.restore_operation_id JOIN asset_attachments x ON x.asset_id=b.asset_id WHERE b.note_id=x.note_id OR EXISTS(SELECT 1 FROM note_operations r WHERE json_extract(r.request_json,'$.kind')='recovery_copy' AND json_extract(r.request_json,'$.id')=x.note_id AND EXISTS(SELECT 1 FROM json_each(r.request_json,'$.resources') k WHERE k.value=b.id)) ORDER BY 1";
+    let query="SELECT json_object('id',b.id,'note_id',b.note_id,'asset_id',b.asset_id,'name',b.name,'sha256',b.sha256,'size',b.size,'mime',b.mime,'kind',b.kind) FROM document_resource_bindings b ORDER BY 1";
     let bindings: Vec<String> = sqlx::query_scalar(&format!("{query} LIMIT 50001"))
         .fetch_all(&mut *tx)
         .await

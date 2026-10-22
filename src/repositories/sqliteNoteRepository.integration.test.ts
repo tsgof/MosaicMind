@@ -1,3 +1,5 @@
+import * as previewClient from '../services/markdownPreviewClient';
+import { analyzeMarkdown } from '../services/markdownPipeline';
 import { richTextFixture } from '../test/fixtures/noteFidelity';
 import { contentPlainText } from '../services/prepareNote';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +20,7 @@ import resourceMigration from '../../src-tauri/migrations/0012_document_resource
 import recoveryMigration from '../../src-tauri/migrations/0013_draft_recovery_copies.sql?raw';
 import historyMigration from '../../src-tauri/migrations/0014_note_history.sql?raw';
 import backupMigration from '../../src-tauri/migrations/0015_document_backups.sql?raw';
+import workflowMigration from '../../src-tauri/migrations/0016_document_workflow.sql?raw';
 import { MemoryDrafts } from '../test/memoryDrafts';
 import type { DraftRecord } from '../domain/draftRecovery';
 import { createResourceTasks, type ResourceFiles } from '../services/documentResources';
@@ -95,9 +98,99 @@ describe('SQLite migration and note repository', () => {
     db.run(recoveryMigration);
     db.run(historyMigration);
     db.run(backupMigration);
+    db.run(workflowMigration);
     repository = new SqliteNoteRepository(new SqlJsClient(db));
   });
   afterEach(() => db.close());
+
+  it('copies a fixed unsaved snapshot atomically, preserves source, placement and exact replay receipt', async () => {
+    const origin = await repository.create({ title: '原文', content: markdownContent('已提交') });
+    await repository.createFolder(null, '副本目标');
+    const folder = (await repository.listFolders(null))[0]!;
+    const content = { ...markdownContent('\uFEFF未保存 e\u0301 🧩  \r\n\r\n'), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } };
+    const request = { operationId: crypto.randomUUID(), originId: origin.id, originCreatedAt: origin.createdAt, originRevision: origin.revision,
+      projectId: null, folderId: folder.id, draft: { title: '新副本', content }, conversion: false };
+    const result = await repository.copyDocument(request, []);
+    expect(result.content).toEqual(content); expect(result.id).toBe(request.operationId);
+    expect(await repository.documentOrigin(result.id)).toEqual({ originId: origin.id, title: origin.title, conversion: false });
+    expect(await repository.get(origin.id)).toEqual(origin);
+    expect(await repository.getOrganization(result.id)).toEqual({ folderId: folder.id, favorite: false });
+    await repository.save(result.id, { title: '后续编辑', content: markdownContent('变化') }, 1);
+    expect(await repository.copyDocument(request, [])).toEqual(result);
+    await expect(repository.copyDocument({ ...request, draft: { ...request.draft, title: '不同请求' } }, [])).rejects.toThrow('重试操作与原请求不一致');
+    expect((await repository.list('', 'notes')).length).toBe(2);
+  });
+
+  it.each(['stage', 'commit', 'resolve'])('recovers a durable fixed copy after lost %s response and restart without another copy', async phase => {
+    vi.spyOn(previewClient, 'createMarkdownAnalyzer').mockReturnValue({ analyze: async request => ({ ...request, analysis: analyzeMarkdown(request.source, request.purpose) }), dispose() {} });
+    const store = createWorkspaceStore(repository, 60000);
+    await store.getState().createNote();
+    store.getState().edit({ title: '固定 A', content: { ...markdownContent('未保存 e\u0301 🧩  \r\n'), textFormat: { encoding: 'utf-8', bom: false, eol: 'crlf' } } });
+    const request = store.getState().captureCopy()!;
+    const method = phase === 'stage' ? 'stageCopy' : phase === 'commit' ? 'copyDocument' : 'resolveCopy';
+    // The database effect happens, but its response is lost at the JS boundary.
+    if (method === 'copyDocument') {
+      const original = repository.copyDocument.bind(repository);
+      vi.spyOn(repository, 'copyDocument').mockImplementationOnce(async (...args) => { await original(...args); throw new Error('lost commit receipt'); });
+    } else {
+      const original = repository[method].bind(repository);
+      vi.spyOn(repository, method).mockImplementationOnce(async value => { await original(value); throw new Error('lost intent response'); });
+    }
+    expect(await store.getState().copyDocument(request)).toBe(false);
+    expect(await store.getState().flushCopies()).toBe(false);
+    store.getState().edit({ title: '后来 B', content: markdownContent('后续输入') });
+    expect(store.getState().copyTask?.request.draft.title).toBe('固定 A（副本）');
+    expect(store.getState().draft?.title).toBe('后来 B');
+    store.getState().dispose();
+    const restarted = createWorkspaceStore(repository, 60000);
+    await restarted.getState().loadCopyIntent();
+    const pending = restarted.getState().copyTask?.request;
+    if (phase !== 'resolve') expect(pending).toEqual(request);
+    const copied = await restarted.getState().copyDocument(pending ?? request);
+    expect(copied, restarted.getState().copyTask?.detail).toBe(true);
+    expect(await repository.pendingCopy()).toBeNull();
+    expect((await repository.get(request.operationId)).content).toEqual(request.draft.content);
+    expect((await repository.list('', 'notes')).length).toBe(2);
+    expect(await restarted.getState().flushCopies()).toBe(true);
+    restarted.getState().dispose(); vi.restoreAllMocks();
+  });
+
+  it('keeps recent IDs independent from titles, deletion and clearing', async () => {
+    const origin = await repository.create({ title: '旧名称', content: markdownContent('') });
+    expect(await repository.recent()).toEqual([]);
+    await repository.recordRecent(origin.id);
+    await repository.save(origin.id, { title: '新名称', content: origin.content }, 1);
+    expect(await repository.recent(null)).toMatchObject([{ id: origin.id, title: '新名称' }]);
+    await repository.clearRecent(null); expect(await repository.recent()).toEqual([]);
+    expect((await repository.get(origin.id)).title).toBe('新名称');
+  });
+
+  it('rolls back copies with unavailable destinations or unauthorized resource IDs', async () => {
+    const origin = await repository.create({ title: '原文', content: markdownContent() });
+    const request = { operationId: crypto.randomUUID(), originId: origin.id, originCreatedAt: origin.createdAt, originRevision: 1,
+      projectId: null, folderId: null, draft: { title: '拒绝', content: markdownContent() }, conversion: false };
+    await expect(repository.copyDocument(request, [crypto.randomUUID()])).rejects.toThrow();
+    expect(await repository.find(request.operationId)).toBeNull();
+    await expect(repository.copyDocument({ ...request, folderId: crypto.randomUUID() }, [])).rejects.toThrow();
+    expect(await repository.find(request.operationId)).toBeNull();
+  });
+
+  it('binds copied resources durably, authorizes nested copies and recovery without another note’s grants', async () => {
+    const origin = await repository.create({ title: '附件原文', content: markdownContent() });
+    const library = new LibraryRepository(new SqlJsClient(db));
+    const resourceId = crypto.randomUUID();
+    await library.commitResource({ id: resourceId, noteId: origin.id, projectId: null, file: { dimensions: null, storageId: resourceId, source: `mosaicmind-asset://${resourceId}`, name: 'fixture.txt', sha256: 'a'.repeat(64), size: 3, mime: 'text/plain', kind: 'attachment' } });
+    const request = { operationId: crypto.randomUUID(), originId: origin.id, originCreatedAt: origin.createdAt, originRevision: 1,
+      projectId: null, folderId: null, draft: { title: '资源副本', content: markdownContent(`[附件](mosaicmind-resource:${resourceId})\n`) }, conversion: false };
+    const copy = await repository.copyDocument(request, [resourceId]);
+    expect((await library.listAttachments(copy.id)).length).toBe(1);
+    const client = new SqlJsClient(db);
+    expect(await client.select('SELECT id FROM document_resource_bindings WHERE note_id=$1', [copy.id])).toEqual([{ id: resourceId }]);
+    const nested = await repository.copyDocument({ ...request, operationId: crypto.randomUUID(), originId: copy.id, originCreatedAt: copy.createdAt }, [resourceId]);
+    expect(await client.select('SELECT id FROM document_resource_bindings WHERE note_id=$1', [nested.id])).toEqual([{ id: resourceId }]);
+    const other = await repository.create({ title: '无授权', content: markdownContent() });
+    await expect(repository.copyDocument({ ...request, operationId: crypto.randomUUID(), originId: other.id, originCreatedAt: other.createdAt }, [resourceId])).rejects.toThrow();
+  });
 
   const resourceRequest = (noteId: string, hash = 'a'.repeat(64)): ResourceRequest => {
     const id = crypto.randomUUID();
@@ -714,7 +807,8 @@ describe('SQLite migration and note repository', () => {
     lose = true;
     await store.getState().saveAsNew();
     store.getState().edit({ title: 'copy B', content: richTextFixture('B') });
-    await store.getState().retry();
+    await store.getState().copyDocument(store.getState().copyTask!.request);
+    expect(store.getState().copyTask?.note?.title).toBe('copy A（副本）');
     expect(store.getState().draft?.title).toBe('copy B');
     expect(store.getState().saveStatus).toBe('dirty');
     expect(await store.getState().save()).toBe(true);

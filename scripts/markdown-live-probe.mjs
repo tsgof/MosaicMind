@@ -55,7 +55,81 @@ export async function liveProbe(c) {
     await evaluate(`document.querySelector('.cm-live-image button').click()`); await frames();
     check('authorized image enters original source', await evaluate(`${editor}.state.doc.toString()`) === behavior && await evaluate(`document.querySelector('.cm-content').textContent.includes('![受管图]')`));
     await chooseChannel('compatible');
-    check('compatible entry keeps textarea and explicit boundary', await evaluate(`!!document.querySelector('.markdown-native-input')&&document.querySelector('.markdown-panel').textContent.includes('兼容输入当前以源码编辑')`));
+    check('compatible entry keeps native input with live projection', await evaluate(`!!document.querySelector('.cm-native-live.cm-live-markdown .markdown-native-input')&&!document.querySelector('.markdown-panel').textContent.includes('兼容输入当前以源码编辑')`));
+    await replace('# nihao');
+    await evaluate(`window.__nativeLiveInput=document.querySelector('.markdown-native-input');${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});__nativeLiveInput.focus()`);
+    await frames();
+    save('native-live-enter-before', await evaluate(`({source:${editor}.state.doc.toString(),selection:${editor}.state.selection.toJSON(),native:[__nativeLiveInput.selectionStart,__nativeLiveInput.selectionEnd],active:document.activeElement?.tagName,anchor:document.getSelection()?.anchorNode?.nodeName})`));
+    await key('Enter', 'Enter', 13); await frames();
+    save('native-live-enter-after', await evaluate(`({source:${editor}.state.doc.toString(),selection:${editor}.state.selection.toJSON(),native:[__nativeLiveInput.selectionStart,__nativeLiveInput.selectionEnd],active:document.activeElement?.tagName,anchor:document.getSelection()?.anchorNode?.nodeName})`));
+    check('native heading renders after host Enter', await evaluate(`${editor}.state.doc.toString()==='# nihao\\n'&&document.querySelector('.cm-live-h1')?.textContent==='nihao'&&__nativeLiveInput.value===''&&document.activeElement===__nativeLiveInput`));
+    // CDP Unicode insertion checks the textarea's native DOM input path; this
+    // deliberately does not claim to exercise a physical IME candidate window.
+    for (let n = 0; n < 6; n++) await call('Input.insertText', { text: '你好' });
+    await frames(); await saved();
+    check('all six native Unicode inserts reach exact source', await evaluate(`${editor}.state.doc.toString()==='# nihao\\n'+'你好'.repeat(6)&&__nativeLiveInput.value==='你好'.repeat(6)`));
+    const geometry = await evaluate(`(()=>{const input=__nativeLiveInput,r=input.getBoundingClientRect(),lines=[...document.querySelectorAll('.cm-native-live-slot')].map(l=>l.getBoundingClientRect()),style=getComputedStyle(input);return {input:{x:r.x,y:r.y,width:r.width,height:r.height},lines:lines.map(r=>({x:r.x,y:r.y,width:r.width,height:r.height})),lineHeight:style.lineHeight,font:style.font,scrollTop:input.scrollTop,offset:input.dataset.sourceFrom}})()`);
+    save('native-live-geometry', geometry);
+    check('native source window aligns with projected source lines', geometry.lines.length > 0 && Math.abs(geometry.input.x - geometry.lines[0].x) <= 2 && Math.abs(geometry.input.width + 4 - geometry.lines[0].width) <= 2 && Math.abs(geometry.input.y - geometry.lines[0].y) <= 2 && Math.abs(geometry.input.height - (geometry.lines.at(-1).y + geometry.lines.at(-1).height - geometry.lines[0].y)) <= 2 && geometry.input.width > 100);
+    await evaluate(`${editor}.dispatch({selection:{anchor:0}})`); await frames();
+    await key('End', 'End', 35, 2); await frames();
+    check('native document navigation escapes a local source window', await evaluate(`${editor}.state.selection.main.head===${editor}.state.doc.length&&__nativeLiveInput.dataset.sourceFrom==='8'`));
+    for (const mode of ['源码', '分栏', '即时编辑']) { await button(mode); await frames(); check(`same native input through ${mode}`, await evaluate(`document.querySelector('.markdown-native-input')===__nativeLiveInput&&document.activeElement===__nativeLiveInput`)); }
+    await key('Enter', 'Enter', 13); await frames();
+    const headingBox = await evaluate(`(()=>{const r=document.querySelector('.cm-live-h1').getBoundingClientRect();return {x:r.x+24,y:r.y+r.height/2}})()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...headingBox, button: 'left', clickCount: 1 });
+    await frames();
+    save('native-live-click-heading', await evaluate(`({source:${editor}.state.doc.toString(),selection:${editor}.state.selection.toJSON(),value:__nativeLiveInput.value,from:__nativeLiveInput.dataset.sourceFrom,to:__nativeLiveInput.dataset.sourceTo,active:document.activeElement?.outerHTML.slice(0,400),inputStyle:__nativeLiveInput.style.cssText,scroll:__nativeLiveInput.scrollTop,parentScroll:${editor}.scrollDOM.scrollTop})`));
+    check('clicking rendered heading edits its original native source', await evaluate(`__nativeLiveInput.value==='# nihao'&&document.activeElement===__nativeLiveInput&&__nativeLiveInput.dataset.sourceFrom==='0'`));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});__nativeLiveInput.focus()`); await frames();
+      const point = await evaluate(`(()=>{const r=document.querySelector('.cm-live-h1').getBoundingClientRect();return {x:r.x+24,y:r.y+r.height/2}})()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+      await frames();
+      check(`projected click ${attempt + 1} returns native focus and source`, await evaluate(`__nativeLiveInput.value==='# nihao'&&document.activeElement===__nativeLiveInput&&__nativeLiveInput.dataset.sourceFrom==='0'`));
+    }
+    await replace('# 拖选标题\n\n当前正文\n\n尾部\n');
+    await evaluate(`${editor}.dispatch({selection:{anchor:12}});__nativeLiveInput.focus()`); await frames();
+    const drag = await evaluate(`(()=>{const a=__nativeLiveInput.getBoundingClientRect(),b=document.querySelector('.cm-live-h1').getBoundingClientRect();return {start:{x:a.x+20,y:a.y+12},end:{x:b.x+20,y:b.y+b.height/2}}})()`);
+    await call('Input.dispatchMouseEvent', { type: 'mousePressed', ...drag.start, button: 'left', clickCount: 1 });
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...drag.end, button: 'left', buttons: 1 });
+    await call('Input.dispatchMouseEvent', { type: 'mouseReleased', ...drag.end, button: 'left', clickCount: 1 }); await frames();
+    check('native mouse drag selects across projected blocks without editing source', await evaluate(`${editor}.state.selection.main.from<8&&${editor}.state.selection.main.to>=8&&${editor}.state.doc.toString()==='# 拖选标题\\n\\n当前正文\\n\\n尾部\\n'&&__nativeLiveInput.selectionDirection==='backward'`));
+    await replace('# nihao\n你好你好你好你好你好你好\n');
+    await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});__nativeLiveInput.focus()`); await frames();
+    fs.writeFileSync(path.join(out, 'native-live-heading.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+    result.nativeSamples = [];
+    for (const size of [100_000, 1_048_576]) for (const shape of ['mixed', 'paragraph']) {
+      const unit = shape === 'mixed' ? '# Heading\n\n中文 English **正文**。\n\n' : '中文 English 普通长段。';
+      const text = unit.repeat(Math.ceil(size / unit.length)).slice(0, size);
+      await replace(text); await evaluate(`${editor}.dispatch({selection:{anchor:20}});__nativeLiveInput.focus()`); await frames();
+      const startIndex = await evaluate('__t13.samples.length');
+      for (let n = 0; n < 24; n++) {
+        if (n === 12) await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});__nativeLiveInput.focus()`);
+        await key('x', 'KeyX', 88); await frames(); await wait(12);
+      }
+      await saved(); await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`); await frames();
+      const samples = await evaluate(`__t13.samples.slice(${startIndex})`);
+      check(`native live ${size}/${shape} all keys and source windows verified`, samples.length === 24 && samples.every(s => s.visible && s.frame && s.domVerified));
+      save(`native-live-${size}-${shape}-layout`, await evaluate(`(()=>{const n=__nativeLiveInput,v=${editor},s=getComputedStyle(n),l=v.contentDOM.querySelector('.cm-native-live-slot'),ls=l&&getComputedStyle(l);return {clientHeight:n.clientHeight,scrollHeight:n.scrollHeight,scrollTop:n.scrollTop,clientWidth:n.clientWidth,scrollWidth:n.scrollWidth,inputStyle:n.style.cssText,wrap:n.wrap,font:s.font,whiteSpace:s.whiteSpace,wordBreak:s.wordBreak,overflowWrap:s.overflowWrap,letterSpacing:s.letterSpacing,line:l?.getBoundingClientRect().toJSON(),lineStyle:ls&&{font:ls.font,whiteSpace:ls.whiteSpace,wordBreak:ls.wordBreak,overflowWrap:ls.overflowWrap},first:v.lineBlockAt(+n.dataset.sourceFrom),last:v.lineBlockAt(+n.dataset.sourceTo),gaps:v.contentDOM.querySelectorAll('.cm-line .cm-gap').length}})()`));
+      const caret = await evaluate(`(()=>{const n=__nativeLiveInput,style=getComputedStyle(n),mirror=document.createElement('div');for(const p of ['font','line-height','padding','border','box-sizing','tab-size','overflow-wrap','word-break','white-space','letter-spacing'])mirror.style.setProperty(p,style.getPropertyValue(p));Object.assign(mirror.style,{position:'fixed',visibility:'hidden',top:'0',left:'0',width:n.clientWidth+'px'});const span=document.createElement('span');span.textContent='\\u200b';mirror.append(document.createTextNode(n.value.slice(0,n.selectionEnd)),span,document.createTextNode(n.value.slice(n.selectionEnd)));document.body.append(mirror);const r=n.getBoundingClientRect(),pane=${editor}.scrollDOM.getBoundingClientRect(),top=r.top+span.offsetTop-n.scrollTop,height=span.getBoundingClientRect().height,slot=document.querySelector('.cm-native-live-slot').getBoundingClientRect();mirror.remove();return {top,height,input:r.toJSON(),pane:pane.toJSON(),slot:slot.toJSON(),scrollHeight:n.scrollHeight,scrollTop:n.scrollTop,parentScrollTop:${editor}.scrollDOM.scrollTop}})()`);
+      save(`native-live-${size}-${shape}-caret`, caret);
+      check(`native live ${size}/${shape} source placeholder matches full native text height`, Math.abs(caret.slot.height - caret.scrollHeight) <= 2);
+      check(`native live ${size}/${shape} final caret stays visible`, caret.top >= Math.max(caret.pane.top, caret.input.top) - 2 && caret.top + caret.height <= Math.min(caret.pane.bottom, caret.input.bottom) + 2);
+      if (shape === 'mixed') {
+        await evaluate(`${editor}.scrollDOM.scrollTop=0`); await frames(); await frames();
+        check(`native live ${size} offscreen input does not cover other blocks`, await evaluate(`(()=>{const a=__nativeLiveInput.getBoundingClientRect(),b=${editor}.scrollDOM.getBoundingClientRect();return a.bottom<=b.top||a.top>=b.bottom})()`));
+        await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length},scrollIntoView:true})`); await frames(); await frames();
+      }
+      result.nativeSamples.push({ size, shape, utf16: text.length, utf8: Buffer.byteLength(text), samples, caret }); save('live-progress', result);
+    }
+    const pageStart = await evaluate(`${editor}.state.selection.main.head`);
+    await key('PageUp', 'PageUp', 33); await frames();
+    const pageUp = await evaluate(`${editor}.state.selection.main.head`);
+    await key('PageDown', 'PageDown', 34); await frames();
+    const pageDown = await evaluate(`${editor}.state.selection.main.head`);
+    check('native page navigation uses visible pane height in long paragraphs', pageUp < pageStart && pageUp > pageStart - 5000 && pageDown > pageUp);
+    await replace(behavior); await saved(); await evaluate('delete window.__nativeLiveInput');
     await chooseChannel('standard');
     const shapes = {
       mixed: '中文与 English 🧩 e\u0301 **加粗** 和 *斜体*。  \n\n', headings: '# 标题\n\n短段落。\n\n## 下节\n\n短。\n\n',

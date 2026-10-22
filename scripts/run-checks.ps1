@@ -9,7 +9,8 @@ $checks = @(
     @{ name = 'test'; command = 'npm.cmd'; arguments = @('test') },
     @{ name = 'integration'; command = 'npm.cmd'; arguments = @('run', 'test:integration') },
     @{ name = 'build'; command = 'npm.cmd'; arguments = @('run', 'build') },
-    @{ name = 'worker'; command = 'node'; arguments = @('scripts/check-markdown-worker.mjs') }
+    @{ name = 'worker'; command = 'node'; arguments = @('scripts/check-markdown-worker.mjs') },
+    @{ name = 'mindmap-worker'; command = 'node'; arguments = @('scripts/check-mindmap-worker.mjs') }
 )
 if ($Full) {
     $checks += @{ name = 'cargo'; command = 'cargo'; arguments = @('test', '--manifest-path', 'src-tauri/Cargo.toml', '--lib') }

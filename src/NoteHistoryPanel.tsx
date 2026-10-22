@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useImperativeHandle, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
 import type { WorkspaceStore } from './state/workspace';
@@ -20,11 +20,11 @@ const date = (value: string) =>
 export function NoteHistoryControl({
   store,
   backend,
-  maintain = nativeMaintain,
+  maintain = nativeMaintain, controlRef, hidden = false,
 }: {
   store: WorkspaceStore;
   backend: HistoryBackend;
-  maintain?: MaintainHistory;
+  maintain?: MaintainHistory; controlRef?: Ref<{ open(): void }>; hidden?: boolean;
 }) {
   const active = useStore(store, (s) => s.active),
     closing = useStore(store, (s) => s.closing);
@@ -72,9 +72,10 @@ export function NoteHistoryControl({
   useEffect(() => {
     void browser.getState().reset(open ? active?.id ?? null : null);
   }, [open, active?.id, browser]);
+  useImperativeHandle(controlRef, () => ({ open: () => setOpen(true) }));
   return (
     <div className="note-history-control">
-      <button type="button" disabled={!active || closing} onClick={() => setOpen(true)}>
+      <button hidden={hidden} type="button" disabled={!active || closing} onClick={() => setOpen(true)}>
         历史版本
       </button>
       {open && (

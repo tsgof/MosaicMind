@@ -1,3 +1,4 @@
+import { fileCommand } from './workbench-menu.mjs';
 // Sustained, actual Release UI. Native selection results and explicit fault
 // boundaries are fixtures; this module never calls a repository/service directly.
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ export async function continuousUse(c) {
  const frames=()=>evaluate(`new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
  const noDialog=()=>until(`!document.querySelector('dialog[open]')`);
  const history=async()=>{
-   await press('历史版本');await until(`!!document.querySelector('.history-list button')`);
+   await fileCommand(evaluate,until,'查看版本历史…');await until(`!!document.querySelector('.history-list button')`);
    if(await evaluate(`!![...document.querySelectorAll('.history-list button')].find(b=>b.textContent.trim()==='加载下一页历史'&&!b.disabled)`)){await press('加载下一页历史','.history-list');record('history-page');}
    await evaluate(`document.querySelector('.history-list button').click()`);await until(`document.querySelector('.history-detail')?.getAttribute('aria-busy')==='false'&&!![...document.querySelectorAll('.history-detail button')].find(b=>b.textContent.trim()==='安全预览')`);
    await press('与可见草稿比较','.history-detail');await until(`!!document.querySelector('[aria-label="精确源码差异"]')`);record('history-diff');
@@ -32,7 +33,7 @@ export async function continuousUse(c) {
  const exportFixed=async index=>{
    const target=path.resolve(out,`soak-fixed-${index}.md`), source=await evaluate(`${editor}.state.doc.toString()`);
    fs.writeFileSync(path.join(out,'export-pick.json'),JSON.stringify(target));
-   await click('导出当前 Markdown');await press('导出 Markdown','.export-dialog');
+   await fileCommand(evaluate,until,'原始 Markdown…','导出当前文档');
    await evaluate(`[...document.querySelectorAll('.export-dialog button')].find(b=>b.textContent.startsWith('返回编辑')).click()`);await noDialog();await focus();await key('f','KeyF',70);await saved();
    await click('查看导出任务');await until(`document.querySelector('[data-export-phase]')?.dataset.exportPhase==='ready'&&document.querySelector('[data-export-phase]')?.dataset.exportBusy==='false'`);await press('确认发布导出','.export-dialog');await until(`document.querySelector('[data-export-phase]')?.dataset.exportPhase==='published'`);
    if(!fs.readFileSync(target).equals(Buffer.from(source)))throw Error('Fixed export polluted by later edit');
@@ -41,10 +42,10 @@ export async function continuousUse(c) {
  const backupFixed=async()=>{
    const before=await sql('SELECT * FROM notes ORDER BY id');
    const fault=path.join(out,'backup-fault.txt');fs.writeFileSync(fault,'after-snapshot-pause');
-   await press('本地备份与恢复');await press('创建本地备份','.backup-dialog');
+   await fileCommand(evaluate,until,'本地备份与恢复…');await press('创建本地备份','.backup-dialog');
    for(let n=0;n<900;n++){if(fs.existsSync(fault+'.ready')&&fs.readFileSync(fault+'.ready','utf8')==='after-snapshot-pause')break;await wait(100);if(n===899)throw Error('Backup snapshot pause missing')}
    await evaluate(`[...document.querySelectorAll('.backup-dialog button')].find(b=>b.textContent.startsWith('返回编辑')).click()`);await noDialog();await focus();await key('b','KeyB',66);await saved();
-   await history();fs.writeFileSync(fault,'');await press('本地备份与恢复');await until(`['complete','failed','unknown','cancelled'].includes(document.querySelector('[data-backup-phase]')?.dataset.backupPhase)`);
+   await history();fs.writeFileSync(fault,'');await fileCommand(evaluate,until,'本地备份与恢复…');await until(`['complete','failed','unknown','cancelled'].includes(document.querySelector('[data-backup-phase]')?.dataset.backupPhase)`);
    const terminal=await evaluate(`({phase:document.querySelector('[data-backup-phase]')?.dataset.backupPhase,error:document.querySelector('.backup-dialog [role="alert"]')?.textContent})`);save('soak-backup-terminal',terminal);if(terminal.phase!=='complete')throw Error('Backup terminal failure: '+JSON.stringify(terminal));
    const filename=await evaluate(`document.querySelector('.backup-output').textContent.match(/验证：(.+)。可复制/)[1]`),bytes=fs.readFileSync(filename),length=Number(bytes.readBigUInt64BE(8)),manifest=JSON.parse(bytes.subarray(80,80+length).toString());
    if(!isDeepStrictEqual(manifest.tables.notes.toSorted((a,b)=>a.id.localeCompare(b.id)),before))throw Error('Committed backup snapshot changed while editing');
@@ -75,7 +76,7 @@ export async function continuousUse(c) {
        if(cycle%2===0){const before=await evaluate(`${editor}.state.doc.toString()`);await click('查找替换');await evaluate(`document.querySelector('[aria-label="查找文本"]').select()`);await call('Input.insertText',{text:'图片周期'});await press('下一个','.markdown-find');await evaluate(`document.querySelector('[aria-label="替换为"]').select()`);await call('Input.insertText',{text:'图片往返'});await press('替换当前','.markdown-find');await press('关闭查找','.markdown-find');await focus();await key('z','KeyZ',90,2);if(await evaluate(`${editor}.state.doc.toString()`)!==before)throw Error('Find/replace undo changed source');await saved();record('find-replace-undo');}
        await history();
        if(cycle%5===0){await click('编辑外观');await evaluate(`(()=>{const s=document.querySelector('select[aria-label="编辑字号"]');s.value=${cycle%10===0?16:15};s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await click('编辑外观');record('appearance');}
-       if(cycle%8===0&&minutes>=30){const end=Date.now()+65_000;await focus();for(let n=0;n<45;n++){await key('c','KeyC',67);await wait(60)}await saved();record('continuous-checkpoint-burst',{keys:45});while(Date.now()<end){await focus();await key('m','KeyM',77);await saved();await wait(5000)}await press('历史版本');await until(`document.querySelector('.note-history-dialog')?.textContent.includes('维护结果')||document.querySelector('.note-history-dialog')?.textContent.includes('维护')`);record('automatic-maintenance-window',{sameDocumentMs:65000,native:await evaluate(`__t13.native.filter(e=>e.name==='maintain_note_history').slice(-2)`)});await press('返回编辑','.note-history-dialog');}
+       if(cycle%8===0&&minutes>=30){const end=Date.now()+65_000;await focus();for(let n=0;n<45;n++){await key('c','KeyC',67);await wait(60)}await saved();record('continuous-checkpoint-burst',{keys:45});while(Date.now()<end){await focus();await key('m','KeyM',77);await saved();await wait(5000)}await fileCommand(evaluate,until,'查看版本历史…');await until(`document.querySelector('.note-history-dialog')?.textContent.includes('维护结果')||document.querySelector('.note-history-dialog')?.textContent.includes('维护')`);record('automatic-maintenance-window',{sameDocumentMs:65000,native:await evaluate(`__t13.native.filter(e=>e.name==='maintain_note_history').slice(-2)`)});await press('返回编辑','.note-history-dialog');}
      }
    }
    if(!failureDone&&cycle>=1){

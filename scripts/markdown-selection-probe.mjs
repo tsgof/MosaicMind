@@ -10,7 +10,7 @@ export async function selectionProbe(c) {
   await open('T13-1MiB');
   const source = await evaluate(`${editor}.state.doc.toString()`);
   result.fixture = { codePoints: [...source].length, utf16: source.length, utf8: Buffer.byteLength(source) };
-  await evaluate(`window.__selectionView=${editor};window.__selectionDoc=${editor}.state.doc`);
+  await evaluate(`window.__selectionView=${editor};void(window.__selectionDoc=${editor}.state.doc)`);
   try {
     for (const channel of ['auto', 'standard']) {
       await click('编辑外观');

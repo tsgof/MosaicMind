@@ -18,6 +18,7 @@ import type { ExplorerRepository } from './repositories/explorerRepository';
 import { analyzeMarkdown } from './services/markdownPipeline';
 import type * as MarkdownSettingsModule from './editor/markdownSettings';
 import { MemoryOrganization } from './test/memoryOrganization';
+import { createViewWorkspaceStore } from './state/viewWorkspace';
 import { markdownContent } from './domain/noteContent';
 import { RepositoryError } from './domain/notes';
 import type { MarkdownFilePort } from './services/markdownImport';
@@ -59,7 +60,15 @@ class UiRepository extends MemoryOrganization implements NoteRepository {
   }
 }
 
+const explorerStub = () => ({ listKnowledgeForSource: vi.fn().mockResolvedValue({ entities: [], relations: [], evidence: [] }), listEntities: vi.fn().mockResolvedValue({ items: [], nextCursor: null }), listNeighborhood: vi.fn().mockResolvedValue({ entities: [], relations: [], evidence: [], nextCursor: null, nextRelationCursor: null }) }) as unknown as ExplorerRepository;
+async function menuCommand(label: string, group?: string) {
+  fireEvent.click(screen.getByRole('button', { name: '文件' }));
+  if (group) fireEvent.click(screen.getByRole('menuitem', { name: group }));
+  fireEvent.click(screen.getByRole('menuitem', { name: label }));
+}
 beforeAll(() => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) });
   // jsdom lacks native dialog methods; native focus trapping is verified in WebView2.
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
@@ -72,6 +81,102 @@ beforeAll(() => {
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('desktop workspace UI', () => {
+  it('opens an existing document by Ctrl+O, preserves focus on cancellation and closes without deletion', async () => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    const second = await repository.create({ title: '选择目标', content: markdownContent('目标正文') });
+    await store.getState().setProjectId(null); await store.getState().createNote();
+    render(<App store={store}/>);
+    const body = screen.getByRole('textbox', { name: '笔记正文' }), editor = EditorView.findFromDOM(body)!;
+    act(() => editor.dispatch({ changes: { from: 0, insert: '保留草稿' }, selection: { anchor: 2 } }));
+    const session = store.getState().session, depth = undoDepth(editor.state), user = userEvent.setup();
+    body.focus(); await user.keyboard('{Control>}o{/Control}');
+    expect(screen.getByRole('dialog', { name: '打开工作区文档' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '取消' }));
+    expect(body).toHaveFocus(); expect(store.getState().session).toBe(session); expect(undoDepth(editor.state)).toBe(depth);
+    await user.keyboard('{Control>}o{/Control}');
+    await user.click(await screen.findByRole('button', { name: /选择目标/ }));
+    await waitFor(() => expect(store.getState().active?.id).toBe(second.id));
+    expect(repository.records.size).toBe(2);
+    screen.getByRole('textbox', { name: '笔记正文' }).focus(); await user.keyboard('{Control>}w{/Control}');
+    await waitFor(() => expect(store.getState().active).toBeNull()); expect(repository.records.size).toBe(2);
+    store.getState().dispose();
+  });
+
+  it('uses menu keyboard navigation and leaves hidden documents unavailable in knowledge views', async () => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    await store.getState().createNote();
+    const explorer = explorerStub(); render(<App store={store} explorer={explorer} viewStore={createViewWorkspaceStore(explorer)}/>);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: '文件' }));
+    expect(screen.getByRole('menuitem', { name: '新建文档' })).toHaveFocus();
+    const recent = screen.getByRole('menuitem', { name: '最近打开' }); recent.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('menu', { name: '最近打开' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('menu', { name: '最近打开' })).toContainElement(document.activeElement as HTMLElement));
+    await user.keyboard('{Escape}'); expect(recent).toHaveFocus();
+    expect(screen.queryByRole('menu', { name: '最近打开' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}'); expect(screen.getByRole('button', { name: '文件' })).toHaveFocus();
+    await user.click(screen.getByRole('tab', { name: '知识图谱' }));
+    await user.click(screen.getByRole('button', { name: '文件' }));
+    expect(screen.getByRole('menuitem', { name: '保存当前文档' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', { name: '重命名…' })).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}'); store.getState().dispose();
+  });
+
+  it('creates an explicit lossy Markdown copy while leaving the legacy session and draft untouched', async () => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    const legacy = await repository.create({ title: '旧文档', content: richTextFixture('原始文字') });
+    await store.getState().setProjectId(null); await store.getState().openNote(legacy.id);
+    render(<App store={store}/>); await screen.findByRole('textbox', { name: '笔记正文' });
+    const session = store.getState().session, draft = store.getState().draft;
+    await menuCommand('新建 Markdown 副本…');
+    const dialog = screen.getByRole('dialog', { name: '新建 Markdown 副本' });
+    expect(within(dialog).getByRole('button', { name: '确认创建副本' })).toBeDisabled();
+    const user = userEvent.setup();
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: '确认创建副本' }));
+    await waitFor(() => expect(store.getState().copyTask?.note?.content.format).toBe('markdown'));
+    expect(store.getState().session).toBe(session); expect(store.getState().draft).toBe(draft);
+    expect((await repository.get(legacy.id)).content.format).toBe('tiptap'); expect(repository.records.size).toBe(2);
+    store.getState().dispose();
+  });
+
+  it('blocks Enter and global commands during simulated rename composition, then saves only on confirmation', async () => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    await store.getState().createNote(); render(<App store={store}/>);
+    await menuCommand('重命名…');
+    const input = screen.getByRole('textbox', { name: '新文档名称' });
+    fireEvent.compositionStart(input); fireEvent.change(input, { target: { value: '中文名称' } });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true }); fireEvent.submit(input.closest('form')!);
+    expect(store.getState().draft?.title).toBe(''); expect(repository.records.size).toBe(1);
+    fireEvent.keyDown(input, { key: 'n', ctrlKey: true }); expect(repository.records.size).toBe(1);
+    fireEvent.compositionEnd(input);
+    await userEvent.click(screen.getByRole('button', { name: '保存名称' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(store.getState().active?.title).toBe('中文名称'); store.getState().dispose();
+  });
+  it.each([false, true])('protects the legacy draft during simulated composition after switching legacy documents=%s', async switched => {
+    const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
+    const legacy = await repository.create({ title: '旧文档候选输入', content: richTextFixture('起始') });
+    const previous = switched ? await repository.create({ title: '上一份旧文档', content: richTextFixture('上一份') }) : legacy;
+    await store.getState().openNote(previous.id); render(<App store={store}/>);
+    await screen.findByRole('textbox', { name: '笔记正文' });
+    if (switched) await act(async () => store.getState().openNote(legacy.id));
+    const body = await screen.findByRole('textbox', { name: '笔记正文' });
+    fireEvent.compositionStart(body);
+    act(() => store.getState().edit({ ...store.getState().draft!, content: richTextFixture('尚在候选输入') }));
+    expect(store.getState().session?.composing).toBe(true);
+    expect(await store.getState().save(true)).toBe(false);
+    expect(store.getState().captureCopy()).toBeNull();
+    await act(async () => store.getState().closeNote());
+    expect(store.getState().active?.id).toBe(legacy.id);
+    expect((await repository.get(legacy.id)).content).toEqual(legacy.content);
+    fireEvent.compositionEnd(body);
+    await waitFor(() => expect(store.getState().session?.composing).toBe(false));
+    await act(async () => { expect(await store.getState().save(true)).toBe(true); });
+    expect((await repository.get(legacy.id)).content).toEqual(richTextFixture('尚在候选输入'));
+    store.getState().dispose();
+  });
   it.each(['dirty', 'saving', 'failure', 'conflict'])('T7 imports via UI while current body is %s, keeping the actual CM instance, draft, selection, scroll and history', async phase => {
     const repository = new UiRepository();
     const files: MarkdownFilePort = { pick: vi.fn(async () => [{ token: 'one', name: '中文 🧩.md', label: '1 · 中文 🧩.md', size: 60 }]), read: vi.fn(async () => '\uFEFF# 导入\r\n\t保留 🧩  \r\n'), release: vi.fn(async () => undefined) };
@@ -91,7 +196,7 @@ describe('desktop workspace UI', () => {
     let saving: Promise<boolean> | null = null;
     if (phase !== 'dirty') await act(async () => { saving = store.getState().save(); if (phase !== 'saving') await saving; });
     const payload = save.mock.calls[0] ? structuredClone(save.mock.calls[0]) : null;
-    fireEvent.click(screen.getByRole('button', { name: '导入 Markdown 文档' }));
+    await menuCommand('Markdown 文档…', '从磁盘导入');
     await screen.findByRole('dialog', { name: '导入 Markdown 文档' });
     expect(screen.getByText(/目标已固定/)).toHaveTextContent('未归属内容');
     fireEvent.click(screen.getByRole('button', { name: '确认导入' }));
@@ -122,11 +227,11 @@ describe('desktop workspace UI', () => {
     const repository = new UiRepository();
     const files: MarkdownFilePort = { pick: async () => [], read: vi.fn(), release: async () => undefined };
     const store = createWorkspaceStore(repository, 60000, files); await store.getState().setProjectId(null); await store.getState().createNote();
-    render(<App store={store} />); const draft = store.getState().draft;
-    fireEvent.click(screen.getByRole('button', { name: '导入 Markdown 文档' })); await waitFor(() => expect(store.getState().markdownImport.getState().phase).toBe('idle'));
+    render(<App store={store} library={{ listAssets: vi.fn().mockResolvedValue([]) } as never} />); const draft = store.getState().draft;
+    await menuCommand('Markdown 文档…', '从磁盘导入'); await waitFor(() => expect(store.getState().markdownImport.getState().phase).toBe('idle'));
     expect(store.getState().draft).toBe(draft); expect(repository.records.size).toBe(1); expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const input = document.querySelector<HTMLInputElement>('input[type=file]')!, clicked = vi.spyOn(input, 'click');
-    fireEvent.click(screen.getByRole('button', { name: '导入素材' })); expect(clicked).toHaveBeenCalledOnce(); store.getState().dispose();
+    await menuCommand('素材…', '从磁盘导入'); expect(clicked).toHaveBeenCalledOnce(); store.getState().dispose();
   });
   it('T6 retains the same editor, draft, selection and history through pagination and organization filters', async () => {
     const repository = new UiRepository();
@@ -144,14 +249,16 @@ describe('desktop workspace UI', () => {
     expect(list).not.toHaveBeenCalled();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: '加载更多笔记' }));
-    await screen.findByText('已到末页 · 35 条');
+    await screen.findByText('已到末页 · 本次已加载 35 条');
     await user.click(screen.getByRole('button', { name: '新建文件夹' }));
     await user.type(screen.getByRole('textbox', { name: '文件夹名称' }), '写作');
     await user.click(screen.getByRole('button', { name: '保存文件夹' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const folderId = store.getState().folders[0]!.id;
+    await menuCommand('移动到文件夹…');
     await user.selectOptions(screen.getByRole('combobox', { name: '当前文档文件夹' }), folderId);
     await user.click(screen.getByRole('button', { name: '收藏文档' }));
+    await user.click(screen.getByRole('button', { name: '完成' }));
     await user.click(screen.getByRole('checkbox', { name: '仅收藏' }));
     await user.type(screen.getByRole('textbox', { name: '搜索笔记' }), '未保存独有词');
     await screen.findByText('没有符合条件的笔记。');
@@ -241,7 +348,7 @@ describe('desktop workspace UI', () => {
     await store.getState().createNote();
     const knowledge = vi.fn().mockResolvedValue({ entities: [], relations: [], evidence: [] });
     const explorer = { listKnowledgeForSource: knowledge } as unknown as ExplorerRepository;
-    render(<App store={store} explorer={explorer} />);
+    render(<App store={store} explorer={explorer} viewStore={createViewWorkspaceStore(explorer)} />);
     const body = screen.getByRole('textbox', { name: '笔记正文' });
     const editor = EditorView.findFromDOM(body)!;
     expect(editor).toBeTruthy();
@@ -259,7 +366,7 @@ describe('desktop workspace UI', () => {
     }
     const history = undoDepth(editor.state);
     await user.click(screen.getByRole('tab', { name: '知识图谱' }));
-    await user.click(screen.getByRole('tab', { name: '笔记' }));
+    await user.click(screen.getByRole('tab', { name: '文档' }));
     expect(screen.getByRole('textbox', { name: '笔记正文' })).toBe(body);
     expect(editor.state.doc.toString()).toBe(markdownSources[0]);
     expect(editor.state.selection.main.anchor).toBe(4);
@@ -293,7 +400,8 @@ describe('desktop workspace UI', () => {
         return original(...args);
       });
     }
-    render(<App store={store} />);
+    const explorer = explorerStub();
+    render(<App store={store} explorer={explorer} viewStore={createViewWorkspaceStore(explorer)} />);
     const initialBody = await screen.findByRole('textbox', { name: '笔记正文' });
     await user.click(initialBody);
     await user.keyboard(source);
@@ -301,7 +409,7 @@ describe('desktop workspace UI', () => {
     if (status === 'error') await act(async () => { await store.getState().save(); });
     if (status === 'saving') await act(async () => { pending = store.getState().save(); await Promise.resolve(); });
     await user.click(screen.getByRole('tab', { name: '知识图谱' }));
-    await user.click(screen.getByRole('tab', { name: '笔记' }));
+    await user.click(screen.getByRole('tab', { name: '文档' }));
     const body = screen.getByRole('textbox', { name: '笔记正文' });
     expect(body.textContent).toBe(source);
     await user.click(body);
@@ -318,22 +426,19 @@ describe('desktop workspace UI', () => {
     expect((await repository.get(store.getState().active!.id)).plainText).toBe(visible);
     store.getState().dispose();
   });
-  it('switches workbench views and manages the desktop panels and offline state', async () => {
-    const user = userEvent.setup();
-    const repository = new UiRepository();
-    const store = createWorkspaceStore(repository);
+  it('manages navigation and real settings, exposing no simulated synchronization', async () => {
+    const user = userEvent.setup(), repository = new UiRepository(), store = createWorkspaceStore(repository);
     render(<App store={store} />);
-
-    await user.click(screen.getByRole('tab', { name: '知识图谱' }));
-    expect(screen.getByRole('heading', { name: '知识图谱等待关系' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '折叠导航' }));
-    expect(screen.getByRole('button', { name: '展开导航' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: '知识图谱' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: '隐藏导航' }));
+    expect(screen.getByRole('button', { name: '显示导航' })).toHaveAttribute('aria-expanded', 'false');
     await user.click(screen.getByRole('button', { name: '隐藏检视器' }));
     expect(screen.queryByLabelText('当前内容检视器')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '显示检视器' }));
     expect(screen.getByLabelText('当前内容检视器')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '已同步' }));
-    expect(screen.getByText('离线 · 本地工作区')).toBeVisible();
+    expect(screen.queryByRole('button', { name: '已同步' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '设置' }));
+    expect(screen.getByRole('dialog', { name: '工作台设置' })).toBeVisible();
     store.getState().dispose();
   });
 
@@ -348,7 +453,7 @@ describe('desktop workspace UI', () => {
     const session=store.getState().session!,draft=store.getState().draft,selection=editor.state.selection,depth=undoDepth(editor.state);
     act(()=>{session.recoveryHold=hold;store.setState({recoveryHold:hold});});
     const save=vi.spyOn(store.getState(),'save'), committed=structuredClone([...repository.records.values()]);
-    const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'本地备份与恢复'}));
+    const user=userEvent.setup();await menuCommand('本地备份与恢复…');
     await user.click(screen.getByRole('button',{name:'创建本地备份'}));await screen.findByText(/完整备份成功/);
     await user.click(screen.getByRole('button',{name:'结束本次结果'}));
     await user.click(screen.getByRole('button',{name:'选择备份并预检'}));await screen.findByText(/完整性预检通过/);
@@ -369,7 +474,7 @@ describe('desktop workspace UI', () => {
     const backups = createDocumentBackup(port);
     const save = vi.spyOn(store.getState(), 'save');
     render(<App store={store} backups={backups} />);
-    await user.click(screen.getByRole('button', { name: '本地备份与恢复' }));
+    await menuCommand('本地备份与恢复…');
     await user.keyboard('{Control>}n{/Control}');
     expect(repository.records.size).toBe(0);
     await user.click(screen.getByRole('button', { name: '选择备份并预检' }));

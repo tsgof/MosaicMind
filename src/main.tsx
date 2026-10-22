@@ -18,6 +18,8 @@ import { markdownSettings } from './editor/markdownSettings';
 import { nativeDraftPort } from './services/draftRecovery';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { MindmapWorkspace } from './mindmap/workspace';
+import { NativeMindmapRepository } from './mindmap/repository';
 
 export function Bootstrap() {
   const [store, setStore] = useState<WorkspaceStore | null>(null);
@@ -27,6 +29,7 @@ export function Bootstrap() {
   const [core, setCore] = useState<CoreRepository | undefined>();
   const [explorer, setExplorer] = useState<ExplorerRepository | undefined>();
   const [viewStore, setViewStore] = useState<ViewWorkspaceStore | undefined>();
+  const [mindmaps, setMindmaps] = useState<MindmapWorkspace | undefined>();
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -34,6 +37,7 @@ export function Bootstrap() {
   useEffect(() => {
     let cancelled = false;
     let current: WorkspaceStore | null = null;
+    let mapWorkspace: MindmapWorkspace | null = null;
     let unlisten: (() => void) | undefined;
     if (!isTauri()) {
       setError('请通过 MosaicMind 桌面应用启动。本地 SQLite 数据库仅在桌面环境中可用。');
@@ -56,11 +60,13 @@ export function Bootstrap() {
         const initialProject = storedProject === '__unassigned' ? null : projects.some(project => project.id === storedProject) ? storedProject : projects[0]?.id ?? null;
         await current.getState().setProjectId(initialProject);
         const viewWorkspace = createViewWorkspaceStore(explorer);
+        mapWorkspace = new MindmapWorkspace(new NativeMindmapRepository());
+        await mapWorkspace.initialize();
         await viewWorkspace.getState().setProject(initialProject);
         try {
           unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), async () => {
             await Promise.all([viewWorkspace.getState().flushPending(), markdownSettings.getState().flush()]);
-          }, () => backupService.getState().flush());
+          }, () => backupService.getState().flush(), () => mapWorkspace!.flush());
           const unlistenBackup = await listen<{ id: string; phase: string }>('document-backup-progress', event => backupService.getState().progress(event.payload.id, event.payload.phase));
           const unlistenClose = unlisten;
           unlisten = () => { unlistenBackup(); unlistenClose(); };
@@ -70,16 +76,16 @@ export function Bootstrap() {
         }
         if (cancelled) { unlisten(); current.getState().dispose(); return; }
         await current.getState().initialize();
-        if (!cancelled) { setBackups(backupService); setLibrary(library); setAi(ai); setCore(core); setExplorer(explorer); setViewStore(viewWorkspace); setProjects(projects); setStore(current); setError(null); }
+        if (!cancelled) { setMindmaps(mapWorkspace); setBackups(backupService); setLibrary(library); setAi(ai); setCore(core); setExplorer(explorer); setViewStore(viewWorkspace); setProjects(projects); setStore(current); setError(null); }
         else current.getState().dispose();
       } catch {
         if (!cancelled) setError('无法打开本地数据库。请检查磁盘空间与文件权限，然后重试。');
       }
     })();
-    return () => { cancelled = true; unlisten?.(); current?.getState().dispose(); };
+    return () => { cancelled = true; unlisten?.(); current?.getState().dispose(); mapWorkspace?.dispose(); };
   }, [attempt]);
 
-  if (store) return <App store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} projects={projects} onProjectsChanged={setProjects} />;
+  if (store) return <App store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} mindmaps={mindmaps} projects={projects} onProjectsChanged={setProjects} />;
   return <div className="boot-screen" role="status"><h1>MosaicMind</h1><p>{error ?? '正在打开本地工作区…'}</p>{error && isTauri() && <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试</button>}</div>;
 }
 

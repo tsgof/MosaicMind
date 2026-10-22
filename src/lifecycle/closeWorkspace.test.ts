@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '../state/workspace';
 import { closeStageEvent, listenForWorkspaceClose, type CloseStage, type CloseWindow } from './closeWorkspace';
 
-async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Promise<boolean>) {
-  const repository = { find: vi.fn(), inspectSave: vi.fn(), createRecoveryCopy: vi.fn(), inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
+async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Promise<boolean>, flushMindmaps?: () => Promise<boolean>) {
+  const repository = { documentOrigin: vi.fn(), stageCopy: vi.fn(), pendingCopy: vi.fn(), resolveCopy: vi.fn(), copyDocument: vi.fn(), recordRecent: vi.fn(), recent: vi.fn(), clearRecent: vi.fn(), find: vi.fn(), inspectSave: vi.fn(), createRecoveryCopy: vi.fn(), inspectImport: vi.fn(), list: vi.fn(), listPage: vi.fn(), listFolders: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), deleteFolder: vi.fn(), getOrganization: vi.fn(), organize: vi.fn(), get: vi.fn(), create: vi.fn(), save: vi.fn(), setDeleted: vi.fn() };
   const store = createWorkspaceStore(repository);
   const save = vi.fn().mockResolvedValue(true);
   store.setState({ save });
@@ -13,15 +13,23 @@ async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Prom
   const unlisten = vi.fn();
   const dispose = await listenForWorkspaceClose(store, {
     onCloseRequested: callback => { handler = callback; return Promise.resolve(unlisten); }, destroy,
-  }, flushViews, flushBackups);
+  }, flushViews, flushBackups, flushMindmaps);
   const preventDefault = vi.fn();
   return { store, save, destroy, unlisten, dispose, preventDefault, close: () => handler({ preventDefault }) };
 }
 
 describe('desktop close protection', () => {
-  it.each(['exports', 'resources', 'imports', 'organization', 'body'])('continues all independent protections when %s throws and permits retry', async stage => {
+  it('flushes notes and checkpoints even when independent mindmaps reject close', async () => {
+    const maps=vi.fn().mockResolvedValue(false), context=await setup(undefined,undefined,maps);
+    const checkpoint=vi.spyOn(context.store.getState(),'checkpointDraft');
+    await context.close();expect(maps).toHaveBeenCalledOnce();expect(context.save).toHaveBeenCalledOnce();expect(checkpoint).toHaveBeenCalledOnce();expect(context.destroy).not.toHaveBeenCalled();expect(context.store.getState().error).toContain('独立导图');
+    maps.mockResolvedValue(true);await context.close();expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it.each(['exports', 'resources', 'imports', 'copies', 'asset-imports', 'organization', 'body'])('continues all independent protections when %s throws and permits retry', async stage => {
     const context = await setup();
     const targets = {
+      copies: vi.spyOn(context.store.getState(), 'flushCopies'),
+      'asset-imports': vi.spyOn(context.store.getState(), 'flushAssetImports'),
       exports: vi.spyOn(context.store.getState().documentExport.getState(), 'flush'),
       resources: vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush'),
       imports: vi.spyOn(context.store.getState().markdownImport.getState(), 'flush'),

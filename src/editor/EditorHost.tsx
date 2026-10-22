@@ -1,22 +1,22 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import type { WorkspaceStore } from '../state/workspace';
 import { MarkdownSourceEditor } from './MarkdownSourceEditor';
 
 const RichTextEditor = lazy(() => import('./RichTextEditor').then(module => ({ default: module.RichTextEditor })));
 
-export function EditorHost({ store, disabled }: { store: WorkspaceStore; disabled: boolean }) {
+export function EditorHost({ store, disabled, context }: { store: WorkspaceStore; disabled: boolean; context?: ReactNode }) {
   const note = useStore(store, state => state.active);
   const format = useStore(store, state => state.draft?.content.format);
   const sessionId = useStore(store, state => state.session?.sessionId);
   if (!note) return null;
-  return format === 'markdown' ? <MarkdownSourceEditor key={sessionId} store={store} disabled={disabled} /> :
-    <Suspense fallback={<p role="status">正在打开富文本编辑器…</p>}><LegacySession store={store} disabled={disabled} /></Suspense>;
+  return format === 'markdown' ? <MarkdownSourceEditor key={sessionId} store={store} disabled={disabled} context={context} /> :
+    <Suspense fallback={<p role="status">正在打开富文本编辑器…</p>}><LegacySession store={store} disabled={disabled} context={context} /></Suspense>;
 }
 
-function LegacySession({ store, disabled }: { store: WorkspaceStore; disabled: boolean }) {
+function LegacySession({ store, disabled, context }: { store: WorkspaceStore; disabled: boolean; context?: ReactNode }) {
   const note = useStore(store, state => state.active);
   const draft = useStore(store, state => state.draft);
   if (!note || !draft || draft.content.format !== 'tiptap') return null;
-  return <RichTextEditor store={store} note={note} draft={{ ...draft, content: draft.content }} disabled={disabled} />;
+  return <RichTextEditor store={store} note={note} draft={{ ...draft, content: draft.content }} disabled={disabled} context={context} />;
 }

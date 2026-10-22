@@ -41,6 +41,6 @@ for file in (root/'drafts-v1').glob('*.draft'):
     envelope=json.loads(file.read_bytes());payload=envelope['payload'].encode()
     assert envelope['length']==len(payload) and envelope['sha256']==hashlib.sha256(payload).hexdigest()
     journals.append({'file':file.name,'sha256':envelope['sha256']})
-assert db.execute('SELECT max(version) FROM _sqlx_migrations').fetchone()[0]==15
-(pathlib.Path(out)/(stage+'-physical.json')).write_text(json.dumps({'passed':True,'database':str(root/'mosaicmind.db'),'notes':checked,'histories':histories,'resources':resources,'receipts':receipts,'journals':journals,'integrity':'ok','migration':15},indent=2),encoding='utf-8')
+assert db.execute('SELECT max(version) FROM _sqlx_migrations').fetchone()[0]==16
+(pathlib.Path(out)/(stage+'-physical.json')).write_text(json.dumps({'passed':True,'database':str(root/'mosaicmind.db'),'notes':checked,'histories':histories,'resources':resources,'receipts':receipts,'journals':journals,'integrity':'ok','migration':16},indent=2),encoding='utf-8')
 print('physical source/history/integrity',len(checked),'passed')

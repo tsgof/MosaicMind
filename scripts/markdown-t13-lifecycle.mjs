@@ -1,3 +1,4 @@
+import { fileCommand } from './workbench-menu.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -19,7 +20,7 @@ export async function lifecycleProbe(c){
  const checkpoint=await evaluate(`__t13CheckpointObserver.disconnect();__t13Checkpoint`);
  if(new Set(disk.filter(r=>!r.pending).map(r=>r.version)).size<2)throw Error('Continuous input did not publish multiple physical checkpoints');
  const button=label=>`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)}&&!b.disabled)`;
- await evaluate(`(${button('历史版本')}).click()`);await until(`!!(${button('执行一批维护')})`);
+ await fileCommand(evaluate,until,'查看版本历史…');await until(`!!(${button('执行一批维护')})`);
  const maintenanceStart=await evaluate(`performance.now()`);await evaluate(`(${button('执行一批维护')}).click()`);await until(`!!(${button('执行一批维护')})&&document.querySelector('.history-list')?.getAttribute('aria-busy')==='false'`);const maintenanceEnd=await evaluate(`performance.now()`);
  const maintenanceText=await evaluate(`document.querySelector('.note-history-dialog').textContent`);if(maintenanceText.includes('维护结果尚未确认'))throw Error('UI maintenance result not confirmed');await evaluate(`(${button('返回编辑')}).click()`);
  const firstEvent=await evaluate(`__t13.samples.filter(s=>s.data==='k').at(-65)?.start`);

@@ -353,8 +353,9 @@ describe('workspace editing', () => {
     expect(store.getState().saveStatus).toBe('error');
     repository.failSave = false;
     await store.getState().saveAsNew();
-    expect(store.getState().active?.id).not.toBe(originalId);
-    expect(store.getState().saveStatus).toBe('saved');
+    expect(store.getState().active?.id).toBe(originalId);
+    expect(store.getState().saveStatus).toBe('error');
+    expect(store.getState().copyTask?.note?.content).toEqual(store.getState().draft?.content);
     expect((store.getState().draft ? contentPlainText(store.getState().draft!.content) : null)).toBe('不能丢失');
     store.getState().dispose();
   });

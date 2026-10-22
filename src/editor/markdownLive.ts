@@ -1,11 +1,12 @@
 import { StateEffect, Transaction, type EditorState, type Extension, type Range } from '@codemirror/state';
 import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
-import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
 import { resourceId } from '../domain/resourceReferences';
 import { managedImageLease } from '../services/resourceResolver';
+import { focusMarkdownInput } from './markdownInputFocus';
 
 type Span = { from: number; to: number };
 export const refreshLiveMarkdown = StateEffect.define<null>();
@@ -39,11 +40,20 @@ export function liveActiveRanges(state: EditorState): Span[] {
   ]));
 }
 
+/** A native textarea edits a contiguous, whole-line source window. Cross-block
+ * selections include everything between their endpoints, including blank lines. */
+export function liveInputRange(state: EditorState): Span {
+  const ranges = liveActiveRanges(state);
+  return { from: state.doc.lineAt(Math.min(...ranges.map(range => range.from))).from,
+    to: state.doc.lineAt(Math.max(...ranges.map(range => range.to))).to };
+}
+
 export interface LiveMarkdownContext {
   noteId: string;
   /** Session identity, readonly and host composition guards are checked at action time. */
   current(): boolean;
   composing(): boolean;
+  nativeInput?(): boolean;
   notice(message: string): void;
 }
 export interface LiveTaskTarget extends Span { doc: EditorState['doc']; token: string }
@@ -78,7 +88,7 @@ class TaskWidget extends WidgetType {
     button.addEventListener('mousedown', event => event.preventDefault());
     button.addEventListener('click', event => {
       event.preventDefault(); const value = target(), focused = button.ownerDocument.activeElement === button;
-      if (value && toggleLiveTask(view, value, this.context) && focused) view.focus();
+      if (value && toggleLiveTask(view, value, this.context) && focused) focusMarkdownInput(view);
     });
     return button;
   }
@@ -98,7 +108,7 @@ class ImageWidget extends WidgetType {
     const enter = () => {
       if (!this.context.current() || this.context.composing() || view.compositionStarted || !view.dom.contains(dom)) return;
       const from = view.posAtDOM(dom);
-      view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from) }); view.focus();
+      view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from) }); focusMarkdownInput(view);
     };
     edit.addEventListener('mousedown', event => event.preventDefault()); edit.addEventListener('click', enter);
     const id = resourceId(this.reference);
@@ -162,6 +172,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
         return from <= to ? [{ from: this.view.state.doc.lineAt(from).from, to: this.view.state.doc.lineAt(to).to }] : [];
       })));
       const additions: Range<Decoration>[] = [], lines = new Set<string>();
+      const nativeRange = context.nativeInput?.() ? liveInputRange(state) : null;
       let nodes = 0, characters = 0;
       const active = (span: Span) => this.active.some(range => intersects(range, span));
       const mark = (from: number, to: number, className: string) => { if (from < to) additions.push(Decoration.mark({ class: className }).range(from, to)); };
@@ -188,6 +199,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
           if (node.from > clip.to || node.to < clip.from) return false;
           if (node.to <= this.opaque && name !== 'Document') return false;
           if (/^(HTMLBlock|HTMLTag|LinkReference)$/.test(name)) return false;
+          if (nativeRange && name !== 'Document' && node.from >= nativeRange.from && node.to <= nativeRange.to) return false;
           if (/^(ATXHeading|SetextHeading)\d$/.test(name)) lineStyle(node, `cm-live-h${name.at(-1)}`, clip);
           if (name === 'Blockquote') lineStyle(node, 'cm-live-quote', clip);
           if (name === 'FencedCode' || name === 'CodeBlock') { lineStyle(node, 'cm-live-fence', clip); }
@@ -279,6 +291,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
     }
     destroy() { clearTimeout(this.timer); }
   }, { decorations: plugin => plugin.decorations }),
+  keymap.of([{ key: 'Mod-Enter', run: view => !context.composing() && !view.compositionStarted && openLiveLink(view, view.state.selection.main.head, context) }]),
   EditorView.domEventHandlers({
     click(event, view) {
       if (!(event.ctrlKey || event.metaKey) || context.composing() || view.compositionStarted) return false;

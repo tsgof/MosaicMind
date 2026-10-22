@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Bold, Italic, List, ListOrdered, Undo2, Redo2 } from 'lucide-react';
@@ -11,13 +11,16 @@ export function RichTextEditor({
   note,
   draft,
   disabled,
+  context,
 }: {
   store: WorkspaceStore;
   note: Note;
   draft: NoteDraft & { content: Extract<NoteContent, { format: 'tiptap' }> };
   disabled: boolean;
+  context?: ReactNode;
 }) {
   const [, setToolbarVersion] = useState(0);
+  const panel = useRef<HTMLElement>(null);
   const editor = useEditor(
     {
       extensions: [StarterKit.configure({ link: false })],
@@ -48,6 +51,28 @@ export function RichTextEditor({
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
   useEffect(() => {
+    const element = panel.current, session = store.getState().session;
+    if (!element || !session) return;
+    let pendingEnd: ReturnType<typeof setTimeout> | undefined;
+    const start = () => { clearTimeout(pendingEnd); store.getState().setComposition(true); };
+    const end = () => {
+      clearTimeout(pendingEnd);
+      // Let ProseMirror's DOM observer capture the final native commit before
+      // resuming autosave/checkpoints or permitting navigation and closing.
+      pendingEnd = setTimeout(() => {
+        if (store.getState().session === session) store.getState().setComposition(false);
+      }, 0);
+    };
+    element.addEventListener('compositionstart', start, true);
+    element.addEventListener('compositionend', end);
+    return () => {
+      clearTimeout(pendingEnd);
+      element.removeEventListener('compositionstart', start, true);
+      element.removeEventListener('compositionend', end);
+      session.composing = false;
+    };
+  }, [store]);
+  useEffect(() => {
     if (!editor) return;
     const update = () => setToolbarVersion((value) => value + 1);
     editor.on('selectionUpdate', update);
@@ -59,8 +84,9 @@ export function RichTextEditor({
   }, [editor]);
 
   return (
-    <section className="editor-panel" aria-label="笔记编辑器">
+    <section ref={panel} className="editor-panel" aria-label="笔记编辑器">
       <div className="editor-toolbar" role="toolbar" aria-label="文字格式">
+        {context}
         <button
           type="button"
           title="粗体 Ctrl+B"
@@ -126,7 +152,7 @@ export function RichTextEditor({
         <input
           className="title-input"
           aria-label="笔记标题"
-          placeholder="未命名笔记"
+          placeholder="未命名文档"
           maxLength={200}
           value={draft.title}
           readOnly={disabled}

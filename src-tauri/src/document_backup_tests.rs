@@ -44,6 +44,7 @@ async fn database(root: &Path) -> SqlitePool {
         include_str!("../migrations/0013_draft_recovery_copies.sql"),
         include_str!("../migrations/0014_note_history.sql"),
         include_str!("../migrations/0015_document_backups.sql"),
+        include_str!("../migrations/0016_document_workflow.sql"),
     ] {
         sqlx::raw_sql(sql).execute(&p).await.unwrap();
     }

@@ -5,29 +5,32 @@ import { displayTitle } from './domain/notes';
 import type { WorkspaceStore } from './state/workspace';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 
-function FolderDialog({ mode, name, onClose, store }: { mode: 'create' | 'rename' | 'delete'; name: string; onClose(): void; store: WorkspaceStore }) {
+export function FolderDialog({ mode, name, onClose, store }: { mode: 'create' | 'rename' | 'delete'; name: string; onClose(): void; store: WorkspaceStore }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [value, setValue] = useState(name);
-  const { organizationBusy, organizationError, folderId } = useStore(store, useShallow(s => ({ organizationBusy: s.organizationBusy, organizationError: s.organizationError, folderId: s.folderId })));
+  const targetFolder = useRef(store.getState().folderId);
+  const composing = useRef(false);
+  const { organizationBusy, organizationError } = useStore(store, useShallow(s => ({ organizationBusy: s.organizationBusy, organizationError: s.organizationError })));
   useEffect(() => {
     const previous = document.activeElement;
     const node = dialog.current;
     node?.showModal();
-    node?.querySelector<HTMLElement>('input,button')?.focus();
+    node?.querySelector<HTMLElement>(mode === 'delete' ? 'button' : 'input,button')?.focus();
     return () => { if (node?.open) node.close(); if (previous instanceof HTMLElement) previous.focus(); };
-  }, []);
+  }, [mode]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (composing.current) return;
     if (mode === 'create') await store.getState().createFolder(value);
-    else if (folderId) {
-      if (mode === 'rename') await store.getState().renameFolder(folderId, value);
-      else await store.getState().deleteFolder(folderId);
+    else if (targetFolder.current) {
+      if (mode === 'rename') await store.getState().renameFolder(targetFolder.current, value);
+      else await store.getState().deleteFolder(targetFolder.current);
     }
     if (!store.getState().organizationError) onClose();
   };
   const cancel = () => { if (!organizationBusy) { store.getState().dismissOrganizationError(); onClose(); } };
   return <dialog ref={dialog} className="dialog folder-dialog" aria-labelledby="folder-dialog-title" onKeyDown={keepDialogFocus} onCancel={event => { event.preventDefault(); cancel(); }}>
-    <form onSubmit={event => void submit(event)}>
+    <form onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} onKeyDown={event => { if (event.key === 'Enter' && (composing.current || event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault(); }} onSubmit={event => void submit(event)}>
       <h2 id="folder-dialog-title">{mode === 'create' ? '新建文件夹' : mode === 'rename' ? '重命名文件夹' : '删除文件夹？'}</h2>
       {mode === 'delete' ? <p>删除“{name}”后，其中的文档（含回收站）移回未分类，收藏保留。不会删除正文或历史。存在子文件夹或素材引用时拒绝删除。</p>
         : <label>文件夹名称<input aria-label="文件夹名称" maxLength={200} value={value} onChange={event => setValue(event.target.value)} /></label>}
@@ -37,7 +40,7 @@ function FolderDialog({ mode, name, onClose, store }: { mode: 'create' | 'rename
   </dialog>;
 }
 
-export function NoteLibrary({ store }: { store: WorkspaceStore }) {
+export function NoteLibrary({ store, onOpen, onRename }: { store: WorkspaceStore; onOpen?(): void; onRename?(): void }) {
   const state = useStore(store, useShallow(s => ({ notes: s.notes, active: s.active, saveStatus: s.saveStatus,
     projectId: s.projectId, folderId: s.folderId, favoritesOnly: s.favoritesOnly, view: s.view,
     folders: s.folders, foldersLoading: s.foldersLoading, foldersError: s.foldersError, loading: s.loading, loadingMore: s.loadingMore,
@@ -63,7 +66,7 @@ export function NoteLibrary({ store }: { store: WorkspaceStore }) {
       <p className="search-source">{state.view === 'trash' ? '回收站' : '笔记'} · 搜索已保存的标题与正文，忽略首尾空白；不含未保存草稿。</p>
       {state.active && (state.saveStatus !== 'saved' || !state.notes.some(note => note.id === state.active?.id)) && <p className="current-note-notice">当前文档保持打开；{state.saveStatus !== 'saved' ? '草稿尚未全部保存，结果可能与编辑区不同。' : '可能不在本页或筛选中。'}</p>}
       {state.notes.map(note => <div key={note.id} className="note-result">
-        <button type="button" className={`note-list-item${state.active?.id === note.id ? ' selected' : ''}`} onClick={() => void store.getState().openNote(note.id)} aria-label={displayTitle(note.title)}>
+        <button type="button" className={`note-list-item${state.active?.id === note.id ? ' selected' : ''}`} onClick={async () => { await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) onOpen?.(); }} onKeyDown={async event => { if (event.key !== 'F2' || event.nativeEvent.isComposing || event.keyCode === 229 || store.getState().session?.composing) return; event.preventDefault(); await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) { onOpen?.(); onRename?.(); } }} aria-label={displayTitle(note.title)}>
           <strong>{note.favorite ? '★ ' : ''}{displayTitle(note.title)}</strong><span>{note.issue ? '无法读取，请查看记录提示' : note.excerpt || '空白笔记'}</span>
           <small>{note.format === 'markdown' ? 'Markdown' : note.format === 'tiptap' ? '富文本' : '未知格式'} · 已保存 r{note.revision || '?'}{state.active?.id === note.id && state.active.revision !== note.revision ? ` · 编辑区基线 r${state.active.revision}` : ''}{state.active?.id === note.id && state.saveStatus !== 'saved' ? ' · 含未保存草稿' : ''}</small>
           <small>{Number.isFinite(Date.parse(note.updatedAt)) ? new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(note.updatedAt)) : '日期不可读'}</small>
@@ -74,15 +77,16 @@ export function NoteLibrary({ store }: { store: WorkspaceStore }) {
       {state.listError && <div role="alert">{state.listError}<button type="button" onClick={() => void (state.nextCursor ? store.getState().loadMore() : store.getState().refresh())}>重试列表</button></div>}
       {!state.loading && !state.listError && !state.notes.length && <p className="list-empty" role="status">没有符合条件的笔记。</p>}
       {state.nextCursor && <button className="load-more" type="button" disabled={state.loadingMore || state.loading} onClick={() => void store.getState().loadMore()}>{state.loadingMore ? '正在加载更多…' : '加载更多笔记'}</button>}
-      {!state.loading && !state.listError && state.notes.length > 0 && !state.nextCursor && <p role="status" className="list-end">已到末页 · {state.notes.length} 条</p>}
+      {!state.loading && !state.listError && state.notes.length > 0 && !state.nextCursor && <p role="status" className="list-end">已到末页 · 本次已加载 {state.notes.length} 条</p>}
     </section>
     {dialog && <FolderDialog key={`${dialog}:${selected?.id ?? ''}`} mode={dialog} name={dialog === 'create' ? '' : selected?.name ?? ''} store={store} onClose={() => setDialog(null)} />}
   </div>;
 }
 
-export function CurrentNoteOrganization({ store }: { store: WorkspaceStore }) {
+export function CurrentNoteOrganization({ store, targetId }: { store: WorkspaceStore; targetId?: string }) {
   const { active, organizations, folders, projectId, organizationBusy, organizationError, closing } = useStore(store, useShallow(s => ({ active: s.active, organizations: s.organizations, folders: s.folders, projectId: s.projectId, organizationBusy: s.organizationBusy, organizationError: s.organizationError, closing: s.closing })));
   if (!active) return null;
+  if (targetId && active.id !== targetId) return <p role="alert">文档会话已变化，请关闭此窗口后重试。</p>;
   const organization = organizations[active.id];
   const sameScope = projectId !== undefined && (active.projectId ?? null) === projectId;
   return <section className="current-organization" aria-label="当前文档整理">

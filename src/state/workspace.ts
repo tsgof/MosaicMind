@@ -12,8 +12,26 @@ import { createDocumentExport, type DocumentExportStore, type ExportFiles } from
 import { createDraftRecovery, recoveryResources, type DraftRecovery } from '../services/draftRecovery';
 import type { DraftPort, DraftRecord } from '../domain/draftRecovery';
 import type { HistoryDetail } from '../domain/noteHistory';
+import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
+import type { NoteListFilter, NotePage } from '../domain/organization';
+import { legacyMarkdown } from '../services/legacyMarkdown';
 
 export interface WorkspaceState {
+  documentOrigin(id: string): Promise<DocumentOrigin | null>;
+  recentNotes: NoteSummary[];
+  recentError: string | null;
+  refreshRecent(): Promise<void>;
+  clearRecent(): Promise<void>;
+  listDocuments(filter: NoteListFilter, cursor?: NoteCursor | null): Promise<NotePage>;
+  documentFolders(projectId: string | null): Promise<NoteFolder[]>;
+  closeNote(): Promise<void>;
+  captureCopy(conversion?: boolean): DocumentCopy | null;
+  copyTask: { request: DocumentCopy; busy: boolean; note: Note | null; error: string | null; detail?: string } | null;
+  copyDocument(request: DocumentCopy): Promise<boolean>;
+  flushCopies(): Promise<boolean>;
+  assetImportPending: Promise<void> | null;
+  flushAssetImports(): Promise<boolean>;
+  loadCopyIntent(): Promise<void>;
   draftRecovery: DraftRecovery | null;
   recoveryHold: boolean;
   restoreHistory(detail: HistoryDetail, expected: { sessionId: string; revision: number; version: number }): Promise<boolean>;
@@ -84,6 +102,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
   let organizationPending: Promise<void> = Promise.resolve();
   let organizationFailed = false;
   let retryAction: (() => Promise<unknown>) | null = null;
+  let copying: Promise<boolean> | null = null;
+  let pendingCreate: { operationId: string; projectId: string | null; folderId: string | null } | null = null;
 
   const store = createStore<WorkspaceState>((set, get) => {
     const recovery = draftOptions ? createDraftRecovery(repository, draftOptions.port) : null;
@@ -103,12 +123,13 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       invalid: () => get().editorInvalid || !!get().session?.composing,
       recovery: recovery ?? undefined,
       status: saveStatus => set({ saveStatus }),
-      committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null }),
+      committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null,
+        recentNotes: get().recentNotes.map(note => note.id === active.id ? { ...note, title: active.title, updatedAt: active.updatedAt, revision: active.revision } : note) }),
       failed: error => fail(error, get().save),
       refreshed: () => { void get().refresh(); },
     }, debounceMs);
     const navigate = async (action: () => Promise<void>, retry: () => Promise<unknown>) => {
-      if (get().busy || get().closing) return;
+      if (get().busy || get().closing || get().session?.composing) return;
       set({ busy: true });
       try {
         if (!(await get().save())) return;
@@ -149,6 +170,54 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     };
 
     return {
+      documentOrigin: id => repository.documentOrigin(id),
+      recentNotes: [], recentError: null, copyTask: null, assetImportPending: null,
+      flushAssetImports: async () => { try { await get().assetImportPending; return true; } catch { return false; } },
+      listDocuments: (filter, cursor) => repository.listPage(filter, cursor),
+      documentFolders: projectId => repository.listFolders(projectId),
+      refreshRecent: async () => {
+        const projectId = get().projectId;
+        try { const recentNotes = await repository.recent(projectId); if (get().projectId === projectId) set({ recentNotes, recentError: null }); }
+        catch { set({ recentError: '最近记录读取失败，可重试；文档未改动。' }); }
+      },
+      clearRecent: async () => { try { await repository.clearRecent(get().projectId); await get().refreshRecent(); } catch { set({ recentError: '最近记录清理失败，请重试。' }); } },
+      closeNote: async () => navigate(async () => { if (!(await get().checkpointDraft())) { set({ error: '草稿检查点未确认，当前文档保持打开。' }); return; } select(null); }, get().closeNote),
+      captureCopy: (conversion = false) => {
+        const { active, draft, session, editorInvalid, closing, busy } = get();
+        if (!active || !draft || !session || session.composing || editorInvalid || active.deletedAt || closing || busy) return null;
+        if (conversion && draft.content.format !== 'tiptap') return null;
+        return { operationId: crypto.randomUUID(), originId: active.id, originCreatedAt: active.createdAt,
+          originRevision: session.baseRevision, projectId: active.projectId ?? null,
+          folderId: get().organizations[active.id]?.folderId ?? null,
+          draft: { ...structuredClone(draft), title: `${draft.title.slice(0, 180).replace(/[\uD800-\uDBFF]$/, '')}${conversion ? '（Markdown 副本）' : '（副本）'}`,
+            ...(conversion && draft.content.format === 'tiptap' ? { content: markdownContent(legacyMarkdown(draft.content.document)) } : {}) }, conversion };
+      },
+      copyDocument: request => {
+        if (copying) return copying;
+        const existing = get().copyTask;
+        if (get().closing || existing && !existing.note && existing.request.operationId !== request.operationId) return Promise.resolve(false);
+        const fixed = existing?.request.operationId === request.operationId ? existing.request : structuredClone(request);
+        set({ copyTask: { request: fixed, busy: true, error: null, note: null } });
+        copying = (async () => {
+          try {
+            await repository.stageCopy(fixed);
+            const ids = await recoveryResources({ draft: fixed.draft, noteId: fixed.originId, localVersion: 0 });
+            // Native transaction validates grants and attaches assets. No source session is reset.
+            const note = await repository.copyDocument(fixed, ids);
+            await repository.resolveCopy(fixed);
+            set({ copyTask: { request: fixed, busy: false, error: null, note } });
+            await get().refresh(); return true;
+          } catch (error) {
+            set({ copyTask: { request: fixed, busy: false, note: null, error: '副本结果尚未确认。请核实并重试原任务；原草稿仍保留。', detail: error instanceof Error ? error.message : String(error) } }); return false;
+          } finally { copying = null; }
+        })();
+        return copying;
+      },
+      flushCopies: async () => { if (copying) await copying; return !get().copyTask?.error; },
+      loadCopyIntent: async () => {
+        const request = await repository.pendingCopy();
+        if (request) set({ copyTask: { request, busy: false, note: null, error: '发现上次未确认的副本任务。请在文件菜单核实并重试原任务，固定草稿已保留。' } });
+      },
       draftRecovery: recovery, recoveryHold: false,
       restoreHistory: async (detail, expected) => {
         const state = get(), prior = state.session, note = state.active;
@@ -241,7 +310,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       saveStatus: 'saved', editorInvalid: false, error: null,
       loadingMore: false, nextCursor: null, listError: null, folderId: undefined, favoritesOnly: false,
       folders: [], foldersLoading: false, foldersError: null, organizationBusy: false, organizationError: null, organizations: {}, rowErrors: {},
-      initialize: async () => { await Promise.all([get().refresh(), get().refreshFolders(), recovery?.store.getState().scan()]); },
+      initialize: async () => { await Promise.all([get().refresh(), get().refreshFolders(), get().refreshRecent(), get().loadCopyIntent(), recovery?.store.getState().scan()]); },
       refresh: async () => {
         clearTimeout(searchTimer);
         const request = ++listRequest;
@@ -275,7 +344,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         if (get().busy || get().closing) return;
         set({ projectId, query: '', folderId: undefined, favoritesOnly: false, organizationError: null, folders: [], foldersError: null });
         invalidateList();
-        await Promise.all([get().refresh(), get().refreshFolders()]);
+        await Promise.all([get().refresh(), get().refreshFolders(), get().refreshRecent()]);
       },
       setView: async view => {
         if (get().closing) return;
@@ -330,13 +399,17 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       dismissOrganizationError: () => { if (!get().organizationBusy) { organizationFailed = false; organizationRetry = null; set({ organizationError: null }); } },
       flushOrganization: async () => { await organizationPending; return !organizationFailed || get().organizationError === null; },
       createNote: async () => {
-        const operationId = crypto.randomUUID();
+        if (get().busy || get().closing || get().session?.composing) return;
+        pendingCreate ??= { operationId: crypto.randomUUID(), projectId: get().projectId ?? null, folderId: get().folderId ?? null };
+        const { operationId, projectId, folderId } = pendingCreate;
         const perform = () => navigate(async () => {
-        const projectId = get().projectId;
-        const note = await repository.create({ ...(projectId !== undefined ? { projectId } : {}), title: '', content: markdownContent() }, operationId);
+        const note = await repository.create({ projectId, title: '', content: markdownContent() }, operationId, { projectId, folderId });
+        pendingCreate = null;
         set({ view: 'notes', query: '' });
-        set({ folderId: undefined, favoritesOnly: false, organizations: { ...get().organizations, [note.id]: defaultOrganization() } });
+        set({ favoritesOnly: false, organizations: { ...get().organizations, [note.id]: { folderId, favorite: false } } });
         select(note);
+        await repository.recordRecent(note.id).catch(() => set({ recentError: '最近记录写入失败，文档已创建。' }));
+        await get().refreshRecent();
         await get().refresh();
         }, perform);
         await perform();
@@ -347,8 +420,10 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
           const organization = await repository.getOrganization(id);
           set({ organizations: { ...get().organizations, [id]: organization }, rowErrors: { ...get().rowErrors, [id]: '' }, organizationError: null });
           select(note);
+          await repository.recordRecent(id).catch(() => set({ recentError: '最近记录写入失败，文档已打开。' }));
+          await get().refreshRecent();
         } catch (error) {
-          set({ rowErrors: { ...get().rowErrors, [id]: `记录 ${id} 无法打开；原始数据已保留，可重试。${error instanceof Error && error.name === 'RepositoryError' ? errorMessage(error) : '请检查数据库连接。'}` } });
+          set({ error: '文档无法打开，原文档和草稿仍保留。请重试或检查数据库连接。', rowErrors: { ...get().rowErrors, [id]: `记录 ${id} 无法打开；原始数据已保留，可重试。${error instanceof Error && error.name === 'RepositoryError' ? errorMessage(error) : '请检查数据库连接。'}` } });
         }
       }, () => get().openNote(id)); },
       edit: draft => {
@@ -376,31 +451,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         return coordinator.flush();
       },
       saveAsNew: async () => {
-        if (get().busy || get().closing || !get().draft || coordinator.isSaving() || get().editorInvalid) return;
-        const draft = structuredClone(get().draft);
-        if (!draft) return;
-        const operationId = crypto.randomUUID();
-        const capturedSession = get().session;
-        const capturedVersion = capturedSession?.localVersion;
-        const perform = async () => {
-        if (get().busy || get().closing) return;
-        set({ busy: true });
-        coordinator.cancel();
-        try {
-          const note = await repository.create(draft, operationId);
-          const newerDraft = capturedSession?.localVersion !== capturedVersion ? get().draft : null;
-          select(note);
-          if (newerDraft) {
-            get().session?.apply(newerDraft);
-            set({ draft: get().session!.draft, saveStatus: 'dirty' });
-            coordinator.schedule();
-          }
-          set({ view: 'notes', query: '', error: null });
-          await get().refresh();
-        } catch (error) { fail(error, perform); }
-        finally { set({ busy: false }); }
-        };
-        await perform();
+        const request = get().copyTask && !get().copyTask!.note ? get().copyTask!.request : get().captureCopy();
+        if (request) await get().copyDocument(request);
       },
       setDeleted: async (deleted, target) => {
         const fixedTarget = target ?? get().active;

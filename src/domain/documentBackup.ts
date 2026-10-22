@@ -21,4 +21,4 @@ export interface DocumentBackupPort {
   release(id: string): Promise<void>;
 }
 export const BACKUP_SCOPE = '包含已提交的 Markdown/旧富文本、回收站、最小项目/工作区容器、文件夹层级、收藏、已用标签、文档链接关系、当前保留的全部历史与其受管资源。';
-export const BACKUP_EXCLUSIONS = '不包含未提交草稿、已删除的历史、AI/图谱/画布、API Key、凭据、应用设置、外部/相邻文件、原环境操作收据或待执行请求。哈希仅证明完整性，不证明来源可信。';
+export const BACKUP_EXCLUSIONS = '不包含独立思维导图（请分别导出 .mosaicmap）、未提交草稿、已删除的历史、AI/图谱/画布、API Key、凭据、应用设置、外部/相邻文件、原环境操作收据或待执行请求。此备份不是完整工作区镜像；哈希仅证明完整性，不证明来源可信。';

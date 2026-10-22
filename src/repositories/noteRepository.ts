@@ -3,8 +3,17 @@ import type { NoteCursor, NoteFolder, NoteListFilter, NoteOrganization, NotePage
 import type { ImportTarget } from '../services/markdownImport';
 import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import type { HistoryRestore } from '../domain/noteHistory';
+import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
 
 export interface NoteRepository {
+  documentOrigin(id: string): Promise<DocumentOrigin | null>;
+  copyDocument(request: DocumentCopy, resources: string[]): Promise<Note>;
+  stageCopy(request: DocumentCopy): Promise<void>;
+  pendingCopy(): Promise<DocumentCopy | null>;
+  resolveCopy(request: DocumentCopy): Promise<void>;
+  recordRecent(id: string): Promise<void>;
+  recent(projectId?: string | null): Promise<NoteSummary[]>;
+  clearRecent(projectId?: string | null): Promise<void>;
   list(query: string, view: NoteView, projectId?: string | null): Promise<NoteSummary[]>;
   listPage(filter: NoteListFilter, cursor?: NoteCursor | null, limit?: number): Promise<NotePage>;
   listFolders(projectId: string | null): Promise<NoteFolder[]>;

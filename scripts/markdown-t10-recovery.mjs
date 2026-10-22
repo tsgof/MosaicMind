@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { prepareResourceFixtures } from './markdown-t8-smoke.mjs';
+import { fileCommand } from './workbench-menu.mjs';
 const [output,appId,phaseText,port='19620',pidText]=process.argv.slice(2), phase=Number(phaseText), pid=Number(pidText);
 if(!/^com\.mosaicmind\.releasesmoke\.markdown20261017\.t10\.run\d+$/.test(appId)||!Number.isInteger(pid)||!pid)throw Error('Expected exact isolated T10 app/PID');
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), readJson=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
@@ -70,7 +71,7 @@ try{
     fs.writeFileSync(path.join(output,'native-selection.json'),JSON.stringify([fixture.document]));
     const resourceFiles=[fixture.files.find(f=>f.relative.endsWith('.png')),fixture.files.find(f=>f.relative.endsWith('.txt'))];
     fs.writeFileSync(path.join(output,'native-resource-selection.json'),JSON.stringify(resourceFiles.map(f=>f.filename)));
-    await click('导入 Markdown 文档');await until(`!!document.querySelector('.markdown-import-dialog[open]')`);await button('确认导入','.markdown-import-dialog');await until(`!!document.querySelector('.markdown-import-results li button')`);
+    await fileCommand(evaluate,until,'Markdown 文档…','从磁盘导入');await until(`!!document.querySelector('.markdown-import-dialog[open]')`);await button('确认导入','.markdown-import-dialog');await until(`!!document.querySelector('.markdown-import-results li button')`);
     const id=await evaluate(`document.querySelector('.markdown-import-results li small:last-of-type').textContent.replace('文档 ID：','')`);
     await evaluate(`document.querySelector('.markdown-import-results li button').click()`);await until(`!!document.querySelector('.cm-content')&&!document.querySelector('dialog[open]')`);
     check('real UI import retains BOM, body FEFF, CRLF and full source',JSON.stringify(JSON.parse((await note(id)).content_json))===JSON.stringify({format:'markdown',schemaVersion:1,source:fixture.source,textFormat:fixture.textFormat}));

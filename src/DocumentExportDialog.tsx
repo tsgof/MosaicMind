@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useImperativeHandle, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { WorkspaceStore } from './state/workspace';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 
-export function DocumentExportControl({ store }: { store: WorkspaceStore }) {
+export function DocumentExportControl({ store, controlRef, hidden = false }: { store: WorkspaceStore; controlRef?: Ref<{ open(): void }>; hidden?: boolean }) {
   const tasks = store.getState().documentExport;
   const visible = useStore(tasks, s => s.visible);
   const hasSnapshot = useStore(tasks, s => !!s.snapshot);
@@ -16,7 +16,8 @@ export function DocumentExportControl({ store }: { store: WorkspaceStore }) {
     void listen<{ id: string; completed: number; total: number; stage: string }>('document-export-progress', e => tasks.getState().progress(e.payload.id, e.payload.completed, e.payload.total, e.payload.stage)).then(fn => { if (disposed) fn(); else stop = fn; });
     return () => { disposed = true; stop?.(); };
   }, [tasks]);
-  return <><button type="button" className="icon-button export-control" aria-label={hasSnapshot ? '查看导出任务' : '导出当前 Markdown'} title="导出 Markdown 或文档及资源" disabled={!available && !hasSnapshot} onClick={() => tasks.getState().open()}>导出</button>{visible && <DocumentExportDialog store={store} />}</>;
+  useImperativeHandle(controlRef, () => ({ open: () => tasks.getState().open() }));
+  return <><button hidden={hidden} type="button" className="icon-button export-control" aria-label={hasSnapshot ? '查看导出任务' : '导出当前 Markdown'} title="导出 Markdown 或文档及资源" disabled={!available && !hasSnapshot} onClick={() => tasks.getState().open()}>导出</button>{visible && <DocumentExportDialog store={store} />}</>;
 }
 function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
   const tasks = store.getState().documentExport, state = useStore(tasks);

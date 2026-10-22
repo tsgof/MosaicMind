@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { Compartment, EditorState, Transaction, type StateEffect } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, type KeyBinding } from '@codemirror/view';
@@ -27,7 +27,7 @@ import { markdownPlainRuns } from './markdownPlainRuns';
 
 type DisplayMode = 'source' | 'split' | 'live' | 'preview';
 
-export function MarkdownSourceEditor({ store, disabled, settings = markdownSettings }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings }) {
+export function MarkdownSourceEditor({ store, disabled, settings = markdownSettings, context }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode }) {
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const editable = useRef(new Compartment());
@@ -136,6 +136,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     liveExtension.current = liveMarkdown({ noteId: session.noteId,
       current: () => store.getState().session === session && modeRef.current === 'live' && !store.getState().closing,
       composing: () => composing.current || session.composing,
+      nativeInput: () => needsNativeMarkdownInput(settings.getState().value.inputMode, isTauri(), navigator.userAgent),
       notice: setNotice,
     });
     const instance = new EditorView({
@@ -162,7 +163,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
           ...('shift' in binding && binding.shift ? { shift: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.shift!(target) } : {}),
         }))), appearanceConfig.current.of(EditorView.lineWrapping),
         editable.current.of([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]),
-        inputConfig.current.of(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap) : []),
+        inputConfig.current.of(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap, () => modeRef.current === 'live', () => composing.current) : []),
         EditorView.contentAttributes.of({ 'aria-label': '笔记正文', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }),
         EditorView.theme({ '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent' },
           '.cm-scroller': { fontFamily: 'Consolas, "Microsoft YaHei", monospace', lineHeight: '1.7', overflow: 'auto' },
@@ -218,8 +219,8 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     const configure = () => {
       if (composing.current || instance.compositionStarted) { pending = setTimeout(configure, 20); return; }
       const effects: StateEffect<unknown>[] = [];
-      if (appliedInput.current !== compatibleInput) effects.push(inputConfig.current.reconfigure(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap) : []));
-      effects.push(displayConfig.current.reconfigure(mode === 'live' && !compatibleInput ? liveExtension.current : lineNumbers()));
+      if (appliedInput.current !== compatibleInput) effects.push(inputConfig.current.reconfigure(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap, () => modeRef.current === 'live', () => composing.current) : []));
+      effects.push(displayConfig.current.reconfigure(mode === 'live' ? liveExtension.current : lineNumbers()));
       effects.push(appearanceConfig.current.reconfigure([
         ...(appearance.wrap ? [EditorView.lineWrapping] : []),
         EditorView.theme({ '.cm-scroller': { fontFamily: editorFonts[appearance.font], fontSize: `${appearance.fontSize}px` },
@@ -304,6 +305,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     }}
     onPasteCapture={event => { if (event.clipboardData.files.length && (event.target as HTMLElement).closest('.markdown-source')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); } }}>
     <div className="editor-toolbar" role="toolbar" aria-label="源码编辑">
+      {context}
       <span className="source-label">Markdown{compatibleInput ? ' · 兼容输入' : ''}</span>
       <button type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); focusMarkdownInput(view.current); } }}><Undo2 size={16} /></button>
       <button type="button" aria-label="重做编辑" title="重做 Ctrl+Shift+Z / Ctrl+Y" disabled={disabled || mode === 'preview' || !depth.redo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { redo(view.current); focusMarkdownInput(view.current); } }}><Redo2 size={16} /></button>
@@ -324,7 +326,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     {helpOpen && <div className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。表格保留原地源码，可在阅读预览查看排版。<button type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</button></div>}
     {settingsOpen && <div className="markdown-settings" role="group" aria-label="Markdown 外观设置">
       <label>输入方式<select aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></select></label>
-      {compatibleInput && <span>中文兼容输入：源码使用纯文本显示，支持预览、格式命令和撤销。</span>}
+      {compatibleInput && <span>中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</span>}
       <label>字体<select aria-label="编辑字体" value={appearance.font} onChange={event => { void settings.getState().change({ font: event.target.value as typeof appearance.font }); }}><option value="mono">等宽</option><option value="sans">无衬线</option><option value="serif">衬线</option></select></label>
       <label>字号<select aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</select></label>
       <label><input type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</label>
@@ -335,8 +337,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     </div>}
     {settingsError && <div className="markdown-setting-error" role="alert">{settingsError}<button type="button" onClick={() => { void settings.getState().retry(); }}>重试保存外观</button></div>}
     {notice && <div className="markdown-notice" role="status">{notice}<button type="button" aria-label="关闭编辑提示" onClick={() => setNotice('')}>×</button></div>}
-    {mode === 'live' && compatibleInput && <div className="markdown-notice" role="status">兼容输入当前以源码编辑，保留中文候选输入与公共撤销。即时排版需标准通道；可在“外观”中自行选择，或用分栏阅读。</div>}
-    <input className="title-input" aria-label="笔记标题" placeholder="未命名笔记" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
+    <input className="title-input" aria-label="笔记标题" placeholder="未命名文档" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
     {outlineOpen && <nav className="markdown-outline" aria-label="当前文档目录">
       {!analysis ? <span>目录正在更新或预览不可用，暂不能定位。</span> : !analysis.analysis.derived?.outline.length ? <span>正文没有标题。</span> : analysis.analysis.derived.outline.map(entry =>
         <button type="button" key={entry.key} data-outline-key={entry.key} style={{ paddingInlineStart: `${(entry.depth - 1) * 12 + 8}px` }} onClick={() => jump(entry)}>{entry.text}</button>)}
