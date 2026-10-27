@@ -1,3 +1,5 @@
+import { endpointError } from './relationships';
+import { styleResolver } from './styles';
 import { createStore } from 'zustand/vanilla';
 import {
   applyCommand,
@@ -7,6 +9,7 @@ import {
   validateDocument,
   type Command,
   type MindmapDocument,
+  type Relationship,
 } from './domain';
 import {
   makeIntent,
@@ -19,7 +22,17 @@ import {
 import { computeLayout, type LayoutTopic } from './layout';
 
 export type SavePhase = 'saved' | 'dirty' | 'saving' | 'unknown' | 'conflict' | 'error' | 'recoveryHold';
+export interface EndpointEdit {
+  relationId: string;
+  end: 'sourceId' | 'targetId';
+  candidateId: string;
+  document: MindmapDocument;
+  folds: Record<string, boolean>;
+  sessionId: string;
+}
 export interface MindmapSession extends Checkpoint {
+  endpointEdit: EndpointEdit | null;
+  relationReveal: { id: string; token: string } | null;
   phase: SavePhase;
   error: string | null;
   composing: boolean;
@@ -29,6 +42,7 @@ export interface MindmapSession extends Checkpoint {
   historyTime: number;
   relationId: string | null;
   operationMode: boolean;
+  navigationCollapsed: Record<string, boolean>;
 }
 interface State {
   sessions: Record<string, MindmapSession>;
@@ -64,13 +78,34 @@ export class MindmapWorkspace {
   }));
   private saves = new Map<string, Promise<boolean>>();
   private saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  // Immutable snapshot sizes only: never retain an extra serialized copy of history.
+  private snapshotBytes = new WeakMap<MindmapDocument, number>();
+  private historyBytes(history: MindmapDocument[]) {
+    let bytes = 2 * (Math.max(1, history.length) + 1); // JSON array delimiters/commas, UTF-16 estimate as before.
+    for (const document of history) {
+      let size = this.snapshotBytes.get(document);
+      if (size === undefined) {
+        size = JSON.stringify(document).length * 2;
+        this.snapshotBytes.set(document, size);
+      }
+      bytes += size;
+    }
+    return bytes;
+  }
   private checkpointTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private journals = new Map<string, Promise<void>>();
   private viewTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private views = new Map<string, Promise<unknown>>();
   private disposed = false;
   private openSequence = 0;
-  constructor(readonly repository: MindmapRepository) {}
+  constructor(readonly repository: MindmapRepository) {
+    this.store.subscribe((state, previous) => {
+      if (state.activeId !== previous.activeId)
+        for (const s of Object.values(state.sessions)) {
+          if (s.endpointEdit || s.relationReveal) this.put(s.document.id, { endpointEdit: null, relationReveal: null });
+        }
+    });
+  }
   get(id = this.store.getState().activeId) {
     return id ? this.store.getState().sessions[id] : undefined;
   }
@@ -88,7 +123,8 @@ export class MindmapWorkspace {
           candidate.phase === 'saved' &&
           !candidate.edit &&
           !candidate.pending &&
-          !this.saves.has(candidate.document.id) && !candidate.recoveryOf,
+          !this.saves.has(candidate.document.id) &&
+          !candidate.recoveryOf,
       );
       if (!clean) throw Error('最多保留 64 个导图会话；请先处理未保存或恢复中的导图。');
       this.remove(clean.document.id);
@@ -120,7 +156,10 @@ export class MindmapWorkspace {
       historyTime: 0,
       view: emptyView(),
       relationId: null,
+      endpointEdit: null,
+      relationReveal: null,
       operationMode: false,
+      navigationCollapsed: {},
       recoveryOf: null,
     };
   }
@@ -225,6 +264,12 @@ export class MindmapWorkspace {
     const s = this.get(id);
     return !!s && !s.deletedAt && !s.composing && !this.store.getState().closing;
   }
+  moveFromSnapshot(snapshot: MindmapDocument, command: Extract<Command, { type: 'move' }>) {
+    // Drag previews belong to one active document snapshot, never a later map or edit.
+    const s = this.get();
+    if (!s || s.document !== snapshot || s.document.id !== snapshot.id) return false;
+    return this.command(command, null, snapshot.id);
+  }
   command(command: Command, key: string | null = null, id = this.store.getState().activeId, textInput = false) {
     const s = this.get(id);
     if (!s || !id || s.deletedAt || this.store.getState().closing || (s.composing && !textInput) || s.edit)
@@ -232,8 +277,10 @@ export class MindmapWorkspace {
     try {
       let next = applyCommand(s.document, command);
       if (command.type === 'document' && command.patch.layout === 'free' && s.document.layout !== 'free') {
+        const styles = styleResolver(s.document);
         const measured =
-          this.measurements.get(id) ?? s.document.topics.map((t) => ({ ...t, width: t.style.width, height: 64 }));
+          this.measurements.get(id) ??
+          s.document.topics.map((t) => ({ ...t, width: styles.resolve(t).width, height: 64 }));
         const result = computeLayout({
           mapId: id,
           sessionId: s.sessionId,
@@ -246,17 +293,25 @@ export class MindmapWorkspace {
         });
         next = applyCommand(next, { type: 'positions', positions: result.positions });
       }
-      if (JSON.stringify(next) === JSON.stringify(s.document)) return true;
+      const nextJson = JSON.stringify(next),
+        previousJson = JSON.stringify(s.document);
+      if (nextJson === previousJson) return true;
+      this.snapshotBytes.set(next, nextJson.length * 2);
+      this.snapshotBytes.set(s.document, previousJson.length * 2);
       let history = s.history;
       const now = Date.now();
       if (!key || s.historyKey !== key || now - s.historyTime > 700) history = [...history, s.document];
-      let bytes = JSON.stringify(history).length * 2;
+      let bytes = this.historyBytes(history);
       while (history.length > 1 && (history.length > 100 || bytes > 32 * 1024 * 1024)) {
-        bytes -= JSON.stringify(history[0]).length * 2;
+        bytes -= (this.snapshotBytes.get(history[0]!) ?? 0) + 2;
         history = history.slice(1);
       }
       this.put(id, {
         document: next,
+        endpointEdit: null,
+        relationReveal: null,
+        relationId: next.relationships.some((r) => r.id === s.relationId) ? s.relationId : null,
+        navigationCollapsed: {},
         version: s.version + 1,
         generation: s.generation + 1,
         history,
@@ -282,6 +337,10 @@ export class MindmapWorkspace {
     if (!next) return;
     this.put(id, {
       document: next,
+      endpointEdit: null,
+      relationReveal: null,
+      relationId: next.relationships.some((r) => r.id === s.relationId) ? s.relationId : null,
+      navigationCollapsed: {},
       history: redo ? [...s.history, s.document] : s.history.slice(0, -1),
       future: redo ? s.future.slice(0, -1) : [...s.future, s.document],
       version: s.version + 1,
@@ -298,6 +357,31 @@ export class MindmapWorkspace {
     const text = s.document.topics.find((t) => t.id === topicId)?.text;
     if (text !== undefined) this.put(s.document.id, { edit: { topicId, text }, generation: s.generation + 1 });
   }
+  addRelative(kind: 'child' | 'sibling', fromEdit = false) {
+    const s = this.get();
+    if (!s || !this.canEdit()) return false;
+    const topicId = fromEdit ? s.edit?.topicId : s.view.selection[0];
+    const topic = s.document.topics.find((t) => t.id === topicId);
+    const gestureKey = s.edit && fromEdit ? `relative:${uid()}` : null;
+    if (!topic || (s.edit && (!fromEdit || !this.finishEdit(true, gestureKey)))) return false;
+    const parentId = kind === 'child' || topic.role === 'main' ? topic.id : topic.parentId;
+    const before = new Set(s.document.topics.map((t) => t.id));
+    if (
+      !this.command(
+        {
+          type: 'add',
+          parentId,
+          ...(kind === 'sibling' && topic.role !== 'main' ? { afterId: topic.id } : {}),
+        },
+        gestureKey,
+      )
+    )
+      return false;
+    const added = this.get()!.document.topics.find((t) => !before.has(t.id))!;
+    this.select([added.id]);
+    this.beginEdit(added.id);
+    return true;
+  }
   input(text: string) {
     const s = this.get();
     if (s?.edit && text.length <= 4096) {
@@ -312,19 +396,113 @@ export class MindmapWorkspace {
       if (!value) this.schedule(s.document.id);
     }
   }
-  finishEdit(commit: boolean) {
+  finishEdit(commit: boolean, gestureKey: string | null = null) {
     const s = this.get();
     if (!s?.edit || s.composing) return false;
     const edit = s.edit;
     this.put(s.document.id, { edit: null, generation: s.generation + 1 });
-    if (commit) this.command({ type: 'topics', ids: [edit.topicId], patch: { text: edit.text } });
+    if (commit) this.command({ type: 'topics', ids: [edit.topicId], patch: { text: edit.text } }, gestureKey);
     this.schedule(s.document.id);
     return true;
+  }
+  startEndpoint(relationId: string, end: EndpointEdit['end']) {
+    const s = this.get(),
+      r = s?.document.relationships.find((r) => r.id === relationId);
+    if (!s || !r || !this.canEdit() || s.edit) return false;
+    this.put(s.document.id, {
+      relationId,
+      relationReveal: null,
+      endpointEdit: {
+        relationId,
+        end,
+        candidateId: r[end],
+        document: s.document,
+        folds: s.navigationCollapsed,
+        sessionId: s.sessionId,
+      },
+    });
+    return true;
+  }
+  endpointDraft() {
+    const s = this.get(),
+      draft = s?.endpointEdit;
+    return s &&
+      draft &&
+      draft.document === s.document &&
+      draft.folds === s.navigationCollapsed &&
+      draft.sessionId === s.sessionId &&
+      s.relationId === draft.relationId
+      ? draft
+      : null;
+  }
+  endpointPreview(): { relationship: Relationship; error: string | null } | null {
+    const s = this.get(),
+      draft = this.endpointDraft();
+    const r = s?.document.relationships.find((r) => r.id === draft?.relationId);
+    if (!s || !r || !draft) return null;
+    const relationship = { ...r, [draft.end]: draft.candidateId };
+    return { relationship, error: endpointError(s.document, relationship) };
+  }
+  previewEndpoint(candidateId: string, expected = this.endpointDraft()) {
+    const s = this.get(),
+      draft = this.endpointDraft();
+    if (!s || !draft || expected !== draft) return false;
+    this.put(s.document.id, { endpointEdit: { ...draft, candidateId } });
+    return true;
+  }
+  commitEndpoint(expected = this.endpointDraft()) {
+    const draft = this.endpointDraft(),
+      preview = this.endpointPreview();
+    if (!draft || expected !== draft || !preview || preview.error) return false;
+    const committed = this.command({ type: 'relationship', relationship: preview.relationship });
+    if (committed) this.revealRelationship(draft.relationId);
+    return committed;
+  }
+  cancelEndpoint() {
+    const s = this.get();
+    if (s?.endpointEdit) this.put(s.document.id, { endpointEdit: null });
+  }
+  revealRelationship(id: string) {
+    const s = this.get(),
+      r = s?.document.relationships.find((r) => r.id === id);
+    if (!s || !r || s.composing || s.edit || this.store.getState().closing) return false;
+    const byId = new Map(s.document.topics.map((t) => [t.id, t]));
+    const folds = { ...s.navigationCollapsed };
+    for (const endpoint of [r.sourceId, r.targetId]) {
+      let parent = byId.get(endpoint)?.parentId;
+      while (parent) {
+        folds[parent] = false;
+        parent = byId.get(parent)!.parentId;
+      }
+    }
+    this.put(s.document.id, {
+      endpointEdit: null,
+      relationId: id,
+      navigationCollapsed: folds,
+      relationReveal: { id, token: uid() },
+      view: { ...s.view, selection: [], outline: false, inspector: true },
+    });
+    this.persistView(s.document.id);
+    return true;
+  }
+  navigationFold(topicId: string, collapsed: boolean) {
+    const s = this.get();
+    if (!s || s.composing || s.edit || this.store.getState().closing) return;
+    this.put(s.document.id, {
+      endpointEdit: null,
+      relationReveal: null,
+      navigationCollapsed: { ...s.navigationCollapsed, [topicId]: collapsed },
+    });
   }
   select(ids: string[], relationId: string | null = null) {
     const s = this.get();
     if (s) {
-      this.put(s.document.id, { view: { ...s.view, selection: ids }, relationId });
+      this.put(s.document.id, {
+        view: { ...s.view, selection: ids },
+        relationId,
+        endpointEdit: null,
+        relationReveal: null,
+      });
       this.persistView(s.document.id);
     }
   }
@@ -471,7 +649,8 @@ export class MindmapWorkspace {
       latest.error = null;
       this.put(id, latest);
       await this.checkpoint(id);
-      if (this.get(id)!.phase === 'saved' && !latest.recoveryOf) await this.repository.clearCheckpoint(latest.sessionId, latest.generation);
+      if (this.get(id)!.phase === 'saved' && !latest.recoveryOf)
+        await this.repository.clearCheckpoint(latest.sessionId, latest.generation);
       if (this.get(id)!.phase === 'saved' && latest.recoveryOf) await this.finishRecoveryCopy(id);
       this.store.setState((st) => ({ listVersion: st.listVersion + 1 }));
       return this.get(id)!.phase === 'saved';
@@ -493,11 +672,14 @@ export class MindmapWorkspace {
     const s = this.get(id);
     if (!s || (s.phase !== 'recoveryHold' && s.phase !== 'conflict')) return;
     if (copy) {
-      const existing = Object.values(this.store.getState().sessions).find((candidate) => candidate.recoveryOf === s.sessionId);
-      const result = existing?.document.id ?? await this.create(s.document.projectId, this.visible(id)!, s.sessionId);
+      const existing = Object.values(this.store.getState().sessions).find(
+        (candidate) => candidate.recoveryOf === s.sessionId,
+      );
+      const result = existing?.document.id ?? (await this.create(s.document.projectId, this.visible(id)!, s.sessionId));
       if (existing) {
         this.store.setState({ activeId: existing.document.id });
-        if (existing.phase === 'recoveryHold') this.put(existing.document.id, { phase: existing.pending ? 'unknown' : 'dirty' });
+        if (existing.phase === 'recoveryHold')
+          this.put(existing.document.id, { phase: existing.pending ? 'unknown' : 'dirty' });
         await this.save(existing.document.id);
       }
       if (!result || this.get(result)?.phase !== 'saved') return;

@@ -1,6 +1,6 @@
 # 独立思维导图工作台设计
 
-日期：2026-10-21。状态：已实现（迁移 0017、src/mindmap/、src-tauri/src/mindmap.rs、mindmap_io.rs）；本文保留为设计记录。依据当前 README、STATUS、DEVELOPMENT、CONTRACTS、PRODUCT 与代码，不扫描历史归档。
+日期：2026-10-21。本文是设计记录，混有已完成与待开发方向，不能作为验收清单。当前实现、限制与验证以[统一功能参考](verification/mindmap.md)、[STATUS](STATUS.md)和代码为准；例如现已支持多格式/分页导出和嵌入背景，来源关联等仍未实现。
 
 ## 1. 产品定位与边界
 

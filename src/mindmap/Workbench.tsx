@@ -1,3 +1,4 @@
+import { browserStyleEnvironment } from './styles';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
@@ -31,14 +32,11 @@ import { CommandMenu, type MenuEntry } from '../workbench/CommandMenu';
 import { commandContext } from '../workbench/commands';
 import type { WorkspaceStore } from '../state/workspace';
 import {
-  children,
-  copyBranch,
   descendants,
   importDocument,
   newDocument,
   applyCommand,
   uid,
-  type Branch,
   type MindmapDocument,
   type Relationship,
 } from './domain';
@@ -46,9 +44,22 @@ import type { MapList, MapSummary } from './repository';
 import { Canvas, type CanvasControls } from './Canvas';
 import { Inspector } from './Inspector';
 import { Outline } from './Outline';
-import { protectedKey, textTarget } from './keyboard';
+import {
+  protectedKey,
+  shortcutTarget,
+  shortcuts,
+  structureMove,
+  outlineNavigation,
+  canvasNavigation,
+  type StructureAction,
+} from './keyboard';
+import { MindmapClipboard, SystemMindmapClipboard, type ClipboardPastePlan } from './clipboard';
+import { desktopClipboard } from './desktopClipboard';
+import { branchPreview } from './outlineText';
 import type { MindmapWorkspace } from './workspace';
 import './mindmap.css';
+import { type Artifact, type ExportFormat, type GeneratedExport } from './export';
+import { ExportPreview, type ExportSnapshot } from './ExportPreview';
 
 const phaseLabels = {
   saved: '已保存在本机',
@@ -72,7 +83,12 @@ type Action =
   | 'delete'
   | 'promote'
   | 'copy'
-  | 'paste';
+  | 'paste'
+  | 'cut'
+  | 'copyMarkdown'
+  | 'copyInternal'
+  | 'pasteInternal'
+  | StructureAction;
 export function MindmapWorkbench({
   workspace,
   noteStore,
@@ -113,21 +129,56 @@ export function MindmapWorkbench({
       projectId: string | null;
       projectName: string;
     } | null>(null),
-    [exporting, setExporting] = useState<{ id: string; exchange: object; path: string | null; phase: string } | null>(
-      null,
-    ),
+    [exporting, setExporting] = useState<{
+      id: string;
+      exchange: object | null;
+      artifact: Artifact | null;
+      format: ExportFormat;
+      path: string | null;
+      phase: string;
+      previews: string[];
+      summary: string;
+      warnings: string[];
+    } | null>(null),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [menu, setMenu] = useState<{ x: number; y: number } | null>(null),
-    [layoutTime, setLayoutTime] = useState('');
+    [layoutTime, setLayoutTime] = useState(''),
+    [shortcutHelp, setShortcutHelp] = useState(false),
+    [pastePreview, setPastePreview] = useState<ClipboardPastePlan | null>(null),
+    [clipboardBusy, setClipboardBusy] = useState<string | null>(null);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('mosaicmap');
+  const [exportPreview, setExportPreview] = useState<ExportSnapshot | null>(null);
   const [canvas, setCanvas] = useState<CanvasControls | null>(null),
-    clipboard = useRef<Branch | null>(null),
+    clipboard = useRef(new MindmapClipboard()),
+    systemClipboard = useRef(new SystemMindmapClipboard(desktopClipboard)),
+    clipboardRunning = useRef(false),
+    clipboardSequence = useRef<object>({}),
+    compositionEpoch = useRef(0),
     composing = useRef(false),
     busy = useRef(false),
     searchRef = useRef<HTMLInputElement>(null),
-    nameRef = useRef<HTMLInputElement>(null);
+    focusSearch = useRef(false),
+    nameRef = useRef<HTMLInputElement>(null),
+    menuReturnRef = useRef<HTMLElement | null>(null);
   const setControls = useCallback((value: CanvasControls | null) => setCanvas(value), []),
     onLayout = useCallback((value: string) => setLayoutTime(value), []);
+  useEffect(() => {
+    if (!folded && focusSearch.current) {
+      focusSearch.current = false;
+      searchRef.current?.focus();
+    }
+  }, [folded]);
+  const previousActive = useRef(state.activeId);
+  useEffect(() => {
+    const previous = previousActive.current;
+    previousActive.current = state.activeId;
+    if (previous && !state.activeId)
+      requestAnimationFrame(() => {
+        if (document.querySelector('dialog[open]')) return;
+        document.querySelector<HTMLElement>('.map-empty button')?.focus({ preventScroll: true });
+      });
+  }, [state.activeId]);
   useEffect(() => {
     const narrow = matchMedia('(max-width: 1050px)');
     const resize = () => {
@@ -139,11 +190,14 @@ export function MindmapWorkbench({
     return () => narrow.removeEventListener('change', resize);
   }, [workspace]);
   useEffect(() => {
-    workspace.blockers.set('file-task', async () => !exporting && !busy.current);
+    workspace.blockers.set(
+      'file-task',
+      async () => !exportPreview && !exporting && !busy.current && !clipboardRunning.current && !pastePreview,
+    );
     return () => {
       workspace.blockers.delete('file-task');
     };
-  }, [workspace, exporting]);
+  }, [workspace, exporting, pastePreview, exportPreview]);
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -174,7 +228,10 @@ export function MindmapWorkbench({
     const handler = (e: BeforeUnloadEvent) => {
       if (
         Object.values(workspace.store.getState().sessions).some((s) => s.phase !== 'saved' || s.edit || s.pending) ||
-        exporting
+        exporting ||
+        exportPreview ||
+        clipboardRunning.current ||
+        pastePreview
       ) {
         e.preventDefault();
         e.returnValue = '';
@@ -182,7 +239,31 @@ export function MindmapWorkbench({
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [workspace, exporting]);
+  }, [workspace, exporting, pastePreview, exportPreview]);
+  useEffect(() => {
+    clipboardSequence.current = {};
+    setPastePreview(null);
+    return () => {
+      clipboardSequence.current = {};
+    };
+  }, [state.activeId]);
+  const runClipboard = async (label: string, operation: (current: () => boolean) => Promise<void>) => {
+    if (clipboardRunning.current) return;
+    clipboardRunning.current = true;
+    const sequence = {};
+    clipboardSequence.current = sequence;
+    const current = () => sequence === clipboardSequence.current;
+    setClipboardBusy(label);
+    setError('');
+    try {
+      await operation(current);
+    } catch (e) {
+      if (current()) setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      clipboardRunning.current = false;
+      setClipboardBusy(null);
+    }
+  };
   const runAsync = async (operation: () => Promise<unknown>) => {
     if (busy.current) return;
     busy.current = true;
@@ -195,60 +276,110 @@ export function MindmapWorkbench({
       busy.current = false;
     }
   };
-  const selected = d?.topics.filter((t) => s?.view.selection.includes(t.id)) ?? [],
+  const selectedIds = new Set(s?.view.selection);
+  const selected = d?.topics.filter((t) => selectedIds.has(t.id)) ?? [],
     first = selected[0],
     writable = !!s && !s.deletedAt && !s.composing && !state.closing && !s.edit;
   const can = (action: Action): true | string => {
     if (!s || !d) return '请先打开导图';
-    if (action === 'copy') return selected.length ? true : '请先选择主题';
+    if (s.composing || composing.current) return '请先完成候选输入';
+    if (clipboardRunning.current) return '正在读写系统剪贴板，请稍候';
+    if (['copy', 'copyMarkdown', 'copyInternal'].includes(action))
+      return selected.length && !s.edit ? true : '请先选择主题并确认文字';
     if (!writable) return s.composing ? '请先完成候选输入' : s.edit ? '请先确认当前主题文字' : '当前导图只读或正在关闭';
     if (action === 'undo') return s.history.length ? true : '没有可撤销操作';
     if (action === 'redo') return s.future.length ? true : '没有可重做操作';
     if (action === 'free') return true;
     if (!first && action !== 'paste') return '请先选择主题';
-    if (action === 'paste') return clipboard.current && first ? true : '请先复制分支并选择粘贴父主题';
-    if (['delete', 'promote'].includes(action) && selected.some((t) => t.id === d.rootId))
+    if (action === 'paste') return selected.length === 1 ? true : '请选择一个粘贴父主题';
+    if (action === 'pasteInternal')
+      return selected.length === 1 ? clipboard.current.canPaste(s, first?.id) : '请选择一个粘贴父主题';
+    if (['levelUp', 'levelDown', 'moveUp', 'moveDown'].includes(action))
+      return structureMove(d, s.view.selection, action as StructureAction)
+        ? true
+        : '请选择可移动的连续同级分支；中心主题不能升降级或排序';
+    if (['delete', 'promote', 'cut'].includes(action) && selected.some((t) => t.id === d.rootId))
       return '中心主题不能通过主题删除命令移除';
     return true;
   };
   const execute = (action: Action) => {
-    if (can(action) !== true || !s || !d) return;
+    const reason = can(action);
+    if (reason !== true) {
+      setNotice(reason);
+      return;
+    }
+    if (!s || !d) return;
     if (action === 'undo' || action === 'redo') {
       workspace.history(action === 'redo');
       return;
     }
-    if (action === 'copy') {
-      clipboard.current = copyBranch(
-        d,
-        selected.map((t) => t.id),
-      );
+    if (action === 'copyInternal') {
+      const branch = clipboard.current.copy(d, s.view.selection);
       setNotice(
-        clipboard.current.omittedRelationships
-          ? `已复制分支；${clipboard.current.omittedRelationships} 条仅有一个端点在分支内的关系不会粘贴。`
-          : '已复制完整分支及内部关系（应用内剪贴板）。',
+        `已复制应用内分支（不写系统剪贴板）；${branch.omittedRelationships} 条跨分支关系不会迁移。请使用“粘贴应用内分支”。`,
       );
+      return;
+    }
+    if (action === 'pasteInternal') {
+      if (clipboard.current.paste(workspace, first!.id)) setNotice('已粘贴应用内分支，可在当前图撤销。');
+      return;
+    }
+    if (action === 'copy' || action === 'copyMarkdown' || action === 'cut') {
+      void runClipboard('正在写入系统剪贴板…', async (current) => {
+        const branch = await systemClipboard.current.write(
+          s,
+          action === 'copyMarkdown' ? 'markdown' : 'plain',
+          action === 'cut',
+        );
+        if (!current()) return;
+        clipboard.current.copy(s.document, s.view.selection);
+        const omitted = branch.omittedRelationships
+          ? ` ${branch.omittedRelationships} 条跨分支关系在复制时不会迁移（同图移动会保留合法关系）。`
+          : '';
+        setNotice(
+          (action === 'cut'
+            ? '已标记剪切并写入系统文本；粘贴前源分支保留。同图粘贴一次移动；跨图需确认复制并保留源图。'
+            : action === 'copyMarkdown'
+              ? '已复制 Markdown 列表到系统剪贴板；匹配本次标记时仍可粘贴完整内部结构。'
+              : '已复制缩进文本到系统剪贴板；匹配本次标记时保留分支样式和内部关系。') + omitted,
+        );
+      });
       return;
     }
     if (action === 'paste') {
-      workspace.command({ type: 'paste', branch: clipboard.current!, parentId: first!.id });
+      void runClipboard('正在读取系统剪贴板…', async (current) => {
+        const plan = await systemClipboard.current.prepare(workspace, first!.id);
+        if (!current() || composing.current) return;
+        if (plan.kind === 'text' || plan.kind === 'crossCopy') setPastePreview(plan);
+        else {
+          plan.commit(workspace);
+          setNotice(
+            plan.kind === 'move'
+              ? '已移动剪切分支；在当前图一次撤销恢复。'
+              : `已粘贴完整分支；在当前图一次撤销。${plan.branch.omittedRelationships ? ` ${plan.branch.omittedRelationships} 条跨分支关系未复制。` : ''}`,
+          );
+        }
+      });
       return;
     }
-    if (action === 'free' || action === 'child' || action === 'sibling') {
+    if (['levelUp', 'levelDown', 'moveUp', 'moveDown'].includes(action)) {
+      const command = structureMove(d, s.view.selection, action as StructureAction);
+      if (command) workspace.command(command);
+      return;
+    }
+    if (action === 'child' || action === 'sibling') {
+      workspace.addRelative(action);
+      return;
+    }
+    if (action === 'free') {
       const before = new Set(d.topics.map((t) => t.id));
-      const parentId =
-        action === 'free' ? null : action === 'child' || first!.role === 'main' ? first!.id : first!.parentId;
       const cmd = {
         type: 'add' as const,
-        parentId,
-        ...(action === 'sibling' && first?.role !== 'main' ? { afterId: first!.id } : {}),
-        ...(action === 'free'
-          ? {
-              position: {
-                x: -(s.view.viewport.x - 200) / s.view.viewport.zoom,
-                y: -(s.view.viewport.y - 200) / s.view.viewport.zoom,
-              },
-            }
-          : {}),
+        parentId: null,
+        position: {
+          x: -(s.view.viewport.x - 200) / s.view.viewport.zoom,
+          y: -(s.view.viewport.y - 200) / s.view.viewport.zoom,
+        },
       };
       if (workspace.command(cmd)) {
         const topic = workspace.get()!.document.topics.find((t) => !before.has(t.id))!;
@@ -289,6 +420,10 @@ export function MindmapWorkbench({
     });
   };
   const selectTopic = (id: string, multiple: boolean) => {
+    if (s?.endpointEdit) {
+      workspace.previewEndpoint(id, s.endpointEdit);
+      return;
+    }
     if (relationSource && d) {
       const relationship: Relationship = {
         id: uid(),
@@ -313,17 +448,32 @@ export function MindmapWorkbench({
     workspace.select(multiple ? (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]) : [id]);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    // FileWorkbench also listens on window. Never let a blocked map shortcut
+    // fall through and create/open/save/close an unrelated note.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && ['n', 'o', 's', 'w'].includes(e.key.toLowerCase()))
+      e.stopPropagation();
+    if (s && workspace.get()?.sessionId !== s.sessionId) return;
     if (
       protectedKey({ ...e, isComposing: e.nativeEvent.isComposing }, !!s?.composing || composing.current) ||
-      (e.target instanceof Element && e.target.closest('dialog,[role="menu"]'))
+      !shortcutTarget(e.target)
     )
       return;
-    if (textTarget(e.target)) return;
-    if (!(e.ctrlKey || e.metaKey) && !(e.target instanceof Element && e.target.closest('[data-map-keys]'))) return;
+    if (e.key === 'Escape' && s?.endpointEdit) {
+      e.preventDefault();
+      e.stopPropagation();
+      workspace.cancelEndpoint();
+      return;
+    }
+    if (e.key === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      setShortcutHelp(true);
+      return;
+    }
     const ctrl = e.ctrlKey || e.metaKey,
       key = e.key.toLowerCase();
     let action: Action | null = null;
-    if (ctrl && !e.altKey) {
+    if (ctrl && !e.altKey && (!e.shiftKey || key === 'z')) {
       if (key === 's') {
         e.preventDefault();
         e.stopPropagation();
@@ -339,8 +489,10 @@ export function MindmapWorkbench({
       if (key === 'o') {
         e.preventDefault();
         e.stopPropagation();
-        setFolded(false);
-        searchRef.current?.focus();
+        if (folded) {
+          focusSearch.current = true;
+          setFolded(false);
+        } else searchRef.current?.focus();
         return;
       }
       if (key === 'w') {
@@ -358,11 +510,22 @@ export function MindmapWorkbench({
             ? 'redo'
             : key === 'c'
               ? 'copy'
-              : key === 'v'
-                ? 'paste'
-                : null;
+              : key === 'x'
+                ? 'cut'
+                : key === 'v'
+                  ? 'paste'
+                  : null;
     }
-    if (!ctrl && !e.altKey) {
+    if (!ctrl && e.altKey && e.shiftKey) {
+      action =
+        (
+          { ArrowLeft: 'levelUp', ArrowRight: 'levelDown', ArrowUp: 'moveUp', ArrowDown: 'moveDown' } as Record<
+            string,
+            StructureAction
+          >
+        )[e.key] ?? null;
+    }
+    if (!ctrl && !e.altKey && !e.shiftKey) {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -380,27 +543,24 @@ export function MindmapWorkbench({
         }
         action = 'delete';
       }
-      if (e.key === 'Tab' && !e.shiftKey) action = 'child';
+      if (e.key === 'Insert') action = 'child';
       if (e.key === 'Enter') action = 'sibling';
-      if (e.key.startsWith('Arrow') && d && first) {
-        const order = canvas?.positions.map((p) => p.id) ?? d.topics.map((t) => t.id),
-          index = order.indexOf(first.id);
-        let next: string | undefined;
-        if (e.key === 'ArrowLeft') next = first.parentId ?? undefined;
-        if (e.key === 'ArrowRight') {
-          next = children(d, first.id)[0]?.id;
-          if (next && first.collapsed)
-            workspace.command({ type: 'topics', ids: [first.id], patch: { collapsed: false } });
-        }
-        if (e.key === 'ArrowUp') next = order[Math.max(0, index - 1)];
-        if (e.key === 'ArrowDown') next = order[Math.min(order.length - 1, index + 1)];
-        if (next) {
-          e.preventDefault();
-          workspace.select([next]);
+      if ((e.key.startsWith('Arrow') || (s?.view.outline && ['Home', 'End'].includes(e.key))) && d && s) {
+        const navigation = s.view.outline
+          ? outlineNavigation(d, s.view.selection, e.key, s.navigationCollapsed)
+          : canvas?.mapId === d.id
+            ? canvasNavigation(d, s.view.selection, e.key, canvas.positions)
+            : null;
+        e.preventDefault();
+        e.stopPropagation();
+        if (navigation) {
+          if (navigation.fold) workspace.navigationFold(navigation.fold.id, navigation.fold.collapsed);
+          workspace.select([navigation.id]);
         }
         return;
       }
     }
+
     if (action) {
       e.preventDefault();
       e.stopPropagation();
@@ -412,7 +572,9 @@ export function MindmapWorkbench({
       type="button"
       className={primary ? 'map-primary' : ''}
       disabled={can(action) !== true}
-      title={can(action) === true ? label : String(can(action))}
+      title={
+        can(action) === true ? `${label}${shortcuts[action] ? ` · ${shortcuts[action]}` : ''}` : String(can(action))
+      }
       aria-label={label}
       onClick={() => execute(action)}
     >
@@ -422,19 +584,33 @@ export function MindmapWorkbench({
   );
   const entries: MenuEntry[] = (
     [
-      ['edit', '编辑主题 · F2'],
+      ['edit', '编辑主题'],
       ['child', '新增子主题'],
       ['sibling', '新增同级主题'],
       ['free', '新增自由主题'],
       ['relationship', '新建关系线'],
       ['collapse', '折叠 / 展开'],
       ['note', '编辑备注'],
-      ['copy', '复制分支 · Ctrl+C'],
-      ['paste', '粘贴分支 · Ctrl+V'],
+      ['copy', '复制分支为缩进文本'],
+      ['copyMarkdown', '复制分支为 Markdown 列表'],
+      ['cut', '剪切分支'],
+      ['paste', '粘贴系统剪贴板'],
+      ['copyInternal', '复制分支（仅应用内）'],
+      ['pasteInternal', '粘贴应用内分支（显式使用缓存）'],
+      ['levelUp', '主题升级'],
+      ['levelDown', '主题降级'],
+      ['moveUp', '同级上移'],
+      ['moveDown', '同级下移'],
       ['delete', '删除分支…'],
       ['promote', '删除本主题、提升子主题…'],
     ] as [Action, string][]
-  ).map(([action, label]) => ({ id: action, label, canExecute: () => can(action), execute: () => execute(action) }));
+  ).map(([action, label]) => ({
+    id: action,
+    label,
+    ...(shortcuts[action] ? { shortcut: shortcuts[action] } : {}),
+    canExecute: () => can(action),
+    execute: () => execute(action),
+  }));
   const importFile = () =>
     runAsync(async () => {
       const value = await invoke<{ name: string; exchange: unknown } | null>('mindmap_pick_import');
@@ -442,18 +618,15 @@ export function MindmapWorkbench({
       const document = importDocument(value.exchange, projectId);
       setImporting({ document, name: value.name, projectId, projectName });
     });
-  const startExport = () =>
+  const stageExport = (job: NonNullable<typeof exporting>) =>
     runAsync(async () => {
-      if (!s || s.composing) return;
-      const exchange = {
-        format: 'mosaicmind-mindmap',
-        formatVersion: 1,
-        document: structuredClone(workspace.visible()!),
-      };
-      const job = { id: uid(), exchange, path: null, phase: '选择位置与暂存' };
       setExporting(job);
       try {
-        const result = await invoke<{ path: string } | null>('mindmap_stage_export', { id: job.id, exchange });
+        const result = await invoke<{ path: string } | null>('mindmap_stage_export', {
+          id: job.id,
+          exchange: job.exchange,
+          artifact: job.artifact,
+        });
         if (!result) {
           setExporting(null);
           return;
@@ -464,8 +637,76 @@ export function MindmapWorkbench({
         throw e;
       }
     });
+  const exportGenerated = (result: GeneratedExport) => {
+    if (!exportPreview) return;
+    setExportPreview(null);
+    void stageExport({
+      id: uid(),
+      exchange: null,
+      artifact: result.artifact,
+      format: result.artifact.format,
+      path: null,
+      phase: '选择位置与暂存',
+      previews: [],
+      summary: result.summary,
+      warnings: result.warnings,
+    });
+  };
+  const focusSurface = () => {
+    const current = workspace.get();
+    if (!current || current.composing || document.querySelector('dialog[open]')) return;
+    const selector = current.edit
+      ? '[aria-label="编辑主题文字"]'
+      : current.view.outline
+        ? '[role="tree"]'
+        : '.map-canvas';
+    document.querySelector<HTMLElement>(`.map-workbench ${selector}`)?.focus({ preventScroll: true });
+  };
+  const finishOutlineEdit = (commit: boolean) => {
+    if (workspace.finishEdit(commit)) requestAnimationFrame(focusSurface);
+  };
+  const startExport = () => {
+    if (!s || s.composing || exporting || exportPreview) return;
+    const snapshot = structuredClone(workspace.visible()!);
+    if (exportFormat !== 'mosaicmap') {
+      setExportPreview({
+        document: snapshot,
+        format: exportFormat,
+        selection: [...s.view.selection],
+        folds: { ...s.navigationCollapsed },
+        theme: browserStyleEnvironment(),
+      });
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.map-export-preview select')?.focus());
+      return;
+    }
+    void stageExport({
+      id: uid(),
+      exchange: { format: 'mosaicmind-mindmap', formatVersion: 1, document: snapshot },
+      artifact: null,
+      format: 'mosaicmap',
+      path: null,
+      phase: '选择位置与暂存',
+      previews: [],
+      summary: '完整源文件：包含所有主题、折叠状态、关系及备注。',
+      warnings: [],
+    });
+  };
   return (
-    <section className="map-workbench" aria-label="独立思维导图工作台" onKeyDown={onKey}>
+    <section
+      className="map-workbench"
+      aria-label="独立思维导图工作台"
+      onKeyDown={onKey}
+      onCompositionStartCapture={() => {
+        compositionEpoch.current++;
+        composing.current = true;
+      }}
+      onCompositionEndCapture={() => {
+        const epoch = ++compositionEpoch.current;
+        setTimeout(() => {
+          if (compositionEpoch.current === epoch) composing.current = false;
+        }, 0);
+      }}
+    >
       <header className="map-toolbar">
         <button
           type="button"
@@ -514,9 +755,14 @@ export function MindmapWorkbench({
         )}
         <button
           type="button"
-          disabled={!s}
+          disabled={!s || s.composing}
           aria-label={s?.view.outline ? '切换画布' : '切换大纲'}
-          onClick={() => s && workspace.view({ outline: !s.view.outline })}
+          onClick={() => {
+            if (s) {
+              workspace.view({ outline: !s.view.outline });
+              requestAnimationFrame(focusSurface);
+            }
+          }}
         >
           {s?.view.outline ? <GitBranch size={16} /> : <List size={16} />}
           <span>{s?.view.outline ? '画布' : '大纲'}</span>
@@ -524,8 +770,13 @@ export function MindmapWorkbench({
         <button
           type="button"
           className="icon-button"
+          id="map-more-actions"
           aria-label="导图更多操作"
+          aria-haspopup="menu"
+          aria-expanded={!!menu}
+          aria-controls={menu ? 'map-command-popup' : undefined}
           onClick={(e) => {
+            menuReturnRef.current = e.currentTarget;
             const r = e.currentTarget.getBoundingClientRect();
             setMenu({ x: Math.max(8, Math.min(r.right - 290, innerWidth - 300)), y: r.bottom + 4 });
           }}
@@ -533,6 +784,20 @@ export function MindmapWorkbench({
           <MoreHorizontal size={18} />
         </button>
         <div className="map-toolbar-files">
+          <select
+            aria-label="导出格式"
+            value={exportFormat}
+            disabled={!!exporting || !!exportPreview}
+            title="图形格式先预览范围与版式；MosaicMap 始终保存完整源文件"
+            onChange={(e) => setExportFormat(e.target.value as ExportFormat)}
+          >
+            <option value="mosaicmap">MosaicMap 源文件</option>
+            <option value="png">PNG 图片</option>
+            <option value="jpeg">JPEG 图片</option>
+            <option value="webp">WebP 图片</option>
+            <option value="svg">SVG 矢量图</option>
+            <option value="pdf">PDF 文档</option>
+          </select>
           <button type="button" aria-label="导入" onClick={() => void importFile()}>
             <Upload size={15} />
             <span>导入</span>
@@ -540,7 +805,7 @@ export function MindmapWorkbench({
           <button
             type="button"
             aria-label="导出"
-            disabled={!s || s.composing || !!exporting}
+            disabled={!s || s.composing || !!exporting || !!exportPreview}
             onClick={() => void startExport()}
           >
             <Download size={15} />
@@ -557,6 +822,18 @@ export function MindmapWorkbench({
           {s?.view.inspector ? <PanelRightClose size={17} /> : <PanelRightOpen size={17} />}
         </button>
       </header>
+      {exportPreview && (
+        <ExportPreview
+          snapshot={exportPreview}
+          onExport={exportGenerated}
+          onClose={() => {
+            setExportPreview(null);
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLElement>('.map-toolbar [aria-label="导出"]')?.focus(),
+            );
+          }}
+        />
+      )}
       <div className="map-body" data-list={!folded} data-inspector={!!s?.view.inspector}>
         {!folded && (
           <aside className="map-library" aria-label="项目导图列表">
@@ -687,17 +964,12 @@ export function MindmapWorkbench({
             </div>
           </aside>
         )}
-        <div
-          className="map-stage"
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            setTimeout(() => {
-              composing.current = false;
-            }, 0);
-          }}
-        >
+        <div className="map-stage">
+          {clipboardBusy && (
+            <div className="map-message" role="status">
+              {clipboardBusy}
+            </div>
+          )}
           {(error || state.error || s?.error) && (
             <div className="map-message" role="alert">
               {error || state.error || s?.error}
@@ -713,7 +985,14 @@ export function MindmapWorkbench({
               </button>
             </div>
           )}
-          {notice && <div className="map-message map-notice" role="status">{notice}<button type="button" aria-label="关闭导图操作提示" onClick={() => setNotice('')}>×</button></div>}
+          {notice && (
+            <div className="map-message map-notice" role="status">
+              {notice}
+              <button type="button" aria-label="关闭导图操作提示" onClick={() => setNotice('')}>
+                ×
+              </button>
+            </div>
+          )}
           {state.recovered.length > 0 && (
             <div className="map-recovery-list" role="status">
               {state.recovered.length} 张导图有待处理恢复草稿。
@@ -781,7 +1060,10 @@ export function MindmapWorkbench({
                   session={s}
                   relationshipSource={relationSource}
                   onTopic={selectTopic}
-                  context={(x, y) => setMenu({ x: Math.min(x, innerWidth - 300), y: Math.min(y, innerHeight - 150) })}
+                  context={(x, y) => {
+                    menuReturnRef.current = document.querySelector('.map-canvas');
+                    setMenu({ x: Math.min(x, innerWidth - 300), y: Math.min(y, innerHeight - 150) });
+                  }}
                   controls={setControls}
                   onLayout={onLayout}
                 />
@@ -795,29 +1077,43 @@ export function MindmapWorkbench({
                         编辑主题文字
                         <input
                           autoFocus
+                          aria-label="编辑主题文字"
+                          key={s.edit.topicId}
                           value={s.edit.text}
                           maxLength={4096}
                           onChange={(e) => workspace.input(e.target.value)}
                           onCompositionStart={() => workspace.composition(true)}
-                          onCompositionEnd={() => setTimeout(() => workspace.composition(false), 0)}
+                          onCompositionEnd={() => {
+                            const epoch = compositionEpoch.current;
+                            setTimeout(() => {
+                              if (
+                                compositionEpoch.current === epoch &&
+                                workspace.get()?.sessionId === s.sessionId &&
+                                workspace.get()?.edit?.topicId === s.edit?.topicId
+                              )
+                                workspace.composition(false);
+                            }, 0);
+                          }}
                           onKeyDown={(e) => {
                             e.stopPropagation();
-                            if (protectedKey({ ...e, isComposing: e.nativeEvent.isComposing }, s.composing)) return;
-                            if (e.key === 'Enter') {
+                            if (e.repeat && e.key === 'Enter' && !s.composing && !e.nativeEvent.isComposing)
                               e.preventDefault();
-                              workspace.finishEdit(true);
+                            if (protectedKey({ ...e, isComposing: e.nativeEvent.isComposing }, s.composing)) return;
+                            if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                              e.preventDefault();
+                              workspace.addRelative('sibling', true);
                             }
                             if (e.key === 'Escape') {
                               e.preventDefault();
-                              workspace.finishEdit(false);
+                              finishOutlineEdit(false);
                             }
                           }}
                         />
                       </label>
-                      <button type="button" disabled={s.composing} onClick={() => workspace.finishEdit(true)}>
+                      <button type="button" disabled={s.composing} onClick={() => finishOutlineEdit(true)}>
                         确认
                       </button>
-                      <button type="button" disabled={s.composing} onClick={() => workspace.finishEdit(false)}>
+                      <button type="button" disabled={s.composing} onClick={() => finishOutlineEdit(false)}>
                         取消
                       </button>
                     </div>
@@ -922,7 +1218,9 @@ export function MindmapWorkbench({
             <span>
               {d.topics.length} 主题 · {d.relationships.length} 关系
             </span>
-            <span>Tab 子主题 · Enter 同级 · F2 编辑</span>
+            <button type="button" title="快捷键帮助 · F1" onClick={() => setShortcutHelp(true)}>
+              快捷键帮助 · F1
+            </button>
             <div className="map-view-controls">
               <button type="button" aria-label="缩小导图" onClick={() => canvas?.zoom(-0.1)}>
                 <Minus size={14} />
@@ -948,6 +1246,7 @@ export function MindmapWorkbench({
       </footer>
       {menu && (
         <div
+          id="map-command-popup"
           className="map-command-menu"
           style={{ left: menu.x, top: menu.y, maxHeight: `calc(100dvh - ${menu.y + 8}px)` }}
         >
@@ -993,10 +1292,122 @@ export function MindmapWorkbench({
               },
             ]}
             context={commandContext(noteStore, 'knowledge')}
-            close={() => setMenu(null)}
-            labelledBy=""
+            close={(restore = true) => {
+              setMenu(null);
+              if (restore)
+                requestAnimationFrame(() => {
+                  if (document.querySelector('dialog[open]')) return;
+                  if (workspace.get()?.edit) focusSurface();
+                  else if (menuReturnRef.current?.isConnected) menuReturnRef.current.focus({ preventScroll: true });
+                  else focusSurface();
+                });
+            }}
+            labelledBy="map-more-actions"
           />
         </div>
+      )}
+      {pastePreview && (
+        <WorkspaceDialog
+          title={pastePreview.kind === 'crossCopy' ? '跨图剪切将作为复制' : '从缩进文本生成主题树'}
+          close={() => setPastePreview(null)}
+        >
+          <p>
+            将 {pastePreview.branch.topics.length} 个主题、{pastePreview.branch.roots.length} 个根分支追加到“
+            {pastePreview.snapshot.topics.find((t) => t.id === pastePreview.parentId)?.text || '空主题'}
+            ”。确认前不修改导图；确认后在目标图一次撤销。
+          </p>
+          {pastePreview.kind === 'crossCopy' ? (
+            <p>
+              源图保留完整分支，不自动删除，无需在源图撤销。目标粘贴或保存失败时源图仍可用；目标图未确认保存的草稿继续由原恢复协议保护。
+            </p>
+          ) : (
+            <p>
+              每级 1 个 Tab 或 2 个空格；整份文本不能混用两者，首行须为第 0 级，不能跳级。空行忽略（本次{' '}
+              {pastePreview.blankLines} 行）。最多 256 KiB、1000 主题、32 层。
+            </p>
+          )}
+          {pastePreview.branch.omittedRelationships > 0 && (
+            <p>{pastePreview.branch.omittedRelationships} 条跨分支关系无法复制；内部关系与样式保留。</p>
+          )}
+          <details>
+            <summary>多行主题与格式规则</summary>
+            <p>
+              普通文本每个非空行是一个主题；以双引号开头时须为 JSON 字符串，使用 \n、\t 和 \\ 表示主题内换行、Tab
+              和反斜线。Markdown 列表符号按普通文字处理，不自动解析 Markdown。
+            </p>
+          </details>
+          <pre className="map-clipboard-preview">{branchPreview(pastePreview.branch)}</pre>
+          {(pastePreview.branch.topics.length > 80 || pastePreview.branch.topics.some((t) => t.text.length > 200)) && (
+            <p>预览最多显示前 80 个主题、每主题前 200 字符；确认会导入全部 {pastePreview.branch.topics.length} 个。</p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="dialog-actions">
+            <button type="button" data-autofocus onClick={() => setPastePreview(null)}>
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  if (composing.current) return;
+                  pastePreview.commit(workspace);
+                  setPastePreview(null);
+                  setNotice(
+                    pastePreview.kind === 'crossCopy'
+                      ? '已跨图复制，源分支保留；仅目标图新增一个撤销单元。'
+                      : '已从系统文本生成主题树，可在当前图一次撤销。',
+                  );
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            >
+              确认粘贴 {pastePreview.branch.topics.length} 个主题
+            </button>
+          </div>
+        </WorkspaceDialog>
+      )}
+      {shortcutHelp && (
+        <WorkspaceDialog title="导图与大纲快捷键" close={() => setShortcutHelp(false)}>
+          <p>仅在画布或大纲主体获得焦点时生效；文本、按钮、菜单、对话框和中文候选输入优先。</p>
+          <dl className="map-shortcut-list">
+            {[
+              [
+                '方向键',
+                '画布：左右按实际位置选择父/子；上下选择同侧同级。中心上下停留，自由根之间可上下导航。折叠分支不进入隐藏后代，可用菜单展开。',
+              ],
+              [
+                '大纲方向键',
+                '上下按可见行；右键先展开再进入子级；左键先折叠再返回父级；Home/End 到首尾。方向键折叠仅影响会话视图，不产生内容修订，下次内容修改后恢复文档折叠状态。',
+              ],
+              [
+                '无选中 / 多选',
+                '无选中先定位中心；多选从当前树顺序的首个可见选中项导航并收为单选。结构操作支持连续同级顶层分支；其他组合禁用。',
+              ],
+              ['Insert / Enter / F2', '新增子主题 / 新增同级 / 编辑主题'],
+              ['Alt+Shift+← / →', '升级到父主题后面 / 降级为前一同级的子主题；中心和一级主题不可升级'],
+              ['Alt+Shift+↑ / ↓', '同级上移 / 下移（结构顺序，左右分支均相同）'],
+              [
+                'Ctrl+C / X / V',
+                '复制缩进文本 / 标记剪切 / 读取系统剪贴板粘贴；外部文本先预览，剪切同图移动、跨图确认复制。菜单可复制 Markdown 或显式使用应用内缓存',
+              ],
+              ['Ctrl+Z / Ctrl+Shift+Z（或 Ctrl+Y）', '撤销 / 重做；每次结构操作或剪切粘贴只占一次撤销'],
+              ['Tab / Shift+Tab', '向后 / 向前移动焦点，退出画布、大纲或主题输入；不新增主题'],
+              ['Ctrl+S / N / O / W', '保存 / 新建 / 查找导图 / 关闭导图'],
+              ['Delete / Esc / F1', '删除确认 / 取消关系操作 / 打开本帮助'],
+            ].map(([key, text]) => (
+              <div key={key}>
+                <dt>
+                  <kbd>{key}</kbd>
+                </dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" data-autofocus onClick={() => setShortcutHelp(false)}>
+            关闭帮助
+          </button>
+        </WorkspaceDialog>
       )}
       {deleteTarget && (
         <WorkspaceDialog
@@ -1062,14 +1473,6 @@ export function MindmapWorkbench({
           close={() => setRename(null)}
         >
           <form
-            onCompositionStart={() => {
-              composing.current = true;
-            }}
-            onCompositionEnd={() =>
-              setTimeout(() => {
-                composing.current = false;
-              }, 0)
-            }
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current))
                 e.preventDefault();
@@ -1130,17 +1533,34 @@ export function MindmapWorkbench({
       )}
       {exporting && (
         <WorkspaceDialog
-          title="导出 .mosaicmap"
+          title={`导出 .${exporting.format}`}
           close={() => {
             setError('导出任务仍待确认，请发布或取消暂存。');
           }}
         >
           <p role="status">{exporting.phase}</p>
           <p>{exporting.path ?? '快照已固定；后续编辑不会改变本次导出。'}</p>
+          {exporting.summary && <p>{exporting.summary}</p>}
+          {exporting.warnings.map((w) => (
+            <p key={w} role="alert">
+              {w}
+            </p>
+          ))}
+          {exporting.previews.length > 0 && (
+            <div className="map-export-previews" aria-label="真实导出预览">
+              {exporting.previews.map((src, i) => (
+                <img key={i} src={src} alt={`第 ${i + 1} 页真实导出预览`} />
+              ))}
+            </div>
+          )}
+          {exporting.format !== 'mosaicmap' && (
+            <p>文件使用已确认的范围与预览结果；重试不会重新生成，也不包含后续编辑。打印请用系统 PDF 阅读器。</p>
+          )}
           <div className="dialog-actions">
             <button
               type="button"
               data-autofocus
+              disabled={exporting.phase.includes('生成导出')}
               onClick={() =>
                 void runAsync(async () => {
                   await invoke('mindmap_finish_export', { id: exporting.id, publish: false });
@@ -1157,7 +1577,7 @@ export function MindmapWorkbench({
                   void runAsync(async () => {
                     await invoke('mindmap_finish_export', { id: exporting.id, publish: true });
                     setExporting(null);
-                    setNotice('导图已导出，包含开始时可见草稿、备注、关系和样式。');
+                    setNotice(`导图已导出为 ${exporting.format.toUpperCase()}，使用开始导出时的固定快照。`);
                   })
                 }
               >
@@ -1166,11 +1586,13 @@ export function MindmapWorkbench({
             ) : (
               <button
                 type="button"
+                disabled={exporting.phase.includes('生成导出')}
                 onClick={() =>
                   void runAsync(async () => {
                     const r = await invoke<{ path: string } | null>('mindmap_stage_export', {
                       id: exporting.id,
                       exchange: exporting.exchange,
+                      artifact: exporting.artifact,
                     });
                     if (r) setExporting({ ...exporting, path: r.path, phase: '完整校验通过，等待发布' });
                     else setExporting(null);

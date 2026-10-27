@@ -6,7 +6,7 @@ const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--manifest-path'
 const nodes = new Map(metadata.resolve.nodes.map(node => [node.id, node]));
 const selected = new Set();
 function visit(id) { if (selected.has(id)) return; selected.add(id); for (const dependency of nodes.get(id)?.deps ?? []) if (dependency.dep_kinds.some(kind => kind.kind === null)) visit(dependency.pkg); }
-for (const pkg of metadata.packages) if (['image', 'sha2', 'sqlx'].includes(pkg.name)) visit(pkg.id);
+for (const pkg of metadata.packages) if (['image', 'sha2', 'sqlx', 'base64'].includes(pkg.name)) visit(pkg.id);
 const reviewed = new Set(['0BSD OR MIT OR Apache-2.0', 'MIT OR Apache-2.0', 'MIT', 'Apache-2.0 OR MIT', 'Apache-2.0', 'Zlib OR Apache-2.0 OR MIT', 'Unlicense OR MIT', 'Apache-2.0/MIT', 'Zlib', 'Unicode-3.0', 'MIT OR Zlib OR Apache-2.0', 'BSD-3-Clause OR Apache-2.0', 'MIT/Apache-2.0', 'MIT OR Apache-2.0 OR LGPL-2.1-or-later', 'Apache-2.0 OR BSL-1.0', 'BSD-3-Clause', '(MIT OR Apache-2.0) AND Unicode-3.0', 'Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT', 'Apache-2.0 OR BSL-1.0 OR MIT', 'BSD-2-Clause OR Apache-2.0 OR MIT', 'MIT OR Apache-2.0 OR Zlib']);
 const packages = metadata.packages.filter(pkg => selected.has(pkg.id)).sort((a, b) => a.name.localeCompare(b.name)).map(pkg => {
   if (!reviewed.has(pkg.license)) throw new Error(`Unreviewed native resource license: ${pkg.name} ${pkg.license}`);

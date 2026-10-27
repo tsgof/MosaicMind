@@ -16,6 +16,11 @@
 | Markdown 长段及引用生命周期 | src/services/markdownEventBuffer.ts、tooling/markdownVisitor.ts；scripts/check-markdown-inline-equivalence.mjs 对照完整未修改 pipeline；trace-markdown-ownership.mjs 追踪快照强引用路径；见 verification/markdown-live-long-tail.md |
 | 旧富文本 | src/editor/EditorHost.tsx、RichTextEditor.tsx |
 | 独立思维导图 | src/mindmap/（domain.ts、workspace.ts、Canvas/Outline/Inspector/TopicNode、layout 及 Worker、repository.ts）、src-tauri/src/mindmap.rs、mindmap_io.rs；迁移 0017；桌面验证 scripts/run-mindmap-validation.ps1 + mindmap-desktop.mjs、check-mindmap-database.py、check-mindmap-worker.mjs |
+| 导图关系交互与走线 | src/mindmap/relationships.ts、RelationEdge.tsx、RelationshipEditor.tsx、RelationsPanel.tsx、workspace.ts、Canvas.tsx、export.ts；规则见 verification/mindmap.md |
+| 导图样式继承/主题/格式刷 | src/mindmap/styles.ts、domain.ts、Inspector.tsx、measure.ts、export.ts；验证见 verification/mindmap.md |
+| 导图导出范围/预览/PDF | src/mindmap/exportPlan.ts、export.ts、ExportPreview.tsx、Workbench.tsx；src-tauri/src/mindmap_io.rs；真实生成回读 scripts/check-mindmap-export.mjs；规则见 verification/mindmap.md |
+| 导图桌面性能/可访问性 | scripts/mindmap-fixtures.mjs、mindmap-desktop-suite.mjs、summarize-mindmap-desktop.mjs；Canvas/Outline/Workbench、relationViewport.ts、workspace.ts；口径与待验见 verification/mindmap-desktop-performance-accessibility.md |
+| 导图剪贴板 | src/mindmap/clipboard.ts、outlineText.ts、desktopClipboard.ts、Workbench.tsx；src-tauri/src/mindmap_clipboard.rs；规则与边界见 verification/mindmap.md |
 | 导入/资源/导出 | src/services/markdownImport.ts、documentResources.ts、documentExport.ts；src-tauri/src/document_files.rs、resource_files.rs、document_export.rs |
 | 恢复/历史/备份 | src/services/draftRecovery.ts、noteHistory.ts、documentBackup.ts；对应 domain、面板、Rust 模块及测试 |
 | 多视图 | src/views/、src/repositories/explorerRepository.ts、src/state/viewWorkspace.ts |
@@ -38,6 +43,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-checks.ps1 -Full
 ## 桌面与原生回归
 
 运行前读 CONTRACTS 的测试边界。每次使用新的 Attempt/Phase，脚本拒绝覆盖证据；串行执行，性能测试期间不要运行构建或其他重任务。
+
+独立导图七类合成图矩阵使用下列命令；`suite` 含 12 次自然开关图取样，最后收集强制 GC 诊断，该进程不再做交互验收。`profile`/`trace-suite` 是单独诊断轮，`export-only` 在新进程补验原生文件发布，均不能代替完整矩阵。需要复测旧隔离二进制时显式 `-ReuseFrom <已有 Attempt>`，runner 校验 appId、存储及 EXE 哈希，驱动只重置该隔离库的合成夹具。新隔离构建关闭后才恢复默认构建；复用二进制不改默认构建，不启动现用应用。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validation.ps1 -Attempt mindmap-desktop-unique -CdpPort 19846 -SoakMinutes 0 -Driver scripts/mindmap-desktop-suite.mjs -Phases suite
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validation.ps1 -Attempt mindmap-export-unique -ReuseFrom mindmap-desktop-unique -CdpPort 19846 -SoakMinutes 0 -Driver scripts/mindmap-desktop-suite.mjs -Phases export-only
+node scripts/summarize-mindmap-desktop.mjs docs/audit/<before> docs/audit/<after> docs/audit/<comparison>
+```
+
+比较器拒绝不同夹具哈希；自然 JS 堆、各 PID 私有内存/工作集、总私有内存与 GC 后诊断分别报告。窗口尺寸/设备比例 emulation、CDP insertText/指针/按键均不能代替真实 DPI、IME、人工键盘及读屏验收。正式 30 分钟长稳继续使用原驱动的 `soak` 阶段，不能用 12 次循环替代。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-markdown-t14-desktop.ps1 -Attempt 1 -SkipPerformance

@@ -9,6 +9,7 @@
 - [工作台、文件功能与快捷键](docs/verification/workbench-file-workflow.md)：实际行为、截图、验证及发布边界。
 - [Markdown 即时编辑](docs/verification/markdown-live-editing.md)：已实现行为、输入通道边界与性能复测。
 - [中文兼容输入即时排版修复](docs/verification/markdown-native-live-fix.md)：原生输入窗口、原文保真与本轮验证。
+- [独立导图：当前行为与验证](docs/verification/mindmap.md)，[评估与下一步 prompts](docs/mindmap-next-steps.md)。
 - [数据、编辑、安全与性能约束](docs/CONTRACTS.md)：改相关链路前读。
 - [产品方向](docs/PRODUCT.md)：区分现有功能和待开发方向。
 - [验收摘要、人工步骤及历史恢复](docs/verification/README.md)。

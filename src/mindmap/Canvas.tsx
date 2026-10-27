@@ -1,3 +1,6 @@
+import { RelationEdge } from './RelationEdge';
+import { relationGeometry, relationVisibility } from './relationships';
+import { styleResolver } from './styles';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
@@ -9,19 +12,21 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { children, descendants, type Command } from './domain';
+import { descendants, previewMove, type Command } from './domain';
 import { TopicNode, type TopicFlowNode } from './TopicNode';
 import { LayoutClient } from './layoutClient';
 import type { Position } from './layout';
+import { revealViewport } from './keyboard';
 import { measureTopics } from './measure';
 import type { MindmapSession, MindmapWorkspace } from './workspace';
 const nodeTypes = { topic: TopicNode };
-const colors = ['#639bb7', '#b9905d', '#7b9e78', '#a48db7', '#b27c86', '#5d9e9c'];
+const edgeTypes = { relationship: RelationEdge };
 export interface CanvasControls {
   fit(): void;
   center(): void;
   zoom(delta: number): void;
   positions: Position[];
+  mapId: string;
 }
 export function Canvas({
   workspace,
@@ -40,10 +45,17 @@ export function Canvas({
   controls(value: CanvasControls | null): void;
   onLayout(value: string): void;
 }) {
-  const d = s.document,
-    canvasRef = useRef<HTMLDivElement>(null),
+  const d = useMemo(
+    () => ({
+      ...s.document,
+      topics: s.document.topics.map((t) => ({ ...t, collapsed: s.navigationCollapsed[t.id] ?? t.collapsed })),
+    }),
+    [s.document, s.navigationCollapsed],
+  );
+  const canvasRef = useRef<HTMLDivElement>(null),
     [client] = useState(() => new LayoutClient()),
     [positions, setPositions] = useState<Position[]>([]),
+    [layoutDocument, setLayoutDocument] = useState<typeof d | null>(null),
     [flow, setFlow] = useState<ReactFlowInstance<TopicFlowNode> | null>(null),
     [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState<Map<string, { x: number; y: number }>>(new Map()),
@@ -79,6 +91,7 @@ export function Canvas({
           result.measurementVersion === measurementVersion
         ) {
           setPositions(result.positions);
+          setLayoutDocument(d);
           setLayoutBusy(false);
           onLayout(`${Math.round(performance.now() - start)}ms（Worker ${result.elapsed.toFixed(1)}ms）`);
         }
@@ -107,75 +120,131 @@ export function Canvas({
     const target = pendingReveal.current ? positionById.get(pendingReveal.current) : undefined;
     if (!flow || !bounds?.width || !bounds.height || !target || s.view.outline) return;
     pendingReveal.current = undefined;
-    const start = flow.flowToScreenPosition({ x: target.x, y: target.y });
-    const end = flow.flowToScreenPosition({ x: target.x + target.width, y: target.y + target.height });
-    if (
-      start.x < bounds.left + 20 ||
-      end.x > bounds.right - 20 ||
-      start.y < bounds.top + 20 ||
-      end.y > bounds.bottom - 48
-    ) {
-      void flow.setCenter(target.x + target.width / 2, target.y + target.height / 2, {
-        zoom: flow.getZoom(),
-        duration: 0,
-      });
-    }
+    const viewport = flow.getViewport();
+    const next = revealViewport(viewport, target, bounds.width, bounds.height - 28);
+    if (next.x !== viewport.x || next.y !== viewport.y) void flow.setViewport(next, { duration: 0 });
   }, [flow, positionById, revealId, s.edit?.topicId, s.view.outline]);
-  const branchColors = useMemo(() => {
-    const byId = new Map(d.topics.map((t) => [t.id, t])),
-      branches = children(d, d.rootId),
-      palette = new Map(branches.map((t, i) => [t.id, colors[i % colors.length]!]));
-    return new Map(
-      d.topics.map((t) => {
-        let current = t;
-        while (current.parentId && current.parentId !== d.rootId) current = byId.get(current.parentId)!;
-        return [t.id, d.palette === 'neutral' ? '#82939b' : (palette.get(current.id) ?? '#639bb7')];
-      }),
-    );
-  }, [d]);
-  const nodes = useMemo<TopicFlowNode[]>(() => {
-    const topics = new Map(d.topics.map((t) => [t.id, t]));
-    return positions.flatMap((p) => {
-      const topic = topics.get(p.id);
-      return topic
-        ? [
-            {
-              id: p.id,
-              type: 'topic' as const,
-              position: preview.get(p.id) ?? { x: p.x, y: p.y },
-              width: p.width,
-              height: p.height,
-              style: { width: p.width, height: p.height },
-              selected: s.view.selection.includes(p.id),
-              draggable: !topic.locked && !s.deletedAt && !s.composing,
-              data: {
-                topic,
-                descendantCount: p.descendants,
-                side: p.side,
-                branchColor: branchColors.get(p.id)!,
-                edit: !s.view.outline && s.edit?.topicId === p.id ? s.edit.text : null,
-                workspace,
-                drop: drop?.targetId === p.id,
+  const lastRelationReveal = useRef<string | null>(null);
+  useEffect(() => {
+    const request = s.relationReveal;
+    if (!request || request.token === lastRelationReveal.current || layoutBusy || layoutDocument !== d || !flow) return;
+    const r = d.relationships.find((r) => r.id === request.id);
+    const a = r && positionById.get(r.sourceId),
+      b = r && positionById.get(r.targetId);
+    const bounds = canvasRef.current?.getBoundingClientRect();
+    if (!a || !b || !bounds?.width || !bounds.height) return;
+    const x = Math.min(a.x, b.x),
+      y = Math.min(a.y, b.y);
+    const target = {
+      ...a,
+      x,
+      y,
+      width: Math.max(a.x + a.width, b.x + b.width) - x,
+      height: Math.max(a.y + a.height, b.y + b.height) - y,
+    };
+    lastRelationReveal.current = request.token;
+    void flow.fitBounds(target, { padding: 0.2, duration: 0 });
+  }, [s.relationReveal, d, positionById, flow, layoutBusy, layoutDocument]);
+  const styles = useMemo(() => styleResolver(d), [d]);
+  const topicById = useMemo(() => new Map(d.topics.map((t) => [t.id, t])), [d.topics]);
+  const branchColors = useMemo(() => new Map(d.topics.map((t) => [t.id, styles.branchColor(t)])), [d, styles]);
+  const visibility = useMemo(() => relationVisibility(d), [d]);
+  const endpointPreview = workspace.endpointPreview();
+  const displayRelationships = useMemo(
+    () =>
+      d.relationships.map((r) =>
+        r.id === s.endpointEdit?.relationId && endpointPreview && !endpointPreview.error
+          ? endpointPreview.relationship
+          : r,
+      ),
+    [d.relationships, s.endpointEdit, endpointPreview],
+  );
+  const activeRelation = displayRelationships.find((r) => r.id === s.relationId);
+  // Static geometry/style data stays referentially stable during text input and selection.
+  // React Flow can then update the edited node without notifying every node subscriber.
+  const baseNodes = useMemo<TopicFlowNode[]>(
+    () =>
+      positions.flatMap((p) => {
+        const topic = visibility.visible.has(p.id) ? topicById.get(p.id) : undefined;
+        return topic
+          ? [
+              {
+                id: p.id,
+                type: 'topic' as const,
+                position: { x: p.x, y: p.y },
+                width: p.width,
+                height: p.height,
+                style: { width: p.width, height: p.height },
+                selected: false,
+                draggable: !topic.locked,
+                ariaLabel: topic.text || '空主题',
+                data: {
+                  topic: { ...topic, style: styles.resolve(topic) },
+                  descendantCount: p.descendants,
+                  side: p.side,
+                  branchColor: branchColors.get(p.id)!,
+                  edit: null,
+                  workspace,
+                  drop: false,
+                  relationEndpoint: false,
+                  endpointCandidate: false,
+                  hiddenRelations: visibility.counts.get(p.id),
+                },
               },
-            },
-          ]
-        : [];
+            ]
+          : [];
+      }),
+    [positions, visibility, topicById, styles, branchColors, workspace],
+  );
+  const nodeCache = useMemo(() => new Map(baseNodes.map((node) => [node.id, node])), [baseNodes]);
+  const nodes = useMemo<TopicFlowNode[]>(() => {
+    const selected = new Set(s.view.selection);
+    return baseNodes.map((base) => {
+      const id = base.id,
+        position = preview.get(id) ?? base.position,
+        edit = !s.view.outline && s.edit?.topicId === id ? s.edit.text : null,
+        draggable = base.draggable === true && !s.deletedAt && !s.composing && !s.endpointEdit,
+        isSelected = selected.has(id),
+        isDrop = drop?.targetId === id,
+        relationEndpoint = activeRelation?.sourceId === id || activeRelation?.targetId === id,
+        endpointCandidate = s.endpointEdit?.candidateId === id;
+      const previous = nodeCache.get(id);
+      if (
+        previous &&
+        previous.position === position &&
+        previous.draggable === draggable &&
+        previous.selected === isSelected &&
+        previous.data.edit === edit &&
+        previous.data.drop === isDrop &&
+        previous.data.relationEndpoint === relationEndpoint &&
+        previous.data.endpointCandidate === endpointCandidate
+      )
+        return previous;
+      const node = {
+        ...base,
+        position,
+        draggable,
+        selected: isSelected,
+        data: { ...base.data, edit, drop: isDrop, relationEndpoint, endpointCandidate },
+      };
+      nodeCache.set(id, node);
+      return node;
     });
   }, [
-    positions,
-    d.topics,
+    baseNodes,
+    nodeCache,
     preview,
     s.view.selection,
     s.view.outline,
     s.edit,
     s.deletedAt,
     s.composing,
-    branchColors,
-    workspace,
+    s.endpointEdit,
     drop,
+    activeRelation,
   ]);
   const edges = useMemo<Edge[]>(() => {
-    const visible = new Set(positions.map((p) => p.id));
+    const visible = new Set(positions.filter((p) => visibility.visible.has(p.id)).map((p) => p.id));
     const selected = s.relationId;
     return [
       ...d.topics
@@ -188,16 +257,33 @@ export function Canvas({
           type: 'default',
           selectable: false,
           focusable: false,
+          domAttributes: { 'aria-hidden': true },
           style: { stroke: branchColors.get(t.id), strokeWidth: 2, opacity: 0.8 },
         })),
-      ...d.relationships
+      ...displayRelationships
         .filter((r) => visible.has(r.sourceId) && visible.has(r.targetId))
         .map((r) => ({
           id: r.id,
           source: r.sourceId,
           sourceHandle: r.sourceId === d.rootId ? (positionById.get(r.targetId)?.side ?? 'right') : 'out',
           target: r.targetId,
-          type: 'default',
+          type: 'relationship',
+          ariaLabel: `关系：${(topicById.get(r.sourceId)?.text || '空主题').slice(0, 80)}${r.direction === 'none' ? '，无向连接，' : r.direction === 'both' ? '，双向连接，' : '，指向，'}${(topicById.get(r.targetId)?.text || '空主题').slice(0, 80)}${r.label ? `，${r.label.slice(0, 200)}` : ''}`,
+          data: {
+            geometry: relationGeometry(
+              r,
+              {
+                ...positionById.get(r.sourceId)!,
+                ...preview.get(r.sourceId),
+                shape: styles.resolve(topicById.get(r.sourceId)!).shape,
+              },
+              {
+                ...positionById.get(r.targetId)!,
+                ...preview.get(r.targetId),
+                shape: styles.resolve(topicById.get(r.targetId)!).shape,
+              },
+            ),
+          },
           label: r.label,
           selected: selected === r.id,
           interactionWidth: 24,
@@ -206,13 +292,25 @@ export function Canvas({
             strokeWidth: selected === r.id ? 3 : 1.6,
             strokeDasharray: r.line === 'dashed' ? '6 5' : undefined,
           },
-          labelStyle: { fill: 'var(--text)', fontSize: 12 },
-          labelBgStyle: { fill: 'var(--panel)' },
+          labelStyle: { fill: styles.environment.text, fontSize: 12 },
+          labelBgStyle: { fill: styles.environment.background },
           ...(r.direction !== 'none' ? { markerEnd: { type: MarkerType.ArrowClosed, color: r.color } } : {}),
           ...(r.direction === 'both' ? { markerStart: { type: MarkerType.ArrowClosed, color: r.color } } : {}),
         })),
     ];
-  }, [d.topics, d.relationships, d.rootId, positions, positionById, s.relationId, branchColors]);
+  }, [
+    d.topics,
+    d.rootId,
+    positions,
+    positionById,
+    s.relationId,
+    branchColors,
+    styles,
+    displayRelationships,
+    visibility,
+    topicById,
+    preview,
+  ]);
   useEffect(() => {
     if (!flow) return;
     controls({
@@ -227,10 +325,11 @@ export function Canvas({
       zoom: (delta) => {
         void flow.zoomTo(Math.max(0.05, Math.min(3, flow.getZoom() + delta)), { duration: 0 });
       },
-      positions,
+      positions: layoutBusy ? [] : positions,
+      mapId: d.id,
     });
     return () => controls(null);
-  }, [flow, positions, positionById, d.rootId, controls]);
+  }, [flow, positions, positionById, d.rootId, d.id, controls, layoutBusy]);
   const onDrag: NonNullable<ReactFlowProps<TopicFlowNode>['onNodeDrag']> = useCallback(
     (event, node, moving) => {
       const changed = moving.length ? moving : [node];
@@ -261,16 +360,12 @@ export function Canvas({
       const topic = d.topics.find((t) => t.id === target.id)!;
       const before = topic.role !== 'main' && point.y < target.y + target.height * 0.25,
         after = topic.role !== 'main' && point.y > target.y + target.height * 0.75;
-      const parentId = before || after ? topic.parentId : topic.id,
-        group = children(d, parentId).filter((t) => !ids.includes(t.id));
-      const index = before || after ? group.findIndex((t) => t.id === topic.id) + (after ? 1 : 0) : group.length;
-      const command: Command = {
-        type: 'move',
-        ids,
-        parentId,
-        index,
-        ...(topic.id === d.rootId ? { side: point.x < target.x + target.width / 2 ? 'left' : 'right' } : {}),
-      };
+      const command = previewMove(d, ids, topic.id, before ? 'before' : after ? 'after' : 'child');
+      if (!command) {
+        setDrop(null);
+        return;
+      }
+      if (topic.id === d.rootId) command.side = point.x < target.x + target.width / 2 ? 'left' : 'right';
       setDrop({
         targetId: topic.id,
         command,
@@ -279,21 +374,35 @@ export function Canvas({
     },
     [d, flow, s.view.selection, positions],
   );
-  const hiddenRelations = d.relationships.filter(
-    (r) => !positionById.has(r.sourceId) || !positionById.has(r.targetId),
-  ).length;
+  const hiddenRelations = visibility.hidden.length;
   return (
     <div
       ref={canvasRef}
       className="map-canvas"
+      style={{ background: styles.environment.background }}
       data-map-keys
       tabIndex={0}
+      role="group"
       aria-label="导图画布，空格拖动平移，拖动空白框选"
+      aria-describedby={`map-canvas-help-${d.id}`}
     >
+      {d.backgroundImage && (
+        <div
+          className="map-background-image"
+          aria-hidden
+          style={{
+            backgroundImage: `url("${d.backgroundImage.data}")`,
+            backgroundSize: d.backgroundImage.fit === 'tile' ? '512px 512px' : d.backgroundImage.fit,
+            backgroundRepeat: d.backgroundImage.fit === 'tile' ? 'repeat' : 'no-repeat',
+            opacity: d.backgroundImage.opacity / 100,
+          }}
+        />
+      )}
       <ReactFlow<TopicFlowNode>
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onInit={setFlow}
         defaultViewport={s.view.viewport}
         minZoom={0.05}
@@ -301,6 +410,8 @@ export function Canvas({
         onlyRenderVisibleElements
         deleteKeyCode={null}
         disableKeyboardA11y
+        nodesFocusable={false}
+        edgesFocusable={false}
         selectionKeyCode={null}
         multiSelectionKeyCode={['Control', 'Meta', 'Shift']}
         selectionOnDrag
@@ -311,8 +422,11 @@ export function Canvas({
           onTopic(n.id, e.ctrlKey || e.metaKey || e.shiftKey);
           if (!s.composing) canvasRef.current?.focus({ preventScroll: true });
         }}
-        onNodeDoubleClick={(_, n) => workspace.beginEdit(n.id)}
+        onNodeDoubleClick={(_, n) => {
+          if (!s.endpointEdit) workspace.beginEdit(n.id);
+        }}
         onNodesChange={(changes) => {
+          if (workspace.endpointDraft()) return;
           const select = changes.filter((c) => c.type === 'select');
           if (select.length) {
             const ids = new Set(workspace.get()?.view.selection);
@@ -325,10 +439,11 @@ export function Canvas({
           }
         }}
         onEdgeClick={(_, e) => {
-          if (!e.id.startsWith('tree-')) workspace.select([], e.id);
+          if (d.relationships.some((r) => r.id === e.id)) workspace.select([], e.id);
         }}
         onPaneClick={() => {
-          if (!relationshipSource) workspace.select([]);
+          if (s.endpointEdit) workspace.cancelEndpoint();
+          else if (!relationshipSource) workspace.select([]);
           canvasRef.current?.focus({ preventScroll: true });
         }}
         onNodeContextMenu={(e, n) => {
@@ -336,7 +451,9 @@ export function Canvas({
           if (!s.view.selection.includes(n.id)) workspace.select([n.id]);
           context(e.clientX, e.clientY);
         }}
-        onMoveEnd={(_, viewport) => workspace.view({ viewport })}
+        onMoveEnd={(_, viewport) => {
+          if (workspace.get()?.sessionId === s.sessionId) workspace.view({ viewport });
+        }}
         onNodeDrag={onDrag}
         onNodeDragStart={(_, n) => {
           if (!s.view.selection.includes(n.id)) workspace.select([n.id]);
@@ -351,15 +468,31 @@ export function Canvas({
           setDrop(null);
           setPreview(new Map());
         }}
+        style={{ background: 'transparent' }}
         proOptions={{ hideAttribution: true }}
       >
         {d.background === 'dots' && (
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="var(--border)" />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1} color={styles.environment.border} />
         )}
       </ReactFlow>
-      <div className="map-canvas-hint" role="status">
+      <span className="sr-only" role="status" aria-atomic="true">
+        {s.view.selection.length === 1
+          ? `已选主题：${(topicById.get(s.view.selection[0]!)?.text || '空主题').slice(0, 200)}`
+          : `已选 ${s.view.selection.length} 个主题`}
+      </span>
+      <div id={`map-canvas-help-${d.id}`} className="map-canvas-hint" role="status">
         {drop ? drop.label : d.layout === 'free' ? '自由布局 · 拖动移动位置' : '结构拖动 · 上/下沿排序，中部换父'}
-        {hiddenRelations > 0 && ` · ${hiddenRelations} 条关系的端点已折叠，展开后显示`}
+        {hiddenRelations > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              workspace.select([]);
+              workspace.view({ inspector: true });
+            }}
+          >
+            查看 {hiddenRelations} 条隐藏关系
+          </button>
+        )}
       </div>
       {layoutBusy && (
         <div className="map-layout-state" role="status">

@@ -19,16 +19,27 @@ fn one(v:&Value,k:&str, choices:&[&str])->Result<(),String>{if choices.contains(
 fn color(v:&Value)->bool { v.as_str().is_some_and(|s| s.len()==7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit())) }
 pub(crate) fn validate(d: &Value) -> Result<(), String> {
     if serde_json::to_vec(d).map_err(err)?.len()>LIMIT { return Err("结构载荷最多 8 MiB".into()); }
-    keys(d,&["schemaVersion","id","projectId","title","rootId","layout","gap","palette","background","topics","relationships"])?;
+    let mut legacy=d.clone(); legacy.as_object_mut().ok_or("Expected document object")?.remove("backgroundImage");
+    legacy.as_object_mut().unwrap().remove("theme");
+    if d.get("theme").is_some() { one(d,"theme",&["adaptive","paper","midnight"])?; }
+    keys(&legacy,&["schemaVersion","id","projectId","title","rootId","layout","gap","palette","background","topics","relationships"])?;
     if d["schemaVersion"]!=1 { return Err("未知文档版本".into()); }
     let map=s(d,"id")?; id(map)?; id(s(d,"rootId")?)?; if !d["projectId"].is_null(){id(s(d,"projectId")?)?;}
     text(d,"title",200)?; if s(d,"title")?.is_empty(){return Err("导图名称不能为空".into());}
     one(d,"layout",&["bilateral","right","free"])?;one(d,"palette",&["branches","neutral"])?;one(d,"background",&["plain","dots"])?;number(d,"gap",16.,160.,true)?;
+    if let Some(bg)=d.get("backgroundImage").filter(|v|!v.is_null()) {
+        keys(bg,&["data","fit","opacity"])?;one(bg,"fit",&["cover","contain","tile"])?;number(bg,"opacity",0.,100.,true)?;
+        validate_background(s(bg,"data")?)?;
+    }
     let topics=d["topics"].as_array().ok_or("缺少主题")?;let relations=d["relationships"].as_array().ok_or("缺少关系")?;
     if topics.is_empty() || topics.len()>5000 || relations.len()>10000 {return Err("每图须有 1–5000 主题，最多 10000 关系".into());}
     let mut by_id=HashMap::new();let mut orders=HashSet::new();let mut roots=0;
     for t in topics {
-        keys(t,&["id","mapId","parentId","role","order","text","note","side","collapsed","locked","x","y","style"])?;
+        let mut legacy_topic=t.clone();
+        for key in ["styleOverrides","branchStyle"] {
+            if let Some(style)=legacy_topic.as_object_mut().ok_or("Expected topic object")?.remove(key) { validate_partial_style(&style)?; }
+        }
+        keys(&legacy_topic,&["id","mapId","parentId","role","order","text","note","side","collapsed","locked","x","y","style"])?;
         let tid=s(t,"id")?;id(tid)?;if by_id.insert(tid,t).is_some() || s(t,"mapId")?!=map{return Err("重复 ID 或跨图主题".into());}
         one(t,"role",&["main","topic","free"])?;one(t,"side",&["auto","left","right"])?;number(t,"order",0.,5000.,true)?;
         if t["collapsed"].as_bool().is_none() || t["locked"].as_bool().is_none(){return Err("主题布尔字段无效".into());}
@@ -37,7 +48,7 @@ pub(crate) fn validate(d: &Value) -> Result<(), String> {
         if s(t,"role")?=="topic" {id(parent.ok_or("普通主题必须有父级")?)?;}else if !t["parentId"].is_null(){return Err("根主题不能有父级".into());}
         if s(t,"role")?=="main"{roots+=1;if tid!=s(d,"rootId")?{return Err("中心根不匹配".into());}}
         if !orders.insert((parent,t["order"].as_u64().ok_or("排序无效")?)){return Err("同级排序重复".into());}
-        let st=&t["style"];keys(st,&["fontSize","color","fill","border","width","bold"])?;number(st,"fontSize",10.,48.,true)?;number(st,"width",100.,600.,true)?;
+        let st=&t["style"];let mut legacy_style=st.clone();if let Some(shape)=legacy_style.as_object_mut().ok_or("Expected style object")?.remove("shape"){if !["rectangle","rounded","ellipse","pill","diamond"].contains(&shape.as_str().unwrap_or("")){return Err("Invalid node shape".into());}}keys(&legacy_style,&["fontSize","color","fill","border","width","bold"])?;number(st,"fontSize",10.,48.,true)?;number(st,"width",100.,600.,true)?;
         if st["bold"].as_bool().is_none() || ["color","fill","border"].iter().any(|k| !st[*k].is_null() && !color(&st[*k])){return Err("非法主题样式".into());}
     }
     if roots!=1{return Err("每图必须恰有一个中心根".into());}
@@ -47,12 +58,37 @@ pub(crate) fn validate(d: &Value) -> Result<(), String> {
     }
     let mut ids=HashSet::new();
     for r in relations {
-        keys(r,&["id","mapId","sourceId","targetId","label","direction","line","color"])?;let rid=s(r,"id")?;id(rid)?;
+        let mut legacy_relation=r.clone();
+        if let Some(route)=legacy_relation.as_object_mut().ok_or("Expected relationship object")?.remove("routing") {
+            keys(&route,&["kind","bend"])?;one(&route,"kind",&["straight","curve","elbow"])?;number(&route,"bend",-400.,400.,false)?;
+        }
+        keys(&legacy_relation,&["id","mapId","sourceId","targetId","label","direction","line","color"])?;let rid=s(r,"id")?;id(rid)?;
         let a=s(r,"sourceId")?;let b=s(r,"targetId")?;
         if !ids.insert(rid)||s(r,"mapId")?!=map||a==b||!by_id.contains_key(a)||!by_id.contains_key(b){return Err("关系 ID 或端点无效".into());}
         if by_id[a]["parentId"]==b || by_id[b]["parentId"]==a{return Err("父子连线不能重复为关系".into());}
         text(r,"label",4096)?;one(r,"direction",&["none","forward","both"])?;one(r,"line",&["solid","dashed"])?;if !color(&r["color"]){return Err("非法关系颜色".into());}
     } Ok(())
+}
+fn validate_partial_style(style: &Value) -> Result<(), String> {
+    let obj=style.as_object().ok_or("Style overrides must be an object")?;
+    for (key,value) in obj {
+        match key.as_str() {
+            "fontSize" => number(style,key,10.,48.,true)?,
+            "width" => number(style,key,100.,600.,true)?,
+            "bold" => if !value.is_boolean() { return Err("Invalid bold override".into()); },
+            "shape" => one(style,key,&["rectangle","rounded","ellipse","pill","diamond"])?,
+            "color" | "fill" | "border" => if !value.is_null() && !color(value) { return Err("Invalid colour override".into()); },
+            _ => return Err("Unknown style override".into()),
+        }
+    }
+    Ok(())
+}
+fn validate_background(data:&str)->Result<(),String>{
+    use base64::Engine;
+    if data.len()>5_600_000{return Err("Background image exceeds 4 MiB".into());}
+    let (encoded,name)=if let Some(raw)=data.strip_prefix("data:image/png;base64,"){(raw,"background.png")}else if let Some(raw)=data.strip_prefix("data:image/jpeg;base64,"){(raw,"background.jpg")}else{return Err("Background must be an embedded PNG/JPEG".into());};
+    let bytes=base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_|"Invalid background base64")?;
+    crate::resource_files::inspect(&bytes,name)?;Ok(())
 }
 pub(crate) async fn pool(app:&tauri::AppHandle,window:&tauri::WebviewWindow)->Result<SqlitePool,String>{
     if window.label()!="main"{return Err("仅主窗口可操作导图".into());}let instances=app.state::<tauri_plugin_sql::DbInstances>();let dbs=instances.0.read().await;
@@ -178,6 +214,41 @@ pub async fn mindmap_view(app:tauri::AppHandle,window:tauri::WebviewWindow,map_i
     fn document()->Value{json!({"schemaVersion":1,"id":"map","projectId":null,"title":"独立","rootId":"root","layout":"bilateral","gap":32,"palette":"branches","background":"dots","topics":[topic("root",Value::Null,"main",0)],"relationships":[]})}
     fn topic(id:&str,parent:Value,role:&str,order:u32)->Value{json!({"id":id,"mapId":"map","parentId":parent,"role":role,"order":order,"text":"中文","note":"独立备注","side":"auto","collapsed":false,"locked":false,"x":0,"y":0,"style":{"fontSize":16,"width":180,"color":null,"fill":null,"border":null,"bold":false}})}
     #[test]fn validation(){let d=document();assert!(validate(&d).is_ok());let mut bad=d.clone();bad["topics"][0]["style"]["backgroundImage"]=json!("url(x)");assert!(validate(&bad).is_err());let mut bad=d.clone();bad["topics"][0]["parentId"]=json!("root");assert!(validate(&bad).is_err());let mut bad=d.clone();bad["topics"].as_array_mut().unwrap().push(topic("a",json!("b"),"topic",0));bad["topics"].as_array_mut().unwrap().push(topic("b",json!("a"),"topic",0));assert!(validate(&bad).is_err());}
+    #[test]fn portable_styles_and_background_validation(){
+        use base64::Engine;
+        let mut d=document();d["topics"][0]["style"]["shape"]=json!("diamond");assert!(validate(&d).is_ok());
+        let mut out=std::io::Cursor::new(Vec::new());image::DynamicImage::new_rgb8(2,3).write_to(&mut out,image::ImageFormat::Png).unwrap();
+        d["backgroundImage"]=json!({"data":format!("data:image/png;base64,{}",base64::engine::general_purpose::STANDARD.encode(out.into_inner())),"fit":"cover","opacity":35});
+        assert!(validate(&d).is_ok());d["backgroundImage"]["opacity"]=json!(101);assert!(validate(&d).is_err());
+        d["backgroundImage"]["opacity"]=json!(35);d["backgroundImage"]["data"]=json!("data:image/png;base64,aGVsbG8=");assert!(validate(&d).is_err());
+        d["backgroundImage"]=Value::Null;d["topics"][0]["style"]["shape"]=json!("unknown");assert!(validate(&d).is_err());
+    }
+    #[test]fn inherited_styles_roundtrip_and_validation(){
+        let mut d=document();
+        d["theme"]=json!("midnight");
+        d["topics"][0]["styleOverrides"]=json!({});
+        d["topics"][0]["branchStyle"]=json!({"width":260,"bold":true,"shape":"pill","fill":"#123456"});
+        assert!(validate(&d).is_ok());
+        assert_eq!(d,serde_json::from_str::<Value>(&serde_json::to_string(&d).unwrap()).unwrap());
+        for invalid in [json!({"fontSize":null}),json!({"bold":1}),json!({"width":601}),json!({"shape":"star"}),json!({"fill":"url(x)"}),json!({"text":"changed"})] {
+            let mut bad=d.clone();bad["topics"][0]["styleOverrides"]=invalid;assert!(validate(&bad).is_err());
+        }
+        d["theme"]=json!("unknown");assert!(validate(&d).is_err());
+    }
+    #[test]fn relationship_routing_validation(){
+        let mut d=document();
+        d["topics"].as_array_mut().unwrap().push(topic("a",json!("root"),"topic",0));
+        d["topics"].as_array_mut().unwrap().push(topic("b",json!("root"),"topic",1));
+        d["relationships"]=json!([{"id":"rel","mapId":"map","sourceId":"a","targetId":"b","label":"保留","direction":"both","line":"dashed","color":"#123456"}]);
+        assert!(validate(&d).is_ok());
+        for kind in ["straight","curve","elbow"] {d["relationships"][0]["routing"]=json!({"kind":kind,"bend":-125.5});assert!(validate(&d).is_ok());}
+        for routing in [json!({"kind":"curve","bend":401}),json!({"kind":"unknown","bend":0}),json!({"kind":"curve","bend":null}),json!({"kind":"curve","bend":0,"x":1})] {
+            d["relationships"][0]["routing"]=routing;assert!(validate(&d).is_err());
+        }
+        d["relationships"][0]["routing"]=json!({"kind":"curve","bend":100});
+        d["relationships"][0]["targetId"]=json!("a");assert!(validate(&d).is_err());
+        d["relationships"][0]["targetId"]=json!("root");assert!(validate(&d).is_err());
+    }
     #[test]fn bounds(){let mut d=document();d["topics"][0]["style"]["width"]=json!(999);assert!(validate(&d).is_err());d=document();for n in 1..=129{d["topics"].as_array_mut().unwrap().push(topic(&format!("n{n}"),json!(if n==1{"root".to_owned()}else{format!("n{}",n-1)}),"topic",0));}assert!(validate(&d).is_err());}
     #[test]fn checkpoint_identity_and_input(){let mut r=json!({"sessionId":"session","generation":1,"document":document(),"baseline":document(),"revision":1,"version":0,"savedVersion":0,"pending":null,"edit":{"topicId":"root","text":"未确认中文"},"deletedAt":null,"view":{"viewport":{"x":0,"y":0,"zoom":1},"selection":["root"],"outline":false,"inspector":true}});assert!(validate_checkpoint(&r).is_ok());r["edit"]["topicId"]=json!("missing");assert!(validate_checkpoint(&r).is_err());r["edit"]=Value::Null;r["view"]["viewport"]["zoom"]=json!(0);assert!(validate_checkpoint(&r).is_err());}
     #[test]fn transactional_receipts(){tauri::async_runtime::block_on(async{

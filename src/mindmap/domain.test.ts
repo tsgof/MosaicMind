@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
   copyBranch,
+  children,
+  previewMove,
   importDocument,
   newDocument,
   validateDocument,
@@ -35,6 +37,20 @@ describe('independent mindmap domain', () => {
     expect(d.topics.find((t) => t.id === a.id)!.parentId).toBe(c.id);
     expect(d.topics.find((t) => t.id === b.id)!.parentId).toBe(a.id);
     expect(validateDocument(d)).toEqual(d);
+  });
+  it('preserves current sibling order after earlier reorders rather than storage/selection order', () => {
+    const d = newDocument(null),
+      a = add(d, d.rootId),
+      b = add(a.d, d.rootId),
+      c = add(b.d, d.rootId),
+      target = add(c.d, d.rootId);
+    const reordered = applyCommand(target.d, { type: 'move', ids: [c.id], parentId: d.rootId, index: 0 });
+    const command = previewMove(reordered, [a.id, c.id], target.id, 'child')!;
+    expect(command.ids).toEqual([c.id, a.id]);
+    expect(children(applyCommand(reordered, command), target.id).map((t) => t.id)).toEqual([c.id, a.id]);
+    expect(previewMove(reordered, [a.id], 'missing', 'child')).toBeNull();
+    expect(previewMove(reordered, [d.rootId], target.id, 'child')).toBeNull();
+    expect(previewMove(reordered, [a.id], a.id, 'after')).toBeNull();
   });
   it('promotes children and removes affected relationships atomically', () => {
     const d = newDocument(null),

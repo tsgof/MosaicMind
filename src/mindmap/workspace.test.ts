@@ -1,7 +1,10 @@
+import { relationVisibility } from './relationships';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MindmapClipboard } from './clipboard';
+import { structureMove, outlineNavigation } from './keyboard';
 import { MindmapWorkspace } from './workspace';
 import { makeIntent, type Checkpoint, type Intent, type MindmapRepository, type Receipt } from './repository';
-import type { MapRecord } from './domain';
+import { newDocument, previewMove, type MapRecord } from './domain';
 class MemoryRepository implements MindmapRepository {
   records = new Map<string, MapRecord>();
   receipts = new Map<string, Receipt>();
@@ -83,6 +86,58 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('mindmap fixed-intent sessions', () => {
+  it.each(['unknown', 'conflict', 'recoveryHold'] as const)(
+    'commits a snapshot move once while retaining %s and its draft',
+    async (phase) => {
+      const { w, r } = setup();
+      const id = (await w.create(null))!;
+      w.command({ type: 'add', parentId: w.get()!.document.rootId });
+      w.command({ type: 'add', parentId: w.get()!.document.rootId });
+      const s = w.get()!;
+      w.store.setState({ sessions: { [id]: { ...s, phase, error: 'retain' } } });
+      const snapshot = w.get()!.document,
+        history = w.get()!.history.length;
+      const command = previewMove(snapshot, [snapshot.topics[1]!.id], snapshot.topics[2]!.id, 'child')!;
+      expect(w.moveFromSnapshot(snapshot, command)).toBe(true);
+      expect(w.get()!.phase).toBe(phase);
+      expect(w.get()!.error).toBe('retain');
+      expect(w.get()!.history).toHaveLength(history + 1);
+      await w.checkpoint(id);
+      expect(r.drafts.get(s.sessionId)!.document).toEqual(w.get()!.document);
+      expect(w.moveFromSnapshot(snapshot, command)).toBe(false);
+      const current = w.get()!.document;
+      w.store.setState({ activeId: null });
+      expect(w.moveFromSnapshot(current, command)).toBe(false);
+      expect(w.get(id)!.document).toBe(current);
+    },
+  );
+  it('undoes/redoes batch formatting and theme changes atomically and saves/restores the exact style intent', async () => {
+    const { w, r } = setup();
+    const id = (await w.create(null))!;
+    w.command({ type: 'add', parentId: w.get()!.document.rootId });
+    const before = w.get()!.document;
+    const ids = before.topics.map((t) => t.id);
+    w.command({ type: 'format', ids, style: { fontSize: 24, fill: '#123456' }, scope: 'node', replace: true });
+    const formatted = w.get()!.document;
+    w.history(false);
+    expect(w.get()!.document).toEqual(before);
+    w.history(true);
+    expect(w.get()!.document).toEqual(formatted);
+    w.command({ type: 'theme', theme: 'midnight', clearOverrides: true });
+    const themed = w.get()!.document;
+    w.history(false);
+    expect(w.get()!.document).toEqual(formatted);
+    w.history(true);
+    expect(w.get()!.document).toEqual(themed);
+    await w.checkpoint(id);
+    expect(r.drafts.get(w.get()!.sessionId)!.document).toEqual(themed);
+    expect(await w.save()).toBe(true);
+    expect(r.records.get(id)!.document).toEqual(themed);
+    const restored = new MindmapWorkspace(r);
+    created.push(restored);
+    await restored.open(id);
+    expect(restored.get()!.document).toEqual(themed);
+  });
   it('retains new edits while an immutable save is in flight', async () => {
     const { w, r } = setup();
     const id = (await w.create(null))!;
@@ -295,5 +350,269 @@ describe('mindmap fixed-intent sessions', () => {
       });
     expect(intent.requestHash).toMatch(/^[a-f0-9]{64}$/);
     expect(JSON.parse(intent.request).snapshot).toEqual(s.document);
+  });
+});
+
+describe('keyboard history and application-local cut', () => {
+  async function prepared() {
+    const { w, r } = setup();
+    await w.create(null);
+    w.command({ type: 'add', parentId: w.get()!.document.rootId });
+    w.command({ type: 'add', parentId: w.get()!.document.rootId });
+    const [root, a, b] = w.get()!.document.topics;
+    return { w, r, root: root!, a: a!, b: b! };
+  }
+  it('marks cut without deleting and moves once at paste with all relationships and IDs preserved', async () => {
+    const { w, root, a, b } = await prepared();
+    w.command({ type: 'add', parentId: root.id });
+    const external = w.get()!.document.topics.at(-1)!;
+    w.command({
+      type: 'relationship',
+      relationship: {
+        id: 'cross',
+        mapId: root.mapId,
+        sourceId: a.id,
+        targetId: external.id,
+        label: 'preserve',
+        direction: 'forward',
+        line: 'solid',
+        color: '#123456',
+      },
+    });
+    w.select([a.id]);
+    const clipboard = new MindmapClipboard(),
+      before = w.get()!.document,
+      version = w.get()!.version,
+      history = w.get()!.history.length;
+    expect(clipboard.cut(w.get()!)).toBe(true);
+    expect(w.get()!.document).toBe(before);
+    expect(w.get()!.version).toBe(version);
+    w.select([b.id]);
+    expect(clipboard.paste(w, b.id)).toBe(true);
+    expect(w.get()!.document.topics.find((t) => t.id === a.id)!.parentId).toBe(b.id);
+    expect(w.get()!.document.relationships).toEqual(before.relationships);
+    expect(w.get()!.history).toHaveLength(history + 1);
+    expect(clipboard.paste(w, b.id)).toBe(false);
+    w.history(false);
+    expect(w.get()!.document).toEqual(before);
+    w.history(true);
+    expect(w.get()!.document.topics.find((t) => t.id === a.id)!.parentId).toBe(b.id);
+  });
+  it('rejects stale/cross-map cuts, roots and cycles while retaining source data', async () => {
+    const { w, a, b, root } = await prepared();
+    const clipboard = new MindmapClipboard();
+    w.select([root.id]);
+    expect(clipboard.cut(w.get()!)).toBe(false);
+    w.select([a.id]);
+    expect(clipboard.cut(w.get()!)).toBe(true);
+    expect(clipboard.paste(w, a.id)).toBe(false);
+    w.command({ type: 'add', parentId: a.id });
+    const child = w.get()!.document.topics.at(-1)!;
+    w.select([a.id, child.id]);
+    clipboard.cut(w.get()!);
+    expect(clipboard.paste(w, child.id)).toBe(false);
+    w.command({ type: 'topics', ids: [a.id], patch: { text: 'changed' } });
+    expect(clipboard.paste(w, b.id)).toBe(false);
+    w.select([a.id]);
+    clipboard.cut(w.get()!);
+    const original = w.get()!.document;
+    await w.create(null);
+    expect(clipboard.paste(w, w.get()!.document.rootId)).toBe(false);
+    expect(w.get(original.id)!.document).toBe(original);
+  });
+  it('copies across maps without consuming the copy and validates through the existing paste command', async () => {
+    const { w, a } = await prepared();
+    const clipboard = new MindmapClipboard();
+    clipboard.copy(w.get()!.document, [a.id]);
+    await w.create(null);
+    const root = w.get()!.document.rootId;
+    expect(clipboard.paste(w, root)).toBe(true);
+    expect(clipboard.paste(w, root)).toBe(true);
+    expect(w.get()!.document.topics).toHaveLength(3);
+  });
+  it.each(['moveUp', 'moveDown', 'levelUp', 'levelDown'] as const)('%s creates one undo item', async (action) => {
+    const { w, root, a, b } = await prepared();
+    w.command({ type: 'add', parentId: a.id });
+    const child = w.get()!.document.topics.at(-1)!;
+    const id = action === 'moveDown' ? a.id : action === 'levelUp' ? child.id : b.id;
+    const before = w.get()!.document,
+      history = w.get()!.history.length;
+    expect(w.command(structureMove(before, [id], action)!)).toBe(true);
+    expect(w.get()!.history).toHaveLength(history + 1);
+    w.history(false);
+    expect(w.get()!.document).toEqual(before);
+    expect(w.get()!.document.rootId).toBe(root.id);
+  });
+  it('committing topic text and adding a sibling with Enter is one undoable gesture', async () => {
+    const { w, a } = await prepared();
+    const before = w.get()!.document,
+      history = w.get()!.history.length;
+    w.beginEdit(a.id);
+    w.input('confirmed text');
+    expect(w.addRelative('sibling', true)).toBe(true);
+    expect(w.get()!.history).toHaveLength(history + 1);
+    w.finishEdit(false);
+    w.history(false);
+    expect(w.get()!.document).toEqual(before);
+  });
+  it('outline folds and selection are view-only, preserve recovery phases and are excluded from checkpoints', async () => {
+    const { w, r, root } = await prepared();
+    const s = w.get()!,
+      before = s.document;
+    w.store.setState({ sessions: { [before.id]: { ...s, phase: 'recoveryHold' } } });
+    const nav = outlineNavigation(before, [root.id], 'ArrowLeft')!;
+    w.navigationFold(nav.fold!.id, nav.fold!.collapsed);
+    w.select([nav.id]);
+    expect(w.get()!.document).toBe(before);
+    expect(w.get()!.version).toBe(s.version);
+    expect(w.get()!.history).toEqual(s.history);
+    expect(w.get()!.phase).toBe('recoveryHold');
+    await w.checkpoint(before.id);
+    const checkpoint = r.drafts.get(s.sessionId)!;
+    expect(checkpoint.document).toEqual(before);
+    expect('navigationCollapsed' in checkpoint).toBe(false);
+  });
+});
+
+describe('relationship editing session safety', () => {
+  async function prepared() {
+    const { w, r } = setup();
+    await w.create(null);
+    for (let i = 0; i < 3; i++) w.command({ type: 'add', parentId: w.get()!.document.rootId });
+    const [root, a, b, c] = w.get()!.document.topics;
+    const relation = {
+      id: 'cross',
+      mapId: root!.mapId,
+      sourceId: a!.id,
+      targetId: b!.id,
+      label: 'kept',
+      color: '#123456',
+      direction: 'both' as const,
+      line: 'dashed' as const,
+      routing: { kind: 'curve' as const, bend: 120 },
+    };
+    w.command({ type: 'relationship', relationship: relation });
+    return { w, r, root: root!, a: a!, b: b!, c: c!, relation };
+  }
+  it('previews both ends, cancels without history, rejects invalid connections and commits once with all styles intact', async () => {
+    const { w, root, a, c, relation } = await prepared();
+    const before = w.get()!.document,
+      history = w.get()!.history.length;
+    expect(w.startEndpoint(relation.id, 'targetId')).toBe(true);
+    for (const invalid of [a.id, root.id, 'missing']) {
+      w.previewEndpoint(invalid);
+      expect(w.endpointPreview()!.error).toBeTruthy();
+      expect(w.commitEndpoint()).toBe(false);
+      expect(w.get()!.document).toBe(before);
+    }
+    w.previewEndpoint(c.id);
+    expect(w.endpointPreview()!.relationship.targetId).toBe(c.id);
+    w.cancelEndpoint();
+    expect(w.get()!.document).toBe(before);
+    expect(w.get()!.history).toHaveLength(history);
+    w.startEndpoint(relation.id, 'sourceId');
+    w.previewEndpoint(c.id);
+    const draft = w.endpointDraft()!;
+    expect(w.commitEndpoint(draft)).toBe(true);
+    expect(w.get()!.document.relationships[0]).toEqual({ ...relation, sourceId: c.id });
+    expect(w.get()!.history).toHaveLength(history + 1);
+    expect(w.commitEndpoint(draft)).toBe(false);
+    w.history(false);
+    expect(w.get()!.document).toEqual(before);
+    w.history(true);
+    expect(w.get()!.document.relationships[0]).toEqual({ ...relation, sourceId: c.id });
+  });
+  it('rejects stale candidates after content edits, folds, endpoint deletion and switching maps', async () => {
+    const { w, a, b, c, relation } = await prepared(),
+      mapId = w.get()!.document.id;
+    const start = () => {
+      w.startEndpoint(relation.id, 'targetId');
+      w.previewEndpoint(c.id);
+      return w.endpointDraft()!;
+    };
+    const edited = start();
+    w.command({ type: 'topics', ids: [a.id], patch: { text: 'new' } });
+    expect(w.commitEndpoint(edited)).toBe(false);
+    const folded = start();
+    w.navigationFold(a.id, true);
+    expect(w.endpointDraft()).toBeNull();
+    expect(w.commitEndpoint(folded)).toBe(false);
+    const switched = start();
+    await w.create(null);
+    expect(w.previewEndpoint(a.id, switched)).toBe(false);
+    await w.open(mapId);
+    expect(w.endpointDraft()).toBeNull();
+    expect(w.commitEndpoint(switched)).toBe(false);
+    const deleted = start();
+    w.command({ type: 'delete', ids: [b.id], promote: false });
+    expect(w.get()!.relationId).toBeNull();
+    expect(w.get()!.document.relationships).toHaveLength(0);
+    expect(w.commitEndpoint(deleted)).toBe(false);
+  });
+  it('reveals only necessary ancestors without changing saved folds or history, then checkpoints and saves routing exactly', async () => {
+    const { w, r, a, b, relation } = await prepared();
+    w.command({ type: 'add', parentId: a.id });
+    const child = w.get()!.document.topics.at(-1)!;
+    w.command({ type: 'add', parentId: child.id });
+    const grandchild = w.get()!.document.topics.at(-1)!;
+    w.command({ type: 'relationship', relationship: { ...relation, sourceId: grandchild.id } });
+    w.command({ type: 'topics', ids: [a.id, child.id, b.id], patch: { collapsed: true } });
+    const before = w.get()!.document,
+      history = w.get()!.history.length;
+    expect(relationVisibility(before).hidden).toHaveLength(1);
+    expect(w.revealRelationship(relation.id)).toBe(true);
+    expect(w.get()!.document).toBe(before);
+    expect(w.get()!.history).toHaveLength(history);
+    expect(w.get()!.navigationCollapsed[a.id]).toBe(false);
+    expect(w.get()!.navigationCollapsed[child.id]).toBe(false);
+    expect(w.get()!.navigationCollapsed[b.id]).toBeUndefined();
+    expect(relationVisibility(before, w.get()!.navigationCollapsed).hidden).toHaveLength(0);
+    expect(w.get()!.relationId).toBe(relation.id);
+    expect(w.get()!.relationReveal?.id).toBe(relation.id);
+    w.startEndpoint(relation.id, 'targetId');
+    await w.checkpoint(before.id);
+    const checkpoint = r.drafts.get(w.get()!.sessionId)!;
+    expect('endpointEdit' in checkpoint).toBe(false);
+    expect(checkpoint.document).toEqual(before);
+    w.cancelEndpoint();
+    expect(await w.save()).toBe(true);
+    const restored = new MindmapWorkspace(r);
+    created.push(restored);
+    await restored.open(before.id);
+    expect(restored.get()!.document).toEqual(before);
+    expect(restored.get()!.endpointEdit).toBeNull();
+    expect(restored.get()!.document.relationships[0]!.routing).toEqual({ kind: 'curve', bend: 120 });
+    expect(w.revealRelationship('gone')).toBe(false);
+  });
+});
+
+describe('bounded immutable undo history', () => {
+  it('keeps the 32 MiB UTF-16 budget through many Chinese snapshots and supports undo/redo', async () => {
+    const { w } = setup();
+    const seed = newDocument(null),
+      root = seed.topics[0]!;
+    for (let i = 0; i < 128; i++)
+      seed.topics.push({
+        ...root,
+        id: `history-fixture-${i}`,
+        role: 'topic',
+        parentId: seed.rootId,
+        order: i,
+        text: '中'.repeat(4096),
+        style: { ...root.style },
+      });
+    await w.create(null, seed);
+    const id = w.get()!.document.rootId;
+    for (let i = 0; i < 36; i++) w.command({ type: 'topics', ids: [id], patch: { text: `第${i}次中文修改` } });
+    const s = w.get()!,
+      history = s.history;
+    expect(history.length).toBeLessThan(36);
+    expect(history.length).toBeGreaterThan(1);
+    expect(JSON.stringify(history).length * 2).toBeLessThanOrEqual(32 * 1024 * 1024);
+    const latest = s.document;
+    w.history(false);
+    expect(w.get()!.document).toBe(history.at(-1));
+    w.history(true);
+    expect(w.get()!.document).toBe(latest);
   });
 });

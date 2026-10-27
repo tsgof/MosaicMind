@@ -18,7 +18,7 @@ const until=async expression=>{const start=Date.now();while(Date.now()-start<900
 const check=(name,ok,detail)=>{checks.push({name,passed:!!ok,...(detail===undefined?{}:{detail})});save(phase+'-checks',checks);if(!ok)throw Error(name);};
 const press=async label=>{const menuLabels={'关系线':'新建关系线','自由主题':'新增自由主题','同级主题':'新增同级主题','子主题':'新增子主题','折叠 / 展开':'折叠 / 展开','备注':'编辑备注'};let actual=label;const visible=l=>`[...document.querySelectorAll('button')].find(n=>n.getAttribute('aria-label')===${JSON.stringify(l)}&&!n.disabled&&n.getAttribute('aria-disabled')!=='true'&&n.getBoundingClientRect().width)`;if(menuLabels[label]&&!await evaluate(`!!(${visible(label)})`)){await press('导图更多操作');actual=menuLabels[label];}const find=visible(actual);await until(`!!(${find})`);await evaluate(`(${find}).click()`);};
 const button=async(text,scope='.map-workbench')=>{const find=`[...document.querySelectorAll(${JSON.stringify(scope+' button')})].find(n=>n.textContent.trim()===${JSON.stringify(text)}&&!n.disabled&&n.getBoundingClientRect().width)`;await until(`!!(${find})`);await evaluate(`(${find}).click()`);};
-const input=async(selector,text)=>{await evaluate(`(()=>{const n=document.querySelector(${JSON.stringify(selector)});n.focus();n.select()})()`);await call('Input.insertText',{text});};
+const input=async(selector,text)=>{await until(`!!document.querySelector(${JSON.stringify(selector)})`);await evaluate(`(()=>{const n=document.querySelector(${JSON.stringify(selector)});n.focus();n.select()})()`);await call('Input.insertText',{text});};
 const key=async(key,code,keyCode,modifiers=0)=>{await call('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:keyCode,modifiers});await call('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:keyCode,modifiers});};
 const saved=()=>until(`document.querySelector('[data-map-save]')?.dataset.mapSave==='saved'`);
 const shot=async name=>fs.writeFileSync(path.join(out,name+'.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
@@ -27,7 +27,7 @@ const current=async()=>(await rows('SELECT * FROM mindmap_documents ORDER BY upd
 const open=async title=>{if(await evaluate(`!!document.querySelector('[aria-label="显示导图列表"]')`))await press('显示导图列表');await input('[aria-label="搜索导图"]',title);await until(`[...document.querySelectorAll('.map-library-row > button:first-child')].some(n=>n.querySelector('strong')?.textContent===${JSON.stringify(title)})`);await evaluate(`[...document.querySelectorAll('.map-library-row > button:first-child')].find(n=>n.querySelector('strong')?.textContent===${JSON.stringify(title)}).click()`);await until(`document.querySelector('.map-document-title strong')?.textContent===${JSON.stringify(title)}`);await until(`!!document.querySelector('.react-flow__node')||!!document.querySelector('.map-outline-row')`);};
 const canvas=()=>evaluate(`document.querySelector('.map-canvas').focus()`);
 const select=async id=>{if(!await evaluate(`!!document.querySelector('.react-flow__node[data-id=${JSON.stringify(id)}]')`))await press('适应全图');await until(`!!document.querySelector('.react-flow__node[data-id=${JSON.stringify(id)}]')`);await evaluate(`document.querySelector('.react-flow__node[data-id=${JSON.stringify(id)}]').click()`);};
-const edit=async text=>{await until(`!!document.querySelector('[aria-label="编辑主题文字"]')`);await input('[aria-label="编辑主题文字"]',text);await key('Enter','Enter',13);await until(`!document.querySelector('[aria-label="编辑主题文字"]')`);};
+const edit=async text=>{await until(`!!document.querySelector('[aria-label="编辑主题文字"]')`);await input('[aria-label="编辑主题文字"]',text);await evaluate(`document.querySelector('[aria-label="编辑主题文字"]').blur()`);await until(`!document.querySelector('[aria-label="编辑主题文字"]')`);};
 const rename=async text=>{await evaluate(`document.querySelector('.map-document-title').click()`);await until(`!!document.querySelector('dialog[open] form input')`);await input('dialog[open] form input',text);await button('保存名称','dialog[open]');await until(`!document.querySelector('dialog[open]')`);await saved();};
 const commit=async(document,expectedRevision=0,kind='create',op=crypto.randomUUID())=>{const r={operationId:op,mapId:document.id,sessionId:crypto.randomUUID(),localVersion:0,expectedRevision,kind,snapshot:document};const request=JSON.stringify(r),requestHash=crypto.createHash('sha256').update(request).digest('hex');return invoke('mindmap_commit',{request,requestHash});};
 function generated(n,title){const id=crypto.randomUUID(),rootId=crypto.randomUUID(),ids=Array.from({length:n},(_,i)=>i?crypto.randomUUID():rootId);return {schemaVersion:1,id,projectId:null,title,rootId,layout:'bilateral',gap:32,palette:'branches',background:'dots',topics:ids.map((tid,i)=>({id:tid,mapId:id,parentId:i?ids[Math.floor((i-1)/6)]:null,role:i?'topic':'main',order:i?(i-1)%6:0,text:i?`主题 ${i} · 合成数据`:'性能测量中心',note:i%7===0?'独立备注，测试数据。':'',side:'auto',collapsed:false,locked:false,x:0,y:0,style:{fontSize:i?16:22,width:i?180:220,color:null,fill:null,border:null,bold:!i}})),relationships:ids.flatMap((tid,i)=>i>10&&i%10===0?[{id:crypto.randomUUID(),mapId:id,sourceId:tid,targetId:ids[i-2],label:'关联',direction:'forward',line:'dashed',color:'#9a83af'}]:[])};}
@@ -39,21 +39,81 @@ try{
   check('SQLite main connection has the exact isolated database path',(await rows('PRAGMA database_list')).some(r=>path.resolve(r.file).toLowerCase()===path.resolve(env.database).toLowerCase()));save(phase+'-identity',{...env,verified:true,executable:launch.executable,startedAt:launch.startedAt});
   await evaluate(`(()=>{const Original=window.Worker;window.__mapWorkers={created:0,terminated:0,active:0,peak:0};window.Worker=class extends Original{constructor(...args){super(...args);window.__mapWorkers.created++;window.__mapWorkers.active++;window.__mapWorkers.peak=Math.max(window.__mapWorkers.peak,window.__mapWorkers.active);this.__ended=false;}terminate(){if(!this.__ended){this.__ended=true;window.__mapWorkers.terminated++;window.__mapWorkers.active--;}return super.terminate();}}})()`);
   await focusMapTab();
+  if(phase==='features'){
+    await button('新建未命名导图');await saved();await until(`!!document.querySelector('.react-flow__node')`);
+    let row=await current(),record=await map(row.id);const root=record.document.rootId;
+    await select(root);await canvas();await key('Insert','Insert',45);
+    await input('[aria-label="编辑主题文字"]','连续子主题');await evaluate(`document.querySelector('[aria-label="编辑主题文字"]').blur()`);await canvas();await key('Insert','Insert',45);
+    await input('[aria-label="编辑主题文字"]','孙主题');await key('Enter','Enter',13);
+    await input('[aria-label="编辑主题文字"]','同级主题');await evaluate(`document.querySelector('[aria-label="编辑主题文字"]').blur()`);await saved();
+    record=await map(row.id);check('Insert and Enter create expected parent chain',record.document.topics.length===4&&record.document.topics.find(t=>t.text==='孙主题').parentId===record.document.topics.find(t=>t.text==='同级主题').parentId);
+    await select(root);if(await evaluate(`!!document.querySelector('[aria-label="显示导图属性栏"]')`))await press('显示导图属性栏');
+    const setSelect=async(selector,value)=>evaluate(`(()=>{const n=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,${JSON.stringify(value)});n.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await until(`!!document.querySelector('[aria-label="节点形状"]')`);
+    for(const shape of ['rectangle','ellipse','pill','diamond','rounded']){
+      await setSelect('[aria-label="节点形状"]',shape);await saved();await until(`document.querySelector('.map-topic-root').dataset.shape===${JSON.stringify(shape)}`);await shot('shape-'+shape);
+    }
+    await setSelect('[aria-label="节点形状"]','diamond');await saved();
+    await call('Input.dispatchMouseEvent',{type:'mousePressed',x:700,y:200,button:'left',clickCount:1});
+    await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:700,y:200,button:'left',clickCount:1});
+    await until(`!!document.querySelector('.map-inspector input[type="file"]')`);
+    await evaluate(`(()=>{const c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d');ctx.fillStyle='#bad8dc';ctx.fillRect(0,0,320,240);ctx.fillStyle='#edcaa3';ctx.fillRect(0,120,320,120);c.toBlob(blob=>{const f=new File([blob],'synthetic-background.png',{type:'image/png'});const dt=new DataTransfer();dt.items.add(f);const n=document.querySelector('.map-inspector input[type="file"]');n.files=dt.files;n.dispatchEvent(new Event('change',{bubbles:true}));});})()`);
+    await until(`!!document.querySelector('.map-background-image')`);await saved();
+    check('background image persisted as portable local pixels',(await map(row.id)).document.backgroundImage.data.startsWith('data:image/png;base64,'));
+    await shot('background-diamond');
+    for(const format of ['png','jpeg','webp','svg','pdf','mosaicmap']){
+      await setSelect('[aria-label="导出格式"]',format);await press('导出');
+      if(format!=='mosaicmap')await button('使用此结果选择位置','.map-export-preview');
+      await until(`document.querySelector('dialog[open]')?.textContent.includes('完整校验通过')`);
+      await button('确认发布新文件','dialog[open]');await until(`!document.querySelector('dialog[open]')`);
+      const file=path.join(out,'exported.'+format);check('export exists '+format,fs.existsSync(file)&&fs.statSync(file).size>20);
+      const bytes=fs.readFileSync(file);save('export-'+format,{bytes:bytes.length,header:bytes.subarray(0,16).toString('hex')});
+      if(['png','jpeg','webp','svg'].includes(format)){
+        const data='data:image/'+(format==='svg'?'svg+xml':format)+';base64,'+bytes.toString('base64');
+        const size=await evaluate(`(async()=>{const image=new Image();image.src=${JSON.stringify(data)};await image.decode();return {width:image.naturalWidth,height:image.naturalHeight};})()`);
+        check('export decodes '+format,size.width>0&&size.height>0,size);
+      }
+      if(format==='pdf'){
+        const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+        const task=getDocument({data:new Uint8Array(bytes),useSystemFonts:true});const pdf=await task.promise;const page=await pdf.getPage(1);const operators=await page.getOperatorList();
+        check('PDF parses and contains rendered map',pdf.numPages===1&&operators.fnArray.length>0);await task.destroy();
+      }
+    }
+    await button('关闭导图');await until(`!document.querySelector('.map-document-title strong')`);await open('未命名导图');await until(`!!document.querySelector('.map-background-image')`);
+    check('reopen retains background and node shape',(await map(row.id)).document.topics.find(t=>t.id===root).style.shape==='diamond');
+    await press('切换大纲');await until(`!!document.querySelector('.map-outline-row')`);
+    await evaluate(`document.querySelector('.map-outline-row').click()`);await key('Insert','Insert',45);
+    await input('.map-outline-editor input','大纲新增');await key('Enter','Enter',13);
+    await input('.map-outline-editor input','大纲同级');await button('确认');await saved();
+    check('outline keyboard adds nodes and retains map focus',(await map(row.id)).document.topics.length===6);await shot('outline');
+    await press('切换画布');
+    for(const width of [760,1440]){
+      await call('Emulation.setDeviceMetricsOverride',{width,height:820,deviceScaleFactor:1,mobile:false});
+      await wait(150);check('toolbar fits viewport '+width,await evaluate(`document.querySelector('.map-toolbar').scrollWidth<=document.querySelector('.map-toolbar').clientWidth+1`));await shot('viewport-'+width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');
+  }
   if(phase==='smoke'){
     check('independent map starts with no notes',(await rows('SELECT id FROM notes')).length===0);
     await button('新建未命名导图');await saved();await until(`!!document.querySelector('.react-flow__node')`);let row=await current(),record=await map(row.id),root=record.document.rootId;save('smoke-map',{id:row.id,title:'导图验收 · 无笔记起步'});
     check('atomic create persists exactly one root and no notes',record.document.topics.length===1&&(await rows('SELECT id FROM notes')).length===0);
     await rename('导图验收 · 无笔记起步');check('name remains independent from center topic',(await map(row.id)).document.topics[0].text==='中心主题');
-    await select(root);await canvas();await key('Tab','Tab',9);await key('Enter','Enter',13);check('ordinary Tab/Enter do not create topics',(await map(row.id)).document.topics.length===1);
+    await select(root);await canvas();await key('Insert','Insert',45);await input('[aria-label="编辑主题文字"]','快捷键主题');await key('Enter','Enter',13);await evaluate(`document.querySelector('[aria-label="编辑主题文字"]').blur()`);await saved();check('Insert/Enter create child and sibling',(await map(row.id)).document.topics.length===3);
     await select(root);await press('子主题');await edit('产品设计');await saved();record=await map(row.id);const a=record.document.topics.find(t=>t.text==='产品设计').id;
     await press('同级主题');await edit('工程实现');await saved();record=await map(row.id);const b=record.document.topics.find(t=>t.text==='工程实现').id;
     await select(a);await press('子主题');await edit('交互与输入保护');await saved();record=await map(row.id);const c=record.document.topics.find(t=>t.text==='交互与输入保护').id;
     await select(a);await press('关系线');await select(b);await saved();check('cross-branch relationship persists',(await map(row.id)).document.relationships.length===1);
     await select(a);await input('#map-note','这是一份独立纯文本备注，不修改笔记。');await saved();check('plain text note persists separately',(await map(row.id)).document.topics.find(t=>t.id===a).note.includes('独立纯文本'));
     await press('折叠 / 展开');await saved();await until(`!document.querySelector('.react-flow__node[data-id=${JSON.stringify(c)}]')`);check('fold hides descendants without deleting them',(await map(row.id)).document.topics.length===4);await press('折叠 / 展开');await saved();
-    await select(a);await canvas();await key('c','KeyC',67,2);await key('v','KeyV',86,2);await saved();check('paste adds complete branch once',(await map(row.id)).document.topics.length===6);await press('撤销');await saved();check('one undo restores exact pre-paste topic count',(await map(row.id)).document.topics.length===4);
+    await select(a);await canvas();await key('c','KeyC',67,2);await until(`document.querySelector('.map-notice')?.textContent.includes('已复制缩进文本')`);await key('v','KeyV',86,2);await until(`document.querySelector('.map-notice')?.textContent.includes('已粘贴完整分支')`);await saved();check('paste adds complete branch once',(await map(row.id)).document.topics.length===6);await press('撤销');await saved();check('one undo restores exact pre-paste topic count',(await map(row.id)).document.topics.length===4);
     await select(c);await canvas();await key('Delete','Delete',46);await until(`!!document.querySelector('dialog[open]')`);check('delete defaults focus to cancel',await evaluate(`document.activeElement?.textContent==='取消'`));await button('取消','dialog[open]');
-    await press('切换大纲');await until(`!!document.querySelector('.map-outline-row')`);await shot('outline');await press('切换画布');
+    await press('切换大纲');await until(`!!document.querySelector('.map-outline-row')`);await shot('outline');
+    await press('切换画布');
+    for(const width of [760,1440]){
+      await call('Emulation.setDeviceMetricsOverride',{width,height:820,deviceScaleFactor:1,mobile:false});
+      await wait(150);check('toolbar fits viewport '+width,await evaluate(`document.querySelector('.map-toolbar').scrollWidth<=document.querySelector('.map-toolbar').clientWidth+1`));await shot('viewport-'+width);
+    }
+    await call('Emulation.clearDeviceMetricsOverride');await press('切换画布');
     for(const [width,height]of[[1536,1024],[1280,800],[760,560]]){await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await wait(100);for(const theme of['light','dark']){await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);await shot(`mindmap-${width}x${height}-${theme}`);const fits=await evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,toolbar:document.querySelector('.map-toolbar').getBoundingClientRect().toJSON()})`);check(`CSS viewport ${width}x${height} ${theme} has no horizontal overflow`,fits.scroll<=width&&fits.toolbar.right<=width,fits);}}
     await call('Emulation.clearDeviceMetricsOverride');await press('导出');await until(`document.querySelector('dialog[open]')?.textContent.includes('完整校验通过')`);await button('确认发布新文件','dialog[open]');await until(`!document.querySelector('dialog[open]')`);
     const exchange=JSON.parse(fs.readFileSync(path.join(out,'exported.mosaicmap'),'utf8'));check('native staged export contains full semantic document',exchange.formatVersion===1&&exchange.document.topics.length===4&&exchange.document.relationships.length===1);fs.writeFileSync(path.join(out,'exchange.mosaicmap'),JSON.stringify(exchange));await press('导入');await until(`document.querySelector('dialog[open]')?.textContent.includes('确认导入副本')`);await button('确认导入副本','dialog[open]');await until(`!document.querySelector('dialog[open]')`);await saved();

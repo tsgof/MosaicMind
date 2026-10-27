@@ -14,6 +14,7 @@ export const styleSchema = z.strictObject({
   border: color.nullable(),
   width: z.number().int().min(100).max(600),
   bold: z.boolean(),
+  shape: z.enum(['rectangle', 'rounded', 'ellipse', 'pill', 'diamond']).optional(),
 });
 export const topicSchema = z.strictObject({
   id,
@@ -29,6 +30,12 @@ export const topicSchema = z.strictObject({
   x: z.number().finite().min(-1e6).max(1e6),
   y: z.number().finite().min(-1e6).max(1e6),
   style: styleSchema,
+  styleOverrides: styleSchema.partial().optional(),
+  branchStyle: styleSchema.partial().optional(),
+});
+export const routingSchema = z.strictObject({
+  kind: z.enum(['straight', 'curve', 'elbow']),
+  bend: z.number().finite().min(-400).max(400),
 });
 export const relationshipSchema = z.strictObject({
   id,
@@ -38,6 +45,7 @@ export const relationshipSchema = z.strictObject({
   label: z.string().max(4096),
   direction: z.enum(['none', 'forward', 'both']),
   line: z.enum(['solid', 'dashed']),
+  routing: routingSchema.optional(),
   color,
 });
 export const documentSchema = z.strictObject({
@@ -48,8 +56,20 @@ export const documentSchema = z.strictObject({
   rootId: id,
   layout: z.enum(['bilateral', 'right', 'free']),
   gap: z.number().int().min(16).max(160),
+  theme: z.enum(['adaptive', 'paper', 'midnight']).optional(),
   palette: z.enum(['branches', 'neutral']),
   background: z.enum(['plain', 'dots']),
+  backgroundImage: z
+    .strictObject({
+      data: z
+        .string()
+        .max(5_600_000)
+        .regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/),
+      fit: z.enum(['cover', 'contain', 'tile']),
+      opacity: z.number().int().min(0).max(100),
+    })
+    .nullable()
+    .optional(),
   topics: z.array(topicSchema).min(1).max(LIMITS.topics),
   relationships: z.array(relationshipSchema).max(LIMITS.relationships),
 });
@@ -84,6 +104,7 @@ export function newDocument(projectId: string | null): MindmapDocument {
     rootId,
     layout: 'bilateral',
     gap: 32,
+    theme: 'adaptive',
     palette: 'branches',
     background: 'dots',
     topics: [
@@ -101,6 +122,7 @@ export function newDocument(projectId: string | null): MindmapDocument {
         x: 0,
         y: 0,
         style: { ...defaultStyle(), fontSize: 22, bold: true },
+        styleOverrides: {},
       },
     ],
     relationships: [],
@@ -171,20 +193,32 @@ export function descendants(d: MindmapDocument, ids: readonly string[]): Set<str
 }
 export function topSelection(d: MindmapDocument, ids: readonly string[]): string[] {
   const selected = new Set(ids),
-    byId = new Map(d.topics.map((t) => [t.id, t]));
-  return d.topics
-    .filter((t) => {
-      if (!selected.has(t.id)) return false;
-      let p = t.parentId;
-      while (p) {
-        if (selected.has(p)) return false;
-        p = byId.get(p)?.parentId ?? null;
-      }
-      return true;
-    })
-    .map((t) => t.id);
+    groups = new Map<string | null, Topic[]>();
+  for (const t of d.topics) {
+    const group = groups.get(t.parentId) ?? [];
+    group.push(t);
+    groups.set(t.parentId, group);
+  }
+  for (const group of groups.values()) group.sort((a, b) => a.order - b.order);
+  const stack = [...(groups.get(null) ?? [])].reverse(),
+    result: string[] = [];
+  while (stack.length) {
+    const topic = stack.pop()!;
+    if (selected.has(topic.id)) result.push(topic.id);
+    else stack.push(...[...(groups.get(topic.id) ?? [])].reverse());
+  }
+  return result;
 }
 export type Command =
+  | { type: 'theme'; theme: NonNullable<MindmapDocument['theme']>; clearOverrides: boolean }
+  | {
+      type: 'format';
+      ids: string[];
+      style: Partial<TopicStyle>;
+      scope: 'node' | 'branch';
+      replace?: boolean;
+      unset?: (keyof TopicStyle)[];
+    }
   | { type: 'add'; parentId: string | null; afterId?: string; position?: { x: number; y: number } }
   | {
       type: 'topics';
@@ -196,10 +230,31 @@ export type Command =
   | { type: 'positions'; positions: { id: string; x: number; y: number }[] }
   | { type: 'lock'; ids: string[]; locked: boolean; positions: { id: string; x: number; y: number }[] }
   | { type: 'delete'; ids: string[]; promote: boolean }
-  | { type: 'document'; patch: Partial<Pick<MindmapDocument, 'title' | 'layout' | 'gap' | 'palette' | 'background'>> }
+  | {
+      type: 'document';
+      patch: Partial<Pick<MindmapDocument, 'title' | 'layout' | 'gap' | 'palette' | 'background' | 'backgroundImage'>>;
+    }
   | { type: 'relationship'; relationship: Relationship }
   | { type: 'deleteRelationship'; id: string }
   | { type: 'paste'; branch: Branch; parentId: string };
+export type MovePlacement = 'before' | 'child' | 'after';
+/** Index is measured after removing the moving roots, matching the move command. */
+export function previewMove(
+  d: MindmapDocument,
+  selected: string[],
+  targetId: string,
+  placement: MovePlacement,
+): Extract<Command, { type: 'move' }> | null {
+  const ids = topSelection(d, selected),
+    target = d.topics.find((t) => t.id === targetId);
+  if (!ids.length || ids.includes(d.rootId) || !target || descendants(d, ids).has(targetId)) return null;
+  if (target.role === 'main' && placement !== 'child') return null;
+  const parentId = placement === 'child' ? target.id : target.parentId;
+  const group = children(d, parentId).filter((t) => !ids.includes(t.id));
+  const index =
+    placement === 'child' ? group.length : group.findIndex((t) => t.id === targetId) + (placement === 'after' ? 1 : 0);
+  return { type: 'move', ids, parentId, index };
+}
 export interface Branch {
   topics: Topic[];
   relationships: Relationship[];
@@ -261,14 +316,41 @@ export function applyCommand(document: MindmapDocument, command: Command): Mindm
         x: command.position?.x ?? 350,
         y: command.position?.y ?? 250,
         style: defaultStyle(),
+        styleOverrides: {},
       });
       break;
     }
+    case 'theme':
+      d.theme = command.theme;
+      if (command.clearOverrides)
+        for (const t of d.topics) {
+          t.styleOverrides = {};
+          delete t.branchStyle;
+        }
+      break;
+    case 'format':
+      for (const id of command.ids) {
+        const t = get(id);
+        if (command.scope === 'branch') {
+          if (t.parentId !== d.rootId) throw Error('仅一级分支可设置继承样式。');
+          t.branchStyle = command.replace ? { ...command.style } : { ...t.branchStyle, ...command.style };
+          for (const key of command.unset ?? []) delete t.branchStyle[key];
+        } else {
+          t.styleOverrides = command.replace
+            ? { ...command.style }
+            : { ...(t.styleOverrides ?? t.style), ...command.style };
+          for (const key of command.unset ?? []) delete t.styleOverrides[key];
+        }
+      }
+      break;
     case 'topics':
       for (const id of command.ids) {
         const t = get(id);
         Object.assign(t, command.patch);
-        if (command.style) Object.assign(t.style, command.style);
+        if (command.style) {
+          Object.assign(t.style, command.style);
+          if (t.styleOverrides) Object.assign(t.styleOverrides, command.style);
+        }
       }
       break;
     case 'document':
@@ -341,7 +423,8 @@ export function applyCommand(document: MindmapDocument, command: Command): Mindm
     case 'paste': {
       get(command.parentId).collapsed = false;
       const remap = new Map(command.branch.topics.map((t) => [t.id, uid()]));
-      let order = children(d, command.parentId).length;
+      const firstOrder = children(d, command.parentId).length;
+      const rootOrders = new Map(command.branch.roots.map((id, i) => [id, firstOrder + i]));
       d.topics.push(
         ...command.branch.topics.map((t) => ({
           ...structuredClone(t),
@@ -349,7 +432,7 @@ export function applyCommand(document: MindmapDocument, command: Command): Mindm
           mapId: d.id,
           parentId: command.branch.roots.includes(t.id) ? command.parentId : remap.get(t.parentId!)!,
           role: 'topic' as const,
-          order: command.branch.roots.includes(t.id) ? order++ : t.order,
+          order: rootOrders.get(t.id) ?? t.order,
           x: t.x + 40,
           y: t.y + 40,
         })),
