@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MindmapClipboard } from './clipboard';
 import { structureMove, outlineNavigation } from './keyboard';
 import { MindmapWorkspace } from './workspace';
-import { makeIntent, type Checkpoint, type Intent, type MindmapRepository, type Receipt } from './repository';
+import { createMindmapVersionHistoryTools } from './versionHistoryTools';
+import { makeIntent, type Checkpoint, type Intent, type MindmapRepository, type Receipt, type VersionList, type VersionSnapshot } from './repository';
 import { newDocument, previewMove, type MapRecord } from './domain';
 class MemoryRepository implements MindmapRepository {
+  async versions(id: string): Promise<VersionList> { return { mapId: id, currentRevision: this.records.get(id)?.revision ?? 0, items: [] }; }
+  async version(): Promise<VersionSnapshot> { throw Error('not found'); }
   records = new Map<string, MapRecord>();
   receipts = new Map<string, Receipt>();
   drafts = new Map<string, Checkpoint>();
@@ -85,7 +88,223 @@ afterEach(() => {
   created.length = 0;
   vi.useRealTimers();
 });
+describe('saved map version history', () => {
+  async function fixture() {
+    const { w, r } = setup();
+    const id = (await w.create(null))!;
+    const original = structuredClone(w.get()!.document);
+    w.command({ type: 'document', patch: { title: 'later' } });
+    await w.save();
+    vi.spyOn(r, 'versions').mockResolvedValue({ mapId: id, currentRevision: 2, items: [{ revision: 1, title: original.title, createdAt: 'then' }] });
+    vi.spyOn(r, 'version').mockResolvedValue({ mapId: id, currentRevision: 2, revision: 1, createdAt: 'then', document: original });
+    await w.versions.open(); await w.versions.preview(1);
+    return { w, r, id, original };
+  }
+  it('MCP discovery, scoped authorization, explicit human confirmation and UI consistency', async () => {
+    const { w, id } = await fixture();
+    const tools = createMindmapVersionHistoryTools(w, () => [id]);
+    expect((await tools.handle('tools/list')).tools?.[0]?.inputSchema).toBeTruthy();
+    expect((await tools.run({ action: 'preview', mapId: 'other', revision: 1 })).error?.code).toBe('permission_denied');
+    expect((await tools.run({ action: 'preview', mapId: id, revision: -1 })).error?.code).toBe('invalid_arguments');
+    const p = (await tools.run({ action: 'status', mapId: id })).preview!;
+    const pending = await tools.run({ action: 'request_restore', mapId: id, previewToken: p.token });
+    expect(pending.error?.code).toBe('confirmation_required');
+    expect((await tools.run({ action: 'confirm', mapId: id, confirmationToken: pending.confirmationToken })).error?.code).toBe('confirmation_required');
+    const allowed = createMindmapVersionHistoryTools(w, () => [id], (token) => token === pending.confirmationToken);
+    expect((await allowed.run({ action: 'confirm', mapId: id, confirmationToken: pending.confirmationToken })).error).toBeNull();
+    expect(w.get()!.revision).toBe(3);
+    expect((await allowed.run({ action: 'retry', mapId: id })).error?.code).toBe('unavailable');
+    const hidden = createMindmapVersionHistoryTools(w, () => []);
+    expect((await hidden.run({ action: 'status', mapId: id })).preview).toBeNull();
+  });
+  it('browses dirty unconfirmed text without changing document, selection, undo or edit', async () => {
+    const { w } = await fixture();
+    w.beginEdit(w.get()!.document.rootId); w.input('未确认');
+    const before = w.get()!;
+    await w.versions.preview(1);
+    expect(w.get()).toBe(before);
+    expect(w.versions.restoreBlock()).not.toBeNull();
+    w.versions.close(); expect(w.get()).toBe(before);
+  });
+  it.each(['dirty', 'saving', 'unknown', 'conflict', 'recoveryHold', 'error'] as const)('blocks restore in %s', async (phase) => {
+    const { w, r } = await fixture();
+    w.store.setState((st) => ({ sessions: { ...st.sessions, [st.activeId!]: { ...w.get()!, phase } } }));
+    const count = r.calls.length;
+    expect(w.versions.requestRestore(w.versions.store.getState().preview!.token)).toBeNull();
+    expect(r.calls.length).toBe(count);
+  });
+  it('requires original preview consent, creates a new revision and supports undo and reopen', async () => {
+    const { w, r, id, original } = await fixture();
+    const p = w.versions.store.getState().preview!;
+    expect(await w.versions.confirm('invented')).toBe(false);
+    const confirmation = w.versions.requestRestore(p.token)!;
+    expect(await w.versions.confirm(confirmation)).toBe(true);
+    expect(w.get()!.revision).toBe(3);
+    expect(w.get()!.document).toEqual(original);
+    expect(r.calls.at(-1)!.value).toMatchObject({ kind: 'history', sourceRevision: 1, expectedRevision: 2 });
+    await w.close(); await w.open(id);
+    w.history(false); expect(w.get()!.document.title).toBe('later');
+  });
+  it('lost receipt retries the exact operation and crash recovery recognizes its receipt', async () => {
+    const { w, r, original } = await fixture();
+    r.lose = true;
+    const c = w.versions.requestRestore(w.versions.store.getState().preview!.token)!;
+    expect(await w.versions.confirm(c)).toBe(false);
+    const pending = w.get()!.pending!;
+    expect(w.get()!.phase).toBe('unknown');
+    const recovered = new MindmapWorkspace(r); created.push(recovered);
+    await recovered.initialize();
+    expect(r.records.get(original.id)!.revision).toBe(3);
+    expect(recovered.store.getState().recovered).toEqual([]);
+    expect(await w.save()).toBe(true);
+    expect(r.calls.filter((i) => i.value.operationId === pending.value.operationId)).toHaveLength(1);
+    expect(w.get()!.revision).toBe(3);
+  });
+  it('an original restore receipt cannot clear text edited after its lost response', async () => {
+    const { w, r } = await fixture(); r.lose = true;
+    const c = w.versions.requestRestore(w.versions.store.getState().preview!.token)!;
+    await w.versions.confirm(c);
+    const fixed = w.get()!.pending!;
+    w.command({ type: 'document', patch: { title: '恢复后继续输入' } });
+    expect(await w.save()).toBe(false);
+    expect(w.get()!.document.title).toBe('恢复后继续输入');
+    expect(w.get()!.savedVersion).toBe(fixed.value.localVersion);
+    expect(w.get()!.version).toBeGreaterThan(w.get()!.savedVersion);
+    expect(w.get()!.revision).toBe(3);
+    expect(await w.save()).toBe(true);
+    expect(w.get()!.revision).toBe(4);
+  });
+  it('keeps the fixed restore intent through a pre-commit crash and explicit recovery', async () => {
+    const { w, r, original } = await fixture(); r.fail = true;
+    const c = w.versions.requestRestore(w.versions.store.getState().preview!.token)!;
+    await w.versions.confirm(c);
+    const pending = w.get()!.pending!; w.dispose(); r.fail = false;
+    const recovered = new MindmapWorkspace(r); created.push(recovered); await recovered.initialize();
+    expect(recovered.get(original.id)!.phase).toBe('recoveryHold');
+    await recovered.recover(original.id, false);
+    expect(r.calls.at(-1)!.request).toBe(pending.request);
+    expect(recovered.get()!.revision).toBe(3);
+  });
+  it('cancel ignores late preview delivery and failed reads can retry without touching the draft', async () => {
+    const { w, r } = await fixture();
+    const original = w.versions.store.getState().preview!;
+    const before = w.get()!;
+    let resolve!: (value: VersionSnapshot) => void;
+    vi.mocked(r.version).mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    const reading = w.versions.preview(1); w.versions.cancel(); resolve(original); await reading;
+    expect(w.versions.store.getState().preview).toBeNull();
+    expect(w.versions.store.getState().phase).toBe('idle');
+    vi.mocked(r.version).mockRejectedValueOnce(Error('offline'));
+    expect(await w.versions.preview(1)).toBe(false);
+    expect(w.versions.store.getState().phase).toBe('error');
+    expect(await w.versions.preview(1)).toBe(true);
+    expect(w.get()).toBe(before);
+  });
+  it('rejects later local edits, switch-away/back and stale asynchronous reads', async () => {
+    const { w, r, id } = await fixture();
+    const p = w.versions.store.getState().preview!;
+    w.command({ type: 'document', patch: { title: 'new draft' } });
+    expect(w.versions.requestRestore(p.token)).toBeNull();
+    let resolve!: (v: Awaited<ReturnType<MindmapRepository['version']>>) => void;
+    vi.mocked(r.version).mockImplementation(() => new Promise((done) => { resolve = done; }));
+    const reading = w.versions.preview(1);
+    w.store.setState({ activeId: null }); await w.open(id);
+    resolve(p); await reading;
+    expect(w.versions.store.getState().open).toBe(false);
+    expect(w.versions.store.getState().preview).toBeNull();
+  });
+  it('does not adopt another writer revision, blocks close and preserves restore draft', async () => {
+    const { w, r, id, original } = await fixture();
+    r.records.get(id)!.revision = 9;
+    const c = w.versions.requestRestore(w.versions.store.getState().preview!.token)!;
+    expect(await w.versions.confirm(c)).toBe(false);
+    expect(w.get()!.phase).toBe('conflict'); expect(w.get()!.revision).toBe(2);
+    expect(w.get()!.document).toEqual(original);
+    expect(await w.flush()).toBe(false); expect(w.get()!.pending!.value.expectedRevision).toBe(2);
+  });
+});
 describe('mindmap fixed-intent sessions', () => {
+  it('releases closed geometry while preserving the session and undo/redo on reopen', async () => {
+    const { w } = setup();
+    const id = (await w.create(null))!;
+    w.command({ type: 'topics', ids: [w.get()!.document.rootId], patch: { text: '保留历史' } });
+    await w.save();
+    const history = w.get()!.history;
+    w.measurements.set(id, []);
+    await w.close();
+    expect(w.measurements.has(id)).toBe(false);
+    expect(w.get(id)!.history).toBe(history);
+    await w.open(id);
+    w.history(false);
+    expect(w.get()!.document.topics[0]!.text).not.toBe('保留历史');
+    w.history(true);
+    expect(w.get()!.document.topics[0]!.text).toBe('保留历史');
+  });
+  it.each(['saved', 'unknown', 'conflict', 'recoveryHold'] as const)(
+    'refuses new sessions over the aggregate budget without evicting %s or its history',
+    async (phase) => {
+      const r = new MemoryRepository(),
+        w = new MindmapWorkspace(r, 12000);
+      created.push(w);
+      const id = (await w.create(null))!;
+      w.command({ type: 'topics', ids: [w.get()!.document.rootId], patch: { text: '保护内容' } });
+      await w.save();
+      const s = { ...w.get()!, phase };
+      w.store.setState({ sessions: { [id]: s } });
+      const large = newDocument(null);
+      large.topics[0]!.text = '长'.repeat(4000);
+      r.records.set(large.id, { document: large, revision: 1, deletedAt: null, createdAt: 'now', updatedAt: 'now' });
+      await w.open(large.id);
+      expect(w.store.getState().error).toContain('内存预算');
+      expect(w.get(id)).toBe(s);
+      expect(w.get(large.id)).toBeUndefined();
+      expect(w.store.getState().activeId).toBe(id);
+    },
+  );
+  it('budget refusal preserves a lost-response intent and retries its original receipt', async () => {
+    const r = new MemoryRepository(),
+      w = new MindmapWorkspace(r, 12000);
+    created.push(w);
+    const id = (await w.create(null))!;
+    w.command({ type: 'topics', ids: [w.get()!.document.rootId], patch: { text: '回执丢失仍保留' } });
+    r.lose = true;
+    expect(await w.save()).toBe(false);
+    const pending = w.get()!.pending!,
+      calls = r.calls.length;
+    const large = newDocument(null);
+    large.topics[0]!.text = '长'.repeat(4000);
+    r.records.set(large.id, { document: large, revision: 1, deletedAt: null, createdAt: 'now', updatedAt: 'now' });
+    await w.open(large.id);
+    expect(w.get(id)!.pending).toBe(pending);
+    expect(w.get(id)!.phase).toBe('unknown');
+    expect(await w.save(id)).toBe(true);
+    expect(r.calls).toHaveLength(calls);
+    expect(w.get(id)!.revision).toBe(pending.value.expectedRevision + 1);
+    expect(w.get(id)!.document.topics[0]!.text).toBe('回执丢失仍保留');
+  });
+  it('hydrates protected checkpoints and permits recovery copies above the admission budget', async () => {
+    const { w, r } = setup();
+    const id = (await w.create(null))!;
+    w.beginEdit(w.get()!.document.rootId);
+    w.input('已保存检查点中的未确认草稿');
+    r.fail = true;
+    expect(await w.save()).toBe(false);
+    const pending = w.get()!.pending!;
+    w.dispose();
+    r.fail = false;
+    const next = new MindmapWorkspace(r, 1);
+    created.push(next);
+    await next.initialize();
+    expect(next.get(id)!.phase).toBe('recoveryHold');
+    expect(next.get(id)!.pending!.request).toBe(pending.request);
+    expect(next.retainedBytes()).toBeGreaterThan(next.sessionBudgetBytes);
+    r.records.get(id)!.revision = 3;
+    await next.recover(id, true);
+    expect(next.get()!.document.id).not.toBe(id);
+    expect(next.get()!.document.topics[0]!.text).toBe('已保存检查点中的未确认草稿');
+    expect(r.records.get(id)!.revision).toBe(3);
+    expect(next.get()!.phase).toBe('saved');
+  });
   it.each(['unknown', 'conflict', 'recoveryHold'] as const)(
     'commits a snapshot move once while retaining %s and its draft',
     async (phase) => {

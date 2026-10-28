@@ -24,6 +24,8 @@ import { resourceReference } from '../domain/resourceReferences';
 import type { SelectedResource } from '../services/documentResources';
 import { liveMarkdown } from './markdownLive';
 import { markdownPlainRuns } from './markdownPlainRuns';
+import { attachMarkdownEditor } from '../application/editorPort';
+import { validateSourcePatches } from '../application/markdownPatch';
 
 type DisplayMode = 'source' | 'split' | 'live' | 'preview';
 
@@ -190,6 +192,21 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       ] }),
     });
     view.current = instance;
+    const detachExternal = attachMarkdownEditor(store, { patch: patches => {
+      if (!canEdit.current || instance.state.readOnly || composing.current || instance.compositionStarted ||
+        store.getState().session !== session || session.composing || session.draft.content.format !== 'markdown') return false;
+      const original = instance.state.field(source.source);
+      if (original !== session.draft.content.source) return false;
+      validateSourcePatches(original, patches);
+      const eol = session.draft.content.textFormat.eol;
+      if (patches.some(p => eol === 'crlf' ? /(?<!\r)\n/u.test(p.insert) : p.insert.includes('\r'))) return false;
+      const offset = (n: number) => n - (original.slice(0, n).match(/\r\n/g)?.length ?? 0);
+      const changes = instance.state.changes(patches.map(p => ({ from: offset(p.from), to: offset(p.to), insert: p.insert.replace(/\r\n/g, '\n') })));
+      instance.dispatch({ changes, selection: instance.state.selection.map(changes),
+        annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.external')] });
+      setNotice('外部客户端已局部修改正文；可在当前编辑器撤销。');
+      return true;
+    } });
     appliedInput.current = compatibleInput;
     store.getState().documentExport.getState().setGuard(() => !composing.current && !instance.compositionStarted && store.getState().session === session);
     const resourceEditor = { noteId: session.noteId, insert: (resources: Parameters<typeof resourceReference>[0][]) => {
@@ -205,7 +222,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       const session = store.getState().session;
       return { result: analysisRef.current, noteId: session?.noteId ?? '', version: session?.localVersion ?? -1, enabled: settings.getState().value.sync && modeRef.current === 'split' };
     }) : () => undefined;
-    return () => { stopScroll(); store.getState().documentExport.getState().setGuard(null); if (store.getState().resourceTasks.getState().editor === resourceEditor) store.getState().resourceTasks.getState().setEditor(null); analysisRef.current = null; view.current = null; instance.destroy(); };
+    return () => { detachExternal(); stopScroll(); store.getState().documentExport.getState().setGuard(null); if (store.getState().resourceTasks.getState().editor === resourceEditor) store.getState().resourceTasks.getState().setEditor(null); analysisRef.current = null; view.current = null; instance.destroy(); };
     // Each EditorHost is keyed by note ID. Save receipts never recreate or replace this state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);

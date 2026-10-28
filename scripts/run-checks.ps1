@@ -4,6 +4,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $out = Join-Path $root ('docs/audit/checks-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $out | Out-Null
 $checks = @(
+    @{ name = 'mcp-capabilities'; command = 'python'; arguments = @('scripts/mcp-capabilities.py', '--check') },
     @{ name = 'typecheck'; command = 'npm.cmd'; arguments = @('run', 'typecheck') },
     @{ name = 'lint'; command = 'npm.cmd'; arguments = @('run', 'lint') },
     @{ name = 'test'; command = 'npm.cmd'; arguments = @('test') },

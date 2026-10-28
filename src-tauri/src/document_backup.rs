@@ -1,5 +1,6 @@
 //! T12 document snapshots and independent copies, through the existing SQL plugin pool.
 use crate::document_backup_format as fmt;
+use crate::document_backup_mindmap as maps;
 use fmt::{content, digest, rows, s, TABLES};
 use serde_json::{json, Value};
 use sqlx::{Row, SqlitePool};
@@ -60,7 +61,7 @@ fn cancel_check(job: &Job) -> Result<(), String> {
         Ok(())
     }
 }
-fn uuid(id: &str, kind: &str, key: &str) -> String {
+pub(crate) fn uuid(id: &str, kind: &str, key: &str) -> String {
     let mut h =
         digest(format!("mosaicmind.backup-map.v1\0{id}\0{kind}\0{key}").as_bytes()).into_bytes();
     h[12] = b'5';
@@ -99,7 +100,7 @@ fn summary(id: &str, job: &Job) -> Value {
             })
             .count()
     });
-    json!({"id":id,"phase":job.phase,"format":if job.snapshot["legacy"]==true{"v1 旧笔记"}else{"v2 文档资源包"},"createdAt":job.snapshot["createdAt"],"notes":count("notes"),"history":count("note_versions"),"resources":count("asset_records"),"trash":rows(&job.snapshot,"notes").map_or(0,|a|a.iter().filter(|r|!r["deleted_at"].is_null()).count()),"bytes":bytes,"records":count("notes")+count("note_versions"),"external":external,"legacy":job.snapshot["legacy"],"packageHash":job.package_hash,"mapping":job.mapping,"result":job.result})
+    json!({"id":id,"phase":job.phase,"format":if job.snapshot["legacy"]==true{"v1 旧笔记"}else if job.snapshot["version"]==3{"v3 笔记与导图资源包"}else{"v2 文档资源包"},"createdAt":job.snapshot["createdAt"],"mindmaps":count("mindmap_documents"),"mindmapHistory":count("mindmap_versions"),"backgrounds":maps::backgrounds(&job.snapshot),"notes":count("notes"),"history":count("note_versions"),"resources":count("asset_records"),"trash":rows(&job.snapshot,"notes").map_or(0,|a|a.iter().filter(|r|!r["deleted_at"].is_null()).count()),"bytes":bytes,"records":count("notes")+count("note_versions"),"external":external,"legacy":job.snapshot["legacy"],"packageHash":job.package_hash,"mapping":job.mapping,"result":job.result})
 }
 pub(crate) async fn snapshot(p: &SqlitePool) -> Result<Value, String> {
     let mut tx = p.begin().await.map_err(err)?;
@@ -112,9 +113,9 @@ pub(crate) async fn snapshot(p: &SqlitePool) -> Result<Value, String> {
         .fetch_one(&mut *tx)
         .await
         .map_err(err)?;
-    let mut v = fmt::new_snapshot(&now);
+    let mut v = maps::new_snapshot(&now);
     let mut budget = 0usize;
-    for (table, columns) in TABLES.iter().filter(|(t, _)| *t != "bindings") {
+    for (table, columns) in maps::tables(&v).iter().filter(|(t, _)| *t != "bindings") {
         let filter=match *table{
     "asset_records"=>" WHERE id IN (SELECT asset_id FROM asset_attachments)",
     "tags"=>" WHERE id IN (SELECT tag_id FROM note_tags UNION SELECT tag_id FROM note_tag_links)",_=>""};
@@ -187,7 +188,7 @@ fn verify_resource(path: &Path, size: u64, hash: &str) -> Result<(), String> {
 }
 async fn plan(p: &SqlitePool, root: &Path, id: &str, v: &Value) -> Result<(Value, Value), String> {
     let mut mapping = json!({});
-    for (table, cols) in TABLES {
+    for (table, cols) in maps::tables(v).iter() {
         if cols.starts_with("id,") && *table != "bindings" {
             let mut map = serde_json::Map::new();
             for r in rows(v, table)? {
@@ -197,6 +198,7 @@ async fn plan(p: &SqlitePool, root: &Path, id: &str, v: &Value) -> Result<(Value
             mapping[table] = Value::Object(map);
         }
     }
+    maps::plan(v, id, &mut mapping)?;
     mapping["bindings"] = json!({});
     for b in rows(v, "bindings")? {
         let key = format!("{}:{}", s(b, "note_id")?, s(b, "id")?);
@@ -288,7 +290,7 @@ fn selected(file: &mut File) -> Result<(Value, String), String> {
     let mut magic = [0; 8];
     file.read_exact(&mut magic).map_err(err)?;
     file.seek(SeekFrom::Start(0)).map_err(err)?;
-    if &magic == fmt::MAGIC {
+    if &magic == fmt::MAGIC || &magic == fmt::MAGIC_V3 {
         fmt::verify_archive(file)
     } else {
         legacy(file)
@@ -322,6 +324,7 @@ pub async fn begin_document_backup(
     if jobs.len() >= 4 {
         return Err("请先关闭已结束的备份结果".into());
     }
+    guard_new_task(&p, &private(&app)?, &id, &app.config().identifier).await?;
     let (v, source, hash) = if mode == "create" {
         let v = snapshot(&p).await?;
         fault(&app, "after-snapshot-pause")?;
@@ -366,6 +369,10 @@ pub async fn begin_document_backup(
     } else {
         (json!({}), json!({}))
     };
+    if mode == "restore" {
+        // Mapping can increase UTF-8 bytes; reject that budget before confirmation/files/transaction.
+        fmt::validate(&remap(&v, &mapping)?)?;
+    }
     let cancel = Arc::new(AtomicBool::new(false));
     state
         .cancel
@@ -621,7 +628,10 @@ pub async fn finish_document_backup(
 }
 fn remap(v: &Value, mapping: &Value) -> Result<Value, String> {
     let mut result = v.clone();
-    for (table, _) in TABLES {
+    for (table, _) in maps::tables(v).iter() {
+        if table.starts_with("mindmap_") {
+            continue;
+        }
         for (row, original) in result["tables"][table]
             .as_array_mut()
             .ok_or("表无效")?
@@ -704,9 +714,10 @@ fn remap(v: &Value, mapping: &Value) -> Result<Value, String> {
             }
         }
     }
+    maps::remap(v, mapping, &mut result)?;
     Ok(result)
 }
-async fn insert(
+pub(crate) async fn insert(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     table: &str,
     cols: &str,
@@ -744,7 +755,11 @@ async fn receipt(p: &SqlitePool, id: &str, request_hash: &str) -> Result<Option<
             let result = fmt::json_limited(result.as_bytes())?;
             fmt::exact(
                 &result,
-                "operationId,packageHash,notes,history,resources,mapping,committed",
+                if result.get("mindmaps").is_some() {
+                    "operationId,packageHash,notes,history,resources,mapping,committed,mindmaps,mindmapHistory"
+                } else {
+                    "operationId,packageHash,notes,history,resources,mapping,committed"
+                },
             )?;
             if result["operationId"] != id
                 || result["committed"] != true
@@ -767,6 +782,7 @@ async fn receipt(p: &SqlitePool, id: &str, request_hash: &str) -> Result<Option<
                     return Err("恢复回执数量与原映射不符，保持未知".into());
                 }
             }
+            maps::verify_receipt(p, &result).await?;
             let map = serde_json::to_string(&result["mapping"]).map_err(err)?;
             let notes: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM json_each(?,'$.notes') m JOIN notes n ON n.id=m.value",
@@ -865,9 +881,13 @@ async fn commit(
     } else {
         Some(crate::document_export::pin_directory(&root.join("assets"))?)
     };
-    let result = json!({"operationId":id,"packageHash":intent["packageHash"],"notes":rows(&v,"notes")?.len(),"history":rows(&v,"note_versions")?.len(),"resources":rows(&v,"asset_records")?.len(),"mapping":m,"committed":true});
+    let mut result = json!({"operationId":id,"packageHash":intent["packageHash"],"notes":rows(&v,"notes")?.len(),"history":rows(&v,"note_versions")?.len(),"resources":rows(&v,"asset_records")?.len(),"mapping":m,"committed":true});
+    if source["version"] == 3 {
+        result["mindmaps"] = json!(rows(&v, "mindmap_documents")?.len());
+        result["mindmapHistory"] = json!(rows(&v, "mindmap_versions")?.len());
+    }
     sqlx::query("INSERT INTO document_backup_restores(operation_id,request_hash,package_hash,result_json) VALUES(?,?,?,?)").bind(id).bind(&request_hash).bind(s(intent,"packageHash")?).bind(serde_json::to_string(&result).map_err(err)?).execute(&mut *tx).await.map_err(err)?;
-    for (table, cols) in TABLES
+    for (table, cols) in maps::tables(&v)
         .iter()
         .filter(|(t, _)| !["bindings", "folders", "note_history_state"].contains(t))
     {
@@ -981,6 +1001,7 @@ async fn commit(
         let metadata = json!({"id":old["id"],"operationId":old["operation_id"],"restoredFrom":old["restored_from"],"contentHash":old["content_hash"],"snapshotHash":old["snapshot_hash"],"hashState":old["hash_state"]});
         sqlx::query("INSERT INTO document_backup_provenance(restore_operation_id,version_id,source_json) VALUES(?,?,?)").bind(id).bind(s(new,"id")?).bind(serde_json::to_string(&metadata).map_err(err)?).execute(&mut *tx).await.map_err(err)?;
     }
+    maps::projections(&mut tx, &v).await?;
     if let Some(app) = app {
         fault(app, "before-commit")?;
         fault(app, "before-commit-pause")?;
@@ -1024,6 +1045,34 @@ fn load_intent(dir: &Path, id: &str, app_id: &str) -> Result<Value, String> {
         return Err("恢复意图的操作/目标身份不符".into());
     }
     Ok(v)
+}
+async fn guard_new_task(p: &SqlitePool, dir: &Path, id: &str, app_id: &str) -> Result<(), String> {
+    let mut intents = 0;
+    for (index, entry) in fs::read_dir(dir).map_err(err)?.enumerate() {
+        if index >= 100000 {
+            return Err("恢复目录超预算，无法确认原操作；停止新任务".into());
+        }
+        let path = entry.map_err(err)?.path();
+        if path.extension().is_none_or(|s| s != "intent") {
+            continue;
+        }
+        intents += 1;
+        if intents > 64 {
+            return Err("恢复意图超过 64 条，停止新任务".into());
+        }
+        let prior = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .ok_or("恢复意图名称无效")?;
+        if prior == id {
+            return Err("此操作已有持久意图；请继续原恢复，不能重新选择包".into());
+        }
+        let intent = load_intent(dir, prior, app_id)?;
+        if checked_receipt(p, &intent).await?.is_none() {
+            return Err(format!("原恢复 {prior} 尚未确认提交；不能另开任务"));
+        }
+    }
+    Ok(())
 }
 fn restore_files(
     dir: &Path,

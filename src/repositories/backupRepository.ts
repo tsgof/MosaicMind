@@ -4,7 +4,7 @@ import { backupNoteSchema } from '../domain/backup';
 import { RepositoryError } from '../domain/notes';
 import { decodeNoteContent } from '../domain/noteContent';
 import { invoke } from '@tauri-apps/api/core';
-import { backupSummarySchema, type DocumentBackupPort, type RestoreResult } from '../domain/documentBackup';
+import { backupSummarySchema, restoreResultSchema, type DocumentBackupPort } from '../domain/documentBackup';
 
 /** Native T12 adapter shares the existing database pool, tables and managed asset files.
  * Only one bounded content record crosses IPC; resource bytes stay in native streams. */
@@ -16,8 +16,8 @@ export class DocumentBackupRepository implements DocumentBackupPort {
   record(id: string, index: number) { return invoke<{ raw: string; key: string; noteId: string }>('document_backup_record', { id, index, targets: null }); }
   async check(id: string, index: number, targets: Parameters<DocumentBackupPort['check']>[2]) { await invoke('document_backup_record', { id, index, targets }); }
   async finish(id: string) { return backupSummarySchema.parse(await invoke('finish_document_backup', { id })); }
-  confirm(id: string) { return invoke<RestoreResult>('confirm_document_restore', { id }); }
-  inspect() { return invoke<RestoreResult[]>('inspect_document_restores'); }
+  async confirm(id: string) { return restoreResultSchema.parse(await invoke('confirm_document_restore', { id })); }
+  async inspect() { return restoreResultSchema.array().parse(await invoke('inspect_document_restores')); }
   cancel(id: string) { return invoke<void>('cancel_document_backup', { id }); }
   release(id: string) { return invoke<void>('release_document_backup', { id }); }
 }

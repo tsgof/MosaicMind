@@ -15,5 +15,12 @@ for map_id, raw in db.execute('select id,snapshot_json from mindmap_documents'):
     assert sorted(relationships, key=lambda r:r['id']) == sorted(d['relationships'], key=lambda r:r['id'])
     assert sum(t['role']=='main' for t in topics) == 1
 result = {'passed':True,'phase':phase,'maps':db.execute('select count(*) from mindmap_documents').fetchone()[0], 'topics':db.execute('select count(*) from mindmap_topics').fetchone()[0], 'receipts':db.execute('select count(*) from mindmap_operations').fetchone()[0], 'checkpoints':db.execute('select count(*) from mindmap_checkpoints').fetchone()[0], 'notes':db.execute('select count(*) from notes').fetchone()[0]}
+if phase == 'natural-soak':
+    expected = json.loads(pathlib.Path(out, 'soak-pre-close.json').read_text(encoding='utf-8'))
+    assert expected['editing'], 'Normal close must exercise an actual unconfirmed editor draft'
+    final = json.loads(db.execute('select snapshot_json from mindmap_documents where id=?', (expected['mapId'],)).fetchone()[0])
+    assert next(t for t in final['topics'] if t['id'] == final['rootId'])['text'] == expected['expectedText']
+    assert result['checkpoints'] == 0, 'Successful close must acknowledge/clear the synthetic saved checkpoints'
+    result['guardedCloseDraftPersisted'] = True
 pathlib.Path(out, phase+'-physical.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
 print(json.dumps(result))

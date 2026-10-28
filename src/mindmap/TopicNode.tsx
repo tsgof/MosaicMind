@@ -12,6 +12,7 @@ export type TopicFlowNode = Node<
     edit: string | null;
     workspace: MindmapWorkspace;
     drop: boolean;
+    searchActive?: boolean;
     relationEndpoint?: boolean;
     endpointCandidate?: boolean;
     hiddenRelations?: { total: number; internal: number } | undefined;
@@ -31,28 +32,7 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
     }
   }, [editing]);
   return (
-    <div
-      className={`map-topic ${t.role === 'main' ? 'map-topic-root' : ''} ${selected ? 'is-selected' : ''} ${data.drop ? 'is-drop-target' : ''} ${data.relationEndpoint ? 'is-relation-endpoint' : ''} ${data.endpointCandidate ? 'is-endpoint-candidate' : ''}`}
-      data-shape={t.style.shape ?? 'rounded'}
-      style={{
-        fontSize: t.style.fontSize,
-        fontWeight: t.style.bold ? 600 : 400,
-        color: t.style.color ?? undefined,
-        background: t.style.fill ?? undefined,
-        borderColor: t.style.border ?? data.branchColor,
-      }}
-    >
-      {t.style.shape === 'diamond' && (
-        <svg className="map-topic-diamond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <polygon
-            points="50,1 99,50 50,99 1,50"
-            fill={t.style.fill ?? 'var(--surface)'}
-            stroke={t.style.border ?? data.branchColor}
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      )}
+    <>
       <Handle type="target" position={data.side === 'left' ? Position.Right : Position.Left} isConnectable={false} />
       {t.role === 'main' ? (
         <>
@@ -67,77 +47,101 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
           isConnectable={false}
         />
       )}
-      {edit !== null ? (
-        <textarea
-          ref={ref}
-          className="map-topic-input nodrag nopan nowheel"
-          aria-label="编辑主题文字"
-          value={edit}
-          maxLength={4096}
-          onChange={(e) => {
-            if (ownsInput()) workspace.input(e.target.value);
-          }}
-          onCompositionStart={() => {
-            compositionEpoch.current++;
-            if (ownsInput()) workspace.composition(true);
-          }}
-          onCompositionEnd={() => {
-            const epoch = compositionEpoch.current;
-            setTimeout(() => {
-              if (compositionEpoch.current === epoch && ownsInput()) workspace.composition(false);
-            }, 0);
-          }}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (!ownsInput()) return;
-            if (e.nativeEvent.isComposing || e.keyCode === 229 || workspace.get()?.composing || e.defaultPrevented)
-              return;
-            if (e.repeat) {
-              if (e.key === 'Enter') e.preventDefault();
-              return;
-            }
-            if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-              e.preventDefault();
-              workspace.addRelative('sibling', true);
-            }
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              const canvas = e.currentTarget.closest<HTMLElement>('.map-canvas');
-              workspace.finishEdit(false);
-              requestAnimationFrame(() => canvas?.focus({ preventScroll: true }));
-            }
-          }}
-          onBlur={() => {
-            if (ownsInput() && !workspace.get()?.composing) workspace.finishEdit(true);
-          }}
-        />
-      ) : (
-        <span className="map-topic-text">{t.text || '空主题'}</span>
-      )}
-      {data.hiddenRelations && (
-        <button
-          type="button"
-          className="map-hidden-relations nodrag nopan"
-          aria-label={`查看隐藏关系 ${data.hiddenRelations.total} 条，其中内部 ${data.hiddenRelations.internal} 条`}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!workspace.get()?.composing) {
-              workspace.select([t.id]);
-              workspace.view({ inspector: true });
-            }
-          }}
-        >
-          关系 {data.hiddenRelations.total} · 内部 {data.hiddenRelations.internal}
-        </button>
-      )}
-      {(t.note || t.locked || t.collapsed) && (
-        <span className="map-topic-badges">
-          {t.note && <FileText size={12} aria-label="有备注" />}
-          {t.locked && <LockKeyhole size={12} aria-label="位置已锁定" />}
-          {t.collapsed && <span title="隐藏的后代主题数量">+{data.descendantCount}</span>}
-        </span>
-      )}
-    </div>
+      <div
+        className={`map-topic ${t.role === 'main' ? 'map-topic-root' : ''} ${selected ? 'is-selected' : ''} ${data.searchActive ? 'is-search-active' : ''} ${data.drop ? 'is-drop-target' : ''} ${data.relationEndpoint ? 'is-relation-endpoint' : ''} ${data.endpointCandidate ? 'is-endpoint-candidate' : ''}`}
+        data-shape={t.style.shape ?? 'rounded'}
+        style={{
+          fontSize: t.style.fontSize,
+          fontWeight: t.style.bold ? 600 : 400,
+          color: t.style.color ?? undefined,
+          background: t.style.fill ?? undefined,
+          borderColor: t.style.border ?? data.branchColor,
+        }}
+      >
+        {t.style.shape === 'diamond' && (
+          <svg className="map-topic-diamond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            <polygon
+              points="50,1 99,50 50,99 1,50"
+              fill={t.style.fill ?? 'var(--surface)'}
+              stroke={t.style.border ?? data.branchColor}
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        )}
+        {edit !== null ? (
+          <textarea
+            ref={ref}
+            className="map-topic-input nodrag nopan nowheel"
+            aria-label="编辑主题文字"
+            value={edit}
+            maxLength={4096}
+            onChange={(e) => {
+              if (ownsInput()) workspace.input(e.target.value);
+            }}
+            onCompositionStart={() => {
+              compositionEpoch.current++;
+              if (ownsInput()) workspace.composition(true);
+            }}
+            onCompositionEnd={() => {
+              const epoch = compositionEpoch.current;
+              setTimeout(() => {
+                if (compositionEpoch.current === epoch && ownsInput()) workspace.composition(false);
+              }, 0);
+            }}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (!ownsInput()) return;
+              if (e.nativeEvent.isComposing || e.keyCode === 229 || workspace.get()?.composing || e.defaultPrevented)
+                return;
+              if (e.repeat) {
+                if (e.key === 'Enter') e.preventDefault();
+                return;
+              }
+              if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                workspace.addRelative('sibling', true);
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                const canvas = e.currentTarget.closest<HTMLElement>('.map-canvas');
+                workspace.finishEdit(false);
+                requestAnimationFrame(() => canvas?.focus({ preventScroll: true }));
+              }
+            }}
+            onBlur={() => {
+              if (ownsInput() && !workspace.get()?.composing && !workspace.search.store.getState().open && !workspace.versions.store.getState().open)
+                workspace.finishEdit(true);
+            }}
+          />
+        ) : (
+          <span className="map-topic-text">{t.text || '空主题'}</span>
+        )}
+        {data.hiddenRelations && (
+          <button
+            type="button"
+            className="map-hidden-relations nodrag nopan"
+            aria-label={`查看隐藏关系 ${data.hiddenRelations.total} 条，其中内部 ${data.hiddenRelations.internal} 条`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!workspace.get()?.composing) {
+                workspace.select([t.id]);
+                workspace.view({ inspector: true });
+              }
+            }}
+          >
+            关系 {data.hiddenRelations.total} · 内部 {data.hiddenRelations.internal}
+          </button>
+        )}
+        {(t.note || t.locked || t.collapsed) && (
+          <span className="map-topic-badges">
+            {t.note && <FileText size={12} aria-label="有备注" />}
+            {t.locked && <LockKeyhole size={12} aria-label="位置已锁定" />}
+            {t.collapsed && <span title="隐藏的后代主题数量">+{data.descendantCount}</span>}
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 export const TopicNode = memo(TopicNodeView);

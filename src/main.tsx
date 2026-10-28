@@ -20,6 +20,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { MindmapWorkspace } from './mindmap/workspace';
 import { NativeMindmapRepository } from './mindmap/repository';
+import { createConnections, type Connections } from './application/connections';
 
 export function Bootstrap() {
   const [store, setStore] = useState<WorkspaceStore | null>(null);
@@ -30,6 +31,7 @@ export function Bootstrap() {
   const [explorer, setExplorer] = useState<ExplorerRepository | undefined>();
   const [viewStore, setViewStore] = useState<ViewWorkspaceStore | undefined>();
   const [mindmaps, setMindmaps] = useState<MindmapWorkspace | undefined>();
+  const [connections, setConnections] = useState<Connections | undefined>();
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -37,6 +39,7 @@ export function Bootstrap() {
   useEffect(() => {
     let cancelled = false;
     let current: WorkspaceStore | null = null;
+    let external: Connections | undefined;
     let mapWorkspace: MindmapWorkspace | null = null;
     let unlisten: (() => void) | undefined;
     if (!isTauri()) {
@@ -76,16 +79,20 @@ export function Bootstrap() {
         }
         if (cancelled) { unlisten(); current.getState().dispose(); return; }
         await current.getState().initialize();
+        external = createConnections(repository, current);
+        await external.initialize();
+        if (cancelled) { external.dispose(); return; }
+        setConnections(external);
         if (!cancelled) { setMindmaps(mapWorkspace); setBackups(backupService); setLibrary(library); setAi(ai); setCore(core); setExplorer(explorer); setViewStore(viewWorkspace); setProjects(projects); setStore(current); setError(null); }
         else current.getState().dispose();
       } catch {
         if (!cancelled) setError('无法打开本地数据库。请检查磁盘空间与文件权限，然后重试。');
       }
     })();
-    return () => { cancelled = true; unlisten?.(); current?.getState().dispose(); mapWorkspace?.dispose(); };
+    return () => { cancelled = true; unlisten?.(); external?.dispose(); current?.getState().dispose(); mapWorkspace?.dispose(); };
   }, [attempt]);
 
-  if (store) return <App store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} mindmaps={mindmaps} projects={projects} onProjectsChanged={setProjects} />;
+  if (store) return <App connections={connections} store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} mindmaps={mindmaps} projects={projects} onProjectsChanged={setProjects} />;
   return <div className="boot-screen" role="status"><h1>MosaicMind</h1><p>{error ?? '正在打开本地工作区…'}</p>{error && isTauri() && <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试</button>}</div>;
 }
 

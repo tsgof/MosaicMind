@@ -45,6 +45,7 @@ async fn database(root: &Path) -> SqlitePool {
         include_str!("../migrations/0014_note_history.sql"),
         include_str!("../migrations/0015_document_backups.sql"),
         include_str!("../migrations/0016_document_workflow.sql"),
+        include_str!("../migrations/0017_standalone_mindmaps.sql"),
     ] {
         sqlx::raw_sql(sql).execute(&p).await.unwrap();
     }
@@ -87,6 +88,181 @@ fn rejects_duplicate_json_keys_escaped_duplicates_and_deep_nesting() {
     }
     let deep = format!("{}0{}", "[".repeat(150), "]".repeat(150));
     assert!(fmt::json_limited(deep.as_bytes()).is_err());
+}
+
+fn map_document() -> Value {
+    use base64::Engine;
+    let mut image = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::new_rgb8(3, 4)
+        .write_to(&mut image, image::ImageFormat::Png)
+        .unwrap();
+    let topics:Vec<Value>=(0..4).map(|i|json!({"id":format!("topic-{i}"),"mapId":"synthetic-map","parentId":if i==0{Value::Null}else{json!("topic-0")},"role":if i==0{"main"}else{"topic"},"order":if i==0{0}else{i-1},"text":"中文组合 e\u{301} 🧩".repeat(60),"note":"长备注\r\n".repeat(200),"side":"auto","collapsed":i==1,"locked":false,"x":0,"y":0,"style":{"fontSize":16,"width":180,"color":null,"fill":null,"border":null,"bold":false,"shape":"diamond"},"styleOverrides":{"fill":"#123456"},"branchStyle":{}})).collect();
+    let relations:Vec<Value>=(1..4).map(|i|json!({"id":format!("relation-{i}"),"mapId":"synthetic-map","sourceId":format!("topic-{i}"),"targetId":format!("topic-{}",if i==3{1}else{i+1}),"label":"多关系备注","direction":"both","line":"dashed","color":"#123456","routing":{"kind":"curve","bend":60}})).collect();
+    json!({"schemaVersion":1,"id":"synthetic-map","projectId":null,"title":"中文背景导图","rootId":"topic-0","layout":"bilateral","gap":32,"palette":"branches","background":"dots","theme":"midnight","topics":topics,"relationships":relations,"backgroundImage":{"data":format!("data:image/png;base64,{}",base64::engine::general_purpose::STANDARD.encode(image.into_inner())),"fit":"tile","opacity":35}})
+}
+async fn seed_map(p: &SqlitePool) -> Value {
+    let mut d = map_document();
+    for rev in 0..3 {
+        d["title"] = json!(format!("中文背景导图 {rev}"));
+        let req=json!({"operationId":format!("map-seed-{rev}"),"mapId":"synthetic-map","sessionId":"synthetic-session","localVersion":rev,"expectedRevision":rev,"kind":if rev==0{"create"}else{"save"},"snapshot":d}).to_string();
+        crate::mindmap::commit(p, &req, &digest(req.as_bytes()))
+            .await
+            .unwrap();
+    }
+    d
+}
+#[test]
+fn v3_mixed_roundtrip_history_background_mapping_idempotency_and_reopen() {
+    tauri::async_runtime::block_on(async {
+        let root = dir();
+        let p = database(&root).await;
+        base(&p).await;
+        let original = seed_map(&p).await;
+        let mut v = snapshot(&p).await.unwrap();
+        check_all(&mut v);
+        assert_eq!(v["version"], 3);
+        assert_eq!(maps::backgrounds(&v), 4);
+        fmt::validate(&v).unwrap();
+        let package = root.join("v3.package");
+        archive(&package, &v, None, &root, &AtomicBool::new(false)).unwrap();
+        assert_eq!(&fs::read(&package).unwrap()[..8], fmt::MAGIC_V3);
+        let (decoded, _) = selected(&mut open(&package).unwrap()).unwrap();
+        assert_eq!(decoded, v);
+        let intent = intent(&p, &root, &v).await;
+        let result = commit(&p, &root, &intent, &v, None).await.unwrap();
+        assert_eq!(result["mindmaps"], 1);
+        assert_eq!(result["mindmapHistory"], 3);
+        assert_eq!(result, commit(&p, &root, &intent, &v, None).await.unwrap());
+        let restored = s(&result["mapping"]["mindmap_documents"], "synthetic-map").unwrap();
+        let raw: String =
+            sqlx::query_scalar("SELECT snapshot_json FROM mindmap_documents WHERE id=?")
+                .bind(restored)
+                .fetch_one(&p)
+                .await
+                .unwrap();
+        let d: Value = serde_json::from_str(&raw).unwrap();
+        crate::mindmap_io::validate_exchange(
+            &json!({"format":"mosaicmind-mindmap","formatVersion":1,"document":d}),
+        )
+        .unwrap();
+        assert_eq!(d["backgroundImage"], original["backgroundImage"]);
+        assert_eq!(d["topics"][1]["collapsed"], true);
+        assert_eq!(d["topics"][1]["text"], original["topics"][1]["text"]);
+        let topics: i64 = sqlx::query_scalar("SELECT count(*) FROM mindmap_topics WHERE map_id=?")
+            .bind(restored)
+            .fetch_one(&p)
+            .await
+            .unwrap();
+        assert_eq!(topics, 4);
+        let rels: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM mindmap_relationships WHERE map_id=?")
+                .bind(restored)
+                .fetch_one(&p)
+                .await
+                .unwrap();
+        assert_eq!(rels, 3);
+        let versions: Vec<String> =
+            sqlx::query_scalar("SELECT snapshot_json FROM mindmap_versions WHERE map_id=?")
+                .bind(restored)
+                .fetch_all(&p)
+                .await
+                .unwrap();
+        for raw in versions {
+            let h: Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(h["topics"][0]["id"], d["topics"][0]["id"]);
+            crate::mindmap::validate(&h).unwrap();
+        }
+        let source: String = sqlx::query_scalar(
+            "SELECT snapshot_json FROM mindmap_documents WHERE id='synthetic-map'",
+        )
+        .fetch_one(&p)
+        .await
+        .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&source).unwrap(), original);
+        p.close().await;
+        let p = database_reopen(&root).await;
+        assert!(checked_receipt(&p, &intent).await.unwrap().is_some());
+        let mut next = snapshot(&p).await.unwrap();
+        check_all(&mut next);
+        fmt::validate(&next).unwrap();
+        assert_eq!(rows(&next, "mindmap_documents").unwrap().len(), 2);
+        p.close().await;
+        fs::remove_dir_all(root).unwrap();
+    });
+}
+async fn database_reopen(root: &Path) -> SqlitePool {
+    SqlitePoolOptions::new()
+        .max_connections(2)
+        .connect_with(
+            SqliteConnectOptions::new()
+                .filename(root.join("mosaicmind.db"))
+                .foreign_keys(true),
+        )
+        .await
+        .unwrap()
+}
+#[test]
+fn v3_rejects_corrupt_schema_relations_background_budget_and_rolls_back_batch() {
+    tauri::async_runtime::block_on(async {
+        let root = dir();
+        let p = database(&root).await;
+        base(&p).await;
+        seed_map(&p).await;
+        let mut v = snapshot(&p).await.unwrap();
+        check_all(&mut v);
+        for mutation in 0..6 {
+            let mut bad = v.clone();
+            let mut d = map_document();
+            match mutation {
+                0 => d["relationships"][0]["targetId"] = json!("missing"),
+                1 => d["backgroundImage"]["data"] = json!("data:image/png;base64,aGVsbG8="),
+                2 => d["topics"][0]["unknown"] = json!(true),
+                3 => d["topics"][0]["text"] = json!("中".repeat(4097)),
+                4 => d["relationships"] = json!(vec![d["relationships"][0].clone(); 10001]),
+                _ => d["title"] = json!("x".repeat(crate::mindmap::LIMIT)),
+            }
+            bad["tables"]["mindmap_documents"][0]["snapshot_json"] = json!(d.to_string());
+            assert!(fmt::validate(&bad).is_err());
+        }
+        let mut bad = v.clone();
+        bad["tables"]["mindmap_versions"] = json!([]);
+        assert!(fmt::validate(&bad).is_err());
+        let intent = intent(&p, &root, &v).await;
+        sqlx::raw_sql("CREATE TRIGGER fail_map_restore BEFORE INSERT ON mindmap_relationships BEGIN SELECT RAISE(ABORT,'synthetic rollback'); END").execute(&p).await.unwrap();
+        assert!(commit(&p, &root, &intent, &v, None).await.is_err());
+        for (table, n) in [
+            ("notes", 1),
+            ("mindmap_documents", 1),
+            ("mindmap_versions", 3),
+            ("document_backup_restores", 0),
+        ] {
+            let count: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+                .fetch_one(&p)
+                .await
+                .unwrap();
+            assert_eq!(count, n);
+        }
+        sqlx::raw_sql("DROP TRIGGER fail_map_restore")
+            .execute(&p)
+            .await
+            .unwrap();
+        let r = commit(&p, &root, &intent, &v, None).await.unwrap();
+        assert_eq!(r, checked_receipt(&p, &intent).await.unwrap().unwrap());
+        p.close().await;
+        fs::remove_dir_all(root).unwrap();
+    });
+}
+#[test]
+fn real_v2_container_stays_v2_and_never_acquires_maps() {
+    let root = dir();
+    let v = fmt::new_snapshot("2026-10-27T00:00:00.000Z");
+    let file = root.join("v2.package");
+    archive(&file, &v, None, &root, &AtomicBool::new(false)).unwrap();
+    let (read, _) = selected(&mut open(&file).unwrap()).unwrap();
+    assert_eq!(read, v);
+    assert!(read["tables"].get("mindmap_documents").is_none());
+    assert_eq!(&fs::read(file).unwrap()[..8], fmt::MAGIC);
+    fs::remove_dir_all(root).unwrap();
 }
 #[test]
 fn snapshot_preserves_exact_raw_json_source_format_and_wal() {
@@ -733,5 +909,73 @@ fn fixed_reused_legacy_asset_survives_restore_and_concurrent_target_change_is_re
         dest.close().await;
         p.close().await;
         fs::remove_dir_all(d).unwrap();
+    });
+}
+
+#[test]
+fn durable_unresolved_or_unknown_restore_blocks_new_native_tasks() {
+    tauri::async_runtime::block_on(async {
+        let root = dir();
+        let p = database(&root).await;
+        let v = base(&p).await;
+        let intent = intent(&p, &root, &v).await;
+        publish_intent(&root, OP, &intent).unwrap();
+        let next = "30000000-0000-4000-8000-000000000001";
+        assert!(guard_new_task(&p, &root, next, "isolated").await.is_err());
+        assert!(guard_new_task(&p, &root, OP, "isolated").await.is_err());
+        let result = commit(&p, &root, &intent, &v, None).await.unwrap();
+        assert!(guard_new_task(&p, &root, next, "isolated").await.is_ok());
+        sqlx::raw_sql("ALTER TABLE document_backup_restores RENAME TO receipts_offline")
+            .execute(&p)
+            .await
+            .unwrap();
+        assert!(guard_new_task(&p, &root, next, "isolated").await.is_err());
+        sqlx::raw_sql("ALTER TABLE receipts_offline RENAME TO document_backup_restores")
+            .execute(&p)
+            .await
+            .unwrap();
+        assert_eq!(commit(&p, &root, &intent, &v, None).await.unwrap(), result);
+        p.close().await;
+        fs::remove_dir_all(root).unwrap();
+    });
+}
+
+#[test]
+fn v3_trash_preserves_every_retained_version_without_inventing_pruned_history() {
+    tauri::async_runtime::block_on(async {
+        let root = dir();
+        let p = database(&root).await;
+        let d = seed_map(&p).await;
+        for n in 3..26 {
+            let request=json!({"operationId":format!("retention-{n}"),"mapId":"synthetic-map","sessionId":"synthetic","localVersion":n,"expectedRevision":n,"kind":if n==25{"trash"}else{"save"},"snapshot":d}).to_string();
+            crate::mindmap::commit(&p, &request, &digest(request.as_bytes()))
+                .await
+                .unwrap();
+        }
+        let mut v = snapshot(&p).await.unwrap();
+        check_all(&mut v);
+        assert_eq!(rows(&v, "mindmap_versions").unwrap().len(), 20);
+        assert!(!rows(&v, "mindmap_documents").unwrap()[0]["deleted_at"].is_null());
+        let intent = intent(&p, &root, &v).await;
+        let r = commit(&p, &root, &intent, &v, None).await.unwrap();
+        assert_eq!(r["mindmapHistory"], 20);
+        let target = s(&r["mapping"]["mindmap_documents"], "synthetic-map").unwrap();
+        let versions: Vec<i64> = sqlx::query_scalar(
+            "SELECT revision FROM mindmap_versions WHERE map_id=? ORDER BY revision",
+        )
+        .bind(target)
+        .fetch_all(&p)
+        .await
+        .unwrap();
+        assert_eq!(versions, (7..=26).collect::<Vec<_>>());
+        let deleted: Option<String> =
+            sqlx::query_scalar("SELECT deleted_at FROM mindmap_documents WHERE id=?")
+                .bind(target)
+                .fetch_one(&p)
+                .await
+                .unwrap();
+        assert!(deleted.is_some());
+        p.close().await;
+        fs::remove_dir_all(root).unwrap();
     });
 }

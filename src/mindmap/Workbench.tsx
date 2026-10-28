@@ -1,3 +1,5 @@
+import { MapSearch } from './MapSearch';
+import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { browserStyleEnvironment } from './styles';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useStore } from 'zustand';
@@ -47,6 +49,7 @@ import { Outline } from './Outline';
 import {
   protectedKey,
   shortcutTarget,
+  textTarget,
   shortcuts,
   structureMove,
   outlineNavigation,
@@ -100,6 +103,36 @@ export function MindmapWorkbench({
   projectId: string | null;
   projectName: string;
 }) {
+  const mapSearch = useStore(workspace.search.store);
+  const searchReturn = useRef<HTMLElement | null>(null);
+  const searchSelection = useRef<[number | null, number | null, 'forward' | 'backward' | 'none' | null] | null>(null);
+  const previousSearch = useRef(mapSearch);
+  useEffect(() => {
+    const old = previousSearch.current;
+    previousSearch.current = mapSearch;
+    if (
+      !old.open ||
+      mapSearch.open ||
+      workspace.get()?.sessionId !== old.sessionId ||
+      workspace.store.getState().closing
+    )
+      return;
+    // Never steal focus from an unrelated editing control or a modal.
+    if (document.querySelector('dialog[open]')) return;
+    const target = searchReturn.current;
+    if (
+      textTarget(document.activeElement) &&
+      document.activeElement !== target &&
+      !document.activeElement?.closest('.map-search')
+    )
+      return;
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true });
+      const range = searchSelection.current;
+      if (range && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement))
+        target.setSelectionRange(range[0], range[1], range[2] ?? undefined);
+    }
+  }, [mapSearch, workspace]);
   const state = useStore(workspace.store),
     s = state.activeId ? state.sessions[state.activeId] : undefined,
     d = s?.document;
@@ -695,6 +728,22 @@ export function MindmapWorkbench({
     <section
       className="map-workbench"
       aria-label="独立思维导图工作台"
+      onKeyDownCapture={(e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
+        if (!s || (e.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
+        e.stopPropagation();
+        if (protectedKey({ ...e, isComposing: e.nativeEvent.isComposing }, !!s.composing || composing.current)) return;
+        e.preventDefault();
+        if (!mapSearch.open) {
+          const el = document.activeElement;
+          searchReturn.current = el instanceof HTMLElement ? el : null;
+          searchSelection.current =
+            el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+              ? [el.selectionStart, el.selectionEnd, el.selectionDirection]
+              : null;
+          workspace.search.open();
+        } else document.querySelector<HTMLInputElement>('[aria-label="图内搜索主题文字"]')?.focus();
+      }}
       onKeyDown={onKey}
       onCompositionStartCapture={() => {
         compositionEpoch.current++;
@@ -708,6 +757,25 @@ export function MindmapWorkbench({
       }}
     >
       <header className="map-toolbar">
+        <button
+          type="button"
+          disabled={!s || s.composing}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            const el = document.activeElement;
+            searchReturn.current =
+              el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+                ? el
+                : document.querySelector<HTMLElement>('.map-canvas,[role="tree"]');
+            searchSelection.current =
+              el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+                ? [el.selectionStart, el.selectionEnd, el.selectionDirection]
+                : null;
+            workspace.search.open();
+          }}
+        >
+          图内搜索 (Ctrl+F)
+        </button>
         <button
           type="button"
           className="icon-button"
@@ -728,6 +796,8 @@ export function MindmapWorkbench({
           <ChevronDown size={12} />
         </button>
         <div className="map-toolbar-history">
+          <button type="button" aria-label="导图版本历史" disabled={!s || s.composing || state.closing}
+            onMouseDown={(e) => e.preventDefault()} onClick={() => void workspace.versions.open()}>历史</button>
           {button('undo', '撤销', <Undo2 size={16} />)}
           {button('redo', '重做', <Redo2 size={16} />)}
         </div>
@@ -822,6 +892,7 @@ export function MindmapWorkbench({
           {s?.view.inspector ? <PanelRightClose size={17} /> : <PanelRightOpen size={17} />}
         </button>
       </header>
+      <VersionHistoryPanel workspace={workspace} />
       {exportPreview && (
         <ExportPreview
           snapshot={exportPreview}
@@ -965,6 +1036,9 @@ export function MindmapWorkbench({
           </aside>
         )}
         <div className="map-stage">
+          {mapSearch.open && s?.sessionId === mapSearch.sessionId && (
+            <MapSearch key={s.sessionId} workspace={workspace} />
+          )}
           {clipboardBusy && (
             <div className="map-message" role="status">
               {clipboardBusy}

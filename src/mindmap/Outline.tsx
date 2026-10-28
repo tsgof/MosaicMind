@@ -1,3 +1,4 @@
+import { useStore } from 'zustand';
 import { relationVisibility } from './relationships';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -24,7 +25,13 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
   const treeRef = useRef<HTMLDivElement>(null);
   const drag = useRef<DragSession | null>(null);
   const cleanupDrag = useRef<() => void>(() => undefined);
-  const folds = workspace.get(d.id)?.navigationCollapsed;
+  const search = useStore(workspace.search.store);
+  const sessionFolds = workspace.get(d.id)?.navigationCollapsed;
+  const searchId = search.open && search.mapId === d.id ? search.ids[search.active] : undefined;
+  const folds = useMemo(
+    () => ({ ...sessionFolds, ...(search.open && search.mapId === d.id ? search.folds : {}) }),
+    [sessionFolds, search.open, search.mapId, search.folds, d.id],
+  );
   const relationCounts = useMemo(() => relationVisibility(d, folds).counts, [d, folds]);
   const activeRelation = d.relationships.find((r) => r.id === workspace.get()?.relationId);
   const collapsed = (t: Topic) => folds?.[t.id] ?? t.collapsed;
@@ -56,7 +63,7 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
     start = Math.max(0, Math.floor(top / 38) - 8),
     slice = rows.slice(start, start + 48).map((row, i) => ({ ...row, index: start + i }));
   const selected = new Set(selection);
-  const selectedId = rows.find((row) => selected.has(row.topic.id))?.topic.id;
+  const selectedId = searchId ?? rows.find((row) => selected.has(row.topic.id))?.topic.id;
   // Keep both the drag source and active descendant in the accessibility tree even
   // when manual scrolling moves them outside the virtual viewport.
   for (const id of new Set([draggedId, selectedId])) {
@@ -76,6 +83,17 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
       tree.scrollTop = (index + 1) * 38 - tree.clientHeight;
     setTop(tree.scrollTop);
   }, [rows, selectedId, d.id]);
+  const searchScroll = useRef<number | null>(null);
+  useEffect(() => {
+    const tree = treeRef.current;
+    if (!tree) return;
+    if (search.open && search.mapId === d.id && searchScroll.current === null) searchScroll.current = tree.scrollTop;
+    if (!search.open && searchScroll.current !== null) {
+      tree.scrollTop = searchScroll.current;
+      searchScroll.current = null;
+      setTop(tree.scrollTop);
+    }
+  }, [search.open, search.mapId, d.id]);
   useEffect(() => () => cleanupDrag.current(), [d, workspace]);
   const startDrag = (ids: string[], x: number, y: number) => {
     cleanupDrag.current();
@@ -245,7 +263,7 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
               aria-setsize={size}
               aria-selected={selected.has(t.id)}
               aria-expanded={count ? !collapsed(t) || expanded.has(t.id) : undefined}
-              className={`map-outline-row ${selected.has(t.id) ? 'selected' : ''} ${activeRelation && [activeRelation.sourceId, activeRelation.targetId].includes(t.id) ? 'relation-endpoint' : ''} ${drop?.targetId === t.id ? `drop-${drop.placement}` : ''}`}
+              className={`map-outline-row ${selected.has(t.id) ? 'selected' : ''} ${searchId === t.id ? 'is-search-active' : ''} ${activeRelation && [activeRelation.sourceId, activeRelation.targetId].includes(t.id) ? 'relation-endpoint' : ''} ${drop?.targetId === t.id ? `drop-${drop.placement}` : ''}`}
               style={{ top: index * 38, paddingLeft: Math.min(depth, 12) * 22 + 12 }}
               draggable={t.role !== 'main' && workspace.canEdit()}
               onDragStart={(e) => {

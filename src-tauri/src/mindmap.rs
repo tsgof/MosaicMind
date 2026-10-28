@@ -106,6 +106,25 @@ pub async fn mindmap_list(app:tauri::AppHandle,window:tauri::WebviewWindow,proje
         .bind(project_id).bind(trash).bind(query).bind(recent).bind(recent).bind(offset).fetch_all(&p).await.map_err(err)?;
     Ok(json!({"more":rows.len()>40,"items":rows.iter().take(40).map(|r|json!({"id":r.get::<String,_>("id"),"title":r.get::<String,_>("title"),"revision":r.get::<i64,_>("revision"),"updatedAt":r.get::<String,_>("updated_at"),"deletedAt":r.get::<Option<String>,_>("deleted_at")})).collect::<Vec<_>>()}))
 }
+pub(crate) async fn versions(p:&SqlitePool,map:&str,source:Option<(i64,i64)>)->Result<Value,String>{
+    id(map)?;
+    let mut tx=p.begin().await.map_err(err)?;
+    let head:i64=sqlx::query_scalar("SELECT revision FROM mindmap_documents WHERE id=? AND deleted_at IS NULL").bind(map).fetch_optional(&mut *tx).await.map_err(err)?.ok_or("not_found：导图不存在或已删除")?;
+    let result=if let Some((revision,expected))=source {
+        if revision<1 || head!=expected {return Err("stale_preview：导图已更新，请重新浏览".into());}
+        let r=sqlx::query("SELECT snapshot_json,created_at FROM mindmap_versions WHERE map_id=? AND revision=?").bind(map).bind(revision).fetch_optional(&mut *tx).await.map_err(err)?.ok_or("version_expired：版本已淘汰")?;
+        let d:Value=serde_json::from_str(&r.get::<String,_>("snapshot_json")).map_err(err)?;validate(&d)?;
+        json!({"mapId":map,"currentRevision":head,"revision":revision,"createdAt":r.get::<String,_>("created_at"),"document":d})
+    } else {
+        let rows=sqlx::query("SELECT revision,created_at,json_extract(snapshot_json,'$.title') AS title FROM mindmap_versions WHERE map_id=? ORDER BY revision DESC").bind(map).fetch_all(&mut *tx).await.map_err(err)?;
+        json!({"mapId":map,"currentRevision":head,"items":rows.iter().map(|r|json!({"revision":r.get::<i64,_>("revision"),"createdAt":r.get::<String,_>("created_at"),"title":r.get::<String,_>("title")})).collect::<Vec<_>>()})
+    };
+    tx.commit().await.map_err(err)?;Ok(result)
+}
+#[tauri::command]
+pub async fn mindmap_versions(app:tauri::AppHandle,window:tauri::WebviewWindow,map_id:String)->Result<Value,String>{versions(&pool(&app,&window).await?,&map_id,None).await}
+#[tauri::command]
+pub async fn mindmap_version(app:tauri::AppHandle,window:tauri::WebviewWindow,map_id:String,revision:i64,expected_revision:i64)->Result<Value,String>{versions(&pool(&app,&window).await?,&map_id,Some((revision,expected_revision))).await}
 #[tauri::command]
 pub async fn mindmap_receipt(app:tauri::AppHandle,window:tauri::WebviewWindow,operation_id:String,request_hash:String)->Result<Option<Value>,String>{
     lookup(&pool(&app,&window).await?,&operation_id,&request_hash).await
@@ -116,12 +135,17 @@ async fn lookup(p:&SqlitePool,op:&str,hash:&str)->Result<Option<Value>,String>{
 }
 #[tauri::command]
 pub async fn mindmap_commit(app:tauri::AppHandle,window:tauri::WebviewWindow,request:String,request_hash:String)->Result<Value,String>{commit(&pool(&app,&window).await?,&request,&request_hash).await}
+fn request_keys(req:&Value)->Result<(),String>{
+    let mut fields=vec!["operationId","mapId","sessionId","localVersion","expectedRevision","kind","snapshot"];
+    if req["kind"]=="history" {fields.push("sourceRevision");number(req,"sourceRevision",1.,9007199254740991.,true)?;}
+    keys(req,&fields)
+}
 pub(crate) async fn commit(p:&SqlitePool,raw:&str,hash:&str)->Result<Value,String>{
     if raw.len()>LIMIT+4096 || format!("{:x}",Sha256::digest(raw.as_bytes()))!=hash{return Err("请求大小或哈希不符".into());}
-    let req:Value=serde_json::from_str(raw).map_err(err)?;keys(&req,&["operationId","mapId","sessionId","localVersion","expectedRevision","kind","snapshot"])?;
+    let req:Value=serde_json::from_str(raw).map_err(err)?;request_keys(&req)?;
     let op=s(&req,"operationId")?;id(op)?;id(s(&req,"sessionId")?)?;let map=s(&req,"mapId")?;id(map)?;
     let expected=req["expectedRevision"].as_i64().filter(|r|*r>=0).ok_or("revision 无效")?;let version=req["localVersion"].as_u64().ok_or("本地版本无效")?;
-    one(&req,"kind",&["create","save","trash","restore"])?;let kind=s(&req,"kind")?;let d=&req["snapshot"];validate(d)?;if d["id"]!=map{return Err("快照身份不符".into());}
+    one(&req,"kind",&["create","save","trash","restore","history"])?;let kind=s(&req,"kind")?;let d=&req["snapshot"];validate(d)?;if d["id"]!=map{return Err("快照身份不符".into());}
     // BEGIN IMMEDIATE serializes receipt lookup with content writes, including concurrent retries.
     let mut tx=p.begin_with("BEGIN IMMEDIATE").await.map_err(err)?;
     let prior=sqlx::query("SELECT request_hash,receipt_json FROM mindmap_operations WHERE operation_id=?").bind(op).fetch_optional(&mut *tx).await.map_err(err)?;
@@ -131,7 +155,13 @@ pub(crate) async fn commit(p:&SqlitePool,raw:&str,hash:&str)->Result<Value,Strin
     else {let r=old.as_ref().ok_or("conflict：原导图不存在，请创建安全副本")?;
         if r.get::<i64,_>("revision")!=expected || (kind!="restore" && r.get::<Option<String>,_>("deleted_at").is_some()) || (kind=="restore" && r.get::<Option<String>,_>("deleted_at").is_none()) {return Err("conflict：原图已更新或删除，保留原基线和草稿".into());}
         let baseline:Value=serde_json::from_str(&r.get::<String,_>("snapshot_json")).map_err(err)?;
-        if baseline["projectId"]!=d["projectId"] || (kind!="save" && baseline!=*d){return Err("项目或回收站快照不匹配".into());}
+        if baseline["projectId"]!=d["projectId"] || (!["save","history"].contains(&kind) && baseline!=*d){return Err("项目或回收站快照不匹配".into());}
+    }
+    if kind=="history" {
+        let source=req["sourceRevision"].as_i64().filter(|r|*r>0).ok_or("sourceRevision 无效")?;
+        let raw:Option<String>=sqlx::query_scalar("SELECT snapshot_json FROM mindmap_versions WHERE map_id=? AND revision=?").bind(map).bind(source).fetch_optional(&mut *tx).await.map_err(err)?;
+        let original:Value=serde_json::from_str(&raw.ok_or("version_expired：原版本已淘汰，请重新浏览")?).map_err(err)?;
+        if original!=*d {return Err("stale_preview：原版本与固定快照不符".into());}
     }
     if let Some(project)=d["projectId"].as_str(){if sqlx::query("SELECT id FROM projects WHERE id=?").bind(project).fetch_optional(&mut *tx).await.map_err(err)?.is_none(){return Err("目标项目不存在".into());}}
     let now:String=sqlx::query_scalar("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')").fetch_one(&mut *tx).await.map_err(err)?;
@@ -152,8 +182,8 @@ pub(crate) async fn commit(p:&SqlitePool,raw:&str,hash:&str)->Result<Value,Strin
         sqlx::query("INSERT INTO mindmap_relationships(map_id,id,source_id,target_id,data_json) VALUES(?,?,?,?,?) ON CONFLICT(map_id,id) DO UPDATE SET source_id=excluded.source_id,target_id=excluded.target_id,data_json=excluded.data_json")
             .bind(map).bind(rid).bind(s(r,"sourceId")?).bind(s(r,"targetId")?).bind(data).execute(&mut *tx).await.map_err(err)?;}
     sqlx::query("INSERT INTO mindmap_versions VALUES(?,?,?,?)").bind(map).bind(revision).bind(snapshot).bind(&now).execute(&mut *tx).await.map_err(err)?;
-    // Bounded content history (not an advertised version-history UI). Receipts remain permanent.
-    sqlx::query("DELETE FROM mindmap_versions WHERE map_id=? AND revision<=?").bind(map).bind(revision-20).execute(&mut *tx).await.map_err(err)?;
+    // Ordinary saves retain 20 versions. A confirmed history restore does not delete existing history. Receipts remain permanent.
+    if kind!="history" {sqlx::query("DELETE FROM mindmap_versions WHERE map_id=? AND revision<=?").bind(map).bind(revision-20).execute(&mut *tx).await.map_err(err)?;}
     let receipt=json!({"operationId":op,"requestHash":hash,"mapId":map,"revision":revision,"localVersion":version,"deletedAt":deleted,"updatedAt":now});
     sqlx::query("INSERT INTO mindmap_operations VALUES(?,?,?,?,?)").bind(op).bind(map).bind(hash).bind(serde_json::to_string(&receipt).map_err(err)?).bind(now).execute(&mut *tx).await.map_err(err)?;
     tx.commit().await.map_err(err)?;Ok(receipt)
@@ -180,8 +210,8 @@ fn validate_checkpoint(r:&Value)->Result<(),String>{
         if !r["document"]["topics"].as_array().unwrap().iter().any(|t|t["id"]==edit["topicId"]){return Err("未提交文字的主题已不存在".into());}}
     if !r["pending"].is_null(){let pending=&r["pending"];keys(pending,&["request","requestHash","value"])?;
         let raw=s(pending,"request")?;if raw.len()>LIMIT+4096||format!("{:x}",Sha256::digest(raw.as_bytes()))!=s(pending,"requestHash")?{return Err("检查点意图哈希无效".into());}
-        let req:Value=serde_json::from_str(raw).map_err(err)?;keys(&req,&["operationId","mapId","sessionId","localVersion","expectedRevision","kind","snapshot"])?;
-        id(s(&req,"operationId")?)?;one(&req,"kind",&["create","save","trash","restore"])?;validate(&req["snapshot"])?;
+        let req:Value=serde_json::from_str(raw).map_err(err)?;request_keys(&req)?;
+        id(s(&req,"operationId")?)?;one(&req,"kind",&["create","save","trash","restore","history"])?;validate(&req["snapshot"])?;
         number(&req,"localVersion",0.,r["version"].as_f64().unwrap(),true)?;
         if req!=pending["value"]||req["mapId"]!=r["document"]["id"]||req["snapshot"]["id"]!=req["mapId"]||req["sessionId"]!=r["sessionId"]||req["expectedRevision"]!=r["revision"]{return Err("检查点意图身份无效".into());}}
     Ok(())
@@ -251,6 +281,46 @@ pub async fn mindmap_view(app:tauri::AppHandle,window:tauri::WebviewWindow,map_i
     }
     #[test]fn bounds(){let mut d=document();d["topics"][0]["style"]["width"]=json!(999);assert!(validate(&d).is_err());d=document();for n in 1..=129{d["topics"].as_array_mut().unwrap().push(topic(&format!("n{n}"),json!(if n==1{"root".to_owned()}else{format!("n{}",n-1)}),"topic",0));}assert!(validate(&d).is_err());}
     #[test]fn checkpoint_identity_and_input(){let mut r=json!({"sessionId":"session","generation":1,"document":document(),"baseline":document(),"revision":1,"version":0,"savedVersion":0,"pending":null,"edit":{"topicId":"root","text":"未确认中文"},"deletedAt":null,"view":{"viewport":{"x":0,"y":0,"zoom":1},"selection":["root"],"outline":false,"inspector":true}});assert!(validate_checkpoint(&r).is_ok());r["edit"]["topicId"]=json!("missing");assert!(validate_checkpoint(&r).is_err());r["edit"]=Value::Null;r["view"]["viewport"]["zoom"]=json!(0);assert!(validate_checkpoint(&r).is_err());}
+    #[test]fn history_transaction_retention_and_fixed_retry(){tauri::async_runtime::block_on(async{
+        use base64::Engine;
+        let p=SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql("PRAGMA foreign_keys=ON; CREATE TABLE projects(id TEXT PRIMARY KEY);").execute(&p).await.unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0017_standalone_mindmaps.sql")).execute(&p).await.unwrap();
+        let mut d=document();
+        let mut first=Value::Null;
+        for revision in 1..=25 {
+            if revision==2 {
+                d["theme"]=json!("midnight");
+                d["topics"][0]["styleOverrides"]=json!({"shape":"diamond","fill":"#123456"});
+                d["topics"][0]["collapsed"]=json!(true);
+                d["topics"].as_array_mut().unwrap().push(topic("a",json!("root"),"topic",0));
+                d["topics"].as_array_mut().unwrap().push(topic("b",json!("root"),"topic",1));
+                d["relationships"]=json!([{"id":"rel","mapId":"map","sourceId":"a","targetId":"b","label":"保留备注关系","direction":"both","line":"dashed","color":"#123456","routing":{"kind":"curve","bend":20}}]);
+                let mut out=std::io::Cursor::new(Vec::new());image::DynamicImage::new_rgb8(2,3).write_to(&mut out,image::ImageFormat::Png).unwrap();
+                d["backgroundImage"]=json!({"data":format!("data:image/png;base64,{}",base64::engine::general_purpose::STANDARD.encode(out.into_inner())),"fit":"contain","opacity":25});
+            }
+            d["title"]=json!(format!("version {revision}"));
+            let req=json!({"operationId":format!("op{revision}"),"mapId":"map","sessionId":"session","localVersion":revision,"expectedRevision":revision-1,"kind":if revision==1{"create"}else{"save"},"snapshot":d});
+            let raw=req.to_string();commit(&p,&raw,&format!("{:x}",Sha256::digest(raw.as_bytes()))).await.unwrap();
+            if revision==1 {first=versions(&p,"map",Some((1,1))).await.unwrap();assert!(first["document"].get("theme").is_none());}
+        }
+        let list=versions(&p,"map",None).await.unwrap();assert_eq!(list["items"].as_array().unwrap().len(),20);assert_eq!(list["items"][19]["revision"],6);
+        assert!(versions(&p,"map",Some((1,25))).await.unwrap_err().contains("version_expired"));
+        assert!(versions(&p,"map",Some((24,24))).await.unwrap_err().contains("stale_preview"));
+        let source=versions(&p,"map",Some((6,25))).await.unwrap()["document"].clone();
+        let mut req=json!({"operationId":"history","mapId":"map","sessionId":"session","localVersion":26,"expectedRevision":25,"kind":"history","sourceRevision":6,"snapshot":source});
+        req["snapshot"]["title"]=json!("forged");let raw=req.to_string();assert!(commit(&p,&raw,&format!("{:x}",Sha256::digest(raw.as_bytes()))).await.unwrap_err().contains("stale_preview"));
+        req["snapshot"]=first["document"].clone();req["sourceRevision"]=json!(1);let raw=req.to_string();assert!(commit(&p,&raw,&format!("{:x}",Sha256::digest(raw.as_bytes()))).await.unwrap_err().contains("version_expired"));
+        req["snapshot"]=source.clone();req["sourceRevision"]=json!(6);
+        let raw=req.to_string();let hash=format!("{:x}",Sha256::digest(raw.as_bytes()));let receipt=commit(&p,&raw,&hash).await.unwrap();assert_eq!(receipt["revision"],26);
+        assert_eq!(versions(&p,"map",Some((26,26))).await.unwrap()["document"],source);
+        assert_eq!(versions(&p,"map",Some((6,26))).await.unwrap()["document"],source);
+        // An unrelated writer advances the head. Original receipt remains authoritative for retry.
+        let next=json!({"operationId":"other","mapId":"map","sessionId":"other","localVersion":1,"expectedRevision":26,"kind":"save","snapshot":d});let next=next.to_string();commit(&p,&next,&format!("{:x}",Sha256::digest(next.as_bytes()))).await.unwrap();
+        assert_eq!(commit(&p,&raw,&hash).await.unwrap(),receipt);
+        req["operationId"]=json!("new-restore");let stale=req.to_string();assert!(commit(&p,&stale,&format!("{:x}",Sha256::digest(stale.as_bytes()))).await.unwrap_err().contains("conflict"));
+        assert_eq!(versions(&p,"map",None).await.unwrap()["currentRevision"],27);
+    });}
     #[test]fn transactional_receipts(){tauri::async_runtime::block_on(async{
         let p=SqlitePool::connect("sqlite::memory:").await.unwrap();sqlx::raw_sql("PRAGMA foreign_keys=ON; CREATE TABLE projects(id TEXT PRIMARY KEY);").execute(&p).await.unwrap();sqlx::raw_sql(include_str!("../migrations/0017_standalone_mindmaps.sql")).execute(&p).await.unwrap();
         let mut r=json!({"operationId":"op","mapId":"map","sessionId":"session","localVersion":0,"expectedRevision":0,"kind":"create","snapshot":document()});let raw=r.to_string();let hash=format!("{:x}",Sha256::digest(raw.as_bytes()));let receipt=commit(&p,&raw,&hash).await.unwrap();assert_eq!(commit(&p,&raw,&hash).await.unwrap(),receipt);

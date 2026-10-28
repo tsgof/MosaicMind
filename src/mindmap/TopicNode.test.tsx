@@ -14,6 +14,7 @@ afterEach(() => {
 });
 async function setup() {
   const port: MindmapRepository = {
+      versions: async () => ({ mapId: "", currentRevision: 0, items: [] }), version: async () => { throw Error("not found"); },
     list: async () => ({ items: [], more: false }),
     load: async () => null,
     receipt: async () => null,
@@ -67,6 +68,14 @@ async function setup() {
   return { workspace, input: screen.getByRole('textbox', { name: '编辑主题文字' }) };
 }
 describe('topic input ownership and candidate guards', () => {
+  it('history focus does not commit the unconfirmed draft', async () => {
+    const { workspace, input } = await setup();
+    fireEvent.change(input, { target: { value: '历史期间保留输入' } });
+    await act(async () => { await workspace.versions.open(); });
+    const before = workspace.get()!;
+    fireEvent.blur(input);
+    expect(workspace.get()).toBe(before);
+  });
   it('keeps Enter and Escape inside native composition and 229/repeat guards', async () => {
     const { workspace, input } = await setup();
     fireEvent.compositionStart(input);

@@ -31,9 +31,12 @@
 - 资源单批 16 文件、单份 8 MiB、合计 32 MiB；PNG/JPEG 最大边 8192/1600 万像素，禁 SVG/HTML，不执行附件。权限链 operation→asset→source→storage+SHA，不授权远程/file:/邻居文件/其他文档；不可变文件先落盘再数据库提交。
 - 独立导出为 Windows 目录而非 ZIP，固定可见草稿；只精确 patch AST 指向的合法引用，未知语法和代码原样保留。正文 4M 字节/4096 引用，16 逻辑资源/32 MiB，单份 8 MiB。部分导出必须确认 issues；不覆盖，使用同盘 staging，仅清理本次拥有的路径。
 - v2 备份采用已提交 SQLx 一致性快照、流式完整校验，兼容读取 v1。恢复确定性映射 ID、独立副本、整批事务与固定重试。排除未保存草稿、已删历史、AI/图谱/画布/设置/密钥/原始收据，不能宣传完整工作区镜像。
+- 新建 v3 包在同一快照/恢复事务中加入独立导图正文及数据库仍保留的全部版本；严格验证主题、关系、样式与嵌入背景，当前索引从正文重建。兼容 v1/v2 原范围和旧恢复意图；未提交笔记/导图草稿仍明确排除，不宣传完整工作区镜像。未知或未确认持久恢复阻止原生另开任务。格式、预算与验证见 [v3 交付约束](verification/mindmap-backup-v3.md)。
 - 备份资源单份 32 MiB、4096 份；manifest 64 MiB、包 512 MiB。哈希检查完整性而非可信身份/加密。T14 第一性能轮 52 历史导致 manifest 超限并可见失败，不能隐藏失败或擅自提高上限。
 
 ## 安全、AI 与性能
+
+- 独立导图沿用每图历史 100 条/32 MiB；会话总量 256 MiB 为新会话准入的逻辑估算预算，最多 64 会话，不能借预算自动丢弃已有历史或受保护草稿。启动检查点恢复与安全恢复副本豁免准入预算；已有会话仍可编辑/重试。文字测量缓存最多 6000 条/估算 4 MiB，关闭释放派生测量数组；预算不等于实际 renderer/进程占用上限。见[性能续测](verification/mindmap-desktop-performance-continuation.md)。
 
 - 导图画布关系绘制只对共享关系几何做视口裁切，虚线相位延续，裁切处不冒充真实箭头端点；不改存储、布局或导出场景。大纲虚拟树提供完整同级位置/数量，并保持活动后代实际挂载；画布单焦点配合方向键导航，节点/边不重复加入 Tab 序列。性能实测边界见 verification/mindmap-desktop-performance-accessibility.md。
 
@@ -46,3 +49,11 @@
 ## 验证边界
 
 独立 appId/合成数据；修改或强杀前核实身份、路径、PID/EXE/StartTime。真实库/草稿/凭据/安装不用于试验。CDP、SQL 和故障注入只能证明各自边界；原生对话框、系统剪贴板、拖放、IME、DPI、读屏、断电、安装升级卸载须实际操作并记录环境。缺少隔离环境的项目保留待验。不得覆盖旧失败或把短稳写成 30 分钟；生成证据放 docs/audit，精简结论才进仓库。
+
+- 独立导图搜索仅为会话查询：mapId/sessionId/localVersion/requestId + 正文/编辑快照绑定，可取消分片扫描，旧结果不可定位。搜索展开不写 document、checkpoint、view.selection 或撤销栈；定位等待对应布局，退出恢复视口/焦点，IME 期间不接管快捷键。具体文字/备注匹配、编辑和关系规则见 verification/mindmap-search.md。
+
+独立导图历史恢复：读事务返回 head/来源版本；确认绑定会话、本地版本、来源 revision 与完整快照，原生事务拒绝过期来源/head/快照。恢复生成新 revision，沿用固定意图/检查点/原回执，禁止借其他写入者 revision 重放。预览不更换当前会话或结束输入；恢复仅允许无未确认任务的干净会话。普通保存保留 20 版，恢复事务不清理已有版本；后续普通保存仍执行原滚动保留。见 [专项](verification/mindmap-history.md)。
+
+## 外部连接实验接口
+
+MCP 默认关闭，实例专属 pipe 只连接现有应用；trusted clientId/PID 来自 native，模型参数不能授予权限。授权到 project/object/action，草稿读取独立；断连和停止撤销。局部 patch 使用原始 content.source 的 UTF-16 半开区间，禁止切开 CRLF/surrogate，严格原文/会话/版本前置条件，经现有 CodeMirror 单次 transaction，不重建编辑器。保存仍核实原事务回执；新操作不能替换已有 pending。旧 TipTap 有损转换只在可信 UI 对固定快照和原 operationId 明确确认后创建副本，不改原文。连接内 operation 表不等于持久任务系统；详细限制及未过门槛见 [架构](mcp/architecture.md)。

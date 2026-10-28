@@ -27,8 +27,9 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
   let pending: ReturnType<DocumentSession['capture']> | null = null;
   let conflict = false;
   const cancel = () => clearTimeout(timer);
-  const flush = (): Promise<boolean> => {
+  const flush = (operationId?: string): Promise<boolean> => {
     cancel();
+    if (operationId && pending && pending.operationId !== operationId) return Promise.resolve(false);
     if (options.invalid() || conflict) return Promise.resolve(false);
     if (saving) return saving;
     const run = async () => {
@@ -39,7 +40,8 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
         if (options.invalid()) return false;
         options.status('saving');
         try {
-          pending ??= freeze(session.capture());
+          pending ??= freeze({ ...session.capture(), ...(operationId ? { operationId } : {}) });
+          operationId = undefined;
           await options.recovery?.beforeSubmit(session, pending);
           const note = pending.historyRestore
             ? await repository.save(pending.id, pending.draft, pending.revision, pending.operationId, pending.historyRestore)

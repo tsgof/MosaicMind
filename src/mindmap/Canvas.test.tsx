@@ -10,6 +10,7 @@ import { MindmapWorkspace } from './workspace';
 import { applyCommand, newDocument } from './domain';
 import { computeLayout, type LayoutInput } from './layout';
 import type { MindmapRepository } from './repository';
+import { adoptUserNodes, getNodesInside, type InternalNodeBase } from '@xyflow/system';
 const flow = vi.hoisted(() => ({
   getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
   setViewport: vi.fn(),
@@ -136,6 +137,23 @@ function finish(index = worker.jobs.length - 1) {
   act(() => job.resolve(computeLayout({ ...job.input, requestId: index })));
 }
 describe('canvas input isolation', () => {
+  it('keeps offscreen nodes virtual after immutable document updates without DOM handle discovery', async () => {
+    const { w, d } = await setup();
+    finish();
+    await screen.findByTestId(`node-${d.rootId}`);
+    const checkViewport = () => {
+      const nodes = worker.nodes.at(-1)!;
+      const lookup = new Map<string, InternalNodeBase<TopicFlowNode>>();
+      adoptUserNodes(nodes, lookup, new Map());
+      expect(getNodesInside(lookup, { x: 1e7, y: 1e7, width: 100, height: 100 })).toHaveLength(0);
+      expect([...lookup.values()].every((n) => n.internals.handleBounds?.source?.length)).toBe(true);
+    };
+    checkViewport();
+    act(() => w.command({ type: 'topics', ids: [d.rootId], patch: { text: '确认新内容' } }));
+    finish();
+    await act(async () => {});
+    checkViewport();
+  });
   it('updates edited text while retaining unrelated flow node identity, selection and geometry', async () => {
     const { w, d } = await setup();
     finish();
@@ -215,4 +233,78 @@ describe('relationship canvas and layout races', () => {
     await waitFor(() => expect(flow.fitBounds).toHaveBeenCalledOnce());
     expect(flow.fitBounds.mock.calls[0]![0]).toMatchObject({ width: expect.any(Number), height: expect.any(Number) });
   });
+});
+
+it('search reveal waits for matching temporary-fold layout and restores viewport without selection/history writes', async () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 800,
+    height: 600,
+    x: 0,
+    y: 0,
+    left: 0,
+    right: 800,
+    top: 0,
+    bottom: 600,
+    toJSON: () => ({}),
+  });
+  const { w, d } = await setup();
+  finish();
+  await act(async () => {});
+  const child = d.topics.at(-1)!;
+  act(() => w.command({ type: 'topics', ids: [d.topics[1]!.id], patch: { collapsed: true } }));
+  finish();
+  await act(async () => {});
+  const before = w.get()!;
+  act(() => {
+    w.search.open();
+    w.search.query(child.text);
+  });
+  await waitFor(() => expect(w.search.store.getState().phase).toBe('ready'));
+  const index = w.search.store.getState().ids.indexOf(child.id);
+  flow.setViewport.mockClear();
+  act(() => {
+    w.search.activate(index);
+  });
+  expect(flow.setViewport).not.toHaveBeenCalled();
+  finish();
+  await act(async () => {});
+  expect(flow.setViewport).toHaveBeenCalled();
+  expect(worker.nodes.at(-1)!.find((n) => n.id === child.id)?.data.searchActive).toBe(true);
+  expect(w.get()!.document).toBe(before.document);
+  expect(w.get()!.history).toBe(before.history);
+  expect(w.get()!.view.selection).toEqual(before.view.selection);
+  act(() => w.search.close());
+  expect(flow.setViewport).toHaveBeenLastCalledWith({ x: 0, y: 0, zoom: 1 }, { duration: 0 });
+});
+
+it('relationship reveal exits search and uses its own matching layout, retaining the original selection', async () => {
+  const { w, d, r } = await setup();
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 800,
+    height: 600,
+    x: 0,
+    y: 0,
+    left: 0,
+    right: 800,
+    top: 0,
+    bottom: 600,
+    toJSON: () => ({}),
+  });
+  finish();
+  await act(async () => {});
+  act(() => {
+    w.search.open();
+    w.search.query('主题');
+  });
+  await waitFor(() => expect(w.search.store.getState().phase).toBe('ready'));
+  act(() => w.search.next(1));
+  finish();
+  await act(async () => {});
+  act(() => w.revealRelationship(r.id));
+  expect(w.search.store.getState().open).toBe(false);
+  expect(w.get()!.relationId).toBe(r.id);
+  expect(w.get()!.history).toHaveLength(0);
+  finish();
+  await waitFor(() => expect(flow.fitBounds).toHaveBeenCalled());
+  expect(w.get()!.document.id).toBe(d.id);
 });

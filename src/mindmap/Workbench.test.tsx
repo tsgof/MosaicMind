@@ -97,6 +97,29 @@ async function setup() {
   const choose = (id: string) => act(() => w.select([id]));
   return { w, d, canvas, key, choose };
 }
+describe('version history dialog', () => {
+  it('shows named read-only versions and explicit confirmation, returns focus without changing editor state', async () => {
+    const { w, d } = await setup();
+    w.repository.versions = vi.fn(async () => ({ mapId: d.id, currentRevision: 1, items: [{ revision: 1, title: '旧图', createdAt: '2026-10-28' }] }));
+    w.repository.version = vi.fn(async () => ({ mapId: d.id, currentRevision: 1, revision: 1, document: d, createdAt: 'then' }));
+    exportTools.generate.mockResolvedValue({ artifact: { format: 'svg', data: [] }, previews: [] });
+    vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:history'), revokeObjectURL: vi.fn() });
+    const before = w.get()!;
+    const trigger = screen.getByRole('button', { name: '导图版本历史' }); trigger.focus();
+    await act(async () => { fireEvent.click(trigger); });
+    const dialog = screen.getByRole('dialog', { name: '导图版本历史' });
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: /预览 r1/ })); });
+    expect(screen.getByRole('img', { name: /历史导图/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '恢复此版本…' }));
+    expect(screen.getByRole('group', { name: '确认恢复历史版本' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '取消恢复' }));
+    expect(w.get()).toBe(before);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+});
 describe('workbench keyboard routing', () => {
   it('navigates both sides visually without a content revision and treats no selection as center', async () => {
     const { w, d, key, choose } = await setup();
@@ -532,4 +555,49 @@ describe('mindmap keyboard focus recovery', () => {
     fireEvent.keyDown(canvas, { key: 'o', ctrlKey: true });
     expect(document.activeElement).toBe(screen.getByLabelText('搜索导图'));
   });
+});
+
+it('Ctrl+F opens graph search separately from library filtering and restores focus, guards IME', async () => {
+  const { w, canvas, key } = await setup();
+  vi.useRealTimers();
+  canvas.focus();
+  fireEvent.compositionStart(canvas);
+  key('f', { ctrlKey: true, keyCode: 229 });
+  expect(w.search.store.getState().open).toBe(false);
+  fireEvent.compositionEnd(canvas);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  key('f', { ctrlKey: true });
+  const search = screen.getByLabelText('图内搜索主题文字');
+  expect(document.activeElement).toBe(search);
+  fireEvent.click(screen.getByLabelText('显示导图列表'));
+  expect(screen.getByLabelText('搜索导图')).not.toBe(search);
+  fireEvent.change(search, { target: { value: 'branch' } });
+  await act(async () => {});
+  expect(w.search.store.getState().ids).toHaveLength(4);
+  fireEvent.keyDown(search, { key: 'Escape' });
+  expect(document.activeElement).toBe(canvas);
+  expect(w.search.store.getState().open).toBe(false);
+});
+it('Ctrl+F leaves editing draft and selection intact, and session switching closes search', async () => {
+  const { w, d } = await setup();
+  vi.useRealTimers();
+  act(() => {
+    w.view({ outline: true });
+    w.beginEdit(d.rootId);
+    w.input('保留中文草稿');
+  });
+  const editor = screen.getByLabelText('编辑主题文字') as HTMLInputElement;
+  editor.focus();
+  editor.setSelectionRange(1, 4);
+  fireEvent.keyDown(editor, { key: 'f', ctrlKey: true });
+  expect(w.search.store.getState().open).toBe(true);
+  expect(w.get()!.edit?.text).toBe('保留中文草稿');
+  fireEvent.keyDown(screen.getByLabelText('图内搜索主题文字'), { key: 'Escape' });
+  expect(document.activeElement).toBe(editor);
+  expect([editor.selectionStart, editor.selectionEnd]).toEqual([1, 4]);
+  act(() => {
+    w.search.open();
+    w.store.setState({ activeId: null });
+  });
+  expect(screen.queryByLabelText('图内搜索主题文字')).toBeNull();
 });

@@ -82,7 +82,7 @@ pub async fn mindmap_stage_export(app:tauri::AppHandle,window:tauri::WebviewWind
     while ops.values().map(|op|op.raw.len()).sum::<usize>()+raw.len()>128*1024*1024 || ops.len()>=16 {
         if let Some(old)=ops.iter().find(|(_,v)|v.finished.is_some()).map(|(k,_)|k.clone()){ops.remove(&old);}else{return Err("导出占用超过 128 MiB，请先结束已有导出".into());}
     }
-    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.mindmap20261022.");let picker_extension=extension.clone();let target=tauri::async_runtime::spawn_blocking(move||{
+    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.mindmap20261022.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.");let picker_extension=extension.clone();let target=tauri::async_runtime::spawn_blocking(move||{
         if fixture {if let Ok(path)=std::env::var("MOSAICMIND_MAP_EXPORT_FIXTURE"){let path=PathBuf::from(path).with_extension(&picker_extension);return Ok(Some(path));}}
         #[cfg(windows)]{pick(&picker_extension)}
         #[cfg(not(windows))]{Err("文件选择暂支持 Windows".into())}

@@ -4,6 +4,7 @@
 
 | 任务 | 入口 |
 |---|---|
+| 统一应用接口/MCP 实验链路 | src/application/、src-tauri/src/external_connections.rs；架构/矩阵/宿主边界见 docs/mcp/；scripts/mcp-capabilities.py --check、mcp-desktop.mjs |
 | 工作台/状态/关闭 | src/App.tsx、src/state/workspace.ts、src/lifecycle/closeWorkspace.ts；阶段观察 scripts/markdown-close-watch.mjs |
 | 文件菜单/文档管理/可靠副本 | src/workbench/、src/domain/documentFiles.ts、src/services/legacyMarkdown.ts；迁移0016，桌面 scripts/workbench-desktop.mjs；见 verification/workbench-file-workflow.md |
 | 正文协议/准备 | src/domain/noteContent.ts、src/services/prepareNote.ts |
@@ -22,7 +23,7 @@
 | 导图桌面性能/可访问性 | scripts/mindmap-fixtures.mjs、mindmap-desktop-suite.mjs、summarize-mindmap-desktop.mjs；Canvas/Outline/Workbench、relationViewport.ts、workspace.ts；口径与待验见 verification/mindmap-desktop-performance-accessibility.md |
 | 导图剪贴板 | src/mindmap/clipboard.ts、outlineText.ts、desktopClipboard.ts、Workbench.tsx；src-tauri/src/mindmap_clipboard.rs；规则与边界见 verification/mindmap.md |
 | 导入/资源/导出 | src/services/markdownImport.ts、documentResources.ts、documentExport.ts；src-tauri/src/document_files.rs、resource_files.rs、document_export.rs |
-| 恢复/历史/备份 | src/services/draftRecovery.ts、noteHistory.ts、documentBackup.ts；对应 domain、面板、Rust 模块及测试 |
+| 恢复/历史/备份 | src/services/draftRecovery.ts、noteHistory.ts、documentBackup.ts；对应 domain、面板、Rust 模块及测试；导图 v3 扩展 document_backup_mindmap.rs，AI/MCP 适配器 documentBackupTools.ts；约束见 verification/mindmap-backup-v3.md |
 | 多视图 | src/views/、src/repositories/explorerRepository.ts、src/state/viewWorkspace.ts |
 | AI | src/ai/、src/AnalysisReviewPanel.tsx、src/repositories/aiRepository.ts |
 | 原生注册/数据库 | src-tauri/src/lib.rs、src-tauri/migrations/ |
@@ -52,7 +53,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validati
 node scripts/summarize-mindmap-desktop.mjs docs/audit/<before> docs/audit/<after> docs/audit/<comparison>
 ```
 
-比较器拒绝不同夹具哈希；自然 JS 堆、各 PID 私有内存/工作集、总私有内存与 GC 后诊断分别报告。窗口尺寸/设备比例 emulation、CDP insertText/指针/按键均不能代替真实 DPI、IME、人工键盘及读屏验收。正式 30 分钟长稳继续使用原驱动的 `soak` 阶段，不能用 12 次循环替代。
+比较器拒绝不同夹具哈希；自然 JS 堆、各 PID 私有内存/工作集、总私有内存与 GC 后诊断分别报告。窗口尺寸/设备比例 emulation、CDP insertText/指针/按键均不能代替真实 DPI、IME、人工键盘及读屏验收。原驱动 `soak` 保留；同一七类夹具的新续测用 suite 驱动的 `natural-soak`，不能用 12 次循环替代 30 分钟。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validation.ps1 -Attempt mindmap-natural-unique -ReuseFrom <最终suite轮次> -CdpPort 19846 -SoakMinutes 30 -Driver scripts/mindmap-desktop-suite.mjs -Phases natural-soak
+node scripts/summarize-mindmap-memory.mjs docs/audit/mindmap-natural-unique
+```
+
+`natural-soak` 每轮开 4800 节点图、确认合成文字、保存、撤销重做再关图；自然采集各 PID 私有内存/工作集、JS、DOM、Worker/URL，无强制 GC。末尾保留未确认文字，经正常 HWND 关闭后只读核对保存结果。关闭观察器记录阶段，30 秒外部等待不放宽 20 秒产品预算。`heap-diagnostic` 用独立进程预热历史、12 次开关，再做终点 snapshot；不能代替自然取样。`summarize-markdown-heap.py` 和 `trace-markdown-ownership.mjs` 也识别导图会话/历史/测量缓存；可达大小和最短路径不是独占 retained size。最新结果见[性能续测](verification/mindmap-desktop-performance-continuation.md)。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-markdown-t14-desktop.ps1 -Attempt 1 -SkipPerformance
@@ -78,3 +86,9 @@ node --experimental-strip-types scripts/markdown-pipeline-profile.mjs docs/audit
 迁移专项 run-markdown-t8/t10/t11/t12-upgrade.ps1 现在必须显式传入 `-SourceEvidenceFile <process-evidence.json绝对路径>`，分别要求已正常关闭的真实隔离 v11/v12/v13/v14 合成库及身份记录，目标版本按当前 migrations 最大版本检查。记录可从归档选择提取，但记录指向的旧合成库/资源也必须仍然存在；新机器需用对应历史版本在隔离环境生成，不能用当前版本建库再改迁移号。这些脚本的快照/迁移/逐行比较逻辑保留，不替代 NSIS 安装升级验收。本次只做语法/依赖验证，未重新执行这些桌面专项。
 
 NSIS 构建用 run-markdown-t14-package.ps1，新 CandidateTag/ResultName/LogName 不得重用。脚本先归档现存程序和安装包，再构建；构建不代表安装、升级或卸载通过。
+
+图内搜索专项：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validation.ps1 -Attempt <全新名称> -Driver scripts/mindmap-desktop-suite.mjs -Phases search -SoakMinutes 0`。默认创建独立 appId；身份与存储核验先于夹具写入，关闭也重新核对 PID/EXE/StartTime。七类图的输入至结果、结果至匹配布局延迟与长任务分别登记；不要与工程构建并跑后把单次数据称为稳定 p95，慢样本保留。规则、AI 工具及人工待验见 verification/mindmap-search.md。
+
+独立导图历史：`src/mindmap/versionHistory.ts`、`VersionHistoryPanel.tsx`、`versionHistoryTools.ts`、`repository.ts` 与 `src-tauri/src/mindmap.rs`。专项桌面用新 Attempt，`-Driver scripts/mindmap-desktop-suite.mjs -Phases @('history','history-crash-ready','history-crash-recover','history-reopen')`；只有 crash-ready 阶段在身份复核后故意结束合成进程，其余正常关闭。数据/状态规则见 [mindmap-history](verification/mindmap-history.md)。
+
+MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。Full runner 新增 capability CSV 一致性检查，共 10 项。阶段 1 尚未验收通过，不代表全部宿主或全部功能可操作。

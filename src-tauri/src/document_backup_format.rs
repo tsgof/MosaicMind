@@ -6,6 +6,7 @@ use std::{
     fs::File,
     io::{Read, Seek, SeekFrom, Write},
 };
+pub const MAGIC_V3: &[u8; 8] = b"MMBK0003";
 pub const MAGIC: &[u8; 8] = b"MMBK0002";
 pub const META_LIMIT: u64 = 64 * 1024 * 1024;
 pub const TOTAL_LIMIT: u64 = 512 * 1024 * 1024;
@@ -54,7 +55,7 @@ pub fn identity(v: &str) -> bool {
         && v.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-_:".contains(&b))
 }
-fn stamp(v: &Value) -> bool {
+pub(crate) fn stamp(v: &Value) -> bool {
     if v.is_null() {
         return true;
     }
@@ -278,6 +279,12 @@ pub fn content(raw: &str) -> Result<Value, String> {
     Ok(v)
 }
 pub fn validate(v: &Value) -> Result<(), String> {
+    if v["version"] == 3 {
+        return crate::document_backup_mindmap::validate(v);
+    }
+    validate_v2(v)
+}
+pub(crate) fn validate_v2(v: &Value) -> Result<(), String> {
     exact(
         v,
         "format,version,hashVersion,createdAt,legacy,tables,targets",
@@ -632,7 +639,9 @@ pub fn write_header(file: &mut File, manifest: &[u8]) -> Result<(), String> {
     if manifest.len() as u64 > META_LIMIT {
         return Err("清单超过 64 MiB".into());
     }
-    file.write_all(MAGIC)
+    let v = json_limited(manifest)?;
+    validate(&v)?;
+    file.write_all(if v["version"] == 3 { MAGIC_V3 } else { MAGIC })
         .and_then(|_| file.write_all(&(manifest.len() as u64).to_be_bytes()))
         .and_then(|_| file.write_all(digest(manifest).as_bytes()))
         .and_then(|_| file.write_all(manifest))
@@ -642,7 +651,7 @@ pub fn read_header(file: &mut File) -> Result<(Value, u64), String> {
     file.seek(SeekFrom::Start(0)).map_err(|_| "备份定位失败")?;
     let mut head = [0u8; 80];
     file.read_exact(&mut head).map_err(|_| "备份头截断")?;
-    if &head[..8] != MAGIC {
+    if &head[..8] != MAGIC && &head[..8] != MAGIC_V3 {
         return Err("未知备份格式或未来版本".into());
     }
     let size = u64::from_be_bytes(head[8..16].try_into().map_err(|_| "长度错误")?);
@@ -656,6 +665,9 @@ pub fn read_header(file: &mut File) -> Result<(Value, u64), String> {
     }
     let v = json_limited(&bytes)?;
     validate(&v)?;
+    if (v["version"] == 3) != (&head[..8] == MAGIC_V3) {
+        return Err("备份头与清单版本不符".into());
+    }
     validate_targets(&v, true)?;
     Ok((v, size + 80))
 }

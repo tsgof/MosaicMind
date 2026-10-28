@@ -24,6 +24,17 @@
   color: var(--text);
   background: var(--bg);
 }
+.workspace-dialog:has(.map-version-history) { width: min(960px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+.map-version-history { min-width: 0; overflow-wrap: anywhere; }
+.map-version-history button { color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 6px 10px; border-radius: 4px; white-space: normal; }
+.map-version-history button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.map-version-history button[aria-pressed='true'] { border-color: var(--accent); }
+.map-version-history ol { max-height: 180px; overflow: auto; padding-left: 28px; }
+.map-version-history li { margin-block: 6px; }
+.map-history-image { overflow: auto; max-height: 45dvh; border: 1px solid var(--border); }
+.map-history-image img { display: block; }
+.map-history-note { white-space: pre-wrap; }
+.map-version-history .dialog-actions { flex-wrap: wrap; }
 .map-toolbar {
   display: flex;
   align-items: center;
@@ -253,8 +264,12 @@
 .map-canvas .react-flow__handle {
   opacity: 0;
   pointer-events: none;
-  width: 1px;
-  height: 1px;
+  /* Match the explicit zero-size node endpoint geometry, outside the topic border. */
+  width: 0;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
 }
 .map-topic {
   width: 100%;
@@ -941,4 +956,67 @@
 }
 .map-export-preview .map-export-previews {
   display: block;
+}
+
+/* Independent in-map search: list title filtering keeps its own entry. */
+.map-search {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  max-height: 48vh;
+  overflow: auto;
+}
+.map-search-controls,
+.map-search-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.map-search-controls > input {
+  flex: 1 1 160px;
+  min-width: 100px;
+}
+.map-search-options label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.map-search p {
+  font-size: 12px;
+  margin: 6px 0;
+}
+.map-search-results {
+  height: 120px;
+  overflow: auto;
+  position: relative;
+}
+.map-search-result {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40px;
+  padding: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.map-search-result.active {
+  background: var(--hover);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.map-topic.is-search-active,
+.map-outline-row.is-search-active {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.map-search :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

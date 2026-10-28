@@ -3,7 +3,7 @@ import { createDocumentBackup } from './documentBackup';
 import type { BackupSummary, DocumentBackupPort, RestoreResult } from '../domain/documentBackup';
 import { markdownContent } from '../domain/noteContent';
 import { analyzeMarkdown } from './markdownPipeline';
-const sample: BackupSummary = { id: crypto.randomUUID(), phase: 'checking', format: 'v2', createdAt: '2026-10-18T12:00:00.000Z', notes: 1, history: 1, resources: 0, trash: 0, bytes: 20, records: 2, external: 0, legacy: false, packageHash: 'a'.repeat(64), mapping: { notes: { old: 'new' } }, result: null };
+const sample: BackupSummary = { id: crypto.randomUUID(), phase: 'checking', format: 'v2', createdAt: '2026-10-18T12:00:00.000Z', mindmaps: 0, mindmapHistory: 0, backgrounds: 0, notes: 1, history: 1, resources: 0, trash: 0, bytes: 20, records: 2, external: 0, legacy: false, packageHash: 'a'.repeat(64), mapping: { notes: { old: 'new' } }, result: null };
 function fixture() {
   const committed = new Map<string, RestoreResult>();
   const port: DocumentBackupPort = {

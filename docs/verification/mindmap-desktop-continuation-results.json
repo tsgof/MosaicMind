@@ -1,0 +1,668 @@
+{
+  "evidence": {
+    "baseline": "docs/audit/mindmap-desktop-after-20261027-6",
+    "repeatBefore": "docs/audit/mindmap-cont-before-20261027-1",
+    "actionsProfile": "docs/audit/mindmap-cont-profile-20261027-1",
+    "after": "docs/audit/mindmap-cont-after-20261027-2",
+    "soak": "docs/audit/mindmap-cont-soak-20261027-2",
+    "checks": "docs/audit/checks-20261027-152710-b0cbf146",
+    "nativeExport": "docs/audit/mindmap-cont-export-20261027-1"
+  },
+  "fixtureVersion": "mindmap-desktop-v1",
+  "measurementNotes": [
+    "CDP insertText is not physical keyboard/IME. Synthetic commands and verified pointer IPC wall times are separate.",
+    "Nearest-rank p95; short action samples approach maximum. Confirmation/save are single observations. Budgets unchanged.",
+    "Natural short-cycle and 30-minute observations never force GC. Separate terminal heap diagnostics cannot replace natural resident memory.",
+    "Private memory sum is not exclusive physical RAM. Reachability sizes overlap and are not exclusive retained sizes."
+  ],
+  "large4800Ms": {
+    "input": {
+      "beforeP95": 13.3,
+      "after": {
+        "n": 20,
+        "p50": 13.5,
+        "p95": 15.4,
+        "max": 20.1
+      },
+      "budgetMs": 150
+    },
+    "add": {
+      "beforeP95": 1234.1,
+      "after": {
+        "n": 8,
+        "p50": 216.1,
+        "p95": 231,
+        "max": 231
+      },
+      "budgetMs": 500
+    },
+    "fold": {
+      "beforeP95": 614.6,
+      "after": {
+        "n": 12,
+        "p50": 92.4,
+        "p95": 119,
+        "max": 119
+      },
+      "budgetMs": 500
+    },
+    "undo": {
+      "beforeP95": 51.7,
+      "after": {
+        "n": 6,
+        "p50": 37.3,
+        "p95": 39.4,
+        "max": 39.4
+      },
+      "budgetMs": 500
+    },
+    "redo": {
+      "beforeP95": 556.6,
+      "after": {
+        "n": 6,
+        "p50": 57.4,
+        "p95": 58.6,
+        "max": 58.6
+      },
+      "budgetMs": 500
+    },
+    "drag": {
+      "beforeP95": 1451.64,
+      "after": {
+        "n": 5,
+        "p50": 264.232,
+        "p95": 286.742,
+        "max": 286.742
+      },
+      "budgetMs": 500
+    },
+    "confirm": {
+      "n": 1,
+      "beforeMs": 1117.5,
+      "afterMs": 156.1,
+      "budgetMs": 500
+    },
+    "save": {
+      "n": 1,
+      "beforeMs": 2677.8,
+      "afterMs": 1889.7,
+      "budgetMs": 3000
+    }
+  },
+  "otherCases": [
+    {
+      "key": "small",
+      "inputP95Ms": 13,
+      "addP95Ms": 35,
+      "dragWallP95Ms": 63.71560000000045,
+      "unmet": []
+    },
+    {
+      "key": "medium",
+      "inputP95Ms": 13,
+      "addP95Ms": 48.30000001192093,
+      "dragWallP95Ms": 72.42919999999867,
+      "unmet": []
+    },
+    {
+      "key": "deep",
+      "inputP95Ms": 12.900000005960464,
+      "addP95Ms": 34.20000001788139,
+      "dragWallP95Ms": 61.931400000001304,
+      "unmet": []
+    },
+    {
+      "key": "long-text",
+      "inputP95Ms": 13,
+      "addP95Ms": 36.5,
+      "dragWallP95Ms": 81.07120000000577,
+      "unmet": []
+    },
+    {
+      "key": "relations",
+      "inputP95Ms": 20.099999994039536,
+      "addP95Ms": 129.19999998807907,
+      "dragWallP95Ms": 247.8173000000097,
+      "unmet": [
+        "dragWall"
+      ]
+    },
+    {
+      "key": "background",
+      "inputP95Ms": 13,
+      "addP95Ms": 53,
+      "dragWallP95Ms": 84.18760000000475,
+      "unmet": []
+    }
+  ],
+  "shortNatural12Cycles": {
+    "before": {
+      "js": {
+        "medianFirstLastMiB": [
+          170.681,
+          274.303
+        ],
+        "rangeMiB": [
+          159.587,
+          477.508
+        ],
+        "deltaMiB": 103.622,
+        "withinOriginalAllowance": false
+      },
+      "allProcessPrivate": {
+        "medianFirstLastMiB": [
+          2412.469,
+          2678.57
+        ],
+        "rangeMiB": [
+          2408.156,
+          2690.789
+        ],
+        "deltaMiB": 266.102,
+        "withinOriginalAllowance": true
+      },
+      "renderer": {
+        "role": "renderer",
+        "samples": 10,
+        "privateFirstMiB": 1827.91015625,
+        "privateLastMiB": 2100.19140625,
+        "privateRangeMiB": [
+          1802.05078125,
+          2113.76953125
+        ],
+        "workingSetFirstMiB": 1902.65234375,
+        "workingSetLastMiB": 2165.36328125
+      }
+    },
+    "after": {
+      "js": {
+        "medianFirstLastMiB": [
+          316.907,
+          140.536
+        ],
+        "rangeMiB": [
+          99.295,
+          395.954
+        ],
+        "deltaMiB": -176.371,
+        "withinOriginalAllowance": true
+      },
+      "allProcessPrivate": {
+        "medianFirstLastMiB": [
+          1715.051,
+          1430.098
+        ],
+        "rangeMiB": [
+          1399.047,
+          1818.125
+        ],
+        "deltaMiB": -284.953,
+        "withinOriginalAllowance": true
+      },
+      "renderer": {
+        "role": "renderer",
+        "samples": 10,
+        "privateFirstMiB": 1090.1953125,
+        "privateLastMiB": 819.234375,
+        "privateRangeMiB": [
+          787.0234375,
+          1192.15234375
+        ],
+        "workingSetFirstMiB": 1126.8515625,
+        "workingSetLastMiB": 900.765625
+      }
+    }
+  },
+  "firstCandidateShortNatural": {
+    "evidence": "docs/audit/mindmap-cont-after-20261027-1",
+    "jsMedianMiB": [
+      118.853,
+      174.589
+    ],
+    "deltaMiB": 55.736,
+    "withinProposedAllowance": false
+  },
+  "finalNaturalSoak": {
+    "cycles": 87,
+    "elapsedMs": 1809425,
+    "discardedWarmup": 2,
+    "forcedGC": false,
+    "jsMiB": {
+      "firstMedian": 178.478,
+      "lastMedian": 185.891,
+      "delta": 7.413,
+      "min": 177.233,
+      "max": 196.423,
+      "slopePerCycle": 0.028,
+      "allowance": 49.848,
+      "withinProposedAllowance": true
+    },
+    "allProcessPrivateMiB": {
+      "firstMedian": 1013.445,
+      "lastMedian": 1084.699,
+      "delta": 71.254,
+      "min": 998.156,
+      "max": 1114.137,
+      "slopePerCycle": 0.622,
+      "allowance": 165.345,
+      "withinProposedAllowance": true
+    },
+    "processes": [
+      {
+        "role": "native",
+        "pid": 10820,
+        "privateMiB": {
+          "medianFirstLast": [
+            116.336,
+            179.316
+          ],
+          "range": [
+            34.863,
+            180.062
+          ],
+          "delta": 62.98
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            134.184,
+            204.129
+          ],
+          "range": [
+            62.969,
+            204.922
+          ],
+          "delta": 69.945
+        }
+      },
+      {
+        "role": "browser",
+        "pid": 27124,
+        "privateMiB": {
+          "medianFirstLast": [
+            51.156,
+            54.359
+          ],
+          "range": [
+            50.316,
+            54.496
+          ],
+          "delta": 3.203
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            142.523,
+            145.832
+          ],
+          "range": [
+            140.066,
+            145.969
+          ],
+          "delta": 3.309
+        }
+      },
+      {
+        "role": "crashpad-handler",
+        "pid": 24948,
+        "privateMiB": {
+          "medianFirstLast": [
+            3.016,
+            2.863
+          ],
+          "range": [
+            2.863,
+            3.336
+          ],
+          "delta": -0.152
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            12.469,
+            12.508
+          ],
+          "range": [
+            12.359,
+            18.16
+          ],
+          "delta": 0.039
+        }
+      },
+      {
+        "role": "gpu-process",
+        "pid": 11192,
+        "privateMiB": {
+          "medianFirstLast": [
+            365.559,
+            315.824
+          ],
+          "range": [
+            244.812,
+            379.086
+          ],
+          "delta": -49.734
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            88.66,
+            91.195
+          ],
+          "range": [
+            86.598,
+            92.625
+          ],
+          "delta": 2.535
+        }
+      },
+      {
+        "role": "network.mojom.NetworkService",
+        "pid": 12688,
+        "privateMiB": {
+          "medianFirstLast": [
+            13.457,
+            12.996
+          ],
+          "range": [
+            12.828,
+            13.652
+          ],
+          "delta": -0.461
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            36.324,
+            36.582
+          ],
+          "range": [
+            33.832,
+            36.734
+          ],
+          "delta": 0.258
+        }
+      },
+      {
+        "role": "storage.mojom.StorageService",
+        "pid": 13816,
+        "privateMiB": {
+          "medianFirstLast": [
+            9.258,
+            9.352
+          ],
+          "range": [
+            9.238,
+            9.473
+          ],
+          "delta": 0.094
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            19.27,
+            19.781
+          ],
+          "range": [
+            19.215,
+            19.852
+          ],
+          "delta": 0.512
+        }
+      },
+      {
+        "role": "renderer",
+        "pid": 29224,
+        "privateMiB": {
+          "medianFirstLast": [
+            506.164,
+            510.48
+          ],
+          "range": [
+            501.012,
+            522.684
+          ],
+          "delta": 4.316
+        },
+        "workingSetMiB": {
+          "medianFirstLast": [
+            536,
+            531.297
+          ],
+          "range": [
+            514.188,
+            539.574
+          ],
+          "delta": -4.703
+        }
+      }
+    ],
+    "domNodes": {
+      "firstMedian": 1484,
+      "lastMedian": 1566,
+      "delta": 82,
+      "min": 1483,
+      "max": 1567,
+      "slopePerCycle": 1
+    },
+    "domListeners": {
+      "firstMedian": 4402,
+      "lastMedian": 4402,
+      "delta": 0,
+      "min": 4402,
+      "max": 4402,
+      "slopePerCycle": 0
+    },
+    "mountedDom": {
+      "firstMedian": 347,
+      "lastMedian": 347,
+      "delta": 0,
+      "min": 347,
+      "max": 347,
+      "slopePerCycle": 0
+    },
+    "workersActiveRange": [
+      0,
+      0
+    ],
+    "urlsActiveRange": [
+      0,
+      0
+    ],
+    "unavailableProcessSamples": 0,
+    "normalCloseMs": 1591.1480000000001,
+    "normalCloseBudgetMs": 20000,
+    "draftPersisted": true
+  },
+  "terminalHeapDiagnostics": {
+    "before": {
+      "evidence": "docs/audit/mindmap-cont-heap-before-20261027-1",
+      "kind": "terminal GC/snapshot, separate process from natural acceptance",
+      "jsMiB": [
+        181.041,
+        30.876
+      ],
+      "dom": [
+        {
+          "documents": 1,
+          "nodes": 69630,
+          "jsEventListeners": 49090
+        },
+        {
+          "documents": 1,
+          "nodes": 536,
+          "jsEventListeners": 215
+        }
+      ],
+      "resources": {
+        "workers": {
+          "created": 21,
+          "terminated": 21,
+          "active": 0
+        },
+        "urls": {
+          "created": 0,
+          "revoked": 0,
+          "active": 0
+        }
+      },
+      "measurementCaches": [
+        {
+          "entries": 4825,
+          "estimatedKeyAndEntryBytes": 953790
+        }
+      ],
+      "workspaces": [
+        {
+          "measurementArrays": 8,
+          "measurementTopics": 6348
+        }
+      ],
+      "rendererPrivateMiB": [
+        1082.875,
+        328.434
+      ],
+      "dataReachability": {
+        "mindmap.workspaceMeasurements": {
+          "nodes": 1,
+          "reachableDataBytes": 16
+        },
+        "mindmap.document": {
+          "nodes": 43621,
+          "reachableDataBytes": 2466904
+        },
+        "mindmap.baseline": {
+          "nodes": 59940,
+          "reachableDataBytes": 2856596
+        },
+        "mindmap.history": {
+          "nodes": 198336,
+          "reachableDataBytes": 7902684
+        },
+        "mindmap.future": {
+          "nodes": 8,
+          "reachableDataBytes": 128
+        },
+        "mindmap.pending": {
+          "nodes": 1,
+          "reachableDataBytes": 0
+        },
+        "mindmap.measurementCache": {
+          "nodes": 1,
+          "reachableDataBytes": 16
+        }
+      },
+      "sessionCount": 8,
+      "largeHistoryEntries": 9
+    },
+    "after": {
+      "evidence": "docs/audit/mindmap-cont-heap-after-20261027-1",
+      "kind": "terminal GC/snapshot, separate process from natural acceptance",
+      "jsMiB": [
+        785.098,
+        32.936
+      ],
+      "dom": [
+        {
+          "documents": 1,
+          "nodes": 13270,
+          "jsEventListeners": 16100
+        },
+        {
+          "documents": 1,
+          "nodes": 536,
+          "jsEventListeners": 215
+        }
+      ],
+      "resources": {
+        "workers": {
+          "created": 21,
+          "terminated": 21,
+          "active": 0
+        },
+        "urls": {
+          "created": 0,
+          "revoked": 0,
+          "active": 0
+        }
+      },
+      "measurementCaches": [
+        {
+          "entries": 4825,
+          "estimatedKeyAndEntryBytes": 953790
+        }
+      ],
+      "workspaces": [
+        {
+          "measurementArrays": 0,
+          "measurementTopics": 0
+        }
+      ],
+      "rendererPrivateMiB": [
+        1419.621,
+        239.383
+      ],
+      "dataReachability": {
+        "mindmap.workspaceMeasurements": {
+          "nodes": 1,
+          "reachableDataBytes": 16
+        },
+        "mindmap.document": {
+          "nodes": 43621,
+          "reachableDataBytes": 2383508
+        },
+        "mindmap.baseline": {
+          "nodes": 59940,
+          "reachableDataBytes": 2850380
+        },
+        "mindmap.history": {
+          "nodes": 198340,
+          "reachableDataBytes": 7353704
+        },
+        "mindmap.future": {
+          "nodes": 8,
+          "reachableDataBytes": 128
+        },
+        "mindmap.pending": {
+          "nodes": 1,
+          "reachableDataBytes": 0
+        },
+        "mindmap.measurementCache": {
+          "nodes": 1,
+          "reachableDataBytes": 16
+        }
+      },
+      "sessionCount": 8,
+      "largeHistoryEntries": 9
+    }
+  },
+  "checks": {
+    "engineering": 9,
+    "frontend": 866,
+    "rust": 84
+  },
+  "remaining": [
+    "Multi-relation pointer wall p95 247.8ms exceeds 200ms proposed action budget.",
+    "Short natural JS distributions vary strongly; first candidate exceeds its original growth line. Resident memory and allocator/native components are not fully attributed.",
+    "Historical long-soak close timeout root cause remains unknown; normal closure this round does not resolve it.",
+    "Real IME, screen reader, physical DPI and human input feel pending. Existing formal release blocks remain.",
+    "Existing mindmap external MCP capability discovery/tool registration is not implemented; CDP verification is not a product AI interface."
+  ],
+  "nativeExport": {
+    "maps": 7,
+    "allWorkersAndUrlsReleased": true
+  },
+  "submitProfileDiagnostic": {
+    "profiles": {
+      "before": {
+        "spanMs": 64720.119,
+        "reactSelfMs": 6800.833,
+        "gcSelfMs": 2871.017,
+        "checkpointSelfMs": 2177.591,
+        "browserBoundsSelfMs": 684.236
+      },
+      "after": {
+        "spanMs": 43529.846,
+        "reactSelfMs": 614.011,
+        "gcSelfMs": 669.554,
+        "checkpointSelfMs": 1821.285,
+        "browserBoundsSelfMs": 36.66
+      }
+    },
+    "note": "Independent diagnostic processes, same 24 confirmation/save workload; profiler overhead applies. Self-time buckets exclude unassigned native/program and other functions; not per-action latency."
+  }
+}

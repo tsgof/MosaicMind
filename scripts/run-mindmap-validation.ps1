@@ -53,9 +53,28 @@ try{
     Node-Check @($Driver,$evidencePath,$appId,$phase,"$CdpPort","$($process.Id)","$SoakMinutes") (Join-Path $evidencePath "$phase.log")
     $actual=Get-Process -Id $process.Id;$identity=Get-Content -LiteralPath $identityFile -Raw|ConvertFrom-Json
     if($actual.Path -ne $executable -or $actual.StartTime -ne $startedAt -or -not $identity.verified -or $identity.pid -ne $process.Id -or $identity.appId -ne $appId -or $identity.database -ne (Join-Path $appRoot 'mosaicmind.db')){throw 'Mutation/close identity not verified'}
-    $forced=$phase -eq 'crash-ready'
+    $forced=$phase -in @('crash-ready','history-crash-ready')
     if($forced){Stop-Process -Id $process.Id -Force;if(-not $process.WaitForExit(10000)){throw 'Verified kill failed'}}
-    else{$closeClock=[Diagnostics.Stopwatch]::StartNew();if(-not $process.CloseMainWindow() -or -not $process.WaitForExit(30000)){throw 'Normal close blocked; inspect retained evidence, no timeout bypass'}}
+    else{
+      $watchArgs=@('scripts/markdown-close-watch.mjs',$evidencePath,$appId,"$CdpPort","$($process.Id)",$phase)
+      $watch=Start-Process -FilePath (Get-Command node).Source -ArgumentList ($watchArgs|ForEach-Object{'"'+$_+'"'}) -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $evidencePath "$phase-close-watch.log") -RedirectStandardError (Join-Path $evidencePath "$phase-close-watch-error.log")
+      $watchReady=Join-Path $evidencePath "$phase-close-watch-ready.json"
+      $watchClock=[Diagnostics.Stopwatch]::StartNew()
+      while(-not (Test-Path -LiteralPath $watchReady)){
+        if($watch.HasExited -or $watchClock.Elapsed.TotalSeconds -gt 15){throw 'Close observer failed to verify readiness'}
+        Start-Sleep -Milliseconds 100
+      }
+      # Recheck OS identity after observer setup, immediately before WM_CLOSE.
+      $actual=Get-Process -Id $process.Id
+      if($actual.Path -ne $executable -or $actual.StartTime -ne $startedAt){throw 'Close process identity changed'}
+      $closeClock=[Diagnostics.Stopwatch]::StartNew()
+      $requested=$process.CloseMainWindow();$closed=$requested -and $process.WaitForExit(30000)
+      $closedInMs=$closeClock.Elapsed.TotalMilliseconds
+      @{requested=$requested;closed=$closed;elapsedMs=$closedInMs;productBudgetMs=20000}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "$phase-close-outcome.json")
+      if(-not $closed){throw 'Normal close blocked; inspect retained phase trace, no timeout bypass'}
+      if(-not $watch.WaitForExit(5000)){throw 'Close observer did not finish'}
+      if($closedInMs -gt 20000){throw 'Normal close exceeded the unchanged 20 second product budget'}
+    }
     @{phase=$phase;appId=$appId;pid=$process.Id;executable=$executable;startedAt=$startedAt.ToString('o');forced=$forced;exitCode=$process.ExitCode;closeMs=if($forced){$null}else{$closeClock.Elapsed.TotalMilliseconds}}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "$phase-process.json")
     $process=$null
     if($phase -eq 'features'){continue}

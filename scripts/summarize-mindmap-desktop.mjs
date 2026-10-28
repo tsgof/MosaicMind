@@ -50,6 +50,8 @@ const summary = (root) => {
       fold: values.foldP95Ms <= target.actionP95Ms,
       undo: values.undoP95Ms <= target.actionP95Ms,
       redo: values.redoP95Ms <= target.actionP95Ms,
+      dragWall: values.dragWallP95Ms <= target.actionP95Ms,
+      marqueeWall: values.marqueeWallP95Ms <= target.actionP95Ms,
       save: values.manualSaveMs <= target.saveMs,
       svg: values.svgMs <= target.exportMs,
       pdf: row.exportPdf.status === 'generated' && values.pdfWallMs <= target.exportMs,
@@ -154,6 +156,9 @@ const summary = (root) => {
     manual: read(root, 'manual-pending'),
     nativeClose: read(root, 'suite-process'),
     startup: fs.existsSync(path.join(root, 'startup.json')) ? read(root, 'startup') : null,
+    pointerVerified: read(root, 'measurements').every((r) =>
+      r.samples.drag.every((s) => s.persistedDelta && (s.persistedDelta.x || s.persistedDelta.y)) &&
+      r.samples.marquee.every((s) => s.selected > 0)),
   };
 };
 const before = summary(beforePath),
@@ -196,7 +201,9 @@ fs.writeFileSync(
       fixtureVersion: after.manifest.fixtureVersion,
       measurementNotes: [
         'CDP insertText is not real IME; synthetic dispatch and controller wall times are separate.',
-        'Baseline pointer driver used a single marquee jump. Final pointer trajectories verify persisted drag coordinates and selected topics; pointer wall times are not directly comparable.',
+        before.pointerVerified && after.pointerVerified
+          ? 'Both rounds verify pointer trajectories, persisted drag coordinates and actual marquee selection. Wall times include controller/IPC and remain separate from input-event latency.'
+          : 'Baseline pointer driver lacked complete trajectory/result verification. Pointer wall times are not directly comparable.',
         'Natural memory excludes forced GC; short cycles do not establish long-term stability. Values are observations, not all budgets passed.',
       ],
       cases: after.measurements.map((a) => ({

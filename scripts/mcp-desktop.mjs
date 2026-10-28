@@ -1,0 +1,136 @@
+// External SDK stdio process -> isolated installed-style EXE -> named pipe -> renderer -> real Repository.
+// CDP is used only by the test harness to grant in the synthetic UI and observe it, never by the product interface.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { Client } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js';
+import { StdioClientTransport } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js';
+import { minimalClient } from './mcp-minimal-client.mjs';
+const [out, appId, phase, port, pidText] = process.argv.slice(2), pid = Number(pidText);
+if (!/^com\.mosaicmind\.releasesmoke\.mindmap20261022\.run\d{14}$/.test(appId) || phase !== 'features' || !pid) throw Error('Exact isolated identity required');
+const save = (name, value) => fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(value, null, 2));
+const read = name => JSON.parse(fs.readFileSync(path.join(out, name + '.json'), 'utf8').replace(/^\uFEFF/, ''));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let target;
+for (let i = 0; i < 250; i++) {
+  try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page' && /^https?:\/\/tauri\.localhost\//.test(t.url)); } catch {}
+  if (target) break; await wait(100);
+}
+if (!target) throw Error('WebView unavailable');
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((r, j) => { socket.onopen = r; socket.onerror = j; });
+let sequence = 0;
+const pending = new Map(), checks = [];
+socket.onmessage = e => { const m = JSON.parse(e.data), p = pending.get(m.id); if (p) { pending.delete(m.id); m.error ? p.reject(Error(JSON.stringify(m.error))) : p.resolve(m.result); } };
+const cdp = (method, params = {}) => new Promise((resolve, reject) => { const id = ++sequence; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+const evaluate = async expression => { const r = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails)); return r.result?.value; };
+const until = async expression => { for (let i = 0; i < 300; i++) { if (await evaluate(expression)) return; await wait(50); } throw Error('UI timeout: ' + expression); };
+const invoke = (name, args = {}) => evaluate(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(name)},${JSON.stringify(args)})`);
+const check = (name, value, detail) => { checks.push({ name, passed: !!value, detail }); save('mcp-checks', checks); if (!value) throw Error(name); };
+const button = label => `[...document.querySelectorAll('button')].find(e=>(e.textContent.trim()===${JSON.stringify(label)}||e.getAttribute('aria-label')===${JSON.stringify(label)})&&!e.disabled)`;
+const click = async label => { await until(`!!(${button(label)})`); await evaluate(`(${button(label)}).click()`); };
+const clients = [];
+let raw;
+try {
+  await until(`!!document.querySelector('.app-shell')`);
+  const env = await invoke('draft_recovery_environment'), launch = read(phase + '-launch'), machine = read('machine');
+  const observed = JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', `Get-Process -Id ${pid}|Select-Object Id,Path,@{Name='startedAt';Expression={$_.StartTime.ToString('o')}}|ConvertTo-Json`], { encoding: 'utf8' }));
+  check('PID EXE StartTime appId storage verified before any UI mutation', observed.Path === launch.executable && Date.parse(observed.startedAt) === Date.parse(launch.startedAt) && env.appId === appId && env.pid === pid && env.database.toLowerCase() === machine.database.toLowerCase() && await invoke('plugin:app|identifier') === appId);
+  const dbs = await invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'PRAGMA database_list', values: [] });
+  check('SQLite connection points only to isolated synthetic storage', dbs.some(r => path.resolve(r.file).toLowerCase() === path.resolve(env.database).toLowerCase()));
+  save(phase + '-identity', { ...env, verified: true, executable: launch.executable, startedAt: launch.startedAt });
+  await click('AI 与外部连接'); await click('启用本地 MCP 连接');
+  await until(`!!document.querySelector('textarea[readonly]')`);
+  const config = JSON.parse(await evaluate(`document.querySelector('textarea[readonly]').value`));
+  check('configuration uses the exact isolated EXE without npm/dev server', config.command.toLowerCase() === launch.executable.toLowerCase() && config.args[0] === '--mcp-stdio');
+  const client = new Client({ name: 'MosaicMind synthetic SDK client', version: '1.32.2' });
+  const transport = new StdioClientTransport({ ...config, stderr: 'pipe' });
+  let stderr = ''; transport.stderr?.on('data', b => { stderr += b; });
+  clients.push(client); await client.connect(transport);
+  save('mcp-client', { sdk: '@modelcontextprotocol/sdk', version: '1.32.2', serverInfo: client.getServerVersion(), capabilities: client.getServerCapabilities(), transport: 'stdio', command: config.command });
+  const tools = await client.listTools(); check('real SDK initialize and tools/list across external process', tools.tools.length === 8);
+  const tool = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    if (!result.structuredContent) throw Error('Missing structured output');
+    save('mcp-last-result', result); return result.structuredContent;
+  };
+  check('unapproved client cannot list any content', (await tool('notes_list', { projectId: null })).error?.code === 'permission_denied');
+  await evaluate(`{for(const text of ['可创建、打开、局部编辑和保存','允许读取当前未保存草稿']){const e=[...document.querySelectorAll('label')].find(e=>e.textContent.includes(text))?.querySelector('input');if(e&&!e.checked)e.click();}}`);
+  await click('授权此连接');
+  const source = '# MCP synthetic 🧩  \r\né\r\n```unknown\r\nraw\r\n```\r\n', operationId = crypto.randomUUID();
+  const created = await tool('notes_create', { projectId: null, operationId, title: 'MCP synthetic', source });
+  check('create persists with original operation receipt', created.state === 'committed' && created.revision === 1 && created.noteId === operationId);
+  const replay = await tool('notes_create', { projectId: null, operationId, title: 'MCP synthetic', source });
+  check('same create returns original receipt', replay.correlationId === created.correlationId && replay.noteId === created.noteId);
+  check('operationId cannot be reused for different arguments', (await tool('notes_create', { projectId: null, operationId, title: 'different', source })).error?.code === 'operation_mismatch');
+  const scope = { projectId: null, noteId: created.noteId };
+  await click('关闭面板');
+  const opened = await tool('notes_open', scope);
+  check('open returns real session identity', !!opened.sessionId && opened.localVersion === 0);
+  await until(`!!document.querySelector('.cm-content')`);
+  const draft = await tool('notes_read', { ...scope, source: 'draft' });
+  check('draft source retains CRLF combining chars trailing spaces and unknown syntax', draft.data.source === source);
+  const patchArgs = { ...scope, operationId: crypto.randomUUID(), sessionId: opened.sessionId, localVersion: 0, expectedRevision: 1, patches: [{ from: 2, to: 5, expected: 'MCP', insert: 'SDK' }] };
+  const edited = await tool('notes_patch', patchArgs);
+  check('patch modifies draft and UI without claiming persisted commit', edited.state === 'draft_applied' && edited.localVersion === 1);
+  const committed = await tool('notes_save', { ...scope, operationId: crypto.randomUUID(), sessionId: opened.sessionId, localVersion: 1, expectedRevision: 1 });
+  check('save verifies original persistent transaction receipt', committed.state === 'committed' && committed.data.receipt?.revision === 2);
+  check('UI text synchronised after external patch', (await evaluate(`document.querySelector('.cm-content').textContent`)).includes('SDK synthetic'));
+  check('stale local patch is rejected', (await tool('notes_patch', { ...patchArgs, operationId: crypto.randomUUID() })).state === 'conflict');
+  const saved = await tool('notes_read', { ...scope, source: 'saved' });
+  check('re-read repository verifies exact source', saved.data.source === source.replace('MCP', 'SDK'));
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87, modifiers: 2 });
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87, modifiers: 2 });
+  await until(`!document.querySelector('.cm-content')`);
+  const reopened = await tool('notes_open', scope);
+  check('close and reopen establishes a fresh session over persisted revision', reopened.sessionId !== opened.sessionId && reopened.revision === 2 && reopened.localVersion === 0);
+  check('reopened draft equals persisted source', (await tool('notes_read', { ...scope, source: 'draft' })).data.source === source.replace('MCP', 'SDK'));
+  raw = minimalClient(config);
+  check('independent minimal client gets explicit modern-lifecycle fallback', (await raw.request('server/discover', {})).error?.code === -32601);
+  const negotiated = await raw.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'independent-minimal', version: '1' } });
+  check('independent minimal client negotiates the pinned version', negotiated.result?.protocolVersion === '2025-06-18');
+  raw.notify('notifications/initialized');
+  const rawTool = async (name, args) => {
+    const m = await raw.request('tools/call', { name, arguments: args });
+    if (!m.result?.structuredContent) throw Error('minimal call did not return structured result');
+    return m.result.structuredContent;
+  };
+  check('second external process begins without inherited authorization', (await rawTool('notes_list', { projectId: null })).error?.code === 'permission_denied');
+  await click('AI 与外部连接');
+  await evaluate(`{for(const text of ['可创建、打开、局部编辑和保存','允许读取当前未保存草稿']){const e=[...document.querySelectorAll('label')].find(e=>e.textContent.includes(text))?.querySelector('input');if(e&&!e.checked)e.click();}}`);
+  await evaluate(`[...document.querySelectorAll('button')].filter(e=>e.textContent.trim()==='授权此连接').at(-1).click()`);
+  await click('关闭面板');
+  const concurrent = { ...scope, sessionId: reopened.sessionId, expectedRevision: 2, localVersion: 0, patches: [{ from: 2, to: 5, expected: 'SDK', insert: 'DUO' }] };
+  check('first client changes the shared session', (await tool('notes_patch', { ...concurrent, operationId: crypto.randomUUID() })).state === 'draft_applied');
+  check('second client stale snapshot conflicts without relocating', (await rawTool('notes_patch', { ...concurrent, operationId: crypto.randomUUID() })).state === 'conflict');
+  check('first client can commit original new snapshot', (await tool('notes_save', { ...scope, sessionId: reopened.sessionId, expectedRevision: 2, localVersion: 1, operationId: crypto.randomUUID() })).state === 'committed');
+  check('second client reads the committed shared result', (await rawTool('notes_read', { ...scope, source: 'saved' })).data.source === source.replace('MCP', 'DUO'));
+  // A legacy record is a test fixture only. Formal external APIs never expose SQL or create a second writer.
+  const legacyId = crypto.randomUUID(), legacy = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Synthetic legacy', marks: [{ type: 'bold' }] }] }] };
+  const legacyRequest = { kind: 'create', id: legacyId, projectId: null, title: 'Synthetic legacy fixture', content: JSON.stringify(legacy), text: 'Synthetic legacy' };
+  await invoke('plugin:sql|execute', { db: 'sqlite:mosaicmind.db', query: 'INSERT INTO note_commit_envelopes(operation_id,request_json) VALUES($1,$2)', values: [legacyId, JSON.stringify(legacyRequest)] });
+  const legacyOpen = await tool('notes_open', { projectId: null, noteId: legacyId }), copyOperation = crypto.randomUUID();
+  const copyArgs = { projectId: null, noteId: legacyId, sessionId: legacyOpen.sessionId, localVersion: legacyOpen.localVersion, expectedRevision: legacyOpen.revision, operationId: copyOperation };
+  check('lossy-copy request returns awaiting_user without a write', (await tool('notes_markdown_copy', copyArgs)).state === 'awaiting_user');
+  check('model cannot supply confirmation', (await tool('notes_markdown_copy', { ...copyArgs, confirmed: true })).error?.code === 'invalid_arguments');
+  await click('AI 与外部连接'); await click('确认有损转换并继续原操作');
+  let copied;
+  for (let i = 0; i < 100; i++) { copied = await tool('operations_get', { projectId: null, operationId: copyOperation }); if (copied.state !== 'awaiting_user') break; await wait(30); }
+  check('trusted UI continues original operation to a committed new object', copied.state === 'committed' && copied.noteId === copyOperation);
+  const original = await invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT content_json,revision FROM notes WHERE id=$1', values: [legacyId] });
+  check('lossy-copy original legacy bytes and revision remain intact', original[0].content_json === JSON.stringify(legacy) && original[0].revision === 1);
+  check('copy is a real Markdown document', (await tool('notes_read', { projectId: null, noteId: copied.noteId, source: 'saved' })).data.source.includes('Synthetic legacy'));
+  save('mcp-minimal-client', { transcript: raw.transcript, stderr: raw.stderr() });
+  await raw.close(); raw = null;
+  await click('撤销授权');
+  check('revocation prevents cached result disclosure', (await tool('notes_create', { projectId: null, operationId, title: 'MCP synthetic', source })).error?.code === 'permission_denied');
+  await click('停止连接并撤销授权');
+  save('mcp-stderr', { stderr });
+  await click('关闭面板');
+  save('mcp-summary', { passed: checks.length, failed: 0, limitations: ['Codex and concrete DeepSeek Harness not exercised', 'UI consent automated on synthetic data; not a human usability or screen-reader test', 'No stage 1 completion claim: durable connection operation recovery remains incomplete'] });
+} finally {
+  await raw?.close().catch(() => {});
+  for (const c of clients) await c.close().catch(() => {});
+  socket.close();
+}

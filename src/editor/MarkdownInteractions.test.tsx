@@ -20,6 +20,7 @@ import { nativeExportFiles } from '../services/documentExport';
 import { MemoryDrafts } from '../test/memoryDrafts';
 import { needsNativeMarkdownInput } from './nativeMarkdownInput';
 import { NoteHistoryControl } from '../NoteHistoryPanel';
+import { markdownEditor } from '../application/editorPort';
 import type { HistoryBackend, HistoryDetail } from '../domain/noteHistory';
 
 vi.mock('../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: () => ({
@@ -46,6 +47,23 @@ async function show(source: string, drafts?: MemoryDrafts) {
   return { store, settings, body, editor, save, content, ...ui };
 }
 function find(body: HTMLElement, replace = false) { fireEvent.keyDown(body, { key: replace ? 'h' : 'f', code: replace ? 'KeyH' : 'KeyF', ctrlKey: true }); }
+
+it('external patches preserve the mounted editor, CRLF source, mapped selection and one isolated undo unit', async () => {
+  const { store, editor, body } = await show('A🧩\r\né  \r\n```unknown\r\nraw\r\n```\r\n');
+  const original = store.getState().draft!.content;
+  act(() => editor.dispatch({ selection: { anchor: 4 } }));
+  const before = undoDepth(editor.state), scroll = editor.scrollDOM.scrollTop;
+  let applied = false;
+  act(() => { applied = markdownEditor(store)!.patch([{ from: 0, to: 1, expected: 'A', insert: '新行\r\n' }]); });
+  expect(applied).toBe(true); expect(EditorView.findFromDOM(body)).toBe(editor);
+  expect(undoDepth(editor.state)).toBe(before + 1); expect(editor.scrollDOM.scrollTop).toBe(scroll);
+  expect(store.getState().draft!.content).toMatchObject({ source: '新行\r\n🧩\r\né  \r\n```unknown\r\nraw\r\n```\r\n' });
+  act(() => { undo(editor); }); expect(store.getState().draft!.content).toEqual(original);
+  act(() => { redo(editor); }); expect(store.getState().draft!.content).not.toEqual(original);
+  act(() => store.getState().setComposition(true));
+  expect(markdownEditor(store)!.patch([{ from: 0, to: 1, expected: '新', insert: 'X' }])).toBe(false);
+  act(() => store.getState().setComposition(false));
+});
 
 it('T11 opens metadata/details/diff/safe preview without changing editor instance, exact draft, undo stack, selection or composition', async()=>{
   const port=new MemoryDrafts(),ctx=await show('\ufeff# 当前 🧩  \r\n末尾\r\n',port),{editor,store,body,save}=ctx;

@@ -2,6 +2,10 @@
 
 日常开发先读 ../STATUS.md。本目录只保留影响下一步决策的精简证据，不作为每次任务的必读上下文。
 
+## AI/MCP 实验链路
+
+- [MCP 验证](../mcp/verification.md)：339 动作基线、8 个工具的笔记实验链路、SDK/minimal 双进程与可信确认的 30 项隔离桌面验证；阶段 1 尚未完整通过，不代表全功能或全部宿主兼容。
+
 ## 本轮工作台与文件工作流
 
 - [workbench-file-workflow.md](workbench-file-workflow.md)：真实命令、文档管理、持久副本、有损格式转换、快捷键、截图及新增验证。G01 具体缺口已解决，原冻结矩阵保留；整体仍不可发布。
@@ -72,3 +76,9 @@ ZIP 174,543,084 字节，SHA-256：
 - 21 个中间/失败/诊断目录与最终证据均已归档并建立索引，原目录继续保留（自动审批拒绝递归删除，返回 blocked by policy）；基线 before-4、最终 after-6、独立原生导出、最终比较、features-5、17 页 PDF 和关键工程/功能证据仍保留原路径。如原件缺失，可从 ZIP 按 manifest 提取到隔离目录，禁止重新计为通过；此恢复材料不进 Git，换机需单独复制。
 - 已构建 Windows x64 0.1.1 EXE 和 NSIS 安装包，构建记录 `docs/audit/markdown-t14-20261019/mindmap-20261027-121619-b737d3-result.json`；二进制保留在忽略的 src-tauri/target/markdown-t14-artifacts，不进 Git，未安装/签名/发布。
 - 整理后重新串行运行 `scripts/run-checks.ps1 -Full`：9 项全部通过，前端 62 文件/857 项（含集成）、Rust 84 项、两个生产 Worker 和原生 Release；日志 `docs/audit/checks-20261027-122620-e6198f16/`。另检查新脚本语法、8 份当前文档链接及 Git 空白，无异常。本轮未重跑性能或人工桌面验收。
+
+- [独立导图 v3 备份](mindmap-backup-v3.md)：格式/保留历史/草稿排除、事务与固定重试、隔离桌面验证和 AI/MCP 宿主边界。
+
+- [独立导图图内搜索](mindmap-search.md)：匹配范围、临时展开/退出规则、共享 AI 命令、七类合成图延迟与人工边界。
+
+- [独立导图版本历史 UI](mindmap-history.md)：事务化列表/读取、固定预览确认、新 revision 恢复、AI/MCP 边界及真实验证。

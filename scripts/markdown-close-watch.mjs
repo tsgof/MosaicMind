@@ -34,7 +34,9 @@ try {
     let active=false,count=0; const record=(kind,value)=>{if(count++<128)__recordClose(JSON.stringify({kind,value}))};
     window.addEventListener('mosaicmind:close-stage',e=>{active=true;record('stages',e.detail)});
     const original=window.__TAURI_INTERNALS__.invoke;
-    window.__TAURI_INTERNALS__.invoke=async function(name,args,...rest){const track=active; if(track)record('native',{name,state:'start',time:performance.now()});try{const value=await original.call(this,name,args,...rest);if(track)record('native',{name,state:'complete',time:performance.now()});return value}catch(error){if(track)record('native',{name,state:'failed',time:performance.now()});throw error}};
+    const wrapped=async function(name,args,...rest){const track=active; if(track)record('native',{name,state:'start',time:performance.now()});try{const value=await original.call(this,name,args,...rest);if(track)record('native',{name,state:'complete',time:performance.now()});return value}catch(error){if(track)record('native',{name,state:'failed',time:performance.now()});throw error}};
+    window.__TAURI_INTERNALS__.invoke=wrapped;
+    record('events',{state:'native-observer-setup',installed:window.__TAURI_INTERNALS__.invoke===wrapped,writable:Object.getOwnPropertyDescriptor(window.__TAURI_INTERNALS__,'invoke')?.writable===true,time:performance.now()});
     return original.call(window.__TAURI_INTERNALS__,'plugin:event|listen',{event:'tauri://close-requested',target:{kind:'Window',label:'main'},handler:window.__TAURI_INTERNALS__.transformCallback(()=>{active=true;record('events',{state:'received',time:performance.now()})})});
   })()`, awaitPromise: true });
   // Read only after the workload has finished and before the HWND request.

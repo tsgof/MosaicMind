@@ -5,7 +5,7 @@ import { markdownContent } from '../domain/noteContent';
 import { DocumentSession } from '../editor/documentSession';
 import { createSaveCoordinator } from '../editor/saveCoordinator';
 import { defaultOrganization, type NoteCursor, type NoteFolder, type NoteOrganization } from '../domain/organization';
-import { createMarkdownImport, type MarkdownFilePort, type MarkdownImportStore } from '../services/markdownImport';
+import { createMarkdownImport, type ImportTarget, type MarkdownFilePort, type MarkdownImportStore } from '../services/markdownImport';
 import { createResourceTasks, type ResourceFiles, type ResourceTaskStore } from '../services/documentResources';
 import type { ResourceBackend } from '../domain/documentResources';
 import { createDocumentExport, type DocumentExportStore, type ExportFiles } from '../services/documentExport';
@@ -83,11 +83,13 @@ export interface WorkspaceState {
   setQuery(query: string): void;
   setView(view: NoteView): Promise<void>;
   createNote(): Promise<void>;
+  createSavedDocument(draft: NoteDraft, operationId: string, target?: ImportTarget): Promise<Note>;
   openNote(id: string): Promise<void>;
   edit(draft: NoteDraft): void;
   acceptEditorUpdate(draft: NoteDraft): void;
   reportEditorError(): void;
   save(explicit?: boolean): Promise<boolean>;
+  saveExternal(operationId: string): Promise<boolean>;
   saveAsNew(): Promise<void>;
   setDeleted(deleted: boolean, target?: { id: string; revision: number }): Promise<void>;
   retry(): Promise<void>;
@@ -398,12 +400,18 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       retryOrganization: async () => { await organizationRetry?.(); },
       dismissOrganizationError: () => { if (!get().organizationBusy) { organizationFailed = false; organizationRetry = null; set({ organizationError: null }); } },
       flushOrganization: async () => { await organizationPending; return !organizationFailed || get().organizationError === null; },
+      createSavedDocument: async (draft, operationId, target) => {
+        if (get().closing) throw new Error('Workspace closing');
+        const note = await repository.create(draft, operationId, target);
+        await get().refresh();
+        return note;
+      },
       createNote: async () => {
         if (get().busy || get().closing || get().session?.composing) return;
         pendingCreate ??= { operationId: crypto.randomUUID(), projectId: get().projectId ?? null, folderId: get().folderId ?? null };
         const { operationId, projectId, folderId } = pendingCreate;
         const perform = () => navigate(async () => {
-        const note = await repository.create({ projectId, title: '', content: markdownContent() }, operationId, { projectId, folderId });
+        const note = await get().createSavedDocument({ projectId, title: '', content: markdownContent() }, operationId, { projectId, folderId });
         pendingCreate = null;
         set({ view: 'notes', query: '' });
         set({ favoritesOnly: false, organizations: { ...get().organizations, [note.id]: { folderId, favorite: false } } });
@@ -449,6 +457,10 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         if (explicit && session && !session.composing) { session.recoveryHold = false; set({ recoveryHold: false }); }
         if (session?.recoveryHold) { set({ error: '恢复内容仍为当前草稿，尚未保存正文。请点击“保存恢复草稿”或使用 Ctrl+S 明确保存。' }); return Promise.resolve(false); }
         return coordinator.flush();
+      },
+      saveExternal: operationId => {
+        if (get().recoveryHold || coordinator.isSaving()) return Promise.resolve(false);
+        return coordinator.flush(operationId);
       },
       saveAsNew: async () => {
         const request = get().copyTask && !get().copyTask!.note ? get().copyTask!.request : get().captureCopy();

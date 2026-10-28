@@ -11,9 +11,12 @@ mod draft_recovery;
 mod note_history;
 mod document_backup;
 mod document_backup_format;
+mod document_backup_mindmap;
 mod mindmap;
 mod mindmap_io;
 mod mindmap_clipboard;
+mod external_connections;
+pub use external_connections::stdio_bridge;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -105,6 +108,7 @@ pub fn run() {
     }];
 
     tauri::Builder::default()
+        .manage(external_connections::ExternalConnections::default())
         .manage(document_files::MarkdownSelections::default())
         .manage(resource_files::ResourceSelections::default())
         .manage(document_export::Exports::default())
@@ -115,7 +119,7 @@ pub fn run() {
                 resource_files::dropped(window,paths.clone(),*position);
             }
         })
-        .invoke_handler(tauri::generate_handler![mindmap_clipboard::mindmap_clipboard_read, mindmap_clipboard::mindmap_clipboard_write, mindmap::mindmap_load, mindmap::mindmap_list, mindmap::mindmap_receipt, mindmap::mindmap_commit, mindmap::mindmap_checkpoint, mindmap::mindmap_checkpoints, mindmap::mindmap_clear_checkpoint, mindmap::mindmap_view, mindmap_io::mindmap_pick_import, mindmap_io::mindmap_stage_export, mindmap_io::mindmap_finish_export, document_backup::begin_document_backup, document_backup::document_backup_record, document_backup::finish_document_backup, document_backup::confirm_document_restore, document_backup::inspect_document_restores, document_backup::cancel_document_backup, document_backup::release_document_backup, note_history::maintain_note_history, note_history::acknowledge_history_operation, draft_recovery::draft_recovery_environment, draft_recovery::acknowledge_draft_commit, draft_recovery::list_draft_checkpoints, draft_recovery::write_draft_checkpoint, draft_recovery::discard_draft_checkpoint, document_export::select_document_export, document_export::prepare_document_export, document_export::inspect_document_export, document_export::publish_document_export, document_export::cancel_document_export, document_export::release_document_export, resource_files::select_document_resources, resource_files::prepare_selected_resource, resource_files::begin_document_resource, resource_files::finalize_document_resource, resource_files::inspect_prepared_resource, resource_files::read_document_resource, resource_files::verify_document_resource, resource_files::save_document_attachment, resource_files::discard_document_resource, resource_files::release_document_resources, document_files::select_markdown_files, document_files::read_selected_markdown, document_files::release_markdown_files, markdown_links::open_markdown_link, backup::write_local_backup, local_projects::create_project_directory, asset_files::begin_asset_write, asset_files::append_asset_chunk, asset_files::finish_asset_write, asset_files::discard_asset_write, asset_files::open_stored_asset, asset_files::read_stored_asset, credentials::credential_set, credentials::credential_get, credentials::credential_delete])
+        .invoke_handler(tauri::generate_handler![external_connections::external_connections_start, external_connections::external_connections_stop, external_connections::external_connections_reply, mindmap_clipboard::mindmap_clipboard_read, mindmap_clipboard::mindmap_clipboard_write, mindmap::mindmap_versions, mindmap::mindmap_version, mindmap::mindmap_load, mindmap::mindmap_list, mindmap::mindmap_receipt, mindmap::mindmap_commit, mindmap::mindmap_checkpoint, mindmap::mindmap_checkpoints, mindmap::mindmap_clear_checkpoint, mindmap::mindmap_view, mindmap_io::mindmap_pick_import, mindmap_io::mindmap_stage_export, mindmap_io::mindmap_finish_export, document_backup::begin_document_backup, document_backup::document_backup_record, document_backup::finish_document_backup, document_backup::confirm_document_restore, document_backup::inspect_document_restores, document_backup::cancel_document_backup, document_backup::release_document_backup, note_history::maintain_note_history, note_history::acknowledge_history_operation, draft_recovery::draft_recovery_environment, draft_recovery::acknowledge_draft_commit, draft_recovery::list_draft_checkpoints, draft_recovery::write_draft_checkpoint, draft_recovery::discard_draft_checkpoint, document_export::select_document_export, document_export::prepare_document_export, document_export::inspect_document_export, document_export::publish_document_export, document_export::cancel_document_export, document_export::release_document_export, resource_files::select_document_resources, resource_files::prepare_selected_resource, resource_files::begin_document_resource, resource_files::finalize_document_resource, resource_files::inspect_prepared_resource, resource_files::read_document_resource, resource_files::verify_document_resource, resource_files::save_document_attachment, resource_files::discard_document_resource, resource_files::release_document_resources, document_files::select_markdown_files, document_files::read_selected_markdown, document_files::release_markdown_files, markdown_links::open_markdown_link, backup::write_local_backup, local_projects::create_project_directory, asset_files::begin_asset_write, asset_files::append_asset_chunk, asset_files::finish_asset_write, asset_files::discard_asset_write, asset_files::open_stored_asset, asset_files::read_stored_asset, credentials::credential_set, credentials::credential_get, credentials::credential_delete])
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:mosaicmind.db", migrations)

@@ -4,6 +4,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { EditorHost } from './editor/EditorHost';
 import { FileWorkbench, type FileWorkbenchHandle } from './workbench/FileWorkbench';
 import { SettingsDialog } from './workbench/SettingsDialog';
+import type { Connections } from './application/connections';
+import { ConnectionsPanel } from './application/ConnectionsPanel';
 import { TaskStatus } from './workbench/TaskStatus';
 import { DocumentContext } from './workbench/DocumentContext';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
@@ -147,6 +149,7 @@ export function App({
   explorer,
   viewStore,
   mindmaps,
+  connections,
   projects = [],
   onProjectsChanged,
 }: {
@@ -158,6 +161,7 @@ export function App({
   explorer?: ExplorerRepository | undefined;
   viewStore?: ViewWorkspaceStore | undefined;
   mindmaps?: MindmapWorkspace | undefined;
+  connections?: Connections | undefined;
   projects?: Project[] | undefined;
   onProjectsChanged?: ((projects: Project[]) => void) | undefined;
 }) {
@@ -185,6 +189,7 @@ export function App({
   const [navItem, setNavItem] = useState('notes');
   const offline = false;
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const filesRef = useRef<FileWorkbenchHandle>(null);
   const importRef = useRef<{ open(): void }>(null);
@@ -192,6 +197,21 @@ export function App({
   const historyRef = useRef<{ open(): void }>(null);
   const noteVisible = activeTab === 'notes' && navItem === 'notes';
   const mapVisible = activeTab === 'standalone' && navItem === 'notes';
+  useEffect(() => {
+    if (!backups) return;
+    const refreshed = new Set<string>();
+    const sync = () => {
+      const state = backups.getState();
+      const completed = state.restores.filter(r => r.phase === 'restored').map(r => r.id);
+      if (state.phase === 'restored' && state.id) completed.push(state.id);
+      if (!completed.some(id => !refreshed.has(id))) return;
+      for (const id of completed) refreshed.add(id);
+      void store.getState().refresh();
+      mindmaps?.store.setState(st => ({ listVersion: st.listVersion + 1 }));
+      if (core) void core.listAllProjects().then(projects => onProjectsChanged?.(projects)).catch(cause => store.setState({ error: `恢复已提交，项目列表刷新失败：${String(cause)}` }));
+    };
+    sync(); return backups.subscribe(sync);
+  }, [backups, store, mindmaps, core, onProjectsChanged]);
   const showMindmap = () => { setActiveTab('standalone'); setNavItem('notes'); };
   const showDocument = () => {
     setActiveTab('notes'); setNavItem('notes');
@@ -408,6 +428,7 @@ export function App({
         <div className="top-actions">
           <button type="button" className="icon-button" title="搜索已保存笔记 Ctrl+K" aria-label="工作区搜索" onClick={focusSearch}><Search size={17}/></button>
           {ai && <button type="button" className="icon-button" title="AI 审核" aria-label="AI 审核" onClick={() => setNavItem('review')}><Sparkles size={17}/></button>}
+          {connections && <button type="button" className="icon-button" title="AI 与外部连接" aria-label="AI 与外部连接" onClick={() => setConnectionsOpen(true)}><Network size={17}/></button>}
           <button type="button" className="icon-button" title="工作台设置" aria-label="设置" onClick={() => setSettingsOpen(true)}><Settings size={17}/></button>
           <button type="button" className="icon-button" title={theme === 'dark' ? '切换浅色主题' : '切换深色主题'} aria-label={theme === 'dark' ? '切换浅色主题' : '切换深色主题'} onClick={toggleTheme}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>
           <button type="button" className="icon-button" title={mapVisible ? '切换导图属性栏' : inspectorOpen ? '隐藏检视器' : '显示检视器'} aria-label={mapVisible ? '切换导图检视器' : inspectorOpen ? '切换隐藏检视器' : '显示检视器'} aria-controls={mapVisible ? undefined : 'object-inspector'} aria-expanded={mapVisible ? undefined : inspectorOpen} onClick={() => mapVisible && mindmaps ? mindmaps.view({ inspector: !mindmaps.get()?.view.inspector }) : setInspectorOpen(value => !value)}><PanelRightOpen size={17}/></button>
@@ -557,6 +578,7 @@ export function App({
         <span className="workspace-status-hint">本地优先 · 隐私保护</span>
       </footer>
       {settingsOpen && <SettingsDialog close={() => setSettingsOpen(false)} theme={theme} toggleTheme={toggleTheme}/>}
+      {connectionsOpen && connections && <ConnectionsPanel connections={connections} projectId={projectId} close={() => setConnectionsOpen(false)} />}
       {confirmDelete && (
         <ConfirmDelete
           title={confirmDelete.title}
@@ -568,7 +590,7 @@ export function App({
           }}
         />
       )}
-      {backupOpen && backups && <BackupPanel store={store} service={backups} onClose={() => setBackupOpen(false)} onRestored={async () => { if (core) onProjectsChanged?.(await core.listAllProjects()); }} />}
+      {backupOpen && backups && <BackupPanel store={store} service={backups} onClose={() => setBackupOpen(false)} />}
     </div>
   );
 }

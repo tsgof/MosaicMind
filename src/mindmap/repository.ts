@@ -2,15 +2,18 @@ import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
 import { validateDocument, type MapRecord, type MindmapDocument } from './domain';
 
-export interface Request {
+interface RequestBase {
   operationId: string;
   mapId: string;
   sessionId: string;
   localVersion: number;
   expectedRevision: number;
-  kind: 'create' | 'save' | 'trash' | 'restore';
   snapshot: MindmapDocument;
 }
+export type Request = RequestBase & (
+  | { kind: 'history'; sourceRevision: number }
+  | { kind: 'create' | 'save' | 'trash' | 'restore'; sourceRevision?: never }
+);
 export interface Intent {
   request: string;
   requestHash: string;
@@ -35,6 +38,18 @@ export interface MapSummary {
 export interface MapList {
   items: MapSummary[];
   more: boolean;
+}
+export interface VersionList {
+  mapId: string;
+  currentRevision: number;
+  items: { revision: number; createdAt: string; title: string }[];
+}
+export interface VersionSnapshot {
+  mapId: string;
+  currentRevision: number;
+  revision: number;
+  createdAt: string;
+  document: MindmapDocument;
 }
 export interface ViewState {
   viewport: { x: number; y: number; zoom: number };
@@ -65,6 +80,8 @@ export interface Checkpoint {
 export interface MindmapRepository {
   list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean): Promise<MapList>;
   load(mapId: string): Promise<MapRecord | null>;
+  versions(mapId: string): Promise<VersionList>;
+  version(mapId: string, revision: number, expectedRevision: number): Promise<VersionSnapshot>;
   commit(intent: Intent): Promise<Receipt>;
   receipt(intent: Intent): Promise<Receipt | null>;
   checkpoint(record: Checkpoint): Promise<void>;
@@ -84,6 +101,16 @@ export async function makeIntent(value: Request): Promise<Intent> {
   };
 }
 export class NativeMindmapRepository implements MindmapRepository {
+  versions(mapId: string) {
+    return invoke<VersionList>('mindmap_versions', { mapId });
+  }
+  async version(mapId: string, revision: number, expectedRevision: number) {
+    const result = await invoke<VersionSnapshot>('mindmap_version', { mapId, revision, expectedRevision });
+    validateDocument(result.document);
+    if (result.mapId !== mapId || result.document.id !== mapId || result.revision !== revision || result.currentRevision !== expectedRevision)
+      throw Error('stale_preview：版本身份不符');
+    return result;
+  }
   list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean) {
     return invoke<MapList>('mindmap_list', { projectId, query, trash, offset, recent });
   }

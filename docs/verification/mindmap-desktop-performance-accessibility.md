@@ -1,5 +1,7 @@
 # 独立导图桌面性能与可访问性（2026-10-27）
 
+后续主线程、会话预算及自然内存工作见[性能续测](mindmap-desktop-performance-continuation.md)。以下表格保留原阶段基线与结果，不混入后续候选。
+
 本轮是实际隔离 Tauri Release / WebView2 测量；工程通过、自动化桌面行为和人工验收分别判断，整体发布阻断保留。精简数值见 [mindmap-desktop-results.json](mindmap-desktop-results.json)。
 
 ## 环境、夹具与口径

@@ -1,3 +1,5 @@
+import { EMPTY_SEARCH_FOLDS } from './search';
+import { useStore } from 'zustand';
 import { RelationEdge } from './RelationEdge';
 import { relationGeometry, relationVisibility } from './relationships';
 import { styleResolver } from './styles';
@@ -6,6 +8,7 @@ import {
   Background,
   BackgroundVariant,
   MarkerType,
+  Position as HandlePosition,
   ReactFlow,
   type Edge,
   type ReactFlowProps,
@@ -45,12 +48,19 @@ export function Canvas({
   controls(value: CanvasControls | null): void;
   onLayout(value: string): void;
 }) {
+  const search = useStore(workspace.search.store);
+  const searchActive = search.open && search.sessionId === s.sessionId;
+  const searchFolds = searchActive ? search.folds : EMPTY_SEARCH_FOLDS;
+  const searchId = searchActive && search.active >= 0 ? search.ids[search.active] : undefined;
   const d = useMemo(
     () => ({
       ...s.document,
-      topics: s.document.topics.map((t) => ({ ...t, collapsed: s.navigationCollapsed[t.id] ?? t.collapsed })),
+      topics: s.document.topics.map((t) => ({
+        ...t,
+        collapsed: searchFolds[t.id] ?? s.navigationCollapsed[t.id] ?? t.collapsed,
+      })),
     }),
-    [s.document, s.navigationCollapsed],
+    [s.document, s.navigationCollapsed, searchFolds],
   );
   const canvasRef = useRef<HTMLDivElement>(null),
     [client] = useState(() => new LayoutClient()),
@@ -116,18 +126,73 @@ export function Canvas({
       pendingReveal.current = revealId;
     previousReveal.current = revealId;
     previousEdit.current = s.edit?.topicId;
+    if (searchActive) {
+      pendingReveal.current = undefined;
+      return;
+    }
     const bounds = canvasRef.current?.getBoundingClientRect();
     const target = pendingReveal.current ? positionById.get(pendingReveal.current) : undefined;
-    if (!flow || !bounds?.width || !bounds.height || !target || s.view.outline) return;
+    if (
+      !flow ||
+      !bounds?.width ||
+      !bounds.height ||
+      !target ||
+      s.view.outline ||
+      layoutBusy ||
+      layoutDocument !== d ||
+      searchActive
+    )
+      return;
     pendingReveal.current = undefined;
     const viewport = flow.getViewport();
     const next = revealViewport(viewport, target, bounds.width, bounds.height - 28);
     if (next.x !== viewport.x || next.y !== viewport.y) void flow.setViewport(next, { duration: 0 });
-  }, [flow, positionById, revealId, s.edit?.topicId, s.view.outline]);
+  }, [flow, positionById, revealId, s.edit?.topicId, s.view.outline, layoutBusy, layoutDocument, d, searchActive]);
+  const searchOrigin = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  const revealedSearch = useRef('');
+  useEffect(() => {
+    if (!flow) return;
+    if (searchActive && !searchOrigin.current) searchOrigin.current = flow.getViewport();
+    if (!searchActive && searchOrigin.current) {
+      const original = searchOrigin.current;
+      searchOrigin.current = null;
+      revealedSearch.current = '';
+      void flow.setViewport(original, { duration: 0 });
+      return;
+    }
+    const token = `${search.requestId}:${search.active}`;
+    if (!searchId || token === revealedSearch.current || layoutBusy || layoutDocument !== d || s.view.outline) return;
+    const target = positionById.get(searchId),
+      bounds = canvasRef.current?.getBoundingClientRect();
+    if (!target || !bounds?.width || !bounds.height) return;
+    revealedSearch.current = token;
+    void flow.setViewport(revealViewport(flow.getViewport(), target, bounds.width, bounds.height - 28), {
+      duration: 0,
+    });
+  }, [
+    searchActive,
+    searchId,
+    search.requestId,
+    search.active,
+    flow,
+    layoutBusy,
+    layoutDocument,
+    d,
+    positionById,
+    s.view.outline,
+  ]);
   const lastRelationReveal = useRef<string | null>(null);
   useEffect(() => {
     const request = s.relationReveal;
-    if (!request || request.token === lastRelationReveal.current || layoutBusy || layoutDocument !== d || !flow) return;
+    if (
+      searchActive ||
+      !request ||
+      request.token === lastRelationReveal.current ||
+      layoutBusy ||
+      layoutDocument !== d ||
+      !flow
+    )
+      return;
     const r = d.relationships.find((r) => r.id === request.id);
     const a = r && positionById.get(r.sourceId),
       b = r && positionById.get(r.targetId);
@@ -144,7 +209,7 @@ export function Canvas({
     };
     lastRelationReveal.current = request.token;
     void flow.fitBounds(target, { padding: 0.2, duration: 0 });
-  }, [s.relationReveal, d, positionById, flow, layoutBusy, layoutDocument]);
+  }, [s.relationReveal, d, positionById, flow, layoutBusy, layoutDocument, searchActive]);
   const styles = useMemo(() => styleResolver(d), [d]);
   const topicById = useMemo(() => new Map(d.topics.map((t) => [t.id, t])), [d.topics]);
   const branchColors = useMemo(() => new Map(d.topics.map((t) => [t.id, styles.branchColor(t)])), [d, styles]);
@@ -174,6 +239,51 @@ export function Canvas({
                 position: { x: p.x, y: p.y },
                 width: p.width,
                 height: p.height,
+                // Geometry is already measured by the layout pipeline. Without handles,
+                // React Flow force-mounts every offscreen node to discover its endpoints.
+                measured: { width: p.width, height: p.height },
+                handles: [
+                  {
+                    type: 'target',
+                    position: p.side === 'left' ? HandlePosition.Right : HandlePosition.Left,
+                    x: p.side === 'left' ? p.width : 0,
+                    y: p.height / 2,
+                    width: 0,
+                    height: 0,
+                  },
+                  ...(topic.role === 'main'
+                    ? [
+                        {
+                          id: 'left',
+                          type: 'source' as const,
+                          position: HandlePosition.Left,
+                          x: 0,
+                          y: p.height / 2,
+                          width: 0,
+                          height: 0,
+                        },
+                        {
+                          id: 'right',
+                          type: 'source' as const,
+                          position: HandlePosition.Right,
+                          x: p.width,
+                          y: p.height / 2,
+                          width: 0,
+                          height: 0,
+                        },
+                      ]
+                    : [
+                        {
+                          id: 'out',
+                          type: 'source' as const,
+                          position: p.side === 'left' ? HandlePosition.Left : HandlePosition.Right,
+                          x: p.side === 'left' ? 0 : p.width,
+                          y: p.height / 2,
+                          width: 0,
+                          height: 0,
+                        },
+                      ]),
+                ],
                 style: { width: p.width, height: p.height },
                 selected: false,
                 draggable: !topic.locked,
@@ -217,7 +327,8 @@ export function Canvas({
         previous.data.edit === edit &&
         previous.data.drop === isDrop &&
         previous.data.relationEndpoint === relationEndpoint &&
-        previous.data.endpointCandidate === endpointCandidate
+        previous.data.endpointCandidate === endpointCandidate &&
+        previous.data.searchActive === (searchId === id)
       )
         return previous;
       const node = {
@@ -225,7 +336,7 @@ export function Canvas({
         position,
         draggable,
         selected: isSelected,
-        data: { ...base.data, edit, drop: isDrop, relationEndpoint, endpointCandidate },
+        data: { ...base.data, edit, drop: isDrop, relationEndpoint, endpointCandidate, searchActive: searchId === id },
       };
       nodeCache.set(id, node);
       return node;
@@ -242,6 +353,7 @@ export function Canvas({
     s.endpointEdit,
     drop,
     activeRelation,
+    searchId,
   ]);
   const edges = useMemo<Edge[]>(() => {
     const visible = new Set(positions.filter((p) => visibility.visible.has(p.id)).map((p) => p.id));
@@ -452,7 +564,8 @@ export function Canvas({
           context(e.clientX, e.clientY);
         }}
         onMoveEnd={(_, viewport) => {
-          if (workspace.get()?.sessionId === s.sessionId) workspace.view({ viewport });
+          if (workspace.get()?.sessionId === s.sessionId && !workspace.search.store.getState().open)
+            workspace.view({ viewport });
         }}
         onNodeDrag={onDrag}
         onNodeDragStart={(_, n) => {

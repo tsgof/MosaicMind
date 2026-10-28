@@ -8,36 +8,31 @@ export type BackupService = DocumentBackupStore;
 const phases: Record<string, string> = {
   idle: '等待选择', snapshot: '读取一致快照 / 选择并校验备份', checking: '逐项校验正文与引用',
   writing: '流式写入、刷新及完整回读', ready: '完整性预检通过，等待明确确认', preparing: '固定意图落盘 / 准备受管文件',
-  committing: '整批事务提交中，此边界不能取消', complete: '完整备份成功', restored: '恢复完成，独立副本已提交',
+  committing: '整批事务提交中，此边界不能取消', complete: '已提交范围备份成功', restored: '恢复完成，独立副本已提交',
   failed: '任务失败，未报告完整成功', unknown: '恢复结果未知，请核对原操作', uncommitted: '原恢复尚未提交，可固定重试', cancelled: '任务已取消',
 };
-export function BackupPanel({ store, service, onClose, onRestored }: { store: WorkspaceStore; service: BackupService; onClose(): void; onRestored?(): Promise<void> }) {
+export function BackupPanel({ store, service, onClose }: { store: WorkspaceStore; service: BackupService; onClose(): void }) {
   const dialogRef = useRef<HTMLDialogElement>(null), closeRef = useRef<HTMLButtonElement>(null);
   const state = useStore(service), closing = useStore(store, s => s.closing);
-  const refreshed = useRef<string | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current, previous = document.activeElement;
     dialog?.showModal(); closeRef.current?.focus();
     return () => { dialog?.close(); if (previous instanceof HTMLElement) previous.focus(); };
   }, []);
   useEffect(() => { void service.getState().inspect(); }, [service]);
-  useEffect(() => {
-    if (state.phase === 'restored' && state.id && refreshed.current !== state.id) {
-      refreshed.current = state.id; void store.getState().refresh(); void onRestored?.();
-    }
-  }, [state.phase, state.id, store, onRestored]);
   const summary = state.summary, disabled = state.busy || closing;
   const newTaskDisabled = disabled || state.phase === 'unknown' || state.restores.some(r => r.phase !== 'restored');
   return <dialog ref={dialogRef} className="dialog backup-dialog" aria-labelledby="backup-title" onKeyDown={keepDialogFocus} onCancel={e => { e.preventDefault(); onClose(); }}>
     <h2 id="backup-title">本地备份与恢复</h2>
     <p>{BACKUP_SCOPE}</p><p>{BACKUP_EXCLUSIONS}</p>
-    <p>截止于数据库读取事务固定的已提交快照；检查不会保存、丢弃或替换可见草稿。新包无压缩：单资源 32 MiB、资源 4096 项、清单 64 MiB、总包 512 MiB；文档 10000 篇、历史 50000 条、总记录 100000 条。超限或受管资源缺失会整项失败。</p>
+    <p>截止于数据库读取事务固定的已提交快照；检查不会保存、丢弃或替换可见草稿。新包无压缩：单资源 32 MiB、资源 4096 项、清单 64 MiB、总包 512 MiB；笔记/导图各 10000 份、两类历史各 50000 条、总记录 100000 条；单图 8 MiB、5000 主题、10000 关系，背景 PNG/JPEG 受图片字节与像素预算校验。超限或受管资源缺失会整项失败。</p>
     {!state.id && <div className="backup-actions"><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('create')}>创建本地备份</button><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('restore')}>选择备份并预检</button></div>}
     <p role="status" data-backup-phase={state.phase}>{phases[state.phase] ?? state.phase}{state.busy && summary ? `：正文 ${state.completed}/${summary.records}` : ''}</p>
     {summary && <section aria-label="备份预检清单">
-      <p>{summary.format} · {summary.createdAt}<br />{summary.notes} 篇文档（回收站 {summary.trash}） / {summary.history} 条保留历史 / {summary.resources} 个资源 / 逻辑字节 {summary.bytes.toLocaleString()}</p>
+      <p>{summary.format} · {summary.createdAt}<br />{summary.notes} 篇笔记（回收站 {summary.trash}） / {summary.mindmaps} 份导图 / 笔记历史 {summary.history} 条 / 导图历史 {summary.mindmapHistory} 条 / {summary.resources} 个资源 / {summary.backgrounds} 份嵌入背景（含历史重复） / 逻辑字节 {summary.bytes.toLocaleString()}</p>
+      {!summary.format.startsWith('v3') && <p>此旧包不包含独立导图及其历史/背景；恢复不会补回包外数据。</p>}
       {summary.legacy && <p>旧 v1 只有笔记和回收站；不含项目、整理、资源和历史。仅以当前正文建立历史基线，不声称找回原历史。</p>}
-      <p>恢复将新建项目/工作区、文件夹、标签、文档和保留历史的独立副本；同内容受管资源仅在核实目标文件后复用。现有文档和资源不会被覆盖。</p>
+      <p>恢复将新建项目/工作区、文件夹、标签、笔记、导图和保留历史的独立副本；同内容受管资源仅在核实目标文件后复用。现有文档和资源不会被覆盖。</p>
       <p>检测到 {summary.external} 项外部、相邻或未识别的链接；这些链接不会下载或绑定到目标库。包内文档关系按 note_links 映射；当前未启用正文内部文档 URI 协议。</p>
       {summary.packageHash && <p className="backup-hash">包 SHA-256：{summary.packageHash}</p>}
       <details><summary>ID 映射清单</summary><pre>{JSON.stringify(summary.mapping, null, 2)}</pre></details>

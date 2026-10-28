@@ -1,3 +1,5 @@
+import { MindmapSearch } from './search';
+import { MindmapVersionHistory } from './versionHistory';
 import { endpointError } from './relationships';
 import { styleResolver } from './styles';
 import { createStore } from 'zustand/vanilla';
@@ -76,6 +78,8 @@ export class MindmapWorkspace {
     listVersion: 0,
     closing: false,
   }));
+  readonly search = new MindmapSearch(this);
+  readonly versions = new MindmapVersionHistory(this);
   private saves = new Map<string, Promise<boolean>>();
   private saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   // Immutable snapshot sizes only: never retain an extra serialized copy of history.
@@ -98,7 +102,10 @@ export class MindmapWorkspace {
   private views = new Map<string, Promise<unknown>>();
   private disposed = false;
   private openSequence = 0;
-  constructor(readonly repository: MindmapRepository) {
+  constructor(
+    readonly repository: MindmapRepository,
+    readonly sessionBudgetBytes = 256 * 1024 * 1024,
+  ) {
     this.store.subscribe((state, previous) => {
       if (state.activeId !== previous.activeId)
         for (const s of Object.values(state.sessions)) {
@@ -116,6 +123,10 @@ export class MindmapWorkspace {
   }
   private install(s: MindmapSession, active = true) {
     let state = this.store.getState();
+    // Admission only: never discard an existing draft, receipt or undo stack to
+    // make room. Existing sessions remain editable/retryable above this soft cap.
+    if (active && !s.recoveryOf && !state.sessions[s.document.id] && this.retainedBytes(s) > this.sessionBudgetBytes)
+      throw Error('导图会话总量达到内存预算；已保留现有草稿与撤销历史，请先保存并重启工作区。');
     if (!state.sessions[s.document.id] && Object.keys(state.sessions).length >= 64) {
       const clean = Object.values(state.sessions).find(
         (candidate) =>
@@ -123,6 +134,8 @@ export class MindmapWorkspace {
           candidate.phase === 'saved' &&
           !candidate.edit &&
           !candidate.pending &&
+          !candidate.history.length &&
+          !candidate.future.length &&
           !this.saves.has(candidate.document.id) &&
           !candidate.recoveryOf,
       );
@@ -134,6 +147,27 @@ export class MindmapWorkspace {
       sessions: { ...state.sessions, [s.document.id]: s },
       ...(active ? { activeId: s.document.id } : {}),
     });
+  }
+  retainedBytes(extra?: MindmapSession) {
+    const documents = new Set<MindmapDocument>();
+    let bytes = 0;
+    for (const s of [...Object.values(this.store.getState().sessions), ...(extra ? [extra] : [])]) {
+      for (const d of [
+        s.document,
+        s.baseline,
+        ...s.history,
+        ...s.future,
+        ...(s.pending ? [s.pending.value.snapshot] : []),
+      ])
+        documents.add(d);
+      bytes += (s.pending?.request.length ?? 0) * 2 + (s.edit?.text.length ?? 0) * 2 + 1024;
+    }
+    for (const d of documents) {
+      const size = this.snapshotBytes.get(d) ?? JSON.stringify(d).length * 2;
+      this.snapshotBytes.set(d, size);
+      bytes += size;
+    }
+    return bytes;
   }
   private session(document: MindmapDocument, revision: number, deletedAt: string | null = null): MindmapSession {
     return {
@@ -466,6 +500,7 @@ export class MindmapWorkspace {
     const s = this.get(),
       r = s?.document.relationships.find((r) => r.id === id);
     if (!s || !r || s.composing || s.edit || this.store.getState().closing) return false;
+    this.search.close();
     const byId = new Map(s.document.topics.map((t) => [t.id, t]));
     const folds = { ...s.navigationCollapsed };
     for (const endpoint of [r.sourceId, r.targetId]) {
@@ -594,6 +629,21 @@ export class MindmapWorkspace {
     s.pending = null;
     s.deletedAt = receipt.deletedAt;
   }
+  isSaving(id: string) { return this.saves.has(id); }
+  async restoreVersion(intent: Intent) {
+    const r = intent.value, s = this.get();
+    if (!s || r.kind !== 'history' || s.document.id !== r.mapId || s.sessionId !== r.sessionId ||
+      s.phase !== 'saved' || this.saves.has(r.mapId) || s.pending || s.edit || s.composing || s.deletedAt || this.store.getState().closing ||
+      s.version !== s.savedVersion || r.localVersion !== s.version + 1 || r.expectedRevision !== s.revision)
+      throw Error('stale_preview：当前会话不允许恢复');
+    let history = [...s.history, s.document];
+    while (history.length > 1 && (history.length > 100 || this.historyBytes(history) > 32 * 1024 * 1024)) history = history.slice(1);
+    this.put(r.mapId, { document: r.snapshot, version: r.localVersion, generation: s.generation + 1,
+      pending: intent, phase: 'dirty', history, future: [], historyKey: null,
+      endpointEdit: null, relationReveal: null, navigationCollapsed: {},
+      view: { ...s.view, selection: s.view.selection.filter((id) => r.snapshot.topics.some((t) => t.id === id)) } });
+    return this.save(r.mapId);
+  }
   save(id = this.store.getState().activeId, kind: 'save' | 'trash' | 'restore' = 'save'): Promise<boolean> {
     if (!id) return Promise.resolve(true);
     const running = this.saves.get(id);
@@ -657,7 +707,7 @@ export class MindmapWorkspace {
     } catch (e) {
       const error = message(e);
       this.put(id, {
-        phase: error.includes('conflict') ? 'conflict' : this.get(id)?.pending ? 'unknown' : 'error',
+        phase: /conflict|version_expired|stale_preview/.test(error) ? 'conflict' : this.get(id)?.pending ? 'unknown' : 'error',
         error,
       });
       try {
@@ -731,6 +781,7 @@ export class MindmapWorkspace {
     if (!(await this.save(s.document.id))) return;
     await this.checkpoint(s.document.id);
     await this.repository.clearCheckpoint(s.sessionId, this.get(s.document.id)!.generation);
+    this.measurements.delete(s.document.id); // Derived geometry can be rebuilt; document and undo remain intact.
     this.store.setState({ activeId: null }); /* closed sessions retain in-memory history */
   }
   async recycle(id: string, revision: number, restore = false) {
@@ -780,6 +831,8 @@ export class MindmapWorkspace {
     return ok;
   }
   dispose() {
+    this.versions.dispose();
+    this.search.dispose();
     this.disposed = true;
     for (const timers of [this.saveTimers, this.checkpointTimers, this.viewTimers])
       for (const timer of timers.values()) clearTimeout(timer);
