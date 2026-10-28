@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { aiValidators } from './tooling/aiValidators.ts';
 import { markdownVisitor } from './tooling/markdownVisitor.ts';
 import { lezerLinks } from './tooling/lezerLinks.ts';
@@ -16,7 +16,7 @@ export default defineConfig({
   } },
   clearScreen: false,
   server: { port: 1420, strictPort: true },
-  test: { environment: 'node', clearMocks: true },
+  test: { environment: 'node', clearMocks: true, exclude: [...configDefaults.exclude, 'docs/audit/**'] },
   build: {
     rolldownOptions: {
       output: {

@@ -72,6 +72,17 @@ fn verify_stage(op:&mut Export)->Result<(),String>{
     }
     Ok(())
 }
+fn published_result(op: &Export) -> Result<Value,String> {
+    use sha2::{Digest,Sha256};
+    if !op.published { return Err("文件尚未发布".into()); }
+    let (_,pins)=crate::document_export::pin_directory(op.target.parent().ok_or("父目录无效")?)?;
+    if crate::document_export::file_identity(pins.last().ok_or("目录句柄缺失")?)?!=op.parent_identity { return Err("目标目录已替换".into()); }
+    let mut f=crate::document_files::open_selected(&op.target)?;
+    if crate::document_export::file_identity(&f)?!=op.identity { return Err("发布文件已替换".into()); }
+    let mut bytes=Vec::new(); (&mut f).take((EXPORT_LIMIT+1) as u64).read_to_end(&mut bytes).map_err(|_|"发布文件回读失败")?;
+    if bytes!=op.raw { return Err("发布文件与固定快照不同".into()); }
+    Ok(json!({"published":true,"path":op.target.to_string_lossy(),"files":[{"name":op.target.file_name().unwrap_or_default().to_string_lossy(),"sha256":format!("{:x}",Sha256::digest(&bytes)),"size":bytes.len()}]}))
+}
 #[tauri::command]
 pub async fn mindmap_stage_export(app:tauri::AppHandle,window:tauri::WebviewWindow,id:String,exchange:Option<Value>,artifact:Option<Value>,state:tauri::State<'_,MindmapFiles>)->Result<Option<Value>,String>{
     if window.label()!="main"{return Err("仅主窗口可导出".into());}crate::resource_files::valid_id(&id)?;
@@ -101,7 +112,7 @@ pub async fn mindmap_stage_export(app:tauri::AppHandle,window:tauri::WebviewWind
 #[tauri::command]
 pub async fn mindmap_finish_export(window:tauri::WebviewWindow,id:String,publish:bool,state:tauri::State<'_,MindmapFiles>)->Result<Value,String>{
     if window.label()!="main"{return Err("仅主窗口可发布".into());}let mut ops=state.0.lock().await;let Some(op)=ops.get_mut(&id)else{return if !publish{Ok(json!({"published":false,"path":null}))}else{Err("导出任务不存在".into())};};
-    if let Some(finished)=op.finished{if finished!=publish{return Err("此任务已执行另一种结束操作".into());}return Ok(json!({"published":op.published,"path":op.target.to_string_lossy()}));}
+    if let Some(finished)=op.finished{if finished!=publish{return Err("此任务已执行另一种结束操作".into());}if publish{return published_result(op);}return Ok(json!({"published":op.published,"path":op.target.to_string_lossy()}));}
     let (_,pins)=crate::document_export::pin_directory(op.target.parent().ok_or("父目录无效")?)?;if crate::document_export::file_identity(pins.last().ok_or("目录句柄缺失")?)?!=op.parent_identity{return Err("目标目录已替换".into());}
     if publish && !op.published {
         verify_stage(op)?;
@@ -112,7 +123,7 @@ pub async fn mindmap_finish_export(window:tauri::WebviewWindow,id:String,publish
         else{fs::hard_link(&op.stage,&op.target).map_err(|_|"发布失败，目标已存在或文件系统不支持原子硬链接；暂存保留")?;}op.published=true;
     }
     if op.stage.exists(){crate::document_export::remove_owned(&op.stage,op.identity)?;}
-    op.finished=Some(publish);Ok(json!({"published":op.published,"path":op.target.to_string_lossy()}))
+    op.finished=Some(publish);if publish{return published_result(op);}Ok(json!({"published":op.published,"path":op.target.to_string_lossy()}))
 }
 #[cfg(test)]mod tests{use super::*;#[test]fn unknown_format_rejected(){assert!(validate_exchange(&json!({"format":"xmind","formatVersion":1,"document":{}})).is_err());assert!(validate_exchange(&json!({"format":"mosaicmind-mindmap","formatVersion":2,"document":{}})).is_err());}}
 
@@ -150,5 +161,23 @@ mod stage_retry_tests {
         fs::write(&stage,b"%PDF-").unwrap();assert!(verify_stage(&mut op).is_err());
         assert_eq!(fs::read(&stage).unwrap(),b"%PDF-");
         fs::remove_file(&stage).unwrap();fs::remove_file(&held).unwrap();fs::remove_dir(&root).unwrap();
+    }
+}
+
+#[cfg(all(test,windows))]
+mod published_readback_tests {
+    use super::*;
+    #[test]
+    fn published_source_is_read_back_and_tampering_or_replacement_is_rejected() {
+        let root=std::env::temp_dir().join(format!("mm-mcp-map-published-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        fs::create_dir(&root).unwrap();
+        let target=root.join("map.mosaicmap"); let raw=b"synthetic fixed source".to_vec(); fs::write(&target,&raw).unwrap();
+        let f=crate::document_files::open_selected(&target).unwrap(); let identity=crate::document_export::file_identity(&f).unwrap(); drop(f);
+        let (_,pins)=crate::document_export::pin_directory(&root).unwrap(); let parent_identity=crate::document_export::file_identity(pins.last().unwrap()).unwrap(); drop(pins);
+        let op=Export{target:target.clone(),stage:root.join("owned.tmp"),identity,parent_identity,raw,verified:true,published:true,finished:Some(true)};
+        let verified=published_result(&op).unwrap(); assert_eq!(verified["published"],true); assert_eq!(verified["files"][0]["size"],22); assert_eq!(verified["files"][0]["sha256"].as_str().unwrap().len(),64);
+        fs::write(&target,b"changed by another writer").unwrap(); assert!(published_result(&op).is_err());
+        let old=root.join("held.mosaicmap"); fs::rename(&target,&old).unwrap(); fs::write(&target,&op.raw).unwrap(); assert!(published_result(&op).is_err());
+        fs::remove_file(&target).unwrap(); fs::remove_file(&old).unwrap(); fs::remove_dir(&root).unwrap();
     }
 }

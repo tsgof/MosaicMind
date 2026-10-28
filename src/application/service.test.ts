@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryOperations } from '../test/memoryOperations';
 import { MemoryOrganization } from '../test/memoryOrganization';
 import { type Note, type NoteDraft, RepositoryError } from '../domain/notes';
 import { markdownContent, richTextContent } from '../domain/noteContent';
@@ -16,6 +17,7 @@ vi.mock('../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: ()
 }) }));
 
 class Repository extends MemoryOrganization {
+  operations = new MemoryOperations();
   records = new Map<string, Note>();
   receipts = new Map<string, { request: string; note: Note }>();
   loseReceipt = false;
@@ -72,7 +74,7 @@ describe('typed application / MCP boundaries', () => {
     expect(status).toEqual(result); expect(c.repository.records.size).toBe(2);
     expect(await c.service.confirm(args.operationId, true)).toBeNull();
     c.grant({ clientId: 'same', projectId: null, objects: [c.note.id], actions: ['read'] });
-    expect((await c.service.run('operations_get', { projectId: null, operationId: args.operationId })).error?.code).toBe('permission_denied');
+    expect((await c.service.run('operations_get', { projectId: null, operationId: args.operationId })).error?.code).toBe('not_visible');
   });
   it.each(['changed', 'expired', 'revoked', 'rejected'])('invalidates or rejects a pending confirmation when %s', async reason => {
     const c = await setup();
@@ -159,11 +161,11 @@ describe('typed application / MCP boundaries', () => {
     expect(c.session.baseRevision).toBe(1); expect(c.session.draft.title).toBe('unsaved');
   });
   it('rejects reuse with different arguments across two clients on the same workspace', async () => {
-    const c = await setup(), grant: Grant = { clientId: 'second-native-connection', projectId: null, objects: 'all', actions: ['create'] };
+    const c = await setup(), grant: Grant = { clientId: 'second-native-connection', projectId: null, objects: 'all', actions: ['read', 'create'] };
     const second = createApplicationService(c.repository, c.store, () => grant);
     const operationId = crypto.randomUUID();
     expect((await c.service.run('notes_create', { projectId: null, operationId, title: 'first', source: '' })).state).toBe('committed');
-    expect((await second.run('notes_create', { projectId: null, operationId, title: 'changed by second', source: '' })).error?.code).toBe('operation_mismatch');
+    expect((await second.run('notes_create', { projectId: null, operationId, title: 'changed by second', source: '' })).error?.code).toBe('not_visible');
   });
   it('refuses surrogate, CRLF, overlap and stale-text patches; does not normalise combining characters', () => {
     const source = 'A🧩\r\né';

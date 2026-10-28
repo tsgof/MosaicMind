@@ -46,6 +46,8 @@ async fn database(root: &Path) -> SqlitePool {
         include_str!("../migrations/0015_document_backups.sql"),
         include_str!("../migrations/0016_document_workflow.sql"),
         include_str!("../migrations/0017_standalone_mindmaps.sql"),
+        include_str!("../migrations/0018_application_operations.sql"),
+        include_str!("../migrations/0019_application_object_references.sql"),
     ] {
         sqlx::raw_sql(sql).execute(&p).await.unwrap();
     }
@@ -249,7 +251,17 @@ fn v3_rejects_corrupt_schema_relations_background_budget_and_rolls_back_batch() 
         let r = commit(&p, &root, &intent, &v, None).await.unwrap();
         assert_eq!(r, checked_receipt(&p, &intent).await.unwrap().unwrap());
         p.close().await;
-        fs::remove_dir_all(root).unwrap();
+        // Match the existing Windows pool-shutdown cleanup guard below. Business
+        // assertions have completed; only transient sharing/lock errors may retry.
+        for attempt in 0..40 {
+            match fs::remove_dir_all(&root) {
+                Ok(()) => break,
+                Err(error) if cfg!(windows) && matches!(error.raw_os_error(), Some(32) | Some(33)) && attempt < 39 => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                Err(error) => panic!("test database cleanup failed: {error}"),
+            }
+        }
     });
 }
 #[test]

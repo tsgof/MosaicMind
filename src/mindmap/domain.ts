@@ -210,6 +210,7 @@ export function topSelection(d: MindmapDocument, ids: readonly string[]): string
   return result;
 }
 export type Command =
+  | { type: 'batch'; commands: Command[] }
   | { type: 'theme'; theme: NonNullable<MindmapDocument['theme']>; clearOverrides: boolean }
   | {
       type: 'format';
@@ -219,7 +220,7 @@ export type Command =
       replace?: boolean;
       unset?: (keyof TopicStyle)[];
     }
-  | { type: 'add'; parentId: string | null; afterId?: string; position?: { x: number; y: number } }
+  | { type: 'add'; id?: string; parentId: string | null; afterId?: string; position?: { x: number; y: number } }
   | {
       type: 'topics';
       ids: string[];
@@ -295,6 +296,7 @@ export function applyCommand(document: MindmapDocument, command: Command): Mindm
     return t;
   };
   switch (command.type) {
+    case 'batch': return validateDocument(command.commands.reduce((current, c) => applyCommand(current, c), document));
     case 'add': {
       if (command.parentId) get(command.parentId).collapsed = false;
       const group = children(d, command.parentId),
@@ -303,7 +305,7 @@ export function applyCommand(document: MindmapDocument, command: Command): Mindm
         t.order++;
       });
       d.topics.push({
-        id: uid(),
+        id: command.id ?? uid(),
         mapId: d.id,
         parentId: command.parentId,
         role: command.parentId ? 'topic' : 'free',

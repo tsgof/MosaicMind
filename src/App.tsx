@@ -226,6 +226,7 @@ export function App({
     media.addEventListener('change', fold);
     return () => media.removeEventListener('change', fold);
   }, []);
+  useEffect(() => { connections?.setNavigation(kind => { setActiveTab(kind === 'mindmap' ? 'standalone' : 'notes'); setNavItem('notes'); }); return () => connections?.setNavigation(undefined); }, [connections]);
   const focusSearch = () => { setSearchOpen(true); setCollapsed(false); showDocument(); requestAnimationFrame(() => searchRef.current?.focus()); };
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);

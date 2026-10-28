@@ -80,6 +80,7 @@ export class MindmapWorkspace {
   }));
   readonly search = new MindmapSearch(this);
   readonly versions = new MindmapVersionHistory(this);
+  private externalGuards = new Map<string, () => boolean>();
   private saves = new Map<string, Promise<boolean>>();
   private saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   // Immutable snapshot sizes only: never retain an extra serialized copy of history.
@@ -284,6 +285,44 @@ export class MindmapWorkspace {
     if (this.get(d.id)?.revision) await this.repository.view(d.id);
     return d.id;
   }
+  /** External creation never activates or replaces an existing editor session. */
+  async createExternal(intent: Intent, permitted: () => boolean) {
+    const d = validateDocument(intent.value.snapshot);
+    if (intent.value.kind !== 'create' || this.store.getState().closing || !permitted()) throw Error('permission_denied');
+    const prior = await this.repository.receipt(intent);
+    if (prior) return prior;
+    if (!permitted()) throw Error('permission_denied');
+    if (!this.get(d.id)) {
+      const session = { ...this.session(d, 0), sessionId: intent.value.sessionId };
+      if (this.retainedBytes(session) > this.sessionBudgetBytes) throw Error('budget_exceeded');
+      this.install(session, false);
+    }
+    const s = this.get(d.id)!;
+    if (s.revision !== 0 || s.sessionId !== intent.value.sessionId || s.version !== intent.value.localVersion || s.composing || s.edit ||
+      JSON.stringify(s.document) !== JSON.stringify(d) || s.pending && s.pending.requestHash !== intent.requestHash) throw Error('version_conflict');
+    this.externalGuards.set(intent.value.operationId, permitted);
+    this.put(d.id, { pending: intent, phase: 'dirty' });
+    await this.checkpoint(d.id);
+    if (!permitted()) throw Error('permission_denied');
+    await this.save(d.id);
+    return this.repository.receipt(intent);
+  }
+  async saveExternal(intent: Intent, permitted: () => boolean) {
+    const r = intent.value;
+    const prior = await this.repository.receipt(intent);
+    if (prior) return prior;
+    const s = this.get(r.mapId);
+    if (!s || s.sessionId !== r.sessionId || s.version !== r.localVersion || s.revision !== r.expectedRevision ||
+      s.composing || s.edit || s.phase === 'conflict' || s.phase === 'recoveryHold' && s.pending?.requestHash !== intent.requestHash ||
+      JSON.stringify(s.document) !== JSON.stringify(r.snapshot) || s.pending && s.pending.requestHash !== intent.requestHash)
+      throw Error('version_conflict');
+    this.externalGuards.set(r.operationId, permitted);
+    this.put(r.mapId, { pending: intent, phase: 'dirty' });
+    await this.checkpoint(r.mapId);
+    if (!permitted()) throw Error('permission_denied');
+    await this.save(r.mapId);
+    return this.repository.receipt(intent);
+  }
   visible(id = this.store.getState().activeId): MindmapDocument | null {
     const s = this.get(id);
     if (!s) return null;
@@ -309,24 +348,29 @@ export class MindmapWorkspace {
     if (!s || !id || s.deletedAt || this.store.getState().closing || (s.composing && !textInput) || s.edit)
       return false;
     try {
-      let next = applyCommand(s.document, command);
-      if (command.type === 'document' && command.patch.layout === 'free' && s.document.layout !== 'free') {
-        const styles = styleResolver(s.document);
+      const evaluate = (document: MindmapDocument, command: Command): MindmapDocument => {
+      if (command.type === 'batch') return command.commands.reduce((document, command) => evaluate(document, command), document);
+      let next = applyCommand(document, command);
+      if (command.type === 'document' && command.patch.layout === 'free' && document.layout !== 'free') {
+        const styles = styleResolver(document);
         const measured =
           this.measurements.get(id) ??
-          s.document.topics.map((t) => ({ ...t, width: styles.resolve(t).width, height: 64 }));
+          document.topics.map((t) => ({ ...t, width: styles.resolve(t).width, height: 64 }));
         const result = computeLayout({
           mapId: id,
           sessionId: s.sessionId,
           localVersion: s.version,
           requestId: 0,
           measurementVersion: 0,
-          layout: s.document.layout,
-          gap: s.document.gap,
+          layout: document.layout,
+          gap: document.gap,
           topics: measured.map((t) => ({ ...t, collapsed: false })),
         });
         next = applyCommand(next, { type: 'positions', positions: result.positions });
       }
+      return next;
+      };
+      const next = validateDocument(evaluate(s.document, command));
       const nextJson = JSON.stringify(next),
         previousJson = JSON.stringify(s.document);
       if (nextJson === previousJson) return true;
@@ -690,10 +734,12 @@ export class MindmapWorkspace {
       const intent = this.get(id)!.pending!;
       this.put(id, { phase: 'saving', error: null });
       await this.checkpoint(id);
-      const prior = await this.repository.receipt(intent),
-        receipt = prior ?? (await this.repository.commit(intent));
+      const prior = await this.repository.receipt(intent);
+      if (!prior && this.externalGuards.get(intent.value.operationId)?.() === false) throw Error('permission_denied');
+      const receipt = prior ?? (await this.repository.commit(intent));
       const latest = { ...this.get(id)! };
       this.accept(latest, intent, receipt);
+      this.externalGuards.delete(intent.value.operationId);
       latest.generation++;
       latest.phase = latest.version === latest.savedVersion && !latest.edit ? 'saved' : 'dirty';
       latest.error = null;

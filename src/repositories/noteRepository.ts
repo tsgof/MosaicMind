@@ -4,8 +4,11 @@ import type { ImportTarget } from '../services/markdownImport';
 import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import type { HistoryRestore } from '../domain/noteHistory';
 import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
+import type { OperationRecord, OperationRepository } from '../application/operationRepository';
 
 export interface NoteRepository {
+  readonly operations?: OperationRepository;
+  inspectApplicationReceipt?(record: OperationRecord): Promise<{ noteId: string; revision: number } | null>;
   documentOrigin(id: string): Promise<DocumentOrigin | null>;
   copyDocument(request: DocumentCopy, resources: string[]): Promise<Note>;
   stageCopy(request: DocumentCopy): Promise<void>;

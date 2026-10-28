@@ -20,7 +20,7 @@ interface RecoveryStateStore {
   entries: RecoveryEntry[]; diagnostics: string[]; error: string | null; busy: boolean;
   checkpoint: 'idle' | 'pending' | 'writing' | 'durable' | 'error'; checkpointVersion: number | null; pendingIntent: boolean;
   scan(): Promise<void>;
-  retry(sessionId: string): Promise<void>;
+  retry(sessionId: string, canSubmit?: () => boolean): Promise<void>;
   ignore(sessionId: string): Promise<void>;
   clear(sessionId: string): Promise<void>;
 }
@@ -84,7 +84,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
       } catch { set({ error: '无法读取私有草稿日志。现有正文可继续使用；恢复记录未清理，请重试核对。' }); }
       finally { set({ busy: false }); }
     },
-    retry: async sessionId => {
+    retry: async (sessionId, canSubmit = () => true) => {
       await get().scan();
       const entry = get().entries.find(e => e.record.sessionId === sessionId);
       if (!entry || entry.state !== 'retry' || !entry.record.pending) return;
@@ -92,6 +92,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
       try {
         const p = entry.record.pending;
         await port.write(entry.record); // Re-establish the exact durable intent before any write.
+        if (!canSubmit()) return;
         if (p.historyRestore) await repository.save(p.id, p.draft, p.revision, p.operationId, p.historyRestore);
         else await repository.save(p.id, p.draft, p.revision, p.operationId);
       } catch { set({ error: '原固定请求仍未确认；请重新核对，草稿和操作 ID 已保留。' }); }
@@ -159,6 +160,27 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
   };
   return {
     store,
+    /** Resume a fixed external save through the existing private journal/retry state machine.
+     * A later checkpoint is retained verbatim; it is never replaced by the older request. */
+    async retryExternal(intent: SaveIntent, sessionId: string, createdAt: string, canSubmit: () => boolean) {
+      const receipt = await repository.inspectSave(intent);
+      if (receipt) return;
+      const current = await repository.find(intent.id);
+      if (!current || current.deletedAt || current.createdAt !== createdAt || current.revision !== intent.revision ||
+        (current.projectId ?? null) !== (intent.draft.projectId ?? null) || attached?.session.sessionId === sessionId || !canSubmit()) return;
+      const listed = await port.list(), parsed = listed.records.map(r => draftRecordSchema.safeParse(r));
+      if (listed.diagnostics.length || parsed.some(r => !r.success)) return;
+      const found = parsed.find(r => r.success && r.data.sessionId === sessionId);
+      if (found?.success) {
+        if (JSON.stringify(found.data.pending) !== JSON.stringify(intent)) return;
+      } else {
+        const record = draftRecordSchema.parse({ schemaVersion: 1, sessionId, noteId: intent.id, generation: 1, createdAt,
+          projectId: current.projectId ?? null, baseRevision: intent.revision, localVersion: intent.version, committedVersion: 0,
+          draft: intent.draft, pending: intent, updatedAt: Date.now(), ignored: false, supersedes: null });
+        await enqueue(() => port.write(record));
+      }
+      if (canSubmit()) await store.getState().retry(sessionId, canSubmit);
+    },
     track(session: DocumentSession | null, note: Note | null, restored?: DraftRecord) {
       clearTimeout(timer); timer = undefined;
       periodicRequested = false;

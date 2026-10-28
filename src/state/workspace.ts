@@ -1,3 +1,4 @@
+import type { SaveIntent } from '../domain/draftRecovery';
 import { createStore } from 'zustand/vanilla';
 import { errorMessage, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
 import type { NoteRepository } from '../repositories/noteRepository';
@@ -27,7 +28,7 @@ export interface WorkspaceState {
   closeNote(): Promise<void>;
   captureCopy(conversion?: boolean): DocumentCopy | null;
   copyTask: { request: DocumentCopy; busy: boolean; note: Note | null; error: string | null; detail?: string } | null;
-  copyDocument(request: DocumentCopy): Promise<boolean>;
+  copyDocument(request: DocumentCopy, canSubmit?: () => boolean): Promise<boolean>;
   flushCopies(): Promise<boolean>;
   assetImportPending: Promise<void> | null;
   flushAssetImports(): Promise<boolean>;
@@ -89,7 +90,7 @@ export interface WorkspaceState {
   acceptEditorUpdate(draft: NoteDraft): void;
   reportEditorError(): void;
   save(explicit?: boolean): Promise<boolean>;
-  saveExternal(operationId: string): Promise<boolean>;
+  saveExternal(operationId: string, fixed?: SaveIntent, canSubmit?: () => boolean): Promise<boolean>;
   saveAsNew(): Promise<void>;
   setDeleted(deleted: boolean, target?: { id: string; revision: number }): Promise<void>;
   retry(): Promise<void>;
@@ -194,7 +195,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
           draft: { ...structuredClone(draft), title: `${draft.title.slice(0, 180).replace(/[\uD800-\uDBFF]$/, '')}${conversion ? '（Markdown 副本）' : '（副本）'}`,
             ...(conversion && draft.content.format === 'tiptap' ? { content: markdownContent(legacyMarkdown(draft.content.document)) } : {}) }, conversion };
       },
-      copyDocument: request => {
+      copyDocument: (request, canSubmit = () => true) => {
         if (copying) return copying;
         const existing = get().copyTask;
         if (get().closing || existing && !existing.note && existing.request.operationId !== request.operationId) return Promise.resolve(false);
@@ -204,6 +205,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
           try {
             await repository.stageCopy(fixed);
             const ids = await recoveryResources({ draft: fixed.draft, noteId: fixed.originId, localVersion: 0 });
+            if (!canSubmit()) throw new Error('原授权或确认快照已变化，未提交副本；固定意图保留，请在可信界面重新审阅');
             // Native transaction validates grants and attaches assets. No source session is reset.
             const note = await repository.copyDocument(fixed, ids);
             await repository.resolveCopy(fixed);
@@ -458,9 +460,9 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         if (session?.recoveryHold) { set({ error: '恢复内容仍为当前草稿，尚未保存正文。请点击“保存恢复草稿”或使用 Ctrl+S 明确保存。' }); return Promise.resolve(false); }
         return coordinator.flush();
       },
-      saveExternal: operationId => {
+      saveExternal: (operationId, fixed, canSubmit) => {
         if (get().recoveryHold || coordinator.isSaving()) return Promise.resolve(false);
-        return coordinator.flush(operationId);
+        return coordinator.flush(operationId, fixed, canSubmit);
       },
       saveAsNew: async () => {
         const request = get().copyTask && !get().copyTask!.note ? get().copyTask!.request : get().captureCopy();

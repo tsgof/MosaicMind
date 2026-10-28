@@ -66,12 +66,18 @@ GROUPS = [
      'read:读取设置,theme:深浅主题,input_mode:输入通道,font:字体,font_size:字号,wrap:自动换行,width:编辑宽度,sync:分栏滚动同步,retry:保存失败重试'),
     ('system', 'src/lifecycle/closeWorkspace.ts;src/App.tsx;src-tauri/src/markdown_links.rs', '窗口与系统', 'local-window/systemGrant', 2,
      'sidebar:侧栏开关,inspector:检查器开关,tab:视图切换,external_link:授权后打开外链,close:有 flush 保护的正常关闭'),
-    ('connection', 'src/application/connections.ts;src/application/ConnectionsPanel.tsx;src-tauri/src/external_connections.rs', '外部连接管理', 'native clientId/projectId', 5,
-     'start:本地启用,stop:停止并撤销,list:当前连接,grant:可信界面授权,revoke:撤销授权,config:实例专属接入配置,audit:有界元数据观察,operation_status:查询原操作结果'),
+    ('connection', 'src/application/connections.ts;src/application/ConnectionsPanel.tsx;src-tauri/src/external_connections.rs', '外部连接管理', 'principalId/projectId/objectId/operationId；native clientId 仅连接身份', 5,
+     'start:本地启用,stop:停止并撤销,list:当前连接,grant:可信界面授权,revoke:撤销授权,config:实例专属接入配置,audit:有界元数据观察,operation_status:查询原操作结果,scope:查询有效范围,operation_list:持久任务分页,operation_retry:原固定任务重试,operation_cancel:取消原任务'),
 ]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
-         'note.patch': 'notes_patch', 'note.save': 'notes_save', 'tiptap.markdown_copy': 'notes_markdown_copy', 'connection.operation_status': 'operations_get'}
+         'note.patch': 'notes_patch', 'note.save': 'notes_save', 'tiptap.markdown_copy': 'notes_markdown_copy', 'connection.operation_status': 'operations_get', 'connection.scope': 'scope_get', 'connection.operation_list': 'operations_list', 'connection.operation_retry': 'operations_retry', 'connection.operation_cancel': 'operations_cancel'}
+WIRED.update({'note.status': 'notes_state',
+    **{f'mindmap.document.{key}': tool for key, tool in {'list':'mindmaps_list','filter':'mindmaps_list','create':'mindmaps_create','open':'mindmaps_open','rename':'mindmaps_edit','save':'mindmaps_save','status':'mindmaps_state','retry':'operations_retry'}.items()},
+    **{f'mindmap.topic.{key}': 'mindmaps_edit' for key in ['child','sibling','delete','text','note','fold','unfold','move','delete_promote']},
+    'mindmap.topic.read':'mindmaps_read', 'mindmap.view.layout':'mindmaps_edit',
+    'file.markdown.export_source':'documents_export_source', 'mindmap.file.export_source':'documents_export_source'})
+
 
 
 def inventory():
@@ -85,16 +91,19 @@ def inventory():
             rows.append(dict(capabilityId=cid, function=f'{domain}：{title}', entry=source,
                 command=tool or f'planned:{cid}.v1', inputSchema=f'src/application/contracts.ts:requests.{tool}' if tool else '未定义统一 schema；保留现有入口类型，禁止外部调用',
                 outputSchema='src/application/contracts.ts:resultSchema' if tool else '未定义统一结果；领域类型不是正式外部契约', scope=scope,
-                permission=('read；草稿需 draft_read' if key.startswith('read') or key in ['list', 'query', 'status'] else '动作级授权；确认不能由模型自报'),
+                permission=('read + edit；限当前主体/对象/项目' if tool == 'operations_cancel' else 'read；重试还核对原命令动作' if tool == 'operations_retry' else
+                    'read；草稿需 draft_read' if key.startswith('read') or key in ['list', 'query', 'status'] else '动作级授权；确认不能由模型自报'),
                 confirmation=('可信 UI，绑定固定快照和原意图' if any(w in key for w in ['confirm', 'restore', 'delete', 'export', 'copy', 'configure']) else '低风险在范围授权内执行；IME/错误需用户处理'),
                 session=('当前会话及挂载编辑器' if prefix in ['note', 'tiptap', 'mindmap.topic', 'mindmap.style'] and key not in ['create', 'read_saved'] else '桌面 renderer；关闭时不可用'),
-                async_cancel_retry=('当前连接串行；查询无百分比；保存不可假回滚；原请求重试' if tool else '待逐项统一；保留现有任务语义，不承诺统一取消/恢复'),
+                async_cancel_retry=('工作区有界串行；可取消查询/排队；提交不假回滚；持久固定请求重试' if tool else '待逐项统一；保留现有任务语义，不承诺统一取消/恢复'),
                 concurrency_undo='revision/session/localVersion 前置条件；原 operationId 回执；正文与领域撤销分离',
                 mcpTool=tool or ('局部适配器，未注册此连接' if adapter else '未接入'),
-                tests='src/application/service.test.ts；src/editor/MarkdownInteractions.test.tsx' if tool else f'代码入口 {source}；既有验证见 docs/STATUS.md（不等于 MCP 验证）',
-                hostEvidence='SDK 1.32.2 + 独立 minimal stdio 隔离桌面，见 docs/mcp/verification.md；Codex/指定 Harness 未验' if tool else '未完成此动作的跨进程 MCP 验收',
+                tests='src/application/service.test.ts；src/application/operationRecovery.test.ts；src/application/connections.test.ts；src/editor/MarkdownInteractions.test.tsx；src-tauri/src/external_connections.rs' if tool else f'代码入口 {source}；既有验证见 docs/STATUS.md（不等于 MCP 验证）',
+                hostEvidence=(('Codex app-server + 指定 Harness 插件真实运行时 + SDK/minimal 笔记业务；未测完整模型会话' if tool in ['notes_create', 'notes_open', 'notes_read', 'notes_patch', 'notes_save'] else
+                    'Codex/Harness 原结果查询、终态重试与取消/确认续办子集；未提交保存重试等矩阵未齐' if tool in ['operations_get', 'operations_list', 'operations_retry', 'operations_cancel', 'scope_get', 'notes_markdown_copy'] else
+                    'SDK/minimal 隔离 stdio 子集；Codex/Harness 此动作矩阵未齐') + '；见 docs/mcp/verification.md') if tool else '未完成此动作的跨进程 MCP 验收',
                 status='partial' if tool else 'adapter_only' if adapter else 'missing',
-                gap=('权限/UI 范围尚未完整；宿主与重启恢复待验' if tool else '缺统一 schema、授权与正式传输接入'), stage=str(stage)))
+                gap=('阶段 1 门槛未齐：完整模型会话、跨用户/远程、人工读屏及长期资源归因仍待验；非全功能完成' if tool else '缺统一 schema、授权与正式传输接入'), stage=str(stage)))
     return rows
 
 

@@ -79,7 +79,7 @@ export function Bootstrap() {
         }
         if (cancelled) { unlisten(); current.getState().dispose(); return; }
         await current.getState().initialize();
-        external = createConnections(repository, current);
+        external = createConnections(repository, current, mapWorkspace);
         await external.initialize();
         if (cancelled) { external.dispose(); return; }
         setConnections(external);

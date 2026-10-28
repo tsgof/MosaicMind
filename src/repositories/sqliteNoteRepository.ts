@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { SqlOperationRepository } from '../application/operationRepository';
+import type { OperationRecord } from '../application/operationRepository';
+import { requests } from '../application/contracts';
 import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
 import { decodeNoteContent, markdownContent } from '../domain/noteContent';
 import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
@@ -30,7 +33,28 @@ function summary(row: z.infer<typeof summarySchema>): NoteSummary {
 }
 
 export class SqliteNoteRepository implements NoteRepository {
-  constructor(private readonly db: SqlClient) {}
+  readonly operations: SqlOperationRepository;
+  constructor(private readonly db: SqlClient) { this.operations = new SqlOperationRepository(db); }
+  async inspectApplicationReceipt(record: OperationRecord) {
+    const rows = await this.db.select<{ request_json: string; result_json: string | null }[]>('SELECT request_json,result_json FROM note_operations WHERE operation_id=$1', [record.operationId]);
+    if (!rows[0]?.result_json) return null;
+    const recovery = record.recovery;
+    if (!recovery) return null;
+    let expected: string;
+    if (recovery.save) expected = JSON.stringify(this.saveRequest(recovery.save.id, recovery.save.draft, recovery.save.revision));
+    else if (record.command === 'notes_create') {
+      const a = requests.notes_create.parse(recovery.args), prepared = prepareNote({ title: a.title, content: markdownContent(a.source) });
+      expected = JSON.stringify({ kind: 'create', id: a.operationId, projectId: a.projectId, title: a.title, content: prepared.contentJson, text: prepared.plainText });
+    } else if (recovery.copy) {
+      const c = recovery.copy, prepared = prepareNote(c.draft), raw = JSON.parse(rows[0].request_json);
+      expected = JSON.stringify({ kind: 'workspace_copy', id: c.operationId, originId: c.originId, originCreatedAt: c.originCreatedAt,
+        originRevision: c.originRevision, projectId: c.projectId, folderId: c.folderId, conversion: c.conversion,
+        resources: z.array(z.uuid()).max(4096).parse(raw.resources), title: c.draft.title, content: prepared.contentJson, text: prepared.plainText });
+    } else return null;
+    if (rows[0].request_json !== expected) throw new RepositoryError('invalid', '原领域回执与固定任务不匹配');
+    const note = this.decode(JSON.parse(rows[0].result_json));
+    return { noteId: note.id, revision: note.revision };
+  }
   async documentOrigin(id: string): Promise<DocumentOrigin | null> {
     const rows = await this.db.select<{ origin_id: string; title: string; conversion: number }[]>('SELECT c.origin_id,n.title,c.conversion FROM document_copies c JOIN notes n ON n.id=c.origin_id WHERE c.note_id=$1', [id]);
     return rows[0] ? { originId: rows[0].origin_id, title: rows[0].title, conversion: rows[0].conversion === 1 } : null;

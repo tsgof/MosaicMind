@@ -116,7 +116,7 @@ pub async fn select_document_export(app:tauri::AppHandle,window:tauri::WebviewWi
     let mut ops=state.0.lock().await;if let Some(op)=ops.get(&id){if op.request!=request{return Err("导出身份已绑定其他快照".into());}return Ok(Some(summary(op)));}
     if ops.len()>=16{return Err("请先关闭已结束的导出结果".into());}
     let suggested=filename(string(&request,"title")?);let suggested=if request["mode"]=="markdown"{format!("{suggested}.md")}else{suggested};
-    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.")));
+    let fixture=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.mindmap20261022.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.")));
     let destination=tauri::async_runtime::spawn_blocking(move||{
         if fixture{if let Ok(path)=std::env::var("MOSAICMIND_EXPORT_SAVE_FIXTURE"){return serde_json::from_slice::<Option<String>>(&read_bounded(Path::new(&path),65536)?).map(|v|v.map(PathBuf::from)).map_err(|_|"导出测试清单无效".into());}}
         #[cfg(windows)]{pick(&suggested)}

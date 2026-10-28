@@ -1,15 +1,28 @@
 //! Local byte transport only. No SQL, business commands, shell or renderer debugging API.
 use serde_json::{json, Value};
-use std::{collections::HashMap, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, os::windows::io::AsRawHandle};
+use std::{collections::{HashMap, HashSet}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, os::windows::io::AsRawHandle};
 use tauri::Emitter;
-use tokio::{io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader}, net::windows::named_pipe::ServerOptions, sync::{oneshot, Semaphore}};
+use tokio::{io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader}, net::windows::named_pipe::ServerOptions, sync::{mpsc, oneshot, Semaphore}};
 use windows::{core::PCWSTR, Win32::{Foundation::{HANDLE, HLOCAL, LocalFree}, Security::{Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1}, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES}, System::Pipes::GetNamedPipeClientProcessId}};
 
 const MAX_FRAME: u64 = 1024 * 1024;
 #[derive(Default)]
 pub struct ExternalConnections(Mutex<Option<Arc<Control>>>);
+impl ExternalConnections {
+    // A fresh renderer cannot own the previous renderer's grants or response channels.
+    // Domain commits and durable recovery inputs remain untouched.
+    pub fn stop(&self) -> Result<(), String> {
+        if let Some(control) = self.0.lock().map_err(|_| "unavailable")?.take() {
+            control.stopped.store(true, Ordering::Release);
+            control.authorized.lock().map_err(|_| "unavailable")?.clear();
+            control.pending.lock().map_err(|_| "unavailable")?.clear();
+        }
+        Ok(())
+    }
+}
 struct Control {
     stopped: AtomicBool,
+    authorized: Mutex<HashSet<String>>,
     pending: Mutex<HashMap<String, oneshot::Sender<Value>>>,
 }
 fn identifier() -> String {
@@ -41,7 +54,7 @@ pub async fn external_connections_start(app: tauri::AppHandle, window: tauri::We
     if guard.is_some() { return Err("already_started".into()); }
     let name = format!(r"\\.\pipe\MosaicMind-{}", identifier());
     let pipe = create_pipe(&name, true).map_err(|_| "ipc_unavailable")?;
-    let control = Arc::new(Control { stopped: AtomicBool::new(false), pending: Mutex::new(HashMap::new()) });
+    let control = Arc::new(Control { stopped: AtomicBool::new(false), authorized: Mutex::new(HashSet::new()), pending: Mutex::new(HashMap::new()) });
     *guard = Some(control.clone());
     let endpoint = name.clone();
     tauri::async_runtime::spawn(async move {
@@ -65,33 +78,76 @@ pub async fn external_connections_start(app: tauri::AppHandle, window: tauri::We
                 if unsafe { GetNamedPipeClientProcessId(HANDLE(pipe.as_raw_handle()), &mut pid) }.is_err() { return; }
                 let _ = app.emit_to("main", "external-connection", json!({"kind":"connected","clientId":client_id,"pid":pid}));
                 let (read, mut write) = tokio::io::split(pipe);
+                let (responses, mut output) = mpsc::channel::<Value>(16);
+                let writer_control = control.clone();
+                let writer = tauri::async_runtime::spawn(async move {
+                    loop {
+                        if writer_control.stopped.load(Ordering::Acquire) { break; }
+                        let response = tokio::select! {
+                            v = output.recv() => match v { Some(v) => v, None => break },
+                            _ = tokio::time::sleep(std::time::Duration::from_millis(200)) => continue,
+                        };
+                        let mut bytes = match serde_json::to_vec(&response) { Ok(v) if v.len() < MAX_FRAME as usize => v, _ => break };
+                        bytes.push(b'\n');
+                        if !matches!(tokio::time::timeout(std::time::Duration::from_secs(5), write.write_all(&bytes)).await, Ok(Ok(()))) { break; }
+                    }
+                });
+                let requests = Arc::new(Semaphore::new(16));
+                let owned_pending = Arc::new(Mutex::new(Vec::<String>::new()));
+                let connected_at = std::time::Instant::now();
+                let mut frame_started = connected_at;
+                let mut rate_start = std::time::Instant::now();
+                let mut frame_count = 0;
+
                 let mut read = BufReader::new(read);
                 let mut frame = Vec::new();
                 loop {
-                    if control.stopped.load(Ordering::Acquire) { break; }
+                    let authorized = control.authorized.lock().map(|a| a.contains(&client_id)).unwrap_or(false);
+                    if control.stopped.load(Ordering::Acquire) || (!frame.is_empty() && frame_started.elapsed().as_secs() >= 30) || (!authorized && connected_at.elapsed().as_secs() >= 120) || writer.inner().is_finished() { break; }
+                    if frame.is_empty() { frame_started = std::time::Instant::now(); }
                     let mut limited = (&mut read).take(MAX_FRAME + 1 - frame.len() as u64);
                     let size = tokio::select! {
                         result = limited.read_until(b'\n', &mut frame) => result,
                         _ = tokio::time::sleep(std::time::Duration::from_millis(200)) => continue,
                     };
                     let size = match size { Ok(n) if n > 0 && frame.len() as u64 <= MAX_FRAME && frame.last() == Some(&b'\n') => frame.len(), _ => break };
+                    let last_frame = std::time::Instant::now();
+                    if rate_start.elapsed().as_secs() >= 1 { rate_start = last_frame; frame_count = 0; }
+                    frame_count += 1;
+                    if frame_count > 64 { break; }
                     let payload: Value = match serde_json::from_slice(&frame[..size]) {
                         Ok(v) => v,
-                        Err(_) => { frame.clear(); let _ = write.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}\n").await; continue; }
+                        Err(_) => { frame.clear(); let _ = responses.try_send(json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}})); continue; }
                     };
                     frame.clear();
+                    // Notifications (including cancellation) bypass occupied request slots and never get a reply.
+                    if payload.get("id").is_none() {
+                        let _ = app.emit_to("main", "external-request", json!({"clientId":client_id,"requestId":"notification","payload":payload}));
+                        continue;
+                    }
+                    let request_permit = match requests.clone().try_acquire_owned() {
+                        Ok(p) => p,
+                        Err(_) => { if responses.try_send(json!({"jsonrpc":"2.0","id":payload.get("id"),"error":{"code":-32000,"message":"Request budget exceeded"}})).is_err() { break; } continue; }
+                    };
                     let request_id = identifier();
                     let (send, recv) = oneshot::channel();
                     if let Ok(mut pending) = control.pending.lock() { pending.insert(request_id.clone(), send); }
+                    if let Ok(mut ids) = owned_pending.lock() { ids.push(request_id.clone()); }
                     if app.emit_to("main", "external-request", json!({"clientId":client_id,"requestId":request_id,"payload":payload})).is_err() { break; }
-                    let response = tokio::time::timeout(std::time::Duration::from_secs(30), recv).await;
-                    if let Ok(mut pending) = control.pending.lock() { pending.remove(&request_id); }
-                    let response = match response { Ok(Ok(v)) => v, _ if payload.get("id").is_none() => Value::Null, _ => json!({"jsonrpc":"2.0","id":payload.get("id").cloned().unwrap_or(Value::Null),"error":{"code":-32000,"message":"Application response unknown; query original operation"}}) };
-                    if !response.is_null() {
-                        let mut bytes = match serde_json::to_vec(&response) { Ok(v) if v.len() < MAX_FRAME as usize => v, _ => break };
-                        bytes.push(b'\n');
-                        if write.write_all(&bytes).await.is_err() { break; }
-                    }
+                    let control = control.clone(); let responses = responses.clone(); let ids = owned_pending.clone();
+                    tauri::async_runtime::spawn(async move {
+                        let _permit = request_permit;
+                        let response = tokio::time::timeout(std::time::Duration::from_secs(30), recv).await;
+                        if let Ok(mut pending) = control.pending.lock() { pending.remove(&request_id); }
+                        if let Ok(mut ids) = ids.lock() { ids.retain(|id| id != &request_id); }
+                        let response = match response { Ok(Ok(v)) => v, _ => json!({"jsonrpc":"2.0","id":payload.get("id"),"error":{"code":-32000,"message":"Application response unknown; query original operation"}}) };
+                        if !response.is_null() { let _ = responses.try_send(response); }
+                    });
+                }
+                writer.abort();
+                if let Ok(mut a) = control.authorized.lock() { a.remove(&client_id); }
+                if let (Ok(mut pending), Ok(ids)) = (control.pending.lock(), owned_pending.lock()) {
+                    for id in ids.iter() { pending.remove(id); }
                 }
                 let _ = app.emit_to("main", "external-connection", json!({"kind":"disconnected","clientId":client_id,"pid":pid}));
             });
@@ -104,10 +160,18 @@ pub async fn external_connections_start(app: tauri::AppHandle, window: tauri::We
 #[tauri::command]
 pub fn external_connections_stop(window: tauri::WebviewWindow, state: tauri::State<'_, ExternalConnections>) -> Result<(), String> {
     main_window(&window)?;
-    if let Some(control) = state.0.lock().map_err(|_| "unavailable")?.take() {
-        control.stopped.store(true, Ordering::Release);
-        control.pending.lock().map_err(|_| "unavailable")?.clear();
-    }
+    state.stop()
+}
+#[tauri::command]
+pub fn external_connections_authorize(window: tauri::WebviewWindow, state: tauri::State<'_, ExternalConnections>, client_id: String, authorized: bool) -> Result<(), String> {
+    main_window(&window)?;
+    let guard = state.0.lock().map_err(|_| "unavailable")?;
+    let control = guard.as_ref().ok_or("stopped")?;
+    let mut clients = control.authorized.lock().map_err(|_| "unavailable")?;
+    if authorized {
+        if clients.len() >= 8 && !clients.contains(&client_id) { return Err("connection_budget".into()); }
+        clients.insert(client_id);
+    } else { clients.remove(&client_id); }
     Ok(())
 }
 #[tauri::command]
@@ -119,20 +183,23 @@ pub fn external_connections_reply(window: tauri::WebviewWindow, state: tauri::St
     sender.send(payload).map_err(|_| "connection_closed".into())
 }
 
+async fn forward<R: tokio::io::AsyncBufRead + Unpin, W: tokio::io::AsyncWrite + Unpin>(mut reader: R, mut writer: W, frame_timeout: std::time::Duration, write_timeout: std::time::Duration) -> std::io::Result<()> {
+    loop {
+        // Idle connections remain valid. Start the partial-frame deadline only after a first byte.
+        if reader.fill_buf().await?.is_empty() { return Ok(()); }
+        let mut line = Vec::new();
+        let n = tokio::time::timeout(frame_timeout, (&mut reader).take(MAX_FRAME + 1).read_until(b'\n', &mut line)).await
+            .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "partial frame timeout"))??;
+        if n as u64 > MAX_FRAME || line.last() != Some(&b'\n') { return Err(std::io::Error::other("frame limit")); }
+        tokio::time::timeout(write_timeout, async { writer.write_all(&line).await?; writer.flush().await }).await
+            .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "output timeout"))??;
+    }
+}
+
 /// Runs before Tauri initialization. Attaches only; never starts an app or opens a database.
 pub fn stdio_bridge(endpoint: &str) -> std::io::Result<()> {
     if !endpoint.strip_prefix(r"\\.\pipe\MosaicMind-").is_some_and(|suffix| !suffix.is_empty() && suffix.len() < 160 && suffix.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')) {
         return Err(std::io::Error::other("invalid endpoint"));
-    }
-    async fn forward<R: tokio::io::AsyncBufRead + Unpin, W: tokio::io::AsyncWrite + Unpin>(mut reader: R, mut writer: W) -> std::io::Result<()> {
-        loop {
-            let mut line = Vec::new();
-            let n = (&mut reader).take(MAX_FRAME + 1).read_until(b'\n', &mut line).await?;
-            if n == 0 { return Ok(()); }
-            if n as u64 > MAX_FRAME || line.last() != Some(&b'\n') { return Err(std::io::Error::other("frame limit")); }
-            writer.write_all(&line).await?;
-            writer.flush().await?;
-        }
     }
     // A synchronous duplex File/try_clone serialises blocking ReadFile/WriteFile on Windows.
     // Overlapped handles are required for independent stdio -> pipe and pipe -> stdio flow.
@@ -141,8 +208,8 @@ pub fn stdio_bridge(endpoint: &str) -> std::io::Result<()> {
         let client = tokio::net::windows::named_pipe::ClientOptions::new().open(endpoint)?;
         let (read, write) = tokio::io::split(client);
         tokio::select! {
-            result = forward(BufReader::new(tokio::io::stdin()), write) => result,
-            result = forward(BufReader::new(read), tokio::io::stdout()) => result,
+            result = forward(BufReader::new(tokio::io::stdin()), write, std::time::Duration::from_secs(30), std::time::Duration::from_secs(5)) => result,
+            result = forward(BufReader::new(read), tokio::io::stdout(), std::time::Duration::from_secs(30), std::time::Duration::from_secs(5)) => result,
         }
     });
     // stdin uses a blocking read internally. Closing the bridge must not wait for a host that
@@ -154,6 +221,45 @@ pub fn stdio_bridge(endpoint: &str) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn bridge_times_partial_frames_after_first_byte_but_allows_idle_and_complete_frames() {
+        let (mut host, bridge) = tokio::io::duplex(64);
+        let (out, mut received) = tokio::io::duplex(64);
+        let task = tokio::spawn(forward(BufReader::new(bridge), out, std::time::Duration::from_millis(100), std::time::Duration::from_millis(100)));
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        host.write_all(b"ok\n").await.unwrap();
+        let mut bytes = [0; 3]; received.read_exact(&mut bytes).await.unwrap();
+        assert_eq!(&bytes, b"ok\n", "idle is not a partial frame");
+        host.write_all(b"{").await.unwrap();
+        let error = tokio::time::timeout(std::time::Duration::from_secs(2), task).await.unwrap().unwrap().unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+    }
+
+    #[tokio::test]
+    async fn bridge_releases_a_non_reading_output_without_waiting_for_stdin_eof() {
+        let (mut host, bridge) = tokio::io::duplex(64);
+        let (out, _non_reading_peer) = tokio::io::duplex(1);
+        let task = tokio::spawn(forward(BufReader::new(bridge), out, std::time::Duration::from_secs(30), std::time::Duration::from_millis(100)));
+        host.write_all(b"larger than output capacity\n").await.unwrap();
+        let error = tokio::time::timeout(std::time::Duration::from_secs(2), task).await.unwrap().unwrap().unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+    }
+
+    #[tokio::test]
+    async fn renderer_reset_revokes_grants_and_releases_pending_without_business_replay() {
+        let (send, recv) = oneshot::channel();
+        let control = Arc::new(Control { stopped: AtomicBool::new(false),
+            authorized: Mutex::new(HashSet::from(["old-client".into()])),
+            pending: Mutex::new(HashMap::from([("in-flight".into(), send)])) });
+        let state = ExternalConnections(Mutex::new(Some(control.clone())));
+        state.stop().unwrap();
+        assert!(control.stopped.load(Ordering::Acquire));
+        assert!(control.authorized.lock().unwrap().is_empty());
+        assert!(recv.await.is_err(), "disconnect does not invent a failed domain receipt");
+        assert!(state.0.lock().unwrap().is_none());
+        state.stop().unwrap();
+    }
 
     #[test]
     fn bridge_rejects_non_pipe_and_path_escape_without_initializing_tauri_or_sql() {

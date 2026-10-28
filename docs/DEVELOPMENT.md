@@ -1,5 +1,7 @@
 # 开发与定位
 
+阶段 1 补验驱动为 `scripts/mcp-gates.mjs`，复用同一隔离 runner 与应用命令；`scripts/check-mcp-gates.py` 在退出后只读核对物理库。`renderer-crash` 使用 Inspector 崩溃事件 + Page.crash/Page.reload，不能用 Debugger.pause 充当崩溃。`resources` 须显式指定时长，性能与构建串行；`close-before/during/after` 只发正常 WM_CLOSE，身份不符、20 秒预算超限或保护阻止关闭都失败，绝不强退。`budget` 会永久耗尽指定合成库的身份预算，必须最后执行，不提供删除或重置身份入口。结果及未验边界见 MCP verification。
+
 通常只需读 README 与 STATUS，再按任务打开下表模块。不要全量读取源码、旧报告或生成目录。
 
 | 任务 | 入口 |
@@ -91,4 +93,12 @@ NSIS 构建用 run-markdown-t14-package.ps1，新 CandidateTag/ResultName/LogNam
 
 独立导图历史：`src/mindmap/versionHistory.ts`、`VersionHistoryPanel.tsx`、`versionHistoryTools.ts`、`repository.ts` 与 `src-tauri/src/mindmap.rs`。专项桌面用新 Attempt，`-Driver scripts/mindmap-desktop-suite.mjs -Phases @('history','history-crash-ready','history-crash-recover','history-reopen')`；只有 crash-ready 阶段在身份复核后故意结束合成进程，其余正常关闭。数据/状态规则见 [mindmap-history](verification/mindmap-history.md)。
 
-MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。Full runner 新增 capability CSV 一致性检查，共 10 项。阶段 1 尚未验收通过，不代表全部宿主或全部功能可操作。
+MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。Full runner 新增 capability CSV 一致性检查，共 10 项。阶段 1 尚未全部验收，不代表全部宿主或全部功能可操作。持久操作实现/预算见 application/operationRepository.ts 与迁移 0018；后续只能追加 0019+。桌面专项的 features、crash-ready、crash-recover、reopen、lifecycle 必须按顺序，构建串行；真实宿主独立验证环境及证据边界见 MCP 报告。
+
+Markdown + 独立导图 MCP 闭环回归：`src/application/mindmapCommands.test.ts`（同库持久 ledger、严格契约、原任务恢复/取消/授权与批量撤销）；`scripts/mcp-documents.mjs`（SDK 外部进程、真实 Codex discovery、原生源文件）；`scripts/check-mcp-documents.py`（隔离正常退出后物理回读）。隔离运行：
+
+```powershell
+& scripts/run-mindmap-validation.ps1 -Attempt ('mcp-documents-' + (Get-Date -Format yyyyMMdd-HHmmss)) -CdpPort 19872 -SoakMinutes 0 -Driver scripts/mcp-documents.mjs -Phases @('documents-create','documents-reopen')
+```
+
+PowerShell 直接调用脚本时传 `-Phases @('documents-create','documents-reopen')`；`-File` 的数组参数解析取决于宿主，推荐直接调用。全部原始输出在 docs/audit；模型会话不计入 app-server discovery/工具直调验收。

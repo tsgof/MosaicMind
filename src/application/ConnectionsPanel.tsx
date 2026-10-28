@@ -2,27 +2,52 @@ import { useState } from 'react';
 import { useStore } from 'zustand';
 import { WorkspaceDialog } from '../workbench/WorkspaceDialog';
 import type { Connections } from './connections';
+import type { Action } from './contracts';
 
 export function ConnectionsPanel({ connections, projectId, close }: { connections: Connections; projectId: string | null | undefined; close(): void }) {
   const s = useStore(connections.store);
   const [editable, setEditable] = useState(false), [draft, setDraft] = useState(false);
+  const [fileAccess, setFileAccess] = useState(false);
+  const [mapAccess, setMapAccess] = useState(false);
+  const [mapObjects, setMapObjects] = useState('');
   const [copyError, setCopyError] = useState('');
-  return <WorkspaceDialog title="AI 与外部连接" description="实验阶段：笔记 MCP 贯穿链路。仅连接已运行实例；所有授权随断连或退出失效。" close={close}>
+  const [principalId, setPrincipal] = useState(''), [objects, setObjects] = useState('');
+  const [restricted, setRestricted] = useState(false), [selectedActions, setSelectedActions] = useState<Action[]>(['read']);
+  return <WorkspaceDialog title="AI 与外部连接" description="实验阶段：Markdown 与独立导图 MCP。仅连接已运行实例；所有授权随断连或退出失效。" close={close}>
     <p role="status">{s.enabled ? '本地 named pipe 已启用' : '本地连接已关闭'}</p>
     <button type="button" onClick={() => void (s.enabled ? connections.disable() : connections.enable())}>{s.enabled ? '停止连接并撤销授权' : '启用本地 MCP 连接'}</button>
+    {!s.enabled && s.config && <button type="button" onClick={() => void connections.disable()}>重试停止未核实的连接</button>}
     <p>外部客户端取得正文后，可能发送给其模型服务。本应用无法核实其后续处理。显示的 PID 来自本机管道，不证明模型或厂商身份。请先在宿主启动连接，再核对并授权。</p>
     {s.config && <><label>通用 stdio 配置（本次实例有效）<textarea readOnly rows={5} value={JSON.stringify({ command: s.config.command, args: s.config.args }, null, 2)} /></label>
       <button type="button" onClick={() => { void navigator.clipboard.writeText(JSON.stringify({ command: s.config!.command, args: s.config!.args }, null, 2)).then(() => setCopyError('配置已复制'), () => setCopyError('复制失败，可手动选择配置文本')); }}>复制接入配置</button><p role="status">{copyError}</p></>}
-    <fieldset><legend>下一次授权范围：当前项目全部笔记</legend>
+    {s.config && <label>Codex config.toml（仅手动复制；本次实例有效）<textarea readOnly rows={5} value={`[mcp_servers.mosaicmind]\ncommand = ${JSON.stringify(s.config.command)}\nargs = ${JSON.stringify(s.config.args)}\n`} /></label>}
+    <fieldset><legend>下一次授权范围：当前项目</legend>
       <p>{projectId === undefined ? '尚未选择明确项目，不能授权' : projectId === null ? '未归属项目的笔记' : `项目 ID：${projectId}`}</p>
       <label><input type="checkbox" checked={editable} onChange={e => setEditable(e.target.checked)} />可创建、打开、局部编辑和保存</label>
       <label><input type="checkbox" checked={draft} onChange={e => setDraft(e.target.checked)} />允许读取当前未保存草稿（独立授权）</label>
+      <label><input type="checkbox" checked={mapAccess} onChange={e => setMapAccess(e.target.checked)} />独立授权思维导图（使用上方读写、草稿及动作选择）</label>
+      {mapAccess && restricted && <label>导图 ID（逗号分隔；留空不授权任何导图）<input value={mapObjects} onChange={e => setMapObjects(e.target.value)} /></label>}
+      <label><input type="checkbox" checked={fileAccess} onChange={e => setFileAccess(e.target.checked)} />独立允许请求源文件导出（每个任务仍须在本窗口确认并选择新目标）</label>
+      <label>恢复主体<select value={principalId} onChange={e => setPrincipal(e.target.value)}><option value="">新主体（不继承原任务）</option>{s.principals.map(p => <option key={p} value={p}>明确重新授权主体 {p}</option>)}</select></label>
+      <p>选择原主体只允许在本次明确范围内核实或继续原任务；不恢复旧批准。连接名称、PID 和 operationId 均不能继承授权。</p>
+      <label><input type="checkbox" checked={restricted} onChange={e => setRestricted(e.target.checked)} />按对象和动作收窄</label>
+      {restricted && <><label>笔记 ID（逗号分隔；留空不授权任何对象）<input value={objects} onChange={e => setObjects(e.target.value)} /></label>
+        {(['read', 'draft_read', 'navigate', 'edit', 'save', 'export'] as const).map(a => <label key={a}><input type="checkbox" checked={selectedActions.includes(a)} onChange={e => setSelectedActions(v => e.target.checked ? [...v, a] : v.filter(x => x !== a))} />{({ read: '读取已保存内容和任务', draft_read: '读取未保存草稿', navigate: '打开', edit: '局部编辑与取消原任务', save: '持久保存', export: '请求源文件导出（仍须逐任务确认）' })[a]}</label>)}
+      </>}
     </fieldset>
-    <ul>{s.clients.map(c => <li key={c.id}>PID {c.pid} · {c.connected ? c.grant ? '已授权' : '等待用户授权' : '已断开'}
-      {c.connected && <><button type="button" disabled={!s.enabled || projectId === undefined} onClick={() => { if (projectId !== undefined) connections.grant(c.id, projectId, editable, draft); }}>授权此连接</button>
+    <ul>{s.clients.map(c => <li key={c.id}>PID {c.pid} · {c.connected ? c.grant ? `已授权 · 主体 ${c.grant.principalId}` : '等待用户授权' : '已断开'}
+      {c.connected && <><button type="button" disabled={!s.enabled || projectId === undefined} onClick={() => { if (projectId !== undefined) connections.grant(c.id, projectId, editable, draft, { principalId, ...(mapAccess ? { mindmaps: { objects: restricted ? mapObjects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] } } : {}), objects: restricted ? objects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] }); }}>授权此连接</button>
+        <button type="button" disabled={!c.grant} onClick={() => void connections.observe(c.id)}>查询原任务</button>
+        {c.grant && s.taskCursors[c.id] && <button type="button" onClick={() => void connections.observe(c.id, true)}>加载更多原任务</button>}
         <button type="button" disabled={!c.grant} onClick={() => connections.revoke(c.id)}>撤销授权</button></>}
     </li>)}</ul>
     {s.error && <p role="alert">{s.error}</p>}
+    {s.tasks.length > 0 && <section aria-label="持久原任务"><h3>当前授权范围内原任务（每页 50 项）</h3><ul>{s.tasks.map(t => <li key={`${t.clientId}:${t.operationId}`}>{t.operationId} · {t.object?.kind ?? 'note'} · {t.object?.id ?? t.noteId} · {t.state}
+      <button type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'get')}>核实原结果</button>
+      <button type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'retry')}>重试原任务</button>
+      <button type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'cancel')}>取消原任务</button>
+    </li>)}</ul></section>}
+    {s.exports.length > 0 && <section aria-label="待确认源文件导出"><h3>固定已保存快照导出</h3><p>明确确认后选择新的 .md 或 .mosaicmap 目标；不会覆盖已有文件。后续编辑不改变本次快照。</p>{s.exports.map(t => <div key={`${t.clientId}:${t.operationId}`}><p>{t.title} · {t.object.kind} · {t.object.id} · 已保存 revision {t.revision}</p><details><summary>固定快照预览（前 4096 字符）</summary><pre>{t.preview}</pre></details><button type="button" key={`${t.clientId}:${t.operationId}`} onClick={() => void connections.confirmExport(t.clientId, t.operationId)}>确认导出并选择目标 · {t.operationId}</button></div>)}</section>}
     {s.confirmations.length > 0 && <section aria-label="待确认操作"><h3>待确认的有损转换</h3>
       <p>将固定的旧富文本草稿转换为新的 Markdown 副本，部分格式可能丢失。原记录和输入保留；内容或授权变化后此确认失效。</p>
       <ul>{s.confirmations.map(p => <li key={p.operationId}>{p.title} · 操作 {p.operationId} · 期限 {new Date(p.expires).toLocaleTimeString()}
@@ -31,7 +56,7 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
       </li>)}</ul>
     </section>}
     <details><summary>最近操作（最多 100 条，仅本次进程）</summary><ul>{s.audit.map((a, i) => <li key={i}>{a.time} · {a.state} · {a.operationId ?? '查询'}</li>)}</ul></details>
-    <p>协议：2025-06-18。当前接入 Markdown 笔记查询、新建、打开、局部编辑与保存，以及可信确认后的旧 TipTap 转换副本；其余旧 TipTap 编辑、导图、文件、AI 任务及历史恢复尚未接入。具体 Codex / DeepSeek Harness 实测待完成。</p>
+    <p>协议：2025-06-18。当前接入 Markdown 笔记查询、新建、打开、局部编辑与保存，以及可信确认后的旧 TipTap 转换副本；独立导图支持列表、范围读取、创建、定位、结构编辑与保存；高级样式、关系、剪贴板、AI 任务及历史恢复尚未接入。宿主验证范围见项目验证报告，阶段 1 尚未全部验收。</p>
     <div className="dialog-actions"><button type="button" onClick={close}>关闭面板</button></div>
   </WorkspaceDialog>;
 }
