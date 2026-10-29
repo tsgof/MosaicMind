@@ -3,9 +3,9 @@ import { SqliteNoteRepository, type SqlClient } from '../repositories/sqliteNote
 import { createWorkspaceStore } from '../state/workspace';
 import { createConnections } from './connections';
 
-const native = vi.hoisted(() => ({ invoke: vi.fn(), listeners: new Map<string, (event: { payload: { kind: string; clientId: string; pid: number } }) => void>() }));
+const native = vi.hoisted(() => ({ invoke: vi.fn(), listeners: new Map<string, (event: { payload: { kind: string; clientId: string; pid: number; reason?: string } }) => void>() }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }));
-vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async (name: string, handler: (event: { payload: { kind: string; clientId: string; pid: number } }) => void) => {
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async (name: string, handler: (event: { payload: { kind: string; clientId: string; pid: number; reason?: string } }) => void) => {
   native.listeners.set(name, handler); return () => native.listeners.delete(name);
 }) }));
 
@@ -32,5 +32,9 @@ it('task query failure retains the visible page and cursor, and successful retry
   expect(connections.store.getState().error).toBeNull();
   expect(connections.store.getState().tasks).toEqual([]);
   expect(connections.store.getState().taskCursors.client).toBeNull();
+  native.listeners.get('external-connection')!({ payload: { kind: 'disconnected', clientId: 'client', pid: 123, reason: 'writer_unavailable' } });
+  expect(connections.store.getState().clients[0]).toMatchObject({ connected: false, grant: null });
+  expect(connections.store.getState().clients[0]?.disconnectReason).toContain('领域写入可能已完成');
+  expect(connections.store.getState().tasks).toEqual([]);
   connections.dispose();
 });

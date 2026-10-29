@@ -36,6 +36,7 @@ export interface MapSummary {
   deletedAt: string | null;
 }
 export interface MapList {
+  version?: number;
   items: MapSummary[];
   more: boolean;
 }
@@ -77,8 +78,15 @@ export interface Checkpoint {
   deletedAt: string | null;
   view: ViewState;
 }
+export interface MapMetadata { projectId: string | null; revision: number; deletedAt: string | null }
+export interface SavedMapPage {
+  header: Omit<MindmapDocument, 'topics' | 'relationships' | 'backgroundImage'>;
+  summaryOnly?: boolean; hasBackgroundImage: boolean; topics: MindmapDocument['topics']; total: number; nextOffset: number | null; relationshipsTotal: number;
+}
 export interface MindmapRepository {
-  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean): Promise<MapList>;
+  metadata?(mapId: string): Promise<MapMetadata | null>;
+  savedPage?(mapId: string, projectId: string | null, revision: number, offset: number, limit: number, summary?: boolean): Promise<SavedMapPage>;
+  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean, expectedVersion?: number): Promise<MapList>;
   load(mapId: string): Promise<MapRecord | null>;
   versions(mapId: string): Promise<VersionList>;
   version(mapId: string, revision: number, expectedRevision: number): Promise<VersionSnapshot>;
@@ -101,6 +109,10 @@ export async function makeIntent(value: Request): Promise<Intent> {
   };
 }
 export class NativeMindmapRepository implements MindmapRepository {
+  metadata(mapId: string) { return invoke<MapMetadata | null>('mindmap_metadata', { mapId }); }
+  savedPage(mapId: string, projectId: string | null, revision: number, offset: number, limit: number, summary = false) {
+    return invoke<SavedMapPage>('mindmap_read_page', { mapId, projectId, revision, offset, limit, summary });
+  }
   versions(mapId: string) {
     return invoke<VersionList>('mindmap_versions', { mapId });
   }
@@ -111,8 +123,8 @@ export class NativeMindmapRepository implements MindmapRepository {
       throw Error('stale_preview：版本身份不符');
     return result;
   }
-  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean) {
-    return invoke<MapList>('mindmap_list', { projectId, query, trash, offset, recent });
+  list(projectId: string | null, query: string, trash: boolean, offset: number, recent: boolean, expectedVersion?: number) {
+    return invoke<MapList>('mindmap_list', { projectId, query, trash, offset, recent, expectedVersion: expectedVersion ?? null });
   }
   async load(mapId: string) {
     const r = await invoke<MapRecord | null>('mindmap_load', { mapId });

@@ -9,6 +9,7 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
   const [editable, setEditable] = useState(false), [draft, setDraft] = useState(false);
   const [fileAccess, setFileAccess] = useState(false);
   const [mapAccess, setMapAccess] = useState(false);
+  const [principalLabel, setPrincipalLabel] = useState('');
   const [mapObjects, setMapObjects] = useState('');
   const [copyError, setCopyError] = useState('');
   const [principalId, setPrincipal] = useState(''), [objects, setObjects] = useState('');
@@ -28,7 +29,8 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
       <label><input type="checkbox" checked={mapAccess} onChange={e => setMapAccess(e.target.checked)} />独立授权思维导图（使用上方读写、草稿及动作选择）</label>
       {mapAccess && restricted && <label>导图 ID（逗号分隔；留空不授权任何导图）<input value={mapObjects} onChange={e => setMapObjects(e.target.value)} /></label>}
       <label><input type="checkbox" checked={fileAccess} onChange={e => setFileAccess(e.target.checked)} />独立允许请求源文件导出（每个任务仍须在本窗口确认并选择新目标）</label>
-      <label>恢复主体<select value={principalId} onChange={e => setPrincipal(e.target.value)}><option value="">新主体（不继承原任务）</option>{s.principals.map(p => <option key={p} value={p}>明确重新授权主体 {p}</option>)}</select></label>
+      <label>新主体显示名称<input maxLength={100} value={principalLabel} onChange={e => setPrincipalLabel(e.target.value)} /></label>
+      <label>恢复主体<select value={principalId} onChange={e => setPrincipal(e.target.value)}><option value="">新主体（不继承原任务）</option>{s.principals.map(p => { const profile = s.profiles.find(v => v.principalId === p); return <option key={p} value={p}>{profile?.label ?? '恢复主体'} · 建立 {profile?.createdAt ? new Date(profile.createdAt).toLocaleString() : '旧记录未知'} · 最近授权 {profile?.lastUsedAt ? new Date(profile.lastUsedAt).toLocaleString() : '未知'} · {p}</option>; })}</select></label>
       <p>选择原主体只允许在本次明确范围内核实或继续原任务；不恢复旧批准。连接名称、PID 和 operationId 均不能继承授权。</p>
       <label><input type="checkbox" checked={restricted} onChange={e => setRestricted(e.target.checked)} />按对象和动作收窄</label>
       {restricted && <><label>笔记 ID（逗号分隔；留空不授权任何对象）<input value={objects} onChange={e => setObjects(e.target.value)} /></label>
@@ -36,11 +38,18 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
       </>}
     </fieldset>
     <ul>{s.clients.map(c => <li key={c.id}>PID {c.pid} · {c.connected ? c.grant ? `已授权 · 主体 ${c.grant.principalId}` : '等待用户授权' : '已断开'}
-      {c.connected && <><button type="button" disabled={!s.enabled || projectId === undefined} onClick={() => { if (projectId !== undefined) connections.grant(c.id, projectId, editable, draft, { principalId, ...(mapAccess ? { mindmaps: { objects: restricted ? mapObjects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] } } : {}), objects: restricted ? objects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] }); }}>授权此连接</button>
+      {c.disconnectReason && <p role="status">{c.disconnectReason}</p>}
+      <p>原生核验 EXE：{c.identity?.exe ?? '不可获取'} · 启动时间：{c.identity?.startTime != null ? new Date(c.identity.startTime).toLocaleString() : '不可获取'} · 签名：未核验。上述进程是本地 bridge，不证明宿主或厂商身份；客户端自报名称不作为身份依据。</p>
+      {c.connected && <><button type="button" disabled={!s.enabled || projectId === undefined} onClick={() => { if (projectId !== undefined) connections.grant(c.id, projectId, editable, draft, { principalId, principalLabel, ...(mapAccess ? { mindmaps: { objects: restricted ? mapObjects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] } } : {}), objects: restricted ? objects.split(',').map(s => s.trim()).filter(Boolean) : 'all', actions: restricted ? selectedActions : ['read', ...(fileAccess ? ['export'] as const : []), ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] }); }}>授权此连接</button>
         <button type="button" disabled={!c.grant} onClick={() => void connections.observe(c.id)}>查询原任务</button>
         {c.grant && s.taskCursors[c.id] && <button type="button" onClick={() => void connections.observe(c.id, true)}>加载更多原任务</button>}
+        <button type="button" disabled={!c.grant || s.maintaining} onClick={() => void connections.capacity(c.id)}>查询操作容量</button>
+        <button type="button" disabled={!c.grant || s.maintaining} onClick={() => void connections.capacity(c.id, true)}>维护当前主体终态（每批50）</button>
         <button type="button" disabled={!c.grant} onClick={() => connections.revoke(c.id)}>撤销授权</button></>}
     </li>)}</ul>
+    {s.maintaining && <p role="status">正在查询容量或维护终态…</p>}
+    {s.capacity && <p role="status">全库活动任务 {s.capacity.active}/{s.capacity.activeLimit}；永久身份 {s.capacity.archived}；恢复输入 {s.capacity.recoveryCount}/{s.capacity.recoveryLimit}，{s.capacity.recoveryBytes}/{s.capacity.recoveryByteLimit} 字节；身份及原回执逻辑存储 {s.capacity.metadataBytes} 字节（不含索引/WAL）。维护保留所有身份及原回执，不能释放未决恢复输入。</p>}
+    <p>本次实例配置在停止、重载或重启后失效。宿主报告 endpoint 不可用时，在选定实例重新启用、复制当前配置并重新授权；不会自动选择库或恢复旧批准。</p>
     {s.error && <p role="alert">{s.error}</p>}
     {s.tasks.length > 0 && <section aria-label="持久原任务"><h3>当前授权范围内原任务（每页 50 项）</h3><ul>{s.tasks.map(t => <li key={`${t.clientId}:${t.operationId}`}>{t.operationId} · {t.object?.kind ?? 'note'} · {t.object?.id ?? t.noteId} · {t.state}
       <button type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'get')}>核实原结果</button>

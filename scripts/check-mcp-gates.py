@@ -36,7 +36,8 @@ if (out/'gates-host-results.json').exists():
         metadata, recovery = db.execute('SELECT metadata,recovery FROM application_operations WHERE operation_id=?',(host['lostSave'],)).fetchone()
         assert json.loads(metadata)['phase'] == 'settled' and recovery is None
 if phase == 'budget':
-    assert db.execute('SELECT count(*) FROM application_operations').fetchone()[0] == 4096
+    assert db.execute('SELECT active FROM application_operation_capacity').fetchone()[0] == 4096
+    assert db.execute('SELECT archived FROM application_operation_capacity').fetchone()[0] >= 1
     assert db.execute("SELECT count(*) FROM notes WHERE title='Must not exist'").fetchone()[0] == 0
 if phase.startswith('close-'):
     f = read('close-original-intent')

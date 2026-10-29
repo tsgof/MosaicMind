@@ -6,6 +6,8 @@ import { createWorkspaceStore } from '../state/workspace';
 import { createApplicationService, type Grant } from './service';
 import { createMcpSession } from './mcp';
 import { markdownContent, richTextContent } from '../domain/noteContent';
+import { framedHash } from '../services/historyHash';
+import { requests } from './contracts';
 import type { OperationRecord } from './operationRepository';
 import { MemoryDrafts } from '../test/memoryDrafts';
 import { attachMarkdownEditor } from './editorPort';
@@ -205,13 +207,107 @@ describe('durable application operations on the real migrated database', () => {
     const sample = (): OperationRecord => ({ operationId: crypto.randomUUID(), principalId, projectId: null, noteId: null, command: 'notes_create', fingerprint: 'a'.repeat(64), result: null, phase: 'queued', recovery: null });
     const record = sample(); await repo.operations.claim(record);
     await expect(repo.operations.put({ ...record, principalId: crypto.randomUUID() })).rejects.toThrow('application_identity_immutable');
+    await expect(repo.operations.put({ ...record, correlationId: crypto.randomUUID() })).rejects.toThrow('application_identity_immutable');
     await expect(new Client(db).execute('DELETE FROM application_operations')).rejects.toThrow('application_identity_protected');
     const large = { ...sample(), recovery: { command: 'notes_create' as const, args: 'x'.repeat(8388608) } };
     await expect(repo.operations.claim(large)).rejects.toThrow('application_recovery_budget');
     expect(await repo.operations.get(large.operationId)).toBeNull();
-    for (let i = 1; i < 4096; i++) await repo.operations.claim(sample());
+    // Bulk synthetic setup still executes the real admission/capacity triggers for every row.
+    const identities = Array.from({ length: 4095 }, () => ({ ...sample(), recovery: undefined }));
+    await new Client(db).execute("INSERT INTO application_operations(operation_id,metadata,recovery) SELECT json_extract(value,'$.operationId'),value,NULL FROM json_each($1)", [JSON.stringify(identities)]);
     await expect(repo.operations.claim(sample())).rejects.toThrow('application_identity_budget');
     expect(await repo.operations.get(record.operationId)).toEqual(record);
+    const terminal: OperationRecord = { ...record, phase: 'settled', result: { version: 1, correlationId: crypto.randomUUID(), operationId: record.operationId, state: 'cancelled', noteId: null, sessionId: null, localVersion: null, revision: null, data: {}, error: null } };
+    await repo.operations.put(terminal); await repo.operations.claim(sample());
+    expect(await repo.operations.capacity()).toMatchObject({ active: 4096, archived: 1 });
+    expect(await repo.operations.get(record.operationId)).toEqual(terminal);
+    await expect(repo.operations.put({ ...terminal, phase: 'queued' })).rejects.toThrow('application_archive_protected');
+    expect(await repo.operations.claim({ ...terminal, fingerprint: 'b'.repeat(64) })).toEqual(terminal);
+
+  });
+  it('bounds lossless maintenance, resumes after a physical reopen and exposes the same capacity through UI service and MCP', async () => {
+    const c = connect();
+    const results = [];
+    for (let i = 0; i < 55; i++) results.push(await c.service.run('notes_create', { projectId: null, operationId: crypto.randomUUID(), title: 'synthetic', source: '' }));
+    const pending: OperationRecord = { operationId: crypto.randomUUID(), principalId, projectId: null, noteId: null, command: 'notes_create', fingerprint: 'c'.repeat(64), phase: 'running', result: null, recovery: { command: 'notes_create', args: { fixed: true } } };
+    await repo.operations.claim(pending);
+    const before = await repo.operations.capacity();
+    const first = await c.service.run('operations_maintain', { projectId: null });
+    expect(first.data.maintained).toBe(50); expect(first.data.capacity).toMatchObject({ active: 6, archived: 50, recoveryCount: 1 });
+    const packed = db.exec('SELECT count(*) FROM application_operations WHERE result_pack IS NOT NULL')[0]?.values[0]?.[0];
+    expect(packed).toBe(50);
+    const capacity = await repo.operations.capacity();
+    expect(capacity.metadataBytes).toBeLessThan(before.metadataBytes);
+    expect(capacity.metadataBytes).toBe(db.exec('SELECT sum(length(CAST(metadata AS BLOB))+coalesce(length(CAST(result_pack AS BLOB)),0)) FROM application_operations')[0]?.values[0]?.[0]);
+    const page = await repo.operations.list(principalId, null, null);
+    for (const record of page) if (record.result) expect(record.result).toEqual(results.find(r => r.operationId === record.operationId));
+    await expect(new Client(db).execute("UPDATE application_operations SET result_pack='invalid' WHERE result_pack IS NOT NULL")).rejects.toThrow('application_archive_protected');
+    const SQL = await initSqlJs({ locateFile: () => wasm }), reopened = new SQL.Database(db.export());
+    try {
+      const r = new SqliteNoteRepository(new Client(reopened));
+      expect(await r.operations.maintain(principalId, null)).toBe(5); expect(await r.operations.maintain(principalId, null)).toBe(0);
+      for (const result of results) expect((await r.operations.get(result.operationId!))?.result).toEqual(result);
+      expect(await r.operations.get(pending.operationId)).toEqual(pending);
+      expect(await r.operations.capacity()).toMatchObject({ active: 1, archived: 55, recoveryCount: 1 });
+    } finally { reopened.close(); }
+    const mcp = createMcpSession(c.service);
+    await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
+    await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    expect(await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'operations_capacity', arguments: { projectId: null } } })).toMatchObject({ result: { structuredContent: { data: { capacity: await repo.operations.capacity() } } } });
+    c.setGrant({ ...grant(), actions: ['read'] }); expect((await c.service.run('operations_maintain', { projectId: null })).error?.code).toBe('permission_denied');
+  });
+  it('resumes a partially completed maintenance batch without losing original results', async () => {
+    const c = connect(), results = [];
+    const inputs = Array.from({ length: 3 }, () => ({ projectId: null, operationId: crypto.randomUUID(), title: 'synthetic', source: '' }));
+    for (const input of inputs) results.push(await c.service.run('notes_create', input));
+    const execute = Client.prototype.execute;
+    let updates = 0;
+    const fault = vi.spyOn(Client.prototype, 'execute').mockImplementation(async function (this: Client, sql, values) {
+      if (sql.includes('SET archived=1') && ++updates === 2) throw Error('synthetic maintenance interruption');
+      return execute.call(this, sql, values);
+    });
+    try { await expect(repo.operations.maintain(principalId, null)).rejects.toThrow('synthetic maintenance interruption'); }
+    finally { fault.mockRestore(); }
+    expect(await repo.operations.capacity()).toMatchObject({ active: 2, archived: 1 });
+    expect(await repo.operations.maintain(principalId, null)).toBe(2);
+    expect(await repo.operations.maintain(principalId, null)).toBe(0);
+    for (const result of results) expect((await repo.operations.get(result.operationId!))?.result).toEqual(result);
+    const create = vi.spyOn(repo, 'create');
+    for (const [index, input] of inputs.entries()) {
+      expect(await c.service.run('notes_create', input)).toEqual(results[index]);
+      expect(await c.service.run('operations_retry', { projectId: null, operationId: input.operationId })).toEqual(results[index]);
+    }
+    expect(create).not.toHaveBeenCalled();
+  });
+  it('upgrades an actual v19 schema without changing old identities or queued recovery input', async () => {
+    const SQL = await initSqlJs({ locateFile: () => wasm }), old = new SQL.Database();
+    try {
+      const sorted = Object.entries(migrations).sort(([a], [b]) => a.localeCompare(b));
+      for (const [path, sql] of sorted) if (!path.includes('0020_')) old.run(sql as string);
+      const args = requests.notes_create.parse({ projectId: null, operationId: crypto.randomUUID(), title: 'fixed', source: 'immutable' });
+      const record: OperationRecord = { operationId: args.operationId, principalId, correlationId: crypto.randomUUID(), projectId: null, noteId: args.operationId, command: 'notes_create', fingerprint: framedHash('mosaicmind.application.operation.v1', JSON.stringify({ name: 'notes_create', args })), phase: 'queued', result: null, recovery: { command: 'notes_create', args } };
+      const { recovery, ...metadata } = record;
+      old.run('INSERT INTO application_operations VALUES(?,?,?)', [record.operationId, JSON.stringify(metadata), JSON.stringify(recovery)]);
+      const before = old.exec('SELECT metadata,recovery FROM application_operations');
+      old.run(sorted.find(([path]) => path.includes('0020_'))![1] as string);
+      expect(old.exec('SELECT metadata,recovery FROM application_operations')).toEqual(before);
+      const r = new SqliteNoteRepository(new Client(old)); expect(await r.operations.get(record.operationId)).toEqual(record);
+      expect(await r.operations.capacity()).toMatchObject({ active: 1, archived: 0, recoveryCount: 1 });
+      expect(await r.operations.maintain(principalId, null)).toBe(0);
+      const next = connect(r), recovered = await next.service.run('operations_retry', { projectId: null, operationId: args.operationId });
+      expect(recovered.state).toBe('committed'); expect(recovered.revision).toBe(1);
+      expect(await next.service.run('operations_retry', { projectId: null, operationId: args.operationId })).toEqual(recovered);
+      expect((await r.get(args.operationId)).content).toEqual(markdownContent(args.source));
+
+    } finally { old.close(); }
+  });
+  it('shows trusted principal metadata only to the currently authorized principal', async () => {
+    const c = connect(); await repo.operations.rememberPrincipal(principalId, '合成客户端名称');
+    const result = await c.service.run('scope_get', {});
+    expect(result.data.scope?.profile).toMatchObject({ label: '合成客户端名称', createdAt: expect.any(String), lastUsedAt: expect.any(String) });
+    c.setGrant({ ...grant(), principalId: crypto.randomUUID() });
+    expect((await c.service.run('scope_get', {})).data.scope?.profile).toBeUndefined();
+    c.setGrant(null); expect((await c.service.run('scope_get', {})).data).toEqual({});
   });
   it('does not leak invisible task IDs through pagination after object authorization narrows', async () => {
     const c = connect(); let permitted = '';

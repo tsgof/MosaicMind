@@ -1,4 +1,6 @@
-﻿import type { z } from 'zod';
+﻿import { MCP_FRAME_BYTES, toolFrameBytes } from './mcpFrame';
+import type { SavedMapPage } from '../mindmap/repository';
+import type { z } from 'zod';
 import { requests, type ApplicationResult } from './contracts';
 import { applyCommand, defaultStyle, newDocument, validateDocument, type Command } from '../mindmap/domain';
 import type { MindmapWorkspace } from '../mindmap/workspace';
@@ -6,6 +8,15 @@ import { makeIntent, type Intent } from '../mindmap/repository';
 import type { OperationRecord } from './operationRepository';
 
 const preflight = <T>(work: () => T): T => { try { return work(); } catch { throw Error('invalid_arguments'); } };
+
+function boundedPage(result: ApplicationResult, page: SavedMapPage, offset: number): ApplicationResult {
+  const output: ApplicationResult = { ...result, data: { mapPage: page } };
+  while (toolFrameBytes(output) > MCP_FRAME_BYTES && page.topics.length) {
+    page.topics = page.topics.slice(0, -1); page.nextOffset = offset + page.topics.length;
+  }
+  if (toolFrameBytes(output) > MCP_FRAME_BYTES || page.nextOffset !== null && !page.topics.length) throw Error('budget_exceeded');
+  return output;
+}
 
 export async function executeMindmap(name: keyof typeof requests, raw: unknown, context: {
   maps: MindmapWorkspace; base: ApplicationResult; record: OperationRecord | null;
@@ -16,8 +27,9 @@ export async function executeMindmap(name: keyof typeof requests, raw: unknown, 
   if (name === 'mindmaps_list') {
     const a = requests.mindmaps_list.parse(raw);
     if (context.objects !== 'all') throw Error('permission_denied');
-    const page = await maps.repository.list(a.projectId, a.query, false, a.offset, false);
-    return { ...base, data: { items: page.items.map(t => ({ id: t.id, title: t.title, revision: t.revision })), nextMapOffset: page.more ? a.offset + page.items.length : null } };
+    if (a.offset > 0 && a.listVersion === undefined) throw Error('invalid_arguments');
+    const page = await maps.repository.list(a.projectId, a.query, false, a.offset, false, a.listVersion);
+    return { ...base, data: { items: page.items.map(t => ({ id: t.id, title: t.title, revision: t.revision })), ...(page.version === undefined ? {} : { mapListVersion: page.version }), nextMapOffset: page.more ? a.offset + page.items.length : null } };
   }
   if (name === 'mindmaps_create') {
     const a = requests.mindmaps_create.parse(raw);
@@ -40,6 +52,14 @@ export async function executeMindmap(name: keyof typeof requests, raw: unknown, 
     return { ...base, object: { kind: 'mindmap', id: receipt.mapId }, revision: receipt.revision, state: 'committed', data: { mapReceipt: receipt } };
   }
   const a = raw as z.infer<typeof requests.mindmaps_state>;
+  if (name === 'mindmaps_read') {
+    const read = requests.mindmaps_read.parse(raw);
+    if (read.source === 'saved' && !read.topicIds && !read.subtreeId && maps.repository.savedPage) {
+      const page = await maps.repository.savedPage(a.mapId, a.projectId, read.expectedRevision, read.offset, read.limit, read.summary);
+      if (!context.permitted()) throw Error('permission_denied');
+      return boundedPage({ ...base, object: { kind: 'mindmap', id: a.mapId }, revision: read.expectedRevision }, page, read.offset);
+    }
+  }
   const record = await maps.repository.load(a.mapId);
   if (!record || record.deletedAt || record.document.projectId !== a.projectId) throw Error('not_visible');
   if (!context.permitted()) throw Error('permission_denied');
@@ -67,10 +87,20 @@ export async function executeMindmap(name: keyof typeof requests, raw: unknown, 
     if (record.revision !== read.expectedRevision) throw Error('version_conflict');
     if (read.source === 'draft' && (!s || s.sessionId !== read.sessionId || s.version !== read.localVersion)) throw Error('version_conflict');
     const d = read.source === 'draft' ? maps.visible(a.mapId)! : record.document;
-    if (read.offset > d.topics.length) throw Error('invalid_arguments');
     const { topics, relationships, backgroundImage, ...header } = d;
-    const end = Math.min(topics.length, read.offset + read.limit);
-    return { ...result, revision: read.source === 'saved' ? record.revision : s!.revision, data: { mapPage: { header, hasBackgroundImage: !!backgroundImage, topics: topics.slice(read.offset, end), total: topics.length, nextOffset: end < topics.length ? end : null, relationshipsTotal: relationships.length } } };
+    let selected = topics;
+    if (read.subtreeId) {
+      if (!selected.some(t => t.id === read.subtreeId)) throw Error('invalid_arguments');
+      const ids = new Set([read.subtreeId]);
+      const children = new Map<string, string[]>();
+      for (const t of selected) if (t.parentId) children.set(t.parentId, [...children.get(t.parentId) ?? [], t.id]);
+      const pending = [read.subtreeId]; for (let i = 0; i < pending.length; i++) for (const id of children.get(pending[i]!) ?? []) { ids.add(id); pending.push(id); }
+      selected = selected.filter(t => ids.has(t.id));
+    }
+    if (read.topicIds) { const ids = new Set(read.topicIds); selected = selected.filter(t => ids.has(t.id)); if (selected.length !== ids.size) throw Error('invalid_arguments'); }
+    if (read.offset > selected.length) throw Error('invalid_arguments');
+    const end = Math.min(selected.length, read.offset + read.limit);
+    return boundedPage({ ...result, revision: read.source === 'saved' ? record.revision : s!.revision }, { header, hasBackgroundImage: !!backgroundImage, topics: read.summary ? [] : selected.slice(read.offset, end), total: selected.length, nextOffset: read.summary ? null : end < selected.length ? end : null, relationshipsTotal: relationships.length, ...(read.summary ? { summaryOnly: true } : {}) }, read.offset);
   }
   if (name === 'mindmaps_save' && context.record?.recovery?.mapIntent) {
     const intent = await recoveredIntent(context.record);

@@ -100,11 +100,48 @@ pub async fn mindmap_load(app:tauri::AppHandle,window:tauri::WebviewWindow,map_i
     let p=pool(&app,&window).await?;let row=sqlx::query("SELECT * FROM mindmap_documents WHERE id=?").bind(map_id).fetch_optional(&p).await.map_err(err)?;row.as_ref().map(record).transpose()
 }
 #[tauri::command]
-pub async fn mindmap_list(app:tauri::AppHandle,window:tauri::WebviewWindow,project_id:Option<String>,query:String,trash:bool,offset:i64,recent:bool)->Result<Value,String>{
-    let p=pool(&app,&window).await?;if query.len()>800||offset<0{return Err("列表参数无效".into());}
+pub async fn mindmap_metadata(app:tauri::AppHandle,window:tauri::WebviewWindow,map_id:String)->Result<Option<Value>,String>{
+ let p=pool(&app,&window).await?;
+ let r=sqlx::query("SELECT project_id,revision,deleted_at FROM mindmap_documents WHERE id=?").bind(map_id).fetch_optional(&p).await.map_err(err)?;
+ Ok(r.map(|r|json!({"projectId":r.get::<Option<String>,_>("project_id"),"revision":r.get::<i64,_>("revision"),"deletedAt":r.get::<Option<String>,_>("deleted_at")})))
+}
+#[cfg(test)]
+pub(crate) async fn read_page(p:&SqlitePool,map_id:&str,project_id:Option<&str>,revision:i64,offset:i64,limit:i64)->Result<Value,String>{
+ read_range(p,map_id,project_id,revision,offset,limit,false).await
+}
+async fn read_range(p:&SqlitePool,map_id:&str,project_id:Option<&str>,revision:i64,offset:i64,limit:i64,summary:bool)->Result<Value,String>{
+ if offset<0 || !(1..=128).contains(&limit){return Err("invalid_arguments".into());}
+ let mut tx=p.begin().await.map_err(err)?;
+ let row=sqlx::query("SELECT revision,json_remove(snapshot_json,'$.topics','$.relationships','$.backgroundImage') AS header,json_array_length(snapshot_json,'$.topics') AS total,json_array_length(snapshot_json,'$.relationships') AS relations,json_type(snapshot_json,'$.backgroundImage.data') IS NOT NULL AS background FROM mindmap_documents WHERE id=? AND project_id IS ? AND deleted_at IS NULL")
+ .bind(map_id).bind(project_id).fetch_optional(&mut *tx).await.map_err(err)?.ok_or("not_visible")?;
+ if row.get::<i64,_>("revision")!=revision{return Err("version_conflict".into());}
+ let total=row.get::<i64,_>("total");if offset>total{return Err("invalid_arguments".into());}
+ // Keep array order for v1 offset compatibility. Only a bounded candidate prefix crosses IPC.
+ let rows=if summary {Vec::new()} else {sqlx::query("SELECT value FROM (SELECT value,sum(length(CAST(value AS BLOB))) OVER(ORDER BY key ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS preceding_bytes FROM (SELECT key,value FROM json_each((SELECT snapshot_json FROM mindmap_documents WHERE id=?),'$.topics') WHERE key>=? ORDER BY key LIMIT ?)) WHERE coalesce(preceding_bytes,0)<250000")
+ .bind(map_id).bind(offset).bind(limit).fetch_all(&mut *tx).await.map_err(err)?};
+ let topics=rows.iter().map(|r|serde_json::from_str::<Value>(&r.get::<String,_>("value")).map_err(err)).collect::<Result<Vec<_>,_>>()?;
+ let end=offset+topics.len() as i64;
+ let mut result=json!({"header":serde_json::from_str::<Value>(&row.get::<String,_>("header")).map_err(err)?,"topics":topics,"total":total,"nextOffset":if !summary && end<total{Some(end)}else{None},"relationshipsTotal":row.get::<i64,_>("relations"),"hasBackgroundImage":row.get::<bool,_>("background")});
+ if summary {result["summaryOnly"]=json!(true);}
+ tx.commit().await.map_err(err)?;Ok(result)
+}
+#[tauri::command]
+pub async fn mindmap_read_page(app:tauri::AppHandle,window:tauri::WebviewWindow,map_id:String,project_id:Option<String>,revision:i64,offset:i64,limit:i64,summary:Option<bool>)->Result<Value,String>{
+ read_range(&pool(&app,&window).await?,&map_id,project_id.as_deref(),revision,offset,limit,summary.unwrap_or(false)).await
+}
+#[tauri::command]
+pub async fn mindmap_list(app:tauri::AppHandle,window:tauri::WebviewWindow,project_id:Option<String>,query:String,trash:bool,offset:i64,recent:bool,expected_version:Option<i64>)->Result<Value,String>{
+    list_page(&pool(&app,&window).await?,project_id,&query,trash,offset,recent,expected_version).await
+}
+pub(crate) async fn list_page(p:&SqlitePool,project_id:Option<String>,query:&str,trash:bool,offset:i64,recent:bool,expected_version:Option<i64>)->Result<Value,String>{
+    if query.encode_utf16().count()>1024||offset<0{return Err("列表参数无效".into());}
+    let mut tx=p.begin().await.map_err(err)?;
+    let version:i64=sqlx::query_scalar("SELECT version FROM mindmap_list_epoch WHERE singleton=1").fetch_one(&mut *tx).await.map_err(err)?;
+    if expected_version.is_some_and(|v|v!=version){return Err("version_conflict".into());}
     let rows=sqlx::query("SELECT d.id,d.title,d.revision,d.updated_at,d.deleted_at FROM mindmap_documents d LEFT JOIN mindmap_recent r ON r.map_id=d.id WHERE d.project_id IS ? AND (d.deleted_at IS NOT NULL)=? AND instr(lower(d.title),lower(?))>0 AND (?=0 OR r.map_id IS NOT NULL) ORDER BY CASE WHEN ? THEN r.opened_at ELSE d.updated_at END DESC,d.id LIMIT 41 OFFSET ?")
-        .bind(project_id).bind(trash).bind(query).bind(recent).bind(recent).bind(offset).fetch_all(&p).await.map_err(err)?;
-    Ok(json!({"more":rows.len()>40,"items":rows.iter().take(40).map(|r|json!({"id":r.get::<String,_>("id"),"title":r.get::<String,_>("title"),"revision":r.get::<i64,_>("revision"),"updatedAt":r.get::<String,_>("updated_at"),"deletedAt":r.get::<Option<String>,_>("deleted_at")})).collect::<Vec<_>>()}))
+        .bind(project_id).bind(trash).bind(query).bind(recent).bind(recent).bind(offset).fetch_all(&mut *tx).await.map_err(err)?;
+    tx.commit().await.map_err(err)?;
+    Ok(json!({"version":version,"more":rows.len()>40,"items":rows.iter().take(40).map(|r|json!({"id":r.get::<String,_>("id"),"title":r.get::<String,_>("title"),"revision":r.get::<i64,_>("revision"),"updatedAt":r.get::<String,_>("updated_at"),"deletedAt":r.get::<Option<String>,_>("deleted_at")})).collect::<Vec<_>>()}))
 }
 pub(crate) async fn versions(p:&SqlitePool,map:&str,source:Option<(i64,i64)>)->Result<Value,String>{
     id(map)?;
@@ -328,4 +365,39 @@ pub async fn mindmap_view(app:tauri::AppHandle,window:tauri::WebviewWindow,map_i
         let count:i64=sqlx::query_scalar("SELECT count(*) FROM mindmap_documents").fetch_one(&p).await.unwrap();assert_eq!(count,1);
         r["operationId"]=json!("save");r["expectedRevision"]=json!(1);let raw=r.to_string();assert_eq!(commit(&p,&raw,&format!("{:x}",Sha256::digest(raw.as_bytes()))).await.unwrap()["revision"],2);
     });}
+    #[test]fn saved_range_is_revision_bound_and_does_not_return_entire_large_documents(){tauri::async_runtime::block_on(async{
+        let p=SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql("PRAGMA foreign_keys=ON; CREATE TABLE projects(id TEXT PRIMARY KEY);").execute(&p).await.unwrap();
+        sqlx::raw_sql(include_str!("../migrations/0017_standalone_mindmaps.sql")).execute(&p).await.unwrap();
+        let mut d=document();
+        let mut topics=vec![topic("root",Value::Null,"main",0)];
+        for i in 1..130 { topics.push(topic(&format!("t{i}"),json!("root"),"topic",i)); }
+        d["topics"]=json!(topics);
+        let request=json!({"operationId":"op","mapId":"map","sessionId":"s","localVersion":0,"expectedRevision":0,"kind":"create","snapshot":d}).to_string();
+        commit(&p,&request,&format!("{:x}",Sha256::digest(request.as_bytes()))).await.unwrap();
+        let first=read_page(&p,"map",None,1,0,128).await.unwrap();
+        assert_eq!(first["topics"].as_array().unwrap().len(),128); assert_eq!(first["nextOffset"],128);
+        assert!(first["header"].get("topics").is_none());
+        let summary=read_range(&p,"map",None,1,0,128,true).await.unwrap();
+        assert_eq!(summary["topics"].as_array().unwrap().len(),0);assert_eq!(summary["summaryOnly"],true);assert!(summary["nextOffset"].is_null());
+        let last=read_page(&p,"map",None,1,128,128).await.unwrap();assert_eq!(last["topics"].as_array().unwrap().len(),2);assert!(last["nextOffset"].is_null());
+        assert!(read_page(&p,"map",None,2,0,128).await.unwrap_err().contains("version_conflict"));
+        assert!(read_page(&p,"map",Some("unrelated"),1,0,128).await.unwrap_err().contains("not_visible"));
+        sqlx::query("UPDATE mindmap_documents SET deleted_at='deleted' WHERE id='map'").execute(&p).await.unwrap();
+        assert!(read_page(&p,"map",None,1,0,128).await.unwrap_err().contains("not_visible"));
+    });}
+
+    #[test]fn list_epoch_rejects_offset_pages_after_concurrent_changes(){tauri::async_runtime::block_on(async{
+        let p=SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql("CREATE TABLE projects(id TEXT PRIMARY KEY);").execute(&p).await.unwrap();
+        for sql in [include_str!("../migrations/0017_standalone_mindmaps.sql"),include_str!("../migrations/0018_application_operations.sql"),include_str!("../migrations/0019_application_object_references.sql"),include_str!("../migrations/0020_application_operation_lifecycle.sql")] { sqlx::raw_sql(sql).execute(&p).await.unwrap(); }
+        let request=json!({"operationId":"op","mapId":"map","sessionId":"s","localVersion":0,"expectedRevision":0,"kind":"create","snapshot":document()}).to_string();
+        commit(&p,&request,&format!("{:x}",Sha256::digest(request.as_bytes()))).await.unwrap();
+        let first=list_page(&p,None,"",false,0,false,None).await.unwrap();
+        assert_eq!(first["version"],1);assert_eq!(first["items"].as_array().unwrap().len(),1);
+        sqlx::query("UPDATE mindmap_documents SET title='changed' WHERE id='map'").execute(&p).await.unwrap();
+        assert!(list_page(&p,None,"",false,1,false,Some(1)).await.unwrap_err().contains("version_conflict"));
+        assert_eq!(list_page(&p,None,"",false,0,false,None).await.unwrap()["version"],2);
+    });}
+
 }

@@ -2,6 +2,11 @@ import type { OperationRecord, OperationRepository } from '../application/operat
 
 /** Test counterpart; production uses SqlOperationRepository without a memory fallback. */
 export class MemoryOperations implements OperationRepository {
+  async profile() { return null; }
+  async profiles() { return []; }
+  async rememberPrincipal() {}
+  async capacity() { return { active: this.records.size, archived: 0, metadataBytes: 0, recoveryCount: 0, recoveryBytes: 0, activeLimit: 4096 as const, recoveryLimit: 256 as const, recoveryByteLimit: 8388608 as const }; }
+  async maintain() { return 0; }
   records = new Map<string, OperationRecord>();
   async get(id: string) { return structuredClone(this.records.get(id) ?? null); }
   async claim(record: OperationRecord) {

@@ -39,6 +39,14 @@ for exported in fixed['exportTasks']:
     assert path.parent.samefile(out)
     data = path.read_bytes()
     assert file['files'][0]['sha256'] == hashlib.sha256(data).hexdigest() and file['files'][0]['size'] == len(data)
+capacity = db.execute('SELECT * FROM application_operation_capacity').fetchone()
+actual = db.execute('SELECT sum(archived=0),sum(archived=1),sum(length(CAST(metadata AS BLOB))+coalesce(length(CAST(result_pack AS BLOB)),0)),count(recovery),coalesce(sum(length(CAST(recovery AS BLOB))),0) FROM application_operations').fetchone()
+assert tuple(capacity)[1:] == tuple(actual)
+assert capacity['archived'] > 0
+assert db.execute('SELECT label FROM application_principals WHERE principal_id=?',(fixed['principalId'],)).fetchone()[0]
+if fixed.get('largeMapId'):
+    large = json.loads(db.execute('SELECT snapshot_json FROM mindmap_documents WHERE id=?',(fixed['largeMapId'],)).fetchone()[0])
+    assert len(large['topics']) == 130 and large['topics'][0]['note'] == '\u0000'*65536
 assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
 db.close()
 print('Verified original domain receipts, exact Markdown bytes, complete map tree/index, published files and isolated physical restart.')

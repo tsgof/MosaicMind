@@ -83,7 +83,7 @@ stdio bridge 与应用在同一 EXE，未来沿用同一签名和安装升级路
 2. 复制面板 Codex 配置到专用测试配置，启动 Codex 连接；应用必须保持运行。
 3. 在可信应用窗口核对连接，勾选读写；**另勾选“独立授权思维导图”**，草稿读取和源文件导出均独立勾选。对象收窄时笔记 ID、导图 ID 分开；创建新对象要求对应项目 all + read/create。
 4. Codex 先 `scope_get`，使用 `notes_create` 和 `mindmaps_create` 保存两份独立文档。导图输入是平铺主题树：稳定主题 id、parentId、order、text，可选 note/collapsed；恰好一个根，父链无环。无需配置产品模型 Provider。
-5. 核实 `committed`、稳定 noteId / `{kind:'mindmap',id}`、revision 与原领域回执，再以 `notes_read(saved,expectedRevision)`、`mindmaps_read(saved,expectedRevision)` 读完所有范围。导图每页最多 2 个完整主题，nextOffset=null 才读完；高级关系与背景二进制不包含在该范围 API，明确返回数量/存在标志。
+5. 核实 `committed`、稳定 noteId / `{kind:'mindmap',id}`、revision 与原领域回执，再以 `notes_read(saved,expectedRevision)`、`mindmaps_read(saved,expectedRevision)` 读完所有范围。导图每页在完整响应 1 MiB 预算内最多 128 个完整主题，页长可缩短，必须沿 nextOffset 继续，nextOffset=null 才读完；高级关系与背景二进制不包含在该范围 API，明确返回数量/存在标志。
 6. `notes_open` / `mindmaps_open(topicId)` 在软件打开定位。当前草稿/IME 阻止导航时，先在软件处理，再重试；不丢弃草稿。
 7. 编辑笔记用 UTF-16 expected 原文补丁及 session/version 前置条件；导图用 `mindmaps_edit` 一次批量预检/应用。查询 `notes_state` / `mindmaps_state` 后固定快照保存，draft_applied 不等于 committed。自动保存可能先完成，须以真实状态及原回执为准。
 8. 可选 `documents_export_source` 只接受对象、固定 revision 和 operationId；在应用面板逐任务确认，再由原生对话框选择**新目标**。不接受模型路径，沿用不覆盖规则；`operations_get` 核实实际发布与 SHA-256/字节数。`.mosaicmap` 始终包含完整源结构；不接入本轮以外的图片/PDF。
@@ -95,3 +95,15 @@ stdio bridge 与应用在同一 EXE，未来沿用同一签名和安装升级路
 断连即撤销；实例 endpoint 失效后必须重新复制配置、重新授权主体。重启后查询原 operationId；未确认的导图保存可按原固定意图续办。文件选择授权属于原生运行时：发布前重启且原生目标身份已失时只报告 unknown，**不会重选目标或重复发布**；需要用户核实旧文件，不能把持久元数据当作重新读取文件的权限。
 
 原文范围读取的 offset/nextOffset 都是原始 UTF-16 坐标；不要自行按字节或 LF 重新计数。页尾可能为避开 CRLF/代理对而缩短，必须沿返回的 nextOffset 继续；若 limit=1 无法读取完整字符，增大到至少 2。只有 nextOffset=null 才完成该快照核验。
+
+## 2026-10-29 兼容与维护
+
+仍固定 MCP 2025-06-18 与 v1 应用信封，共 23 工具。无参数 scope_get 可以省略 arguments；显式 null 或必填参数缺失仍由严格 schema 拒绝。tools/list 提供按命令类别生成的对象输出 schema，不新增 resources/prompts/tasks 能力。内部异常只返回脱敏错误；传输失败不等于业务失败，保留 operationId 查询原任务。
+
+mindmaps_read 的 limit 为 1–128，默认 128；可选 summary=true（只要 header/计数）、topicIds、subtreeId，过滤范围内 offset/total；summaryOnly 明示省略主题。单个最大合法主题仍能进入帧预算，超大结果会缩页；高级关系/背景仍须完整源文件导出。普通已保存页使用原生范围查询，SQLite 仍需解析 snapshot_json；未引入全图 JS 缓存。
+
+mindmaps_list 首页返回 mapListVersion。续页传 offset 和 listVersion=前页版本；任何导图写入使 epoch 变化，须从首页重读。旧客户端缺版本的 offset>0 明确返回 invalid_arguments；不能将其当空页或完成。新版 schema/说明已同步发现接口；不改变原有 operationId 指纹归一化语义。
+
+operations_capacity 返回同库全局聚合计数与存储字节（metadataBytes 含 metadata UTF-8 及 gzip 结果的 base64 实际字节），不含其他主体/对象详情；不是磁盘物理大小。operations_maintain 需项目全部对象 read/edit，当前主体/项目每批最多 50 个合格终态，返回真实 maintained 数，可重复直至 0。终态结果无损压缩，不省字节则原样归档；保留所有身份和原回执，读取透明还原，不需要文件/上传确认，不会清理 unknown/恢复输入。活动上限 4096，永久身份无终身条数硬限；磁盘满须先释放外部空间，再查/重试原任务。
+
+恢复主体显示可信窗口设定的名称、建立时间和最近授权时间，scope_get 仅返回本次已授权主体的这些显示信息；旧主体建立时间标未知，不据此继承许可。原生 EXE/启动时间仅为本地 bridge 的进程观测，签名标未核验，不证明宿主厂商或连续存活。稳定实例定位本轮未启用；端点失效按面板重新启用、复制当前配置、连接并明确授权。

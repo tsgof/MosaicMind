@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { SqliteNoteRepository, type SqlClient } from '../repositories/sqliteNoteRepository';
 import { createWorkspaceStore } from '../state/workspace';
 import { createApplicationService, type Grant } from './service';
+import { MCP_FRAME_BYTES, toolFrameBytes } from './mcpFrame';
 import { requests, resultSchema } from './contracts';
 import { createMcpSession } from './mcp';
 import { MemoryMindmaps } from '../test/memoryMindmaps';
@@ -74,6 +75,41 @@ describe('Markdown + independent map application closure with durable SQL ledger
     const reopened = new MindmapWorkspace(port); cleanup.push(() => reopened.dispose()); await reopened.initialize(); await reopened.open(a.operationId);
     expect(reopened.get()?.document.topics).toHaveLength(16);
     expect((await service.run('notes_read', { projectId: null, noteId: n.noteId, source: 'saved' })).data.source).toBe(md.source);
+  });
+  it('dynamically pages long Unicode and worst escaped topics within the complete MCP frame and supports summaries and selection', async () => {
+    const a = tree();
+    a.topics = Array.from({ length: 130 }, (_, i) => ({ id: `t${i}`, parentId: i ? 't0' : null, order: i, text: `主题 ${i}` }));
+    const created = await service.run('mindmaps_create', a); expect(created.state).toBe('committed');
+    const read = { projectId: null, mapId: a.operationId, source: 'saved', expectedRevision: 1 };
+    const first = await service.run('mindmaps_read', read); expect(first.data.mapPage?.topics).toHaveLength(128); expect(first.data.mapPage?.nextOffset).toBe(128);
+    expect((await service.run('mindmaps_read', { ...read, offset: 128 })).data.mapPage?.topics).toHaveLength(2);
+    const selected = await service.run('mindmaps_read', { ...read, topicIds: ['t1', 't5'] }); expect(selected.data.mapPage?.topics.map(t => t.id)).toEqual(['t1', 't5']);
+    const summary = await service.run('mindmaps_read', { ...read, summary: true }); expect(summary.data.mapPage).toMatchObject({ summaryOnly: true, topics: [], total: 130 });
+    const subtree = await service.run('mindmaps_read', { ...read, subtreeId: 't1' }); expect(subtree.data.mapPage?.topics.map(t => t.id)).toEqual(['t1']);
+    const large = { ...tree(), operationId: crypto.randomUUID(), topics: [
+      { id: 'root', parentId: null, order: 0, text: '\u0000'.repeat(4096), note: '\u0000'.repeat(65536) },
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `long${i}`, parentId: 'root', order: i, text: 'Unicode', note: '文🧩é'.repeat(10000) })),
+    ] };
+    expect((await service.run('mindmaps_create', large)).state).toBe('committed');
+    let offset = 0; const received = [];
+    for (let calls = 0; calls < 10; calls++) {
+      const page = await service.run('mindmaps_read', { ...read, mapId: large.operationId, offset });
+      expect(page.error).toBeNull(); expect(toolFrameBytes(page)).toBeLessThanOrEqual(MCP_FRAME_BYTES);
+      expect(page.data.mapPage!.topics.length).toBeGreaterThan(0); received.push(...page.data.mapPage!.topics);
+      const next = page.data.mapPage!.nextOffset; if (next === null) break; expect(next).toBeGreaterThan(offset); offset = next;
+    }
+    expect(received.map(t => t.note)).toEqual(large.topics.map(t => t.note));
+  });
+  it('does not disclose a page after a native metadata recheck detects a revision change, movement or revocation', async () => {
+    const a = tree(); await service.run('mindmaps_create', a);
+    const metadata = vi.fn(async () => ({ projectId: null, revision: 1, deletedAt: null }));
+    const portWithMetadata = Object.assign(port, { metadata });
+    expect(portWithMetadata).toBe(port);
+    const read = { projectId: null, mapId: a.operationId, source: 'saved', expectedRevision: 1 };
+    metadata.mockImplementationOnce(async () => ({ projectId: null, revision: 2, deletedAt: null }));
+    expect((await service.run('mindmaps_read', read)).data).toEqual({});
+    metadata.mockImplementationOnce(async () => { g = null; return { projectId: null, revision: 1, deletedAt: null }; });
+    expect((await service.run('mindmaps_read', read)).data).toEqual({});
   });
   it('pages original UTF-16 Markdown without emitting lone surrogates or splitting CRLF', async () => {
     const source = 'a🧩\r\n文é';

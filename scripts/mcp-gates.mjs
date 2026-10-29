@@ -265,15 +265,18 @@ try {
       } else if (phase === 'budget') {
         // Fill synthetic identity fixtures without modifying limits, original records or delete guards.
         // This tests real native admission rejection, not 4096 full business workflows.
-        const before = await invoke('plugin:sql|select',{db:'sqlite:mosaicmind.db',query:'SELECT count(*) AS count FROM application_operations',values:[]});
-        await invoke('plugin:sql|execute',{db:'sqlite:mosaicmind.db',query:`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x < 4096-(SELECT count(*) FROM application_operations)) INSERT INTO application_operations(operation_id,metadata,recovery) SELECT 'ffffffff-ffff-4fff-8fff-'||printf('%012x',x),json_set(metadata,'$.operationId','ffffffff-ffff-4fff-8fff-'||printf('%012x',x),'$.principalId','budget-fixture','$.result',NULL),NULL FROM application_operations,n WHERE operation_id=$1`,values:[args.operationId]});
+        const before = await call(c,'operations_capacity',{projectId:null});
+        const maintenance = await call(c,'operations_maintain',{projectId:null});
+        check('bounded terminal maintenance preserves exact original receipt',maintenance.data.maintained>=1&&(await call(c,'operations_get',{projectId:null,operationId:args.operationId})).correlationId===result.correlationId);
+        await invoke('plugin:sql|execute',{db:'sqlite:mosaicmind.db',query:`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x < 4096-(SELECT active FROM application_operation_capacity)) INSERT INTO application_operations(operation_id,metadata,recovery) SELECT 'ffffffff-ffff-4fff-8fff-'||printf('%012x',x),json_set(metadata,'$.operationId','ffffffff-ffff-4fff-8fff-'||printf('%012x',x),'$.principalId','budget-fixture','$.phase','queued','$.result',NULL),NULL FROM application_operations,n WHERE operation_id=$1`,values:[args.operationId]});
         const rejected = await call(c,'notes_create',{projectId:null,operationId:crypto.randomUUID(),title:'Must not exist',source:'not committed'});
-        check('4096 permanent identities cause a real application budget rejection',rejected.error?.code==='budget_exceeded');
+        check('4096 unresolved active identities cause a real application budget rejection',rejected.error?.code==='budget_exceeded');
         check('budget rejection preserves original receipt',(await call(c,'operations_get',{projectId:null,operationId:args.operationId})).correlationId===result.correlationId);
-        check('identity count remains exactly 4096',(await invoke('plugin:sql|select',{db:'sqlite:mosaicmind.db',query:'SELECT count(*) AS count FROM application_operations',values:[]}))[0].count===4096);
+        const after=await call(c,'operations_capacity',{projectId:null});
+        check('permanent identities are separate from the 4096 active budget',after.data.capacity.active===4096&&after.data.capacity.archived>=1);
         let deleted=false;try{await invoke('plugin:sql|execute',{db:'sqlite:mosaicmind.db',query:'DELETE FROM application_operations WHERE operation_id=$1',values:[args.operationId]});deleted=true;}catch{}
         check('native delete guard still protects original identity',!deleted);
-        save('budget-observation',{before:before[0].count,after:4096,rejected,maintenance:'No archive/reset/expand protocol implemented; real refusal retained'});
+        save('budget-observation',{before:before.data.capacity,after:after.data.capacity,rejected,maintenance});
       } else if (phase === 'release') {
         const endpoints = [config.args[1]], processSamples=[];
         const sample = () => JSON.parse(execFileSync('powershell',['-NoProfile','-Command',`$all=Get-CimInstance Win32_Process;$ids=@(${pid});do{$add=@($all|Where-Object{$_.ParentProcessId -in $ids -and $_.ProcessId -notin $ids}|ForEach-Object{$_.ProcessId});$ids+=$add}while($add.Count);Get-Process -Id $ids -ErrorAction SilentlyContinue|Select-Object Id,ProcessName,HandleCount,Threads,PrivateMemorySize64|ForEach-Object{[PSCustomObject]@{pid=$_.Id;name=$_.ProcessName;handles=$_.HandleCount;threads=$_.Threads.Count;privateBytes=$_.PrivateMemorySize64}}|ConvertTo-Json`],{encoding:'utf8'}));

@@ -81,6 +81,40 @@ try {
     check('changed original arguments are rejected', (await tool('mindmaps_create',{...map,title:'different'})).error?.code==='operation_mismatch');
     check('export path injection is rejected', (await tool('documents_export_source',{projectId:null,object:mm.object,expectedRevision:1,operationId:crypto.randomUUID(),path:'C:/arbitrary.mosaicmap'})).error?.code==='invalid_arguments');
     check('foreign project denied',(await tool('mindmaps_read',{projectId:crypto.randomUUID(),mapId:map.operationId,source:'saved',expectedRevision:1})).error?.code==='permission_denied');
+    const noArguments=await client.callTool({name:'scope_get'});
+    check('SDK no-argument scope call may omit arguments',noArguments.structuredContent?.data.scope.principalId===fixed.principalId);
+    check('required arguments remain strict',(await client.callTool({name:'notes_save'})).structuredContent?.error?.code==='invalid_arguments');
+    check('native bridge EXE and observed start time are displayed without vendor claims',await evaluate(`document.querySelector('dialog').textContent.includes(${JSON.stringify(launch.executable)})&&document.querySelector('dialog').textContent.includes('启动时间：')&&document.querySelector('dialog').textContent.includes('签名：未核验')`));
+    const big={projectId:null,operationId:crypto.randomUUID(),title:'synthetic range budget',topics:Array.from({length:130},(_,i)=>({id:'p'+i,parentId:i?'p0':null,order:i,text:i===0?'\u0000'.repeat(4096):'主题 '+i,note:i===0?'\u0000'.repeat(65536):i<7?'文🧩é'.repeat(10000):''}))};
+    check('large escaped Unicode map commits through the original domain',(await tool('mindmaps_create',big)).state==='committed');
+    const received=[];let pageCalls=0;
+    for(let offset=0;;){
+      const page=await client.callTool({name:'mindmaps_read',arguments:{projectId:null,mapId:big.operationId,source:'saved',expectedRevision:1,offset}});
+      check('complete real RPC frame fits one MiB page '+pageCalls,Buffer.byteLength(JSON.stringify({jsonrpc:'2.0',id:'x'.repeat(128),result:page})+'\n')<=1024*1024);
+      if(page.structuredContent.error)throw Error('range failed '+page.structuredContent.error.code);
+      const part=page.structuredContent.data.mapPage;received.push(...part.topics);pageCalls++;
+      if(part.nextOffset===null)break;if(part.nextOffset<=offset||pageCalls>20)throw Error('pagination did not advance');offset=part.nextOffset;
+    }
+    check('dynamic range fully preserves every topic and worst escaped note in fewer than 65 calls',received.length===130&&pageCalls<65&&received.every((t,i)=>t.text===big.topics[i].text&&t.note===big.topics[i].note));
+    check('summary excludes note bodies',(await tool('mindmaps_read',{projectId:null,mapId:big.operationId,source:'saved',expectedRevision:1,summary:true})).data.mapPage.topics.length===0);
+    check('selected topics reuse fixed revision',(await tool('mindmaps_read',{projectId:null,mapId:big.operationId,source:'saved',expectedRevision:1,topicIds:['p8','p100']})).data.mapPage.topics.map(t=>t.id).join(',')==='p8,p100');
+    const listed=await tool('mindmaps_list',{projectId:null});
+    check('list exposes real native snapshot epoch',Number.isInteger(listed.data.mapListVersion));
+    check('matching epoch permits offset continuation',!(await tool('mindmaps_list',{projectId:null,offset:1,listVersion:listed.data.mapListVersion})).error);
+    await tool('mindmaps_create',{projectId:null,operationId:crypto.randomUUID(),title:'epoch mutation',topics:[{id:'root',parentId:null,order:0,text:'epoch'}]});
+    check('concurrent list mutation rejects stale continuation',(await tool('mindmaps_list',{projectId:null,offset:1,listVersion:listed.data.mapListVersion})).error?.code==='version_conflict');
+    check('offset compatibility reports missing epoch instead of mixing pages',(await tool('mindmaps_list',{projectId:null,offset:1})).error?.code==='invalid_arguments');
+    const maintained=await tool('operations_maintain',{projectId:null});
+    check('real bounded maintenance retains complete original receipt',maintained.data.maintained>0&&maintained.data.maintained<=50&&JSON.stringify(await tool('mindmaps_create',map))===JSON.stringify(mm));
+    const capacity=(await tool('operations_capacity',{projectId:null})).data.capacity;
+    const physical=(await invoke('plugin:sql|select',{db:'sqlite:mosaicmind.db',query:'SELECT * FROM application_operation_capacity',values:[]}))[0];
+    check('MCP capacity agrees with physical same-transaction counters',capacity.active===physical.active&&capacity.archived===physical.archived&&capacity.recoveryBytes===physical.recovery_bytes);
+    await click('查询操作容量');
+    await until(`document.querySelector('dialog').textContent.includes('全库活动任务')`);
+    check('UI and MCP report the same capacity',await evaluate(`document.querySelector('dialog').textContent.includes(${JSON.stringify('永久身份 '+capacity.archived)})`));
+    const screenshot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,'mcp-reliability-connections.png'),Buffer.from(screenshot.data,'base64'));
+    fixed.largeMapId=big.operationId;fixed.pageCalls=pageCalls;save('documents-fixed',fixed);
+
   } else fixed=read('documents-fixed');
   const {markdown,map}=fixed;
   const mdRead=await tool('notes_read',{projectId:null,noteId:markdown.operationId,source:'saved',expectedRevision:1});

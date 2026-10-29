@@ -67,12 +67,12 @@ GROUPS = [
     ('system', 'src/lifecycle/closeWorkspace.ts;src/App.tsx;src-tauri/src/markdown_links.rs', '窗口与系统', 'local-window/systemGrant', 2,
      'sidebar:侧栏开关,inspector:检查器开关,tab:视图切换,external_link:授权后打开外链,close:有 flush 保护的正常关闭'),
     ('connection', 'src/application/connections.ts;src/application/ConnectionsPanel.tsx;src-tauri/src/external_connections.rs', '外部连接管理', 'principalId/projectId/objectId/operationId；native clientId 仅连接身份', 5,
-     'start:本地启用,stop:停止并撤销,list:当前连接,grant:可信界面授权,revoke:撤销授权,config:实例专属接入配置,audit:有界元数据观察,operation_status:查询原操作结果,scope:查询有效范围,operation_list:持久任务分页,operation_retry:原固定任务重试,operation_cancel:取消原任务'),
+     'start:本地启用,stop:停止并撤销,list:当前连接,grant:可信界面授权,revoke:撤销授权,config:实例专属接入配置,audit:有界元数据观察,operation_status:查询原操作结果,scope:查询有效范围,operation_list:持久任务分页,operation_retry:原固定任务重试,operation_cancel:取消原任务,operation_capacity:查询活动与永久身份容量,operation_maintenance:有界维护终态身份'),
 ]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
          'note.patch': 'notes_patch', 'note.save': 'notes_save', 'tiptap.markdown_copy': 'notes_markdown_copy', 'connection.operation_status': 'operations_get', 'connection.scope': 'scope_get', 'connection.operation_list': 'operations_list', 'connection.operation_retry': 'operations_retry', 'connection.operation_cancel': 'operations_cancel'}
-WIRED.update({'note.status': 'notes_state',
+WIRED.update({'connection.operation_capacity': 'operations_capacity', 'connection.operation_maintenance': 'operations_maintain', 'note.status': 'notes_state',
     **{f'mindmap.document.{key}': tool for key, tool in {'list':'mindmaps_list','filter':'mindmaps_list','create':'mindmaps_create','open':'mindmaps_open','rename':'mindmaps_edit','save':'mindmaps_save','status':'mindmaps_state','retry':'operations_retry'}.items()},
     **{f'mindmap.topic.{key}': 'mindmaps_edit' for key in ['child','sibling','delete','text','note','fold','unfold','move','delete_promote']},
     'mindmap.topic.read':'mindmaps_read', 'mindmap.view.layout':'mindmaps_edit',
@@ -90,7 +90,7 @@ def inventory():
             adapter = prefix in ['mindmap.search', 'mindmap.history', 'backup']
             rows.append(dict(capabilityId=cid, function=f'{domain}：{title}', entry=source,
                 command=tool or f'planned:{cid}.v1', inputSchema=f'src/application/contracts.ts:requests.{tool}' if tool else '未定义统一 schema；保留现有入口类型，禁止外部调用',
-                outputSchema='src/application/contracts.ts:resultSchema' if tool else '未定义统一结果；领域类型不是正式外部契约', scope=scope,
+                outputSchema=f'src/application/contracts.ts:commandRegistry.{tool}.output' if tool else '未定义统一结果；领域类型不是正式外部契约', scope=scope,
                 permission=('read + edit；限当前主体/对象/项目' if tool == 'operations_cancel' else 'read；重试还核对原命令动作' if tool == 'operations_retry' else
                     'read；草稿需 draft_read' if key.startswith('read') or key in ['list', 'query', 'status'] else '动作级授权；确认不能由模型自报'),
                 confirmation=('可信 UI，绑定固定快照和原意图' if any(w in key for w in ['confirm', 'restore', 'delete', 'export', 'copy', 'configure']) else '低风险在范围授权内执行；IME/错误需用户处理'),

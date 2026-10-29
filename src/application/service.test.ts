@@ -154,6 +154,23 @@ describe('typed application / MCP boundaries', () => {
     expect(c.repository.records.get(c.note.id)?.revision).toBe(2);
     expect(c.store.getState().saveStatus).toBe('error'); // receipt does not clear an unresolved coordinator draft
   });
+  it('queries and retries the original committed operation after the RPC response is lost', async () => {
+    const c = await setup(), a = { projectId: null, operationId: crypto.randomUUID(), title: 'fixed', source: 'original' };
+    const mcp = createMcpSession({ run: async (...args) => { await c.service.run(...args); throw Error('synthetic transport response loss'); } });
+    await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
+    await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    expect(await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'notes_create', arguments: a } })).toMatchObject({ id: 2, error: { code: -32603 } });
+    const original = await c.service.run('operations_get', { projectId: null, operationId: a.operationId });
+    expect(original.state).toBe('committed'); expect(original.revision).toBe(1);
+    expect(await c.service.run('notes_create', a)).toEqual(original); expect(c.repository.records.size).toBe(2);
+  });
+  it('retains an original unknown task and gives an actionable storage message when ledger acknowledgement runs out of disk', async () => {
+    const c = await setup(), a = { projectId: null, operationId: crypto.randomUUID(), title: 'fixed', source: 'committed before disk pressure' };
+    const put = c.repository.operations.put.bind(c.repository.operations);
+    vi.spyOn(c.repository.operations, 'put').mockImplementation(async r => { if (r.result?.state === 'committed') throw Error('SQLITE_FULL: database or disk is full'); await put(r); });
+    const result = await c.service.run('notes_create', a); expect(result.state).toBe('unknown'); expect(result.error?.message).toContain('存储空间不足');
+    expect(c.repository.records.get(a.operationId)?.revision).toBe(1); expect((await c.repository.operations.get(a.operationId))?.recovery).not.toBeNull();
+  });
   it('retains the UI draft when another writer changes the persistent revision', async () => {
     const c = await setup(); c.store.getState().edit({ title: 'unsaved', content: markdownContent('user input') });
     const a = c.args(); c.repository.records.set(c.note.id, { ...c.note, revision: 2 });
@@ -185,6 +202,8 @@ describe('typed application / MCP boundaries', () => {
     expect(await rpc(40, 'tools/list', { _meta: {} })).toMatchObject({ result: { tools: expect.any(Array) } });
     expect(await rpc(41, 'ping', { execute: 'arbitrary' })).toMatchObject({ error: { code: -32602 } });
     expect(await rpc(5, 'tools/call', { name: 'arbitrary_sql', arguments: {} })).toMatchObject({ error: { code: -32602 } });
+    expect(await rpc(42, 'tools/call', { name: 'scope_get' })).toMatchObject({ result: { isError: false } });
+    expect(await rpc(43, 'tools/call', { name: 'notes_save' })).toMatchObject({ result: { structuredContent: { error: { code: 'invalid_arguments' } } } });
     c.grant(null);
     expect(await rpc(6, 'tools/call', { name: 'notes_list', arguments: { projectId: null } })).toMatchObject({ result: { isError: true, structuredContent: { error: { code: 'permission_denied' }, data: {} } } });
     expect(await mcp.handle({ malformed: true })).toMatchObject({ error: { code: -32600 } });

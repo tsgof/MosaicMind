@@ -62,10 +62,14 @@ MCP 默认关闭，实例专属 pipe 只连接现有应用；clientId/PID 来自
 
 局部 patch 使用 content.source 原始 UTF-16 半开区间，禁止切开 CRLF/surrogate，严格原文/会话/版本前置条件，经现有 CodeMirror 单次 transaction，不重建编辑器。保存固定快照/原请求及回执，复用协调器和私有 journal；journal 后、原生提交前再查授权，后续自动 flush 不绕过已撤销的外部提交权限。新操作不替换 pending，不采纳其他写入者 revision。
 
-迁移 0018 在同库持久记录操作身份；metadata 不含正文，独立 recovery 仅为授权原任务恢复存固定输入，可能含正文，不作为审计或导出日志。SQL 原子预算：4096 终身身份、256 恢复输入/8 MiB UTF-8；禁止淘汰身份规避预算。终态释放 recovery，unknown 保留；确认到期观察时清理。身份满返回 budget_exceeded，暂无身份归档维护入口。恢复先核对领域原请求/原回执，未提交仅重试固定请求，不确定 patch 不重放。
+迁移 0018 在同库持久记录操作身份；metadata 不含正文，独立 recovery 仅为授权原任务恢复存固定输入，不作为诊断。0020 将 4096 改为未归档活动上限，恢复输入仍为 256 条/8 MiB UTF-8。终态、无 recovery 且结果非 unknown/awaiting_user 的任务每批最多 50 条无损转入永久身份层，保留不可变身份及 state/noteId 摘要，完整结果/原回执无损 gzip 存储并在读取时还原；不省字节、超出 128 KiB 或缺压缩 API 则原样归档。禁止删除、重新激活或修改永久记录。准入满时自动维护同主体/项目；UI/MCP 共用 operations_capacity/operations_maintain。计数由同事务触发器维护；永久层持续占用磁盘，不执行 VACUUM，不以清库绕过幂等。详情见 [生命周期设计](mcp/architecture.md#可靠性与兼容细则)。恢复先核对原领域请求/回执，不确定 patch 不重放。
 
 旧 TipTap 副本确认持久绑定原 operationId、目标、转换及原富文本摘要、范围、5 分钟期限与授权代次，仅可信 UI 可批准。断连/重启须新授权和新批准，不发替换 ID；拒绝/取消可查询。查询/排队可取消，进入系统提交后只核实真实结果，不假回滚；断连/超时不等于取消。详细边界及剩余门槛见 [架构](mcp/architecture.md)和[验证](mcp/verification.md)。
 
 原任务查询仅需 read；operations_cancel 还须 edit（可信 UI 明示），只读重新授权不能取消原待确认任务。operations_retry 仍须通过原命令的动作与范围检查，不借任务查询权限升级写入。
 
 本轮独立导图 MCP 使用 typed object，不改变既有 noteId；笔记许可不授予导图许可。新建必须同时可读取核验；原领域回执方可报告 committed。新增非激活创建、批量原子草稿命令、固定范围读取和保存 guard，复用原 domain/workspace/checkpoint/事务。源导出固定已保存 revision，独立 export 权限和逐任务可信 UI 确认；模型不能传路径，不覆盖现有文件。原生目标授权不持久重建，发布前重启丢失目标时保持 unknown，不能盲目重选目标。迁移追加 0019；详见 MCP 架构增量。
+
+MCP 输出按最终完整 NDJSON（含双份 text/structuredContent 与换行）限制 1 MiB；队列与写入最长各 5 秒，失败关闭通道并记录固定脱敏原因，不改领域结果。普通请求队列不阻塞取消通知。意外执行/输出校验错误返回关联 RPC 内部错误；保存可能已完成时查原 operationId。会话停止/断连释放协议任务及 pending channel，不删除领域恢复输入。
+
+导图默认每页最多 128 主题，按完整响应 UTF-8 字节动态缩短；summary/topicIds/subtreeId 可选。普通 saved 读取只传有界候选主题和去正文 header，最终检查轻量归属/revision；草稿重查 session/localVersion，不缓存绕过撤权。列表续页携带 mapListVersion → listVersion，导图库 epoch 变化拒绝续页；缺版本的旧 offset>0 调用明确拒绝，客户端须重读首页。v1 信封、原操作/原回执保持；输出 schema 按 state 和命令类别校验。

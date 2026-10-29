@@ -11,7 +11,7 @@ import type { WorkspaceStore } from '../state/workspace';
 import { markdownEditor } from './editorPort';
 import { sourceBoundary, validateSourcePatches } from './markdownPatch';
 import { framedHash } from '../services/historyHash';
-import { actions, requests, resultSchema, type Action, type ApplicationResult, type CommandName } from './contracts';
+import { actions, commandRegistry, requests, resultSchema, type Action, type ApplicationResult, type CommandName } from './contracts';
 
 /** Created by the trusted local connection manager, never deserialized from a tool call. */
 export interface Grant {
@@ -55,10 +55,15 @@ export function createApplicationService(repository: NoteRepository, store: Work
   };
   const visible = (r: OperationRecord, action: Action = 'read'): boolean => !(r.command === 'documents_export_source' && !(r.object?.kind === 'mindmap' ? mapAllowed(r.projectId, 'export', r.object.id) : allowed(r.projectId, 'export', r.noteId ?? undefined))) && (r.object?.kind === 'mindmap' ? r.principalId === principal() && mapAllowed(r.projectId, action, r.object.id) : r.principalId === principal() && allowed(r.projectId, action, r.noteId ?? undefined) &&
     (!r.result?.noteId || allowed(r.projectId, action, r.result.noteId)));
+  const mapMetadata = async (mapId: string) => {
+    if (maps?.repository.metadata) return maps.repository.metadata(mapId);
+    const r = await maps?.repository.load(mapId);
+    return r ? { projectId: r.document.projectId, deletedAt: r.deletedAt, revision: r.revision } : null;
+  };
   const currentScope = async (r: OperationRecord) => {
     if (r.object?.kind === 'mindmap') {
-      const m = await maps?.repository.load(r.object.id);
-      return m ? !m.deletedAt && m.document.projectId === r.projectId : r.command === 'mindmaps_create' && r.result?.state !== 'committed';
+      const m = await mapMetadata(r.object.id);
+      return m ? !m.deletedAt && m.projectId === r.projectId : r.command === 'mindmaps_create' && r.result?.state !== 'committed';
     }
     for (const objectId of new Set([r.noteId, r.result?.noteId].filter((v): v is string => !!v))) {
       const current = await repository.find(objectId);
@@ -88,7 +93,12 @@ export function createApplicationService(repository: NoteRepository, store: Work
     const args = parsed.data;
     if (key === 'scope_get') {
       const grant = authorize()!;
-      return Promise.resolve({ ...base, data: { scope: { principalId: principal()!, projectId: grant.projectId, objects: grant.objects === 'all' ? 'all' : [...grant.objects], actions: [...grant.actions], ...(grant.mindmaps ? { mindmaps: { objects: grant.mindmaps.objects === 'all' ? 'all' : [...grant.mindmaps.objects], actions: [...grant.mindmaps.actions] } } : {}) } } });
+      return (async () => {
+        const profile = await ledger?.profile(grant.principalId ?? grant.clientId);
+        if (authorize() !== grant) return fail('permission_denied', 'authorize', '授权已变化');
+        if (signal?.aborted) return { ...base, state: 'cancelled' as const };
+      return resultSchema.parse({ ...base, data: { scope: { principalId: grant.principalId ?? grant.clientId, ...(profile ? { profile: { label: profile.label, createdAt: profile.createdAt, lastUsedAt: profile.lastUsedAt } } : {}), projectId: grant.projectId, objects: grant.objects === 'all' ? 'all' : [...grant.objects], actions: [...grant.actions], ...(grant.mindmaps ? { mindmaps: { objects: grant.mindmaps.objects === 'all' ? 'all' : [...grant.mindmaps.objects], actions: [...grant.mindmaps.actions] } } : {}) } } });
+      })().catch(() => fail('app_unavailable', 'retry', '主体显示信息未能读取；未披露其他主体'));
     }
     if (!('projectId' in args)) return Promise.resolve(fail('invalid_arguments', 'correct_arguments', '缺少项目范围'));
     const exportArgs = key === 'documents_export_source' ? requests.documents_export_source.parse(raw) : null;
@@ -140,7 +150,8 @@ export function createApplicationService(repository: NoteRepository, store: Work
         if (claimed.fingerprint !== fingerprint) return fail('operation_mismatch', 'correct_arguments', 'operationId 已绑定其他请求');
         return null;
       } catch (e) {
-        return /application_(identity|recovery)_budget/.test(String(e)) ? fail('budget_exceeded', 'none', '持久操作准入预算已满；没有丢弃原身份') : fail('unknown', 'query_operation', '持久操作准入未核实，请保留原请求');
+        if (/SQLITE_FULL|database or disk is full|disk full/i.test(String(e))) return fail('unknown', 'query_operation', '本地存储空间不足；请释放应用外磁盘空间，再查询原 operationId，不删除身份或更换请求');
+        return /application_(identity|recovery)_budget/.test(String(e)) ? fail('budget_exceeded', 'none', '持久操作活动/恢复预算已满；请查询 operations_capacity，维护终态并处理未决任务；原身份保留') : fail('unknown', 'query_operation', '持久操作准入未核实，请保留原请求');
       }
     })() : Promise.resolve(null);
     const execute = async (): Promise<ApplicationResult> => {
@@ -149,6 +160,14 @@ export function createApplicationService(repository: NoteRepository, store: Work
       if (store.getState().closing) return fail('app_unavailable', 'retry', '应用正在关闭');
       try {
         if (!ledger) return fail('app_unavailable', 'retry', '持久操作仓储不可用，未执行业务');
+        if (key === 'operations_capacity' || key === 'operations_maintain') {
+          if (key === 'operations_maintain' && !(authorize()?.objects === 'all' && allowed(args.projectId, 'read') && allowed(args.projectId, 'edit') && (!authorize()?.mindmaps || authorize()?.mindmaps?.objects === 'all' && mapAllowed(args.projectId, 'read') && mapAllowed(args.projectId, 'edit'))))
+            return fail('permission_denied', 'authorize', '维护需要当前项目全部对象 read/edit 授权');
+          const maintained = key === 'operations_maintain' ? await ledger.maintain(owner, args.projectId) : undefined;
+          const capacity = await ledger.capacity();
+          if (authorize() !== admittedGrant) return fail('permission_denied', 'authorize', '授权已变化');
+          return { ...base, data: { capacity, ...(maintained === undefined ? {} : { maintained }) } };
+        }
         if (key === 'operations_list') {
           const a = requests.operations_list.parse(args), page = await ledger.list(owner, a.projectId, a.after, authorize()!.objects, authorize()?.mindmaps, authorize()?.actions);
           if (authorize() !== admittedGrant || principal() !== owner || !permit('read')) return fail('permission_denied', 'authorize', '授权已变化');
@@ -223,7 +242,7 @@ export function createApplicationService(repository: NoteRepository, store: Work
           if (!visible(record, action)) return fail('not_visible', 'none', '原操作不可见');
           if (record.fingerprint !== fingerprint) return fail('operation_mismatch', 'correct_arguments', 'operationId 已绑定其他请求');
           fresh = existing.phase === 'queued' && !existing.result;
-          if (record.phase === 'settled' && !record.result?.error?.retryable) return record.result!;
+          if (record.phase === 'settled') { observed = record; return record.result ?? fail('unknown', 'query_operation', '终态原结果未核实；不重新执行原任务'); }
           if (record.result?.state === 'committed' || record.result?.state === 'draft_applied' || record.result?.state === 'cancelled') return record.result;
           if (record.command === 'documents_export_source' && record.result?.state === 'awaiting_user') { rememberExport(record); return record.result; }
           if (record.command === 'documents_export_source' && record.recovery?.exportStarted) return record.result ?? fail('unknown', 'query_operation', '原文件目标授权待核实，不重新选择路径');
@@ -394,19 +413,25 @@ export function createApplicationService(repository: NoteRepository, store: Work
         return fail(operationId ? 'unknown' : 'failed', operationId ? 'query_operation' : 'retry', '本次结果未核实；没有暴露正文或存储路径');
       }
     };
-    const query = ['notes_state', 'mindmaps_list', 'mindmaps_read', 'mindmaps_state', 'notes_list', 'notes_read', 'operations_get', 'operations_list'].includes(key);
+    const query = ['operations_capacity', 'notes_state', 'mindmaps_list', 'mindmaps_read', 'mindmaps_state', 'notes_list', 'notes_read', 'operations_get', 'operations_list'].includes(key);
     const promise = (query ? Promise.resolve() : runtime.tail).then(execute).then(async result => {
-      let checked = resultSchema.parse(result);
+      let checked: ApplicationResult = resultSchema.parse(commandRegistry[key]!.output.parse(result));
       if (!mutating && controller.signal.aborted && !['operations_cancel', 'operations_retry'].includes(key)) checked = cancelled();
-      if (record && ledger) {
+      if (record && ledger && record.phase !== 'settled') {
         const terminal = ['committed', 'draft_applied', 'cancelled', 'conflict'].includes(checked.state) || checked.state === 'failed' && !checked.error?.retryable && checked.error?.code !== 'permission_denied';
         try { await ledger.put({ ...record, result: checked, phase: checked.state === 'awaiting_user' ? 'awaiting_user' : terminal ? 'settled' : control.started ? 'running' : 'queued', recovery: terminal ? null : record.recovery }); }
-        catch { checked = fail('unknown', 'query_operation', '持久任务结果未核实，请查询原操作；领域提交可能已完成'); }
+        catch (error) { checked = fail('unknown', 'query_operation', /SQLITE_FULL|database or disk is full|disk full/i.test(String(error)) ? '本地存储空间不足；领域提交可能已完成。释放应用外磁盘空间后查询原 operationId，保留草稿和原请求' : '持久任务结果未核实，请查询原操作；领域提交可能已完成'); }
       }
       try {
       if (checked.object?.kind === 'mindmap') {
-        const current = await maps?.repository.load(checked.object.id);
-        if (!current || current.deletedAt || current.document.projectId !== args.projectId || !mapAllowed(args.projectId, action, checked.object.id)) return fail('not_visible', 'none', '导图结果不在当前授权范围');
+        const current = await mapMetadata(checked.object.id);
+        if (!current || current.deletedAt || current.projectId !== args.projectId || !mapAllowed(args.projectId, action, checked.object.id)) return fail('not_visible', 'none', '导图结果不在当前授权范围');
+        if (key === 'mindmaps_read' && 'source' in args && args.source === 'saved' && 'expectedRevision' in args && current.revision !== args.expectedRevision) return fail('version_conflict', 'read_state', '导图版本已变化，请从头读取固定版本');
+        if (key === 'mindmaps_read' && 'source' in args && args.source === 'draft') {
+          const session = maps?.get(checked.object.id);
+          if (!session || !('sessionId' in args) || !('localVersion' in args) || session.sessionId !== args.sessionId || session.version !== args.localVersion)
+            return fail('version_conflict', 'read_state', '草稿版本已变化，请重新读取状态');
+        }
       }
       // Never expose a receipt/body after revocation or narrowing, including newly created targets.
         if (observed && (!await currentScope({ ...observed, result: checked }) || !visible({ ...observed, result: checked }))) return fail('not_visible', 'none', '原操作不可见');
@@ -417,7 +442,7 @@ export function createApplicationService(repository: NoteRepository, store: Work
       } catch { return fail(operationId ? 'unknown' : 'failed', operationId ? 'query_operation' : 'retry', '当前可见范围未能核实，未披露原结果'); }
       if (!permit() || principal() !== owner || mutating && ['committed', 'draft_applied', 'awaiting_user'].includes(checked.state) && authorize() !== admittedGrant || checked.noteId && !allowed(args.projectId, action, checked.noteId)) return fail('permission_denied', 'authorize', '授权已变化');
       return checked;
-    }).finally(() => {
+    }).catch(() => fail(operationId ? 'unknown' : 'failed', operationId ? 'query_operation' : 'retry', '应用结果校验或执行未核实；写入可能已完成，请查询原 operationId')).finally(() => {
       runtime.queued--; signal?.removeEventListener('abort', abort);
       if (operationId && runtime.controls.get(operationId) === control) runtime.controls.delete(operationId);
       if (operationId) saves.delete(operationId);
