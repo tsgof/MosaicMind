@@ -2,6 +2,41 @@
 
 仅在需要旧证据时查阅，不作为当前实现或验收依据。原有清理记录如下。
 
+## 2026-10-30 文档事实复核（17:21 轮）
+
+在已有未提交整理成果上增量修订，不将先前六篇性能报告的合并计为本轮工作。核对当前启动/关闭、素材导入、凭据/Provider、CSP、正式 MCP 注册及检查 runner，修正局部搜索/历史/备份适配器报告中“仓库没有外部传输”的过时描述，明确它们尚未正式注册；更新当前迁移上限，区分 0019 当时的 21 工具与冻结后的 v1。检查数量统一引用 DEVELOPMENT，历史工程项数保持原轮次。
+
+中文兼容输入报告并入即时编辑参考，保留实现、日期、工程/桌面数字、失败轮次及人工步骤；未给出最终结果的收尾项目明确保留未验，不再指向不存在的后续记录。删除导图功能文档末尾重复的备份/历史说明，收口 DSH 设计与维护规则，调整 MCP 历史基线的标题层级，修正人工手册的旧 IME 入口及归档定位。日常 Markdown 本轮 31→30 份。
+
+| 原报告 | 现行位置 |
+|---|---|
+| markdown-native-live-fix.md | [即时编辑：中文兼容输入修复](markdown-live-editing.md#markdown-native-live-fix) |
+
+STATUS 新增改进优先级，关联原 D00–D42 任务卡；不另建任务或改变台账状态。区分系统凭据库存储与待实施的 G-mini 认证边界，修正“CSP self”的过度概括。发布阻断与原失败证据保留。
+
+整理前 49 份日常文档/结构化材料、SHA-256 清单、Git 状态及差异保存在忽略的 `docs/audit/docs-review-20261030-172121/`；同目录 `check_docs.py` / `validation.json` 记录本地链接/锚点、43 张任务卡及依赖/gate 校验、合并正文核对和保护检查。恢复时从 `before/` 按 manifest 提取到独立目录，不覆盖当前工作树；本机材料换机须另行复制。
+
+本轮文档校验、Git 空白检查、写作包设计契约（两例/15 个负例）与 MCP 能力矩阵检查通过。整理前 459 份源码/脚本/配置及已有未提交测试逐字节未变，冻结 JSON/CSV 与任务台账未变。仅修订文档，未重跑 Full、桌面、模型或人工验收，未提交或发布。
+
+## 2026-10-30 文档收口与主题合并
+
+新增[项目文档目录](../README.md)，统一日常开发、架构/实施、AI/MCP、专项规格与验收入口。架构方案的任务细节收口到现有开发计划/台账，PRODUCT 的 Markdown 结构导图需求合并为单节；计划和 RFC 保持待实施属性，任务状态与发布结论不变。
+
+六篇性能报告合并为两篇；原文仅降低标题层级和更新报告链接，保留各轮日期、候选、表格、失败、证据路径与结果 JSON。历史 JSON 中的旧报告路径不改写，按下表定位；现行文档及两个摘要生成脚本已更新路径。
+
+| 原报告（本目录下） | 合并位置 |
+|---|---|
+| markdown-live-followup.md | [Markdown：关闭与大文档](markdown-performance.md#markdown-live-followup) |
+| markdown-live-memory-performance.md | [Markdown：内存归因](markdown-performance.md#markdown-live-memory-performance) |
+| markdown-live-input-parser-continuation.md | [Markdown：输入与解析](markdown-performance.md#markdown-live-input-parser-continuation) |
+| markdown-live-long-tail.md | [Markdown：长段与持有路径](markdown-performance.md#markdown-live-long-tail) |
+| mindmap-desktop-performance-accessibility.md | [导图：前阶段基线](mindmap-performance.md#mindmap-desktop-performance-accessibility) |
+| mindmap-desktop-performance-continuation.md | [导图：最终续测](mindmap-performance.md#mindmap-desktop-performance-continuation) |
+
+日常 Markdown 34→31 份（含根 README 与 AGENTS）。整理前原件、SHA-256 清单、Git 状态/差异和校验结果存于忽略的 `docs/audit/docs-consolidation-20261030-161639/`；六份正文已与原件逐段核验。恢复时按 manifest 提取到独立目录，不覆盖当前工作树。
+
+验证：当前 Markdown 本地链接/锚点、合并正文完整性、工作树保护与 Git 空白检查通过；两处生成脚本语法、写作包设计契约（两例/15 个负例）及 MCP 覆盖检查通过。产品源码、测试、迁移、AGENTS 和整理前其他未提交工作保持原样；冻结结果 JSON 无内容差异。本轮仅整理文档及报告路径，未重跑 Full、桌面、模型或人工验收，未提交或发布。
+
 ## 2026-10-19 文件整理
 
 清理前审计目录 8,218 文件、769.41 MiB；脚本 112 个。保留源码、测试、15 个迁移、锁文件、构建配置、图标原件、第三方许可证和回归依赖。移除整套阶段源码快照/截图/日志/夹具、旧阶段任务提示、重复检查与一次性报告生成器、两份无产品引用的自行车演示和图片 API 冒烟图。有效需求合并为 STATUS、DEVELOPMENT、CONTRACTS、PRODUCT；根 AGENTS 给出最短阅读路径。脚本移除 53 个，保留 59 个，再新增统一 run-checks.ps1，共 60 个。

@@ -23,7 +23,7 @@
 
 2026-10-28。阶段 1 的持久操作、跨连接恢复、取消和笔记宿主子集已实施；**阶段 1 尚未通过全部门槛，不能宣传全功能接入。** 阶段 2–5 未完成，原 T14 发布阻断保留。
 
-## 追加门槛：本轮事实
+### 追加门槛：本轮事实
 
 用户已明确确认没有专用隔离模型配置。完整 Codex/指定 DeepSeek Harness 模型会话保留待验；没有读取现用登录/密钥，也不使用 mock 模型补验。`docs/audit/mcp-gates-docs-20261028/` 保存本次 CLI help、重新生成的 experimental app-server schema、官方 MCP 页面 403、固定 commit 的 Harness README、安装版本与公共 registry 标签；不以 registry 最新 client 2.4.0 代替实际安装并测试的 2.2.0。
 
@@ -33,7 +33,7 @@
 
 首次 `mcp-gates-crash-20261028-1/` 漏订阅 Inspector 事件，驱动未确认实际已发生的崩溃，正常关闭也未完成，保留失败。随后连接同一调试目标收到 targetCrashed，Page.reload 恢复；重新核对应用 PID/EXE/StartTime/appId/存储后正常关闭，没有强退应用。它不是通过轮，也不解释原 T14 的关闭超时根因。
 
-## 当时实现
+### 当时实现
 
 - 343 个具体动作，14 项部分接入（4.08%），严格完成 0 项。12 工具：notes_list/read/open/create/patch/save/markdown_copy，scope_get，operations_get/list/retry/cancel。矩阵维护源为 scripts/mcp-capabilities.py；工具数、检查数不等于完整能力数。
 - 迁移 0018 在原库持久准入固定操作；复用原笔记事务、回执、私有草稿 journal 和副本意图。没有第二数据库、bridge 写库或平行业务层。固定身份/原请求跨连接及重启保持，同 ID 异参拒绝，领域回执先于恢复重放，不确定补丁不重放。
@@ -42,7 +42,7 @@
 - 固定保存快照跨异步 ledger/journal 等待复核，原生提交前检查授权；撤销后自动 flush 不能代替重新授权。持久身份上限 4096，恢复输入 256 条/8 MiB UTF-8，SQL 原子准入，不通过淘汰原身份腾空间。终态清理恢复输入，unknown 保留，确认到期观察时清理；无自动身份压缩或扩容入口。
 - 原生 pipe 持续收帧并异步回复；严格处理 notifications/cancelled。读取/排队可取消，系统提交后只报告真实结果或 unknown，不假回滚。状态查询不等待业务写入队列；取消、确认与撤销竞态有回归。应用 task 查询不依赖协议可选 tasks。
 
-## 本轮桌面证据
+### 本轮桌面证据
 
 最终通过轮：忽略目录 `docs/audit/mcp-durable-20261028-13/`；`-10/-12` 为最后目标身份/取消权限加固前的同口径通过轮。独立 appId、独立 Release EXE/存储、合成数据；写入和终止前核对 PID、EXE、StartTime、应用身份和实际数据库路径。各阶段结果如下，不能与旧轮次混加成最终结果：
 
@@ -62,7 +62,7 @@ lifecycle 使用 CDP Debugger 暂停真实 renderer，不替换业务 handler；
 
 截图 pending-confirmation.png 用于核对实际待确认面板；CDP/测试 SQL 只控制合成夹具和观察 UI，不是正式应用/MCP 接口。未模拟鼠标或 SQL 业务通路作为产品能力。
 
-## 真实宿主与版本
+### 真实宿主与版本
 
 | 客户端 | 已测范围 | 明确未验 |
 |---|---|---|
@@ -74,7 +74,7 @@ lifecycle 使用 CDP Debugger 暂停真实 renderer，不替换业务 handler；
 
 Codex 官方 MCP 页面及 .md 重试仍为 403；实际命令与字段由本机 CLI help 和 app-server 生成 schema 核对，不据记忆猜配置。Harness README、package/source、隔离安装锁文件和原始响应存于 `docs/audit/mcp-continuation-docs-20261028/`。Codex 的 resources/list/templates -32601 日志保留，产品只声明 tools。接入和复现见 [clients.md](clients.md)。
 
-## 工程与故障回归
+### 工程与故障回归
 
 专项应用/迁移数据库测试 35 项通过：SQL.js 执行全部真实迁移后 export/reopen；身份/字节/条数预算、原保存提交后 ledger 丢回执、journal 原请求恢复、不可重放 patch、任务可见性及游标、对象移出项目、确认到期/撤销/格式变化/目标身份、批准与取消竞态、关闭保护、异步快照与授权变化；只读重新授权不能取消待确认任务。真实 CodeMirror、Markdown 保真、选区/撤销及 IME 忙碌保护沿用全工程回归；合成 composition 不替代真实输入法。
 
@@ -84,7 +84,7 @@ Codex 官方 MCP 页面及 .md 重试仍为 403；实际命令与字段由本机
 
 上一轮 `mcp-phase1-20261028-1` 的同步 Windows File/try_clone 双向阻塞与 `-3/-4` 的 30 项通过证据继续保留，不重写为本轮数据。生产端保持 Tokio overlapped 实现。
 
-## 剩余门槛和下一步
+### 剩余门槛和下一步
 
 1. 完整 Codex/指定 Harness CLI 模型会话及自动重连、丢回执、未提交固定保存重试、原任务跨宿主重启组合仍待验。当前只装配了不加载模型/凭据的隔离宿主；未提供专用模型测试配置，不能挪用现用登录或真实密钥补做。
 2. 真实 renderer 崩溃/关闭在途窗口、跨 Windows 用户 ACL/远程负例及恶意同用户环境未完成；现有暂停/超时、单测 closing 与 owner 正例只能证明各自边界。

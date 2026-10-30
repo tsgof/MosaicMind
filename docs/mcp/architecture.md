@@ -104,15 +104,15 @@ notes_markdown_copy 持久绑定原 operationId、目标、固定转换快照及
 | 4 | 素材/AI/知识多视图 | 上传确认、结果 schema、人工审核不可自批、证据追踪、任务取消/原任务重试 |
 | 5 | 商业加固 | 安装 EXE 接入、授权生命周期、诊断、升级、三类宿主、性能/安全长稳；既有 T14 阻断独立解除 |
 
-本轮追加并注册 0018；后续只能追加 0019+，保留全部已应用迁移。每阶段先闭环再扩域，不能把 invoke 原样注册。当前 23 工具子集与剩余门槛见验证报告；后续长任务保留领域事实，协议级 tasks 不作为可移植前提。
+迁移已注册至 0020；0018 为持久身份基线，0019 为 typed object，0020 为生命周期维护。后续只能追加 0021+，保留全部已应用迁移。每阶段先闭环再扩域，不能把 invoke 原样注册。当前工具子集与剩余门槛见[验证报告](verification.md)；后续长任务保留领域事实，协议级 tasks 不作为可移植前提。
 
 工程最终使用项目 Full runner；性能不与构建并跑。真实 IME、读屏、物理 DPI、断电、干净安装/升级仍为人工待验。原始日志/客户端记录/截图放忽略的 docs/audit；矩阵和精简结果才保留在日常文档。
 
-原任务查询仅需 read；operations_cancel 还须 edit（可信 UI 明示），只读重新授权不能取消原待确认任务。operations_retry 仍须通过原命令的动作与范围检查，不借任务查询权限升级写入。
+任务查询、取消与重试的权限不变量统一见 [CONTRACTS](../CONTRACTS.md#外部连接实验接口)。
 
-## 本轮业务闭环增量（不等于阶段 2–5 完成）
+## 0019 业务闭环增量（不等于阶段 2–5 完成）
 
-契约保持 v1 笔记字段语义；新增可选 typed object `{kind:'note'|'mindmap',id}`，导图结果 noteId 始终 null，领域回执使用 mapReceipt。增加 notes_state、7 个 mindmaps 工具和 documents_export_source，共 21 工具；input/output 均由同一严格 Zod 契约生成。旧 notes_read 可继续使用，新客户端可指定 expectedRevision/sessionId/localVersion 固定范围快照。
+0019 阶段保持 v1 笔记字段语义，增加可选 typed object `{kind:'note'|'mindmap',id}`；导图结果 noteId 始终 null，领域回执使用 mapReceipt。该阶段加入 notes_state、7 个 mindmaps 工具和 documents_export_source，当时共 21 工具；0020 再增容量/维护工具，现有 v1 整体冻结，后续能力不得继续扩此枚举。input/output 均由同一严格 Zod 契约生成。旧 notes_read 可继续使用，新客户端可指定 expectedRevision/sessionId/localVersion 固定范围快照。
 
 Grant.mindmaps 明确分开对象白名单与动作；未设置不授权导图，草稿读取独立。操作记录 typed object 用于当前归属/结果复核和分页过滤，不把 mapId 填进 noteId。追加迁移 0019，仅约束 typed object 身份不可变；0018 与更早迁移不改。查询、取消、重试和可信任务面板使用同一原操作身份。取消排队任务须原对象 edit，已提交不回滚。
 

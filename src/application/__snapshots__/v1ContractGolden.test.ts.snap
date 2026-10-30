@@ -1,0 +1,174 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes all 23 v1 discovery names and exact input/output schema JSON bytes 1`] = `
+{
+  "errors": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "enum": [
+          "invalid_arguments",
+          "permission_denied",
+          "not_visible",
+          "session_expired",
+          "version_conflict",
+          "ime_busy",
+          "app_unavailable",
+          "budget_exceeded",
+          "operation_mismatch",
+          "unknown",
+          "confirmation_required",
+          "failed",
+        ],
+        "type": "string",
+      },
+      "message": {
+        "maxLength": 1024,
+        "type": "string",
+      },
+      "next": {
+        "enum": [
+          "correct_arguments",
+          "authorize",
+          "query_operation",
+          "read_state",
+          "open_document",
+          "finish_composition",
+          "retry",
+          "none",
+        ],
+        "type": "string",
+      },
+      "retryable": {
+        "type": "boolean",
+      },
+    },
+    "required": [
+      "code",
+      "message",
+      "retryable",
+      "next",
+    ],
+    "type": "object",
+  },
+  "resultEnvelope": "b41fdd8258490009176968d147f029f5a0e65cfd4628029b65ddca2867f99392",
+  "tools": [
+    {
+      "input": "11ada2a452959069e1b8990565dfd7b634b8a37374d9cc0c460291f94ef2af9a",
+      "name": "operations_capacity",
+      "output": "823fc1103a84b4ce66ff380c1b3a2f7c37508616b078d27ebe11aab122258600",
+    },
+    {
+      "input": "11ada2a452959069e1b8990565dfd7b634b8a37374d9cc0c460291f94ef2af9a",
+      "name": "operations_maintain",
+      "output": "81a3a988a5169fad74562de306ced3828e0db3b2f9152dc7d435b846da2c305e",
+    },
+    {
+      "input": "ff09606e0581974c2226b85b05248a4da117ce32e235e10aa0b7560e1f856368",
+      "name": "documents_export_source",
+      "output": "e30e13580ecd6f74a200eaa9851740423b13a1375a10af35860d14edb10442e4",
+    },
+    {
+      "input": "35cfff1281ca2b18743c92e8e66611f6e256991974b940e2d2befceff451020b",
+      "name": "notes_state",
+      "output": "da4f35e35410198ac2a5e2464d075e69bd4741360d5185bf76071f6badeb918d",
+    },
+    {
+      "input": "1054d86917f4a2a1bd81b5fbc3ef424969e98f711692f982e5643ff709ee34ca",
+      "name": "mindmaps_list",
+      "output": "ca0a78ec931dc375a6ee548424b157eef98a965a215b8f31d6d34be67efe068b",
+    },
+    {
+      "input": "8827edff2e6f3f3b0602ded913930dd6023f14e68020b59e1de79f270c8dd3bb",
+      "name": "mindmaps_read",
+      "output": "6816fbb35e5735ba8394a80b74af045fe7a8b46a09102f9ad9c1c76ae2de1d94",
+    },
+    {
+      "input": "d08fa3a9c369babb5adb393f9bc96fdcc19094163c1d0be9bb6f5b264e9e5f59",
+      "name": "mindmaps_open",
+      "output": "4e37a0c4463d7e635a104675aa707b8f3ce92b682f6eccc67610f0afc2eddb8a",
+    },
+    {
+      "input": "51a9185910b4278f43b4a2c824bc48d1f041362d11b0289cbcd8eef294c40763",
+      "name": "mindmaps_state",
+      "output": "4e37a0c4463d7e635a104675aa707b8f3ce92b682f6eccc67610f0afc2eddb8a",
+    },
+    {
+      "input": "4db5620e65558430aca0cb4d46e9217c4d8c514675b4633a74d53d593611e809",
+      "name": "mindmaps_create",
+      "output": "e9f145a922b358901d5f0072c3d8e94ebf8c93a80240874fddf9db183c40fc4f",
+    },
+    {
+      "input": "14749695d50dc9ee017b82d47d85c6664a119cc895635335e94d2e37d4c61c41",
+      "name": "mindmaps_edit",
+      "output": "0576b7c8d3cbb0c1ce9380dbfce0db8a29c3c0e350c10d9af62a261be63c2500",
+    },
+    {
+      "input": "e1fe5e7a77d3412a6e219b5366f58b4b38c7a6c728e0a66265209c864e0eb43e",
+      "name": "mindmaps_save",
+      "output": "e9f145a922b358901d5f0072c3d8e94ebf8c93a80240874fddf9db183c40fc4f",
+    },
+    {
+      "input": "25c7d85c859a6f78f6f4e83edf2d3073645b7c71d2832348387882a6833b1834",
+      "name": "scope_get",
+      "output": "ef626008f841ca4520980fbbab2a04f5df3f9843ba8139ceb35592630a8c017b",
+    },
+    {
+      "input": "201af661487e80b2b5996a64a9d28c8cc0b0e091e03afda59792149354dce640",
+      "name": "operations_list",
+      "output": "35eaddd9d9df0abcf64f94e95b94a70467ccb667c2789e0882df0799169015fd",
+    },
+    {
+      "input": "702c1c0fb71a087c6e0e9f4bf500c7162bdbf1319638b5f37652cd64bf386026",
+      "name": "operations_retry",
+      "output": "921b6840a27ccd4570819e4eaef9d231c8a20a1577e4ec3603d0666bd02e8d3b",
+    },
+    {
+      "input": "702c1c0fb71a087c6e0e9f4bf500c7162bdbf1319638b5f37652cd64bf386026",
+      "name": "operations_cancel",
+      "output": "921b6840a27ccd4570819e4eaef9d231c8a20a1577e4ec3603d0666bd02e8d3b",
+    },
+    {
+      "input": "01522a8ba3a6412c5c448369aa3a454b615090daf09614de05f625ded0704a7c",
+      "name": "notes_list",
+      "output": "a04e8ed42e1d28bc4f99a11a805adfc518cefcbd6eb8929c25304c94e77c8c31",
+    },
+    {
+      "input": "f5ea929e07f277ca59cffcb6976d9fb03fa22d2450bc1ad33b940dad8ff9139e",
+      "name": "notes_read",
+      "output": "732a7cdbe3ef976f5586558be4af8a7b09915578226c28da94629d12b22f71aa",
+    },
+    {
+      "input": "35cfff1281ca2b18743c92e8e66611f6e256991974b940e2d2befceff451020b",
+      "name": "notes_open",
+      "output": "38ed699afa2f6b9a065a50a2b7b0fc262c8fed0d647af9f28dde662b9f193671",
+    },
+    {
+      "input": "07b0cbf5b2598f1c8157ee77c8d744673be87c19c91e71a379290d67864a3d7c",
+      "name": "notes_create",
+      "output": "928e14b0a79e7c5a565e30f7dd4b4375fd9f87a33852154ad014317f0c68ae70",
+    },
+    {
+      "input": "567866ad46399fc04a651fbb0346dcf80c054ddc2c7da7e58e5e4c7407614032",
+      "name": "notes_patch",
+      "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+    },
+    {
+      "input": "b958412609c189e2c650f19e20ffae838c367569fe19b05ed1606c394c1f6c0d",
+      "name": "notes_save",
+      "output": "928e14b0a79e7c5a565e30f7dd4b4375fd9f87a33852154ad014317f0c68ae70",
+    },
+    {
+      "input": "b958412609c189e2c650f19e20ffae838c367569fe19b05ed1606c394c1f6c0d",
+      "name": "notes_markdown_copy",
+      "output": "928e14b0a79e7c5a565e30f7dd4b4375fd9f87a33852154ad014317f0c68ae70",
+    },
+    {
+      "input": "702c1c0fb71a087c6e0e9f4bf500c7162bdbf1319638b5f37652cd64bf386026",
+      "name": "operations_get",
+      "output": "921b6840a27ccd4570819e4eaef9d231c8a20a1577e4ec3603d0666bd02e8d3b",
+    },
+  ],
+}
+`;

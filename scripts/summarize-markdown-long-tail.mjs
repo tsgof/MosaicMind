@@ -63,6 +63,6 @@ r.collectionVerification=[performanceRoot,isolateRoot,soakRoot].map(root=>{
   return {phase,...read(root,phase+'-process'),physical,close:read(root,phase+'-close-trace')};
  })};
 });
-r.report='docs/verification/markdown-live-long-tail.md';r.releaseReady=false;r.originalLongSoakCloseRootCause='undetermined';
+r.report='docs/verification/markdown-performance.md';r.releaseReady=false;r.originalLongSoakCloseRootCause='undetermined';
 r.boundaries={memory:'Natural samples, allocation and forced-GC snapshots are separate. Strong reachable paths are not exclusive retained size; ordinary undo history is not a leak. Worker/page share renderer PID and its private bytes must not be counted twice.',close:'Original post-soak timeout remains unreplicated, root cause undetermined. No timeout/flush/destroy protection changes.',manual:'Real IME/candidate windows, system clipboard/drop, DPI, screen reader and installation remain pending. T14-G01 and original release blockers remain.'};
 fs.writeFileSync(target,JSON.stringify(r,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify({gates:r.hardGates,live:r.live.groups.length,checks:r.live.checks,soak:r.soak.elapsedMs}));

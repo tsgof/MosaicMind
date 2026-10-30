@@ -1,0 +1,1372 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-10-29",
+  "title": "MosaicMind 开发任务台账",
+  "guide": "DEVELOPMENT_PLAN.md",
+  "scope": "计划台账，不是可执行配置；不表示任务已实施或允许跳过阶段门槛。",
+  "estimateUnit": "person-day",
+  "estimatePolicy": "包含实现、相应自动测试和文档；不含外部配置/隔离环境等待。首次拆分任务后重估。研究任务为投入上限。",
+  "gateStatusValues": [
+    "missing",
+    "pending",
+    "conditional",
+    "satisfied"
+  ],
+  "statusValues": [
+    "planned",
+    "ready",
+    "in_progress",
+    "blocked",
+    "verified"
+  ],
+  "checkGroups": [
+    "DOC",
+    "CORE",
+    "LIFECYCLE",
+    "SAVE",
+    "CONTRACT",
+    "NATIVE",
+    "DESKTOP",
+    "MCP",
+    "PERFORMANCE",
+    "MANUAL",
+    "MATERIALS",
+    "TRANSPORT",
+    "PERSISTENCE",
+    "MINDMAP",
+    "KNOWLEDGE",
+    "FULL",
+    "SANDBOX_RESEARCH"
+  ],
+  "entryGates": [
+    {
+      "id": "MCP_MODEL",
+      "description": "专用 MCP 宿主模型配置、合成数据范围和费用许可",
+      "status": "missing",
+      "evidence": []
+    },
+    {
+      "id": "ISOLATED_VM",
+      "description": "可还原 Windows VM/独立测试账户、专用卷及真实旧安装包",
+      "status": "missing",
+      "evidence": []
+    },
+    {
+      "id": "MANUAL_OPERATOR",
+      "description": "实际 IME、读屏、DPI、安装/断电测试操作者与环境",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "TRANSPORT_MODELS",
+      "description": "至少一个专用云端和一个 localhost 模型、明确外发范围/费用",
+      "status": "missing",
+      "evidence": []
+    },
+    {
+      "id": "R1_SCOPE",
+      "description": "T 的结果及 G-mini 成本/范围确认",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "CORE_SCOPE",
+      "description": "R1-A 稳定后选择全产品改造范围",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "MINDMAP_AI_SCOPE",
+      "description": "独立导图 AI 的产品范围",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "COMPLETION_SCOPE",
+      "description": "补全的产品范围与真实 IME 验收资源",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "STRUCTURE_MAP_SCOPE",
+      "description": "Markdown 结构导图的交互与语法范围",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "PACKAGE_DEMAND",
+      "description": "R1-A 稳定且存在重复写作需求",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "KV_DEMAND",
+      "description": "声明式包出现实际持久设置需求",
+      "status": "conditional",
+      "evidence": []
+    },
+    {
+      "id": "R2_GAP_AND_RESEARCH_SCOPE",
+      "description": "明确 R2 无法满足的需求及独立 1–2 周研究投入",
+      "status": "conditional",
+      "evidence": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "D00",
+      "stage": "R0",
+      "title": "冻结开发基线与隔离验证入口",
+      "guideAnchor": "d00",
+      "dependsOn": [],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 0.5,
+        "max": 1
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC"
+      ],
+      "status": "ready",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D01",
+      "stage": "R0",
+      "title": "启动阶段诊断与重试清理",
+      "guideAnchor": "d01",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D02",
+      "stage": "R0",
+      "title": "修复隔离 SQL 启动失败",
+      "guideAnchor": "d02",
+      "dependsOn": [
+        "D01"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 3
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D03",
+      "stage": "R0",
+      "title": "修复原生测试环境与资源释放",
+      "guideAnchor": "d03",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "NATIVE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D04",
+      "stage": "R0",
+      "title": "关闭 flush 独立尝试与阻断汇总",
+      "guideAnchor": "d04",
+      "dependsOn": [
+        "D01"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 3
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D05",
+      "stage": "R0",
+      "title": "素材导入失败窗口与跨项目复现",
+      "guideAnchor": "d05",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "MATERIALS"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D06",
+      "stage": "R0",
+      "title": "素材固定意图与原子登记修复",
+      "guideAnchor": "d06",
+      "dependsOn": [
+        "D05"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "NATIVE",
+        "DESKTOP",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D07",
+      "stage": "R0",
+      "title": "跨项目重复素材的最小边界修复",
+      "guideAnchor": "d07",
+      "dependsOn": [
+        "D05"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D08",
+      "stage": "R0",
+      "title": "MCP 阶段一剩余验收",
+      "guideAnchor": "d08",
+      "dependsOn": [
+        "D02",
+        "D03",
+        "D04"
+      ],
+      "entryGates": [
+        "MCP_MODEL"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D09",
+      "stage": "R0",
+      "title": "关闭超时与自然内存性能归因修复",
+      "guideAnchor": "d09",
+      "dependsOn": [
+        "D02",
+        "D04"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "PERFORMANCE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D10",
+      "stage": "R0",
+      "title": "人工输入系统与安装升级验收",
+      "guideAnchor": "d10",
+      "dependsOn": [
+        "D02",
+        "D04",
+        "D06",
+        "D07",
+        "D09"
+      ],
+      "entryGates": [
+        "ISOLATED_VM",
+        "MANUAL_OPERATOR"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "测试操作者",
+      "reviewerRole": "维护者",
+      "checks": [
+        "MANUAL"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D11",
+      "stage": "R0",
+      "title": "R0 候选封板与门槛核对",
+      "guideAnchor": "d11",
+      "dependsOn": [
+        "D03",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 0.5,
+        "max": 1
+      },
+      "implementerRole": "维护者",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "FULL",
+        "DOC"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D12",
+      "stage": "T",
+      "title": "真实云端与 localhost 传输验证",
+      "guideAnchor": "d12",
+      "dependsOn": [
+        "D02",
+        "D03"
+      ],
+      "entryGates": [
+        "TRANSPORT_MODELS"
+      ],
+      "estimateDays": {
+        "min": 0.5,
+        "max": 1
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "TRANSPORT",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D13",
+      "stage": "R1A",
+      "title": "提取领域端口与首个 Markdown handler",
+      "guideAnchor": "d13",
+      "dependsOn": [
+        "D11"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "SAVE",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D14",
+      "stage": "R1A",
+      "title": "独立 v2 协议与操作解码接缝",
+      "guideAnchor": "d14",
+      "dependsOn": [
+        "D13"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "CONTRACT",
+        "MCP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D15",
+      "stage": "R1A",
+      "title": "G-mini 原生认证传输与旧 Provider 迁移",
+      "guideAnchor": "d15",
+      "dependsOn": [
+        "D11",
+        "D12"
+      ],
+      "entryGates": [
+        "R1_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "TRANSPORT",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D16",
+      "stage": "R1A",
+      "title": "提案操作与预算持久化",
+      "guideAnchor": "d16",
+      "dependsOn": [
+        "D12",
+        "D14"
+      ],
+      "entryGates": [
+        "R1_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 5
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "CONTRACT",
+        "NATIVE",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D17",
+      "stage": "R1A",
+      "title": "固定上下文与单次生成任务",
+      "guideAnchor": "d17",
+      "dependsOn": [
+        "D15",
+        "D16"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "TRANSPORT",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D18",
+      "stage": "R1A",
+      "title": "提案 apply 与原任务恢复",
+      "guideAnchor": "d18",
+      "dependsOn": [
+        "D13",
+        "D16"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 5
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "SAVE",
+        "PERSISTENCE",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D19",
+      "stage": "R1A",
+      "title": "官方面板与 AI/MCP 完整闭环",
+      "guideAnchor": "d19",
+      "dependsOn": [
+        "D14",
+        "D17",
+        "D18"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D20",
+      "stage": "R1A",
+      "title": "R1-A 真实模型与故障验收",
+      "guideAnchor": "d20",
+      "dependsOn": [
+        "D19"
+      ],
+      "entryGates": [
+        "TRANSPORT_MODELS",
+        "MCP_MODEL",
+        "MANUAL_OPERATOR"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "测试操作者",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "TRANSPORT",
+        "MCP",
+        "MANUAL"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D21",
+      "stage": "CORE",
+      "title": "WorkspaceRuntime 与工作台职责拆分",
+      "guideAnchor": "d21",
+      "dependsOn": [
+        "D20"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE",
+        "SAVE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D22",
+      "stage": "CORE",
+      "title": "静态命令视图注册与资源清理",
+      "guideAnchor": "d22",
+      "dependsOn": [
+        "D21"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 3
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "CONTRACT",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D23",
+      "stage": "CORE",
+      "title": "独立导图 Workbench 按用例拆分",
+      "guideAnchor": "d23",
+      "dependsOn": [
+        "D21"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MINDMAP",
+        "DESKTOP",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D24",
+      "stage": "CORE",
+      "title": "素材证据数据迁移规格与夹具",
+      "guideAnchor": "d24",
+      "dependsOn": [
+        "D20",
+        "D06",
+        "D07"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 3
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D25",
+      "stage": "CORE",
+      "title": "物理字节与逻辑素材归属分离",
+      "guideAnchor": "d25",
+      "dependsOn": [
+        "D24"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "MATERIALS",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D26",
+      "stage": "CORE",
+      "title": "版本化证据与审核并发边界",
+      "guideAnchor": "d26",
+      "dependsOn": [
+        "D25"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D27",
+      "stage": "CORE",
+      "title": "有范围的知识查询与分页",
+      "guideAnchor": "d27",
+      "dependsOn": [
+        "D24",
+        "D13"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D28",
+      "stage": "CORE",
+      "title": "多视图版本失效与布局冲突保护",
+      "guideAnchor": "d28",
+      "dependsOn": [
+        "D27"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D29",
+      "stage": "CORE",
+      "title": "知识成果包独立格式冻结",
+      "guideAnchor": "d29",
+      "dependsOn": [
+        "D25",
+        "D26",
+        "D28"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D30",
+      "stage": "CORE",
+      "title": "知识成果包导出恢复与回读",
+      "guideAnchor": "d30",
+      "dependsOn": [
+        "D29"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "PERSISTENCE",
+        "DESKTOP",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D31",
+      "stage": "CORE",
+      "title": "笔记文件历史设置能力接入",
+      "guideAnchor": "d31",
+      "dependsOn": [
+        "D14",
+        "D22"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "SAVE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D32",
+      "stage": "CORE",
+      "title": "独立导图剩余能力接入",
+      "guideAnchor": "d32",
+      "dependsOn": [
+        "D14",
+        "D23"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MINDMAP",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D33",
+      "stage": "CORE",
+      "title": "素材分析审核能力接入",
+      "guideAnchor": "d33",
+      "dependsOn": [
+        "D14",
+        "D26"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "KNOWLEDGE",
+        "CONTRACT",
+        "MCP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D34",
+      "stage": "CORE",
+      "title": "知识图谱时间线画布能力接入",
+      "guideAnchor": "d34",
+      "dependsOn": [
+        "D14",
+        "D28"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D35",
+      "stage": "CORE",
+      "title": "连接定位身份与脱敏诊断加固",
+      "guideAnchor": "d35",
+      "dependsOn": [
+        "D20"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D36",
+      "stage": "CORE",
+      "title": "整体改造集成与能力逐项审计",
+      "guideAnchor": "d36",
+      "dependsOn": [
+        "D22",
+        "D23",
+        "D26",
+        "D28",
+        "D30",
+        "D31",
+        "D32",
+        "D33",
+        "D34",
+        "D35"
+      ],
+      "entryGates": [
+        "MCP_MODEL",
+        "MANUAL_OPERATOR"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "维护者",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "FULL",
+        "MCP",
+        "PERFORMANCE",
+        "MANUAL",
+        "DOC"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D37",
+      "stage": "OPTIONAL",
+      "title": "R1-B 独立导图生成与提案",
+      "guideAnchor": "d37",
+      "dependsOn": [
+        "D20",
+        "D23",
+        "D32"
+      ],
+      "entryGates": [
+        "MINDMAP_AI_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 5
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "MINDMAP",
+        "MCP",
+        "TRANSPORT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D38",
+      "stage": "OPTIONAL",
+      "title": "R1-C 显式控制的补全",
+      "guideAnchor": "d38",
+      "dependsOn": [
+        "D20",
+        "D22"
+      ],
+      "entryGates": [
+        "COMPLETION_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "FULL",
+        "SAVE",
+        "MCP",
+        "MANUAL",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D39",
+      "stage": "OPTIONAL",
+      "title": "Markdown 结构导图",
+      "guideAnchor": "d39",
+      "dependsOn": [
+        "D21",
+        "D28"
+      ],
+      "entryGates": [
+        "STRUCTURE_MAP_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 5,
+        "max": 9
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "SAVE",
+        "MCP",
+        "MANUAL",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D40",
+      "stage": "R2",
+      "title": "声明式写作包与两个真实例包",
+      "guideAnchor": "d40",
+      "dependsOn": [
+        "D20",
+        "D22"
+      ],
+      "entryGates": [
+        "PACKAGE_DEMAND"
+      ],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "CONTRACT",
+        "MCP",
+        "TRANSPORT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D41",
+      "stage": "R2",
+      "title": "按需包 KV 与 owner 生命周期",
+      "guideAnchor": "d41",
+      "dependsOn": [
+        "D40"
+      ],
+      "entryGates": [
+        "KV_DEMAND"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "NATIVE",
+        "PERSISTENCE",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D42",
+      "stage": "R3",
+      "title": "可执行扩展限时可行性研究",
+      "guideAnchor": "d42",
+      "dependsOn": [
+        "D40"
+      ],
+      "entryGates": [
+        "R2_GAP_AND_RESEARCH_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 5,
+        "max": 10
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "NATIVE",
+        "SANDBOX_RESEARCH",
+        "DOC"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    }
+  ]
+}

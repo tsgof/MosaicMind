@@ -1,8 +1,6 @@
 # 不可破坏的行为约束
 
-MCP renderer 恢复边界：主页面开始加载时，原生停止上一 renderer 的管道，撤销其连接授权并释放待回复通道；不取消或重放领域事务，不清除持久原任务/草稿/回执。新 renderer 默认关闭，启用后使用新 endpoint，必须重新授权；旧批准不继承。通道关闭或原生超时只表示回执未核实，不能据此声称事务失败。
-
-此处保留旧阶段计划中仍影响未来实现的约束；具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
+本文维护实现和后续修改必须遵守的不变量，不表示全部路径已通过验收。已知实现缺口与修复顺序见 [STATUS](STATUS.md#改进优先级与实施入口)及[架构评审](ARCHITECTURE_PLAN.md#2-当前架构证据与缺口)。具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
 
 ## 原文与编辑会话
 
@@ -38,12 +36,13 @@ MCP renderer 恢复边界：主页面开始加载时，原生停止上一 render
 
 ## 安全、AI 与性能
 
-- 独立导图沿用每图历史 100 条/32 MiB；会话总量 256 MiB 为新会话准入的逻辑估算预算，最多 64 会话，不能借预算自动丢弃已有历史或受保护草稿。启动检查点恢复与安全恢复副本豁免准入预算；已有会话仍可编辑/重试。文字测量缓存最多 6000 条/估算 4 MiB，关闭释放派生测量数组；预算不等于实际 renderer/进程占用上限。见[性能续测](verification/mindmap-desktop-performance-continuation.md)。
+- 独立导图沿用每图历史 100 条/32 MiB；会话总量 256 MiB 为新会话准入的逻辑估算预算，最多 64 会话，不能借预算自动丢弃已有历史或受保护草稿。启动检查点恢复与安全恢复副本豁免准入预算；已有会话仍可编辑/重试。文字测量缓存最多 6000 条/估算 4 MiB，关闭释放派生测量数组；预算不等于实际 renderer/进程占用上限。见[性能续测](verification/mindmap-performance.md#mindmap-desktop-performance-continuation)。
 
-- 导图画布关系绘制只对共享关系几何做视口裁切，虚线相位延续，裁切处不冒充真实箭头端点；不改存储、布局或导出场景。大纲虚拟树提供完整同级位置/数量，并保持活动后代实际挂载；画布单焦点配合方向键导航，节点/边不重复加入 Tab 序列。性能实测边界见 verification/mindmap-desktop-performance-accessibility.md。
+- 导图画布关系绘制只对共享关系几何做视口裁切，虚线相位延续，裁切处不冒充真实箭头端点；不改存储、布局或导出场景。大纲虚拟树提供完整同级位置/数量，并保持活动后代实际挂载；画布单焦点配合方向键导航，节点/边不重复加入 Tab 序列。性能实测边界见[性能与可访问性记录](verification/mindmap-performance.md#mindmap-desktop-performance-accessibility)。
 
-- CSP self，不加 unsafe-eval。Ajv standalone 校验器构建期生成；历史首启黑屏来自运行期 schema compile 被 CSP 拦截，用预编译和错误重试 UI 修复。
+- CSP 的 `default-src` / `script-src` 为 `'self'`，不加 `unsafe-eval`；`connect-src` 另允许 IPC、HTTPS 和 localhost/127.0.0.1，不能描述为所有连接仅限 self，也不因此保证端点支持 CORS。配置以 `src-tauri/tauri.conf.json` 为准。Ajv standalone 校验器构建期生成；历史首启黑屏来自运行期 schema compile 被 CSP 拦截，用预编译和错误重试 UI 修复。
 - 云端上传范围/费用明确确认；结构输出 schema 校验，先 pending 人工审核，证据用字符偏移/PDF 页码/音频毫秒定位。模型无数据库权限，API Key 只存系统凭据库，不进日志、源码、明文 DB 或同步。
+- 系统凭据库存储不代表已实现原生认证边界：现有 `TauriCredentialStore.get/has` 仍将已保存 key 读回 renderer，Provider 默认 fetch。G-mini 的不返 renderer 要求是待实施门槛，见 [R1-A](ai/R1A_SPEC.md)；不能把目标写成当前保障。
 - 预览 150 ms 防抖，以 noteId/localVersion 拒绝旧结果，单在途+最新排队；完整文档消费者使用独立 Worker，不复用裁剪预览结果。
 - React 渲染缓存 2048 项/4 MiB，签名校验；图片编码数据 16 项/32 MiB，含在途引用计数、LRU/TTL。失败/取消释放和文档切换有界。
 - 100k 宿主输入至第二 rAF p95 ≤50 ms；预览扣除 150 ms 后 ≤300 ms；1 MiB 首开 ≤2 秒、热切 ≤700 ms。保留全部慢样本，双时钟/nearest-rank，不能冒充屏幕扫描、真实 IME 或所有大小实时性。最新大文档限制见 STATUS。
@@ -52,11 +51,15 @@ MCP renderer 恢复边界：主页面开始加载时，原生停止上一 render
 
 独立 appId/合成数据；修改或强杀前核实身份、路径、PID/EXE/StartTime。真实库/草稿/凭据/安装不用于试验。CDP、SQL 和故障注入只能证明各自边界；原生对话框、系统剪贴板、拖放、IME、DPI、读屏、断电、安装升级卸载须实际操作并记录环境。缺少隔离环境的项目保留待验。不得覆盖旧失败或把短稳写成 30 分钟；生成证据放 docs/audit，精简结论才进仓库。
 
-- 独立导图搜索仅为会话查询：mapId/sessionId/localVersion/requestId + 正文/编辑快照绑定，可取消分片扫描，旧结果不可定位。搜索展开不写 document、checkpoint、view.selection 或撤销栈；定位等待对应布局，退出恢复视口/焦点，IME 期间不接管快捷键。具体文字/备注匹配、编辑和关系规则见 verification/mindmap-search.md。
+## 独立导图搜索与历史
+
+独立导图搜索仅为会话查询：mapId/sessionId/localVersion/requestId + 正文/编辑快照绑定，可取消分片扫描，旧结果不可定位。搜索展开不写 document、checkpoint、view.selection 或撤销栈；定位等待对应布局，退出恢复视口/焦点，IME 期间不接管快捷键。具体文字/备注匹配、编辑和关系规则见 [搜索规则](verification/mindmap-search.md)。
 
 独立导图历史恢复：读事务返回 head/来源版本；确认绑定会话、本地版本、来源 revision 与完整快照，原生事务拒绝过期来源/head/快照。恢复生成新 revision，沿用固定意图/检查点/原回执，禁止借其他写入者 revision 重放。预览不更换当前会话或结束输入；恢复仅允许无未确认任务的干净会话。普通保存保留 20 版，恢复事务不清理已有版本；后续普通保存仍执行原滚动保留。见 [专项](verification/mindmap-history.md)。
 
 ## 外部连接实验接口
+
+MCP renderer 恢复边界：主页面开始加载时，原生停止上一 renderer 的管道，撤销其连接授权并释放待回复通道；不取消或重放领域事务，不清除持久原任务/草稿/回执。新 renderer 默认关闭，启用后使用新 endpoint，必须重新授权；旧批准不继承。通道关闭或原生超时只表示回执未核实，不能据此声称事务失败。
 
 MCP 默认关闭，实例专属 pipe 只连接现有应用；clientId/PID 来自 native，模型参数不能授予权限。稳定 principalId 只由可信 UI 显式选择，各次授权独立 generation；断连/停止/退出撤销许可，重连不继承原批准。授权到 project/object/action，草稿读取独立；结果与任务游标披露前重新核对当前范围和对象归属。
 
@@ -68,7 +71,7 @@ MCP 默认关闭，实例专属 pipe 只连接现有应用；clientId/PID 来自
 
 原任务查询仅需 read；operations_cancel 还须 edit（可信 UI 明示），只读重新授权不能取消原待确认任务。operations_retry 仍须通过原命令的动作与范围检查，不借任务查询权限升级写入。
 
-本轮独立导图 MCP 使用 typed object，不改变既有 noteId；笔记许可不授予导图许可。新建必须同时可读取核验；原领域回执方可报告 committed。新增非激活创建、批量原子草稿命令、固定范围读取和保存 guard，复用原 domain/workspace/checkpoint/事务。源导出固定已保存 revision，独立 export 权限和逐任务可信 UI 确认；模型不能传路径，不覆盖现有文件。原生目标授权不持久重建，发布前重启丢失目标时保持 unknown，不能盲目重选目标。迁移追加 0019；详见 MCP 架构增量。
+独立导图 MCP 使用 typed object，不改变既有 noteId；笔记许可不授予导图许可。新建必须同时可读取核验；原领域回执方可报告 committed。非激活创建、批量原子草稿命令、固定范围读取和保存 guard 复用原 domain/workspace/checkpoint/事务。源导出固定已保存 revision，独立 export 权限和逐任务可信 UI 确认；模型不能传路径，不覆盖现有文件。原生目标授权不持久重建，发布前重启丢失目标时保持 unknown，不能盲目重选目标。typed object 从迁移 0019 引入；当前迁移已至 0020，后续只追加。实现说明见 [MCP 架构](mcp/architecture.md#0019-业务闭环增量不等于阶段-25-完成)。
 
 MCP 输出按最终完整 NDJSON（含双份 text/structuredContent 与换行）限制 1 MiB；队列与写入最长各 5 秒，失败关闭通道并记录固定脱敏原因，不改领域结果。普通请求队列不阻塞取消通知。意外执行/输出校验错误返回关联 RPC 内部错误；保存可能已完成时查原 operationId。会话停止/断连释放协议任务及 pending channel，不删除领域恢复输入。
 

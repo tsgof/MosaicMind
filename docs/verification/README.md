@@ -1,15 +1,15 @@
 # 功能规则与验收索引
 
-先读 [STATUS](../STATUS.md)，本目录按任务查阅。工程通过不等于桌面/人工/模型会话通过；原始证据只在忽略的 docs/audit，报告路径可能是历史位置。
+先读 [STATUS](../STATUS.md)，本目录按任务查阅；其他文档见[项目文档目录](../README.md)。工程通过不等于桌面/人工/模型会话通过；原始证据只在忽略的 docs/audit，报告路径可能是历史位置。
 
 | 任务 | 规则与证据 |
 |---|---|
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |
-| Markdown 即时行为与两条输入通道 | [即时编辑](markdown-live-editing.md)、[中文原生输入修复](markdown-native-live-fix.md) |
-| Markdown 关闭/性能/内存归因 | [关闭与大文档](markdown-live-followup.md)、[内存](markdown-live-memory-performance.md)、[输入/解析](markdown-live-input-parser-continuation.md)、[长段](markdown-live-long-tail.md)；各自同名结果 JSON |
+| Markdown 即时行为与两条输入通道 | [统一规则与历史验证](markdown-live-editing.md)，含[中文兼容输入修复](markdown-live-editing.md#markdown-native-live-fix) |
+| Markdown 关闭/性能/内存归因 | [合并记录](markdown-performance.md)：关闭与大文档 → 内存 → 输入/解析 → 长段；各节保留原结果 JSON |
 | 独立导图功能/交互/导出 | [统一参考](mindmap.md) |
 | 导图备份、搜索、版本恢复 | [v3 备份](mindmap-backup-v3.md)、[图内搜索](mindmap-search.md)、[历史](mindmap-history.md) |
-| 导图性能与可访问性 | [前阶段](mindmap-desktop-performance-accessibility.md)、[最终续测](mindmap-desktop-performance-continuation.md)及对应结果 JSON；旧样本不作当前基线 |
+| 导图性能与可访问性 | [合并记录](mindmap-performance.md)：前阶段与最终续测各保留对应结果 JSON；旧样本不作当前基线 |
 | AI/MCP | [最新验证及历史边界](../mcp/verification.md)、[接入复现](../mcp/clients.md)；覆盖数以 STATUS/生成矩阵为准 |
 | 桌面脚本、故障/性能/迁移回归 | [回归手册](regression.md) |
 | 人工待验 | [操作与结果表](manual-acceptance.md)、[原百度 IME 记录](ime-20261018.md) |

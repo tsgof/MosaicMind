@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 1,
+  "runtime": "declarative-writing",
+  "id": "local.selection-rewrite",
+  "version": "1.0.0",
+  "name": "选区改写",
+  "contributes": {
+    "writingActions": [{
+      "id": "local.selection-rewrite.rewrite",
+      "name": "按语气改写当前选区",
+      "sources": [{ "name": "sourceText", "kind": "selection.active", "maxTokens": 3000 }],
+      "parameters": { "tone": { "type": "enum", "label": "语气", "values": ["简洁", "正式"], "default": "简洁" } },
+      "prompt": {
+        "instruction": "只改写所给选区，保留事实、引用和 Markdown 结构，不补造事实。只返回替换正文，不加外围代码围栏。",
+        "sections": [
+          { "kind": "literal", "text": "目标语气：" },
+          { "kind": "parameter", "name": "tone" },
+          { "kind": "source", "name": "sourceText" }
+        ]
+      },
+      "output": { "kind": "replace-selection", "targetSource": "sourceText", "format": "markdown" },
+      "execution": { "providerSelection": "user-selected", "requiredCapabilities": ["chat"], "maxInputTokens": 5000, "maxOutputTokens": 1800, "timeoutMs": 60000, "maxAttempts": 1, "costPolicy": "host-budget-and-confirmation" }
+    }]
+  }
+}

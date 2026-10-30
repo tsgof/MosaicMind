@@ -53,7 +53,7 @@ result.collectionVerification=[performanceRoot,isolateRoot,soakRoot].map(root=>{
     return {phase,appId:p.appId,normalClose:p.normalClose,exitCode:p.exitCode,disconnected:t.disconnected,stages:t.stages,physical:{passed:f.passed,integrity:f.integrity,migration:f.migration,counts:Object.fromEntries(['notes','histories','resources','receipts','journals'].map(k=>[k,f[k].length]))}};
   })};
 });
-result.report='docs/verification/markdown-live-input-parser-continuation.md';
+result.report='docs/verification/markdown-performance.md';
 result.releaseReady=false;
 result.originalLongSoakCloseRootCause='undetermined';
 result.boundaries={closeTimeout:'Original post-soak normal-close timeout remains unreplicated, root cause undetermined. Collector/driver changes are not a product fix.',release:'T14-G01 and existing release blockers remain.',manual:'Real Microsoft/Baidu IME, clipboard, drag/drop, DPI, screen reader and installation acceptance remain pending; synthetic events do not replace them.',memory:'Natural state and GC diagnostics separate; neither endpoint differences nor live JS/heap capacity explain exclusive native retained size or prove absence of leaks.'};

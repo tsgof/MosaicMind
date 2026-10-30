@@ -5,7 +5,7 @@
 - 在现有代码上增量修改，保留未提交工作，不擅自删除功能、降低类型或测试质量。仅在用户要求时提交或发布。
 - Markdown 的 content.source 是正文唯一权威；禁止整篇 AST stringify 改写原文。旧 TipTap 文档保持可读写，不静默转换。编辑器实例、选区、滚动与撤销历史应跨模式保持；保护真实 IME composition。
 - 保存使用固定快照、operationId/request/expectedRevision 和原始回执；unknown/conflict/recoveryHold 不丢草稿，不采纳其他写入者的 revision。详见 CONTRACTS。
-- 数据经 Repository/原生事务访问；迁移 0001–0015 不可修改，后续追加并注册。AI 上传须用户明确确认范围，结构输出须 schema 校验、可审阅撤销、来源可追溯；密钥只进系统凭据库。
+- 数据经 Repository/原生事务访问；已应用迁移 0001–0020 不可修改，后续追加并注册。AI 上传须用户明确确认范围，结构输出须 schema 校验、可审阅撤销、来源可追溯；密钥只进系统凭据库。
 - 桌面测试须独立 appId 和合成数据。写入或结束进程前核实 PID、EXE、StartTime、应用身份及存储路径；不得用真实库、现用安装或默认应用做破坏性测试。
 - 功能变更运行适当类型、lint、测试、构建及原生检查。
 - 原始日志、截图、数据库夹具、源码快照写入已忽略的 docs/audit/，只提交精简结论及必要复现材料。不得把可执行 *.test.ts(x) 副本当作审计快照纳入测试搜索。
@@ -13,8 +13,20 @@
 
 ## AI 可操作性与 MCP
 
-- 全部现有及新增功能必须可由 AI 操控，覆盖查询、创建、修改、删除及任务控制；支持 MCP 等标准协议，不限于只读或演示工具。
-- UI、内部 AI 与外部 MCP 共用类型化应用命令和查询接口；禁止以模拟点击、直接修改数据库或重复业务实现作为正式接口。
+- 新能力上线时同步提供类型化 handler、AI/MCP 工具与可核验结果，覆盖查询、创建、修改、删除及任务控制；系统/人工限制必须在覆盖清单记录例外原因、替代入口、验收人和复查条件。既有能力按清单渐进接入，不将未接入登记为完成。
+- UI、内部 AI 与外部 MCP 共用类型化领域 handler/查询接口；UI 可直接调用带可信上下文的 handler，AI/MCP/插件使用授权与信封适配，不强制 UI 全部改为 service.run。现有调用按具体动作渐进收敛，不将目标写成现状；禁止模拟点击、直接改库或重复业务实现作为正式接口。
 - 工具提供能力发现、明确的参数/结果 schema、稳定对象 ID、版本、结构化错误及可核验结果；长任务支持真实进度、取消、结果查询与原任务重试。
 - AI 操作遵守上述数据、保存、撤销、恢复与安全协议，结果同步界面，不覆盖正在编辑的草稿。访问须明确授权范围；需要人工或系统确认时返回可继续的待确认状态，确认后续办原任务；不明文暴露密钥。
 - 功能变更同步实现并验证对应 AI 工具，覆盖异常、权限、冲突、取消、幂等及界面一致性。既有功能维护覆盖清单，未接入或受系统限制的能力如实记录。
+
+## 插件化与可扩展性
+
+- 决策与阶段入口见 [AI/MCP/扩展 ADR](docs/AI_PLUGIN_ARCHITECTURE.md)，近期只按 [R1-A 规格](docs/ai/R1A_SPEC.md)实施；[R2](docs/rfc/DECLARATIVE_WRITING_PACKAGES.md)/[R3](docs/rfc/EXECUTABLE_EXTENSIONS.md)是按需 RFC，不提前登记 SDK、隔离宿主或聊天完成，不以平台重构替代 R0 可靠性验收。
+- 新功能评估命令、视图、Provider、上下文/编辑效果等扩展面，优先注册；允许 App.tsx 组合根挂载/注入/注册，不写包专属业务分支，不一次重写领域或把安全内核插件化。公共接口不暴露私有 store、Repository、SQLite、EditorView 或通配 invoke，不建第二正文权威/写入路径。
+- v1 输入/输出（含成功 data、错误枚举、scope_get.actions）冻结，以黄金测试与正反例验收；新能力独立版本信封/描述符，按版本分流，不给旧枚举塞新数据。路由/编排留 renderer，Rust 仅窄传输/事务；现有静态注册不能宣称动态化完成。
+- R1/R2 用宿主 principal、明确范围/外发批准及 proposal apply；R2 包只作 installation/hash/scope 归属数据，不引入 synthetic principal/ticket。外部委托不借宿主宽权限。R3 可执行调用才使用内部 client/activation/稳定 Grant/细分能力和逐命令 ticket，descriptor/requiredCapabilities 由宿主注册冻结，descriptorHash 绑定票据与指纹；撤权/重授替换对象与 generation，不扩旧 Action。
+- R1-A 先做真实云端+localhost 传输验证，正式云端前置 G-mini 窄原生认证传输与已保存 key 不返 renderer；完整响应不解决 CORS。完整 G/通用三队列/补全/导出分别验收，不把过渡浏览器路径当认证边界已完成。
+- 提案状态机、CAS/guarded claim、取消/容量、ERD、owner 绑定及 KV 窄原生事务统一见 [持久化设计](docs/ai/PERSISTENCE_DESIGN.md)。先固定 intent/原 ID 再可恢复 claim；不把多调用当原子。unknown/未决/永久身份不删除，先核原回执，不重放不确定 patch；重装不凭 pluginId 接管，数据/任务接管需明确批准，v3 排除须界面告知与独立导出。
+- 内容修改限当前活动对象/同会话/同快照的一次 transaction/undo，沿原协调器；非活动引用只读或新建，不自动切走草稿。自动灰字不改变 Tab/Shift+Tab；默认独立接受，显式选中且开启设置才允许 Tab，IME/多选/弹窗/只读不接管，提供 Tab 焦点模式与帮助。
+- 社区代码不进主 renderer；仅在 R2 真实缺口后独立研究 WASM/OS 文件网络限权/可取消 RPC，负例失败不开放、不全权限回退，Job Object 不当权限沙箱。安装/启用、读取/外发、提案/应用分别批准，AI 不能自行批准；首期无通用组件树/network.request。
+- 扩展资源须有作用域/配额/取消/disposer，按需激活、失败/停用/升级清理但不清草稿/恢复链；Provider 命名显式选择，不按加载顺序覆盖。模型等待/计算不占唯一串行领域提交入口；schema/上下文按需提供，共享预算/用量，不每键加载全文/工具目录。按阶段验证权限/冲突/幂等/取消/恢复、升级卸载/兼容、UI/AI/MCP 一致性与性能。

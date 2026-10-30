@@ -1,6 +1,6 @@
 # 独立思维导图：当前行为与验证
 
-更新：2026-10-28。本文合并七份阶段功能报告，以当前代码和测试为准；测量数据独立保留在[桌面性能与可访问性](mindmap-desktop-performance-accessibility.md)。原设计不是功能完成清单。
+更新：2026-10-28。本文合并七份阶段功能报告，以当前代码和测试为准；测量数据独立保留在[桌面性能与可访问性](mindmap-performance.md#mindmap-desktop-performance-accessibility)。原设计不是功能完成清单。
 
 ## 能力与边界
 
@@ -71,15 +71,7 @@ PDF 支持 A4/A3/Letter、横/竖向，页边距 8/12/20/30mm，默认 A4 横向
 - 功能完成时整套工程检查：前端 62 文件/857 项（含集成）、类型/lint/集成/构建、两个生产 Worker、Rust 84 项、原生 Release 通过；见 `docs/audit/checks-20261027-113556-148795ae/`。关系名称增量另过类型/lint、11 项专项及隔离 Release。
 - 回归覆盖剪贴板解析/过期剪切/失败保留，结构拖放/取消/单次撤销，旧样式兼容，折叠关系去重/定位竞态，以及导出折叠/多选/自由根/关系边界/中文长文本/预算/预览过期/继续编辑/原任务重试。模拟编码器仅证明调用链。
 - `check-mindmap-export.mjs` 用独立 Edge profile、纯内存合成图真实生成 SVG/PNG 和共 17 页 PDF；PDF.js 144dpi 回读，逐页每 4px 抽样 RGB 平均差 0，另目视中文和页边距、验证生成后取消。证据 `docs/audit/map-export-1793067208723/`。
-- 隔离 Tauri/WebView2 七类图、80 项桌面行为、12 次自然开关及 30 分 9 秒/87 次自然长稳见[性能续测](mindmap-desktop-performance-continuation.md)。4800 节点主要提交动作进入 500 ms 预算；多关系拖动仍超预算，Tauri 增长与既有关闭超时根因未定，不宣称无泄漏。前阶段原始对照及原生发布见[性能报告](mindmap-desktop-performance-accessibility.md)；5000 节点 Worker 通过不代表桌面验收通过。
-- 10/23 features-5 的关闭/打开阶段曾人工补点，不能称全程无人干预；失败/诊断轮完整保留，不计通过。真实系统剪贴板/外部程序互通、选择器、鼠标、中文 IME、Narrator/NVDA、物理 DPI、阅读器打印和正式长稳仍待验。CDP、AX、缩放模拟不替代人工。
+- 隔离 Tauri/WebView2 七类图、80 项桌面行为、12 次自然开关及 30 分 9 秒/87 次自然长稳见[性能续测](mindmap-performance.md#mindmap-desktop-performance-continuation)。4800 节点主要提交动作进入 500 ms 预算；多关系拖动仍超预算，Tauri 增长与既有关闭超时根因未定，不宣称无泄漏。前阶段原始对照及原生发布见[性能报告](mindmap-performance.md#mindmap-desktop-performance-accessibility)；5000 节点 Worker 通过不代表桌面验收通过。
+- 10/23 features-5 的关闭/打开阶段曾人工补点，不能称全程无人干预；失败/诊断轮完整保留，不计通过。真实系统剪贴板/外部程序互通、选择器、鼠标、中文 IME、Narrator/NVDA、物理 DPI、阅读器打印仍待验。自然长稳已有上项结果，但内存增长和旧关闭超时尚未归因，不据此解除稳定性阻断；CDP、AX、缩放模拟不替代人工。
 
 七份旧报告及 34 组原始证据已合并归档至忽略的 `docs/audit/mindmap-consolidated-20261027/evidence.zip`，逐文件 SHA/目录清单见同目录 `manifest.json`。最终基线/结果、原生发布和关键功能证据目录保留；中间诊断目录也保留原件，归档按 manifest 原路径可恢复。归档不是其他机器自带材料，需另行复制；不要把审计源码快照重新引入测试搜索。
-
-## 工作区备份
-
-新建 v3 包已包含独立导图及数据库当前保留的全部历史，兼容 v1/v2 原范围；未提交草稿明确排除。格式、预算、恢复事务、验证与剩余边界见 [v3 交付约束](mindmap-backup-v3.md)。
-
-## 版本历史 UI
-
-本次新增历史列表、只读预览和明确确认后的新 revision 恢复；保存异常/草稿保护、20 版淘汰、崩溃恢复与 AI/MCP 适配范围见[专项规则与验证](mindmap-history.md)。此前内部快照不代表此前已有该 UI。

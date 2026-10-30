@@ -21,7 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mindmap-validati
 node scripts/summarize-mindmap-memory.mjs docs/audit/mindmap-natural-unique
 ```
 
-`natural-soak` 每轮开 4800 节点图、确认合成文字、保存、撤销重做再关图；自然采集各 PID 私有内存/工作集、JS、DOM、Worker/URL，无强制 GC。末尾保留未确认文字，经正常 HWND 关闭后只读核对保存结果。关闭观察器记录阶段，30 秒外部等待不放宽 20 秒产品预算。`heap-diagnostic` 用独立进程预热历史、12 次开关，再做终点 snapshot；不能代替自然取样。`summarize-markdown-heap.py` 和 `trace-markdown-ownership.mjs` 也识别导图会话/历史/测量缓存；可达大小和最短路径不是独占 retained size。最新结果见[性能续测](mindmap-desktop-performance-continuation.md)。
+`natural-soak` 每轮开 4800 节点图、确认合成文字、保存、撤销重做再关图；自然采集各 PID 私有内存/工作集、JS、DOM、Worker/URL，无强制 GC。末尾保留未确认文字，经正常 HWND 关闭后只读核对保存结果。关闭观察器记录阶段，30 秒外部等待不放宽 20 秒产品预算。`heap-diagnostic` 用独立进程预热历史、12 次开关，再做终点 snapshot；不能代替自然取样。`summarize-markdown-heap.py` 和 `trace-markdown-ownership.mjs` 也识别导图会话/历史/测量缓存；可达大小和最短路径不是独占 retained size。最新结果见[性能续测](mindmap-performance.md#mindmap-desktop-performance-continuation)。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-markdown-t14-desktop.ps1 -Attempt 1 -SkipPerformance
@@ -52,7 +52,7 @@ NSIS 构建用 run-markdown-t14-package.ps1，新 CandidateTag/ResultName/LogNam
 
 独立导图历史：`src/mindmap/versionHistory.ts`、`VersionHistoryPanel.tsx`、`versionHistoryTools.ts`、`repository.ts` 与 `src-tauri/src/mindmap.rs`。专项桌面用新 Attempt，`-Driver scripts/mindmap-desktop-suite.mjs -Phases @('history','history-crash-ready','history-crash-recover','history-reopen')`；只有 crash-ready 阶段在身份复核后故意结束合成进程，其余正常关闭。数据/状态规则见 [mindmap-history](mindmap-history.md)。
 
-MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](../mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。Full runner 新增 capability CSV 一致性检查，共 10 项。阶段 1 尚未全部验收，不代表全部宿主或全部功能可操作。持久操作实现/容量与无损终态维护见 application/operationRepository.ts、迁移 0018–0020 与 mcp/architecture.md 的可靠性细则；后续只能追加 0021+。桌面专项的 features、crash-ready、crash-recover、reopen、lifecycle 必须按顺序，构建串行；真实宿主独立验证环境及证据边界见 MCP 报告。
+MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](../mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。当前统一检查项及 Full 范围以[开发指南](../DEVELOPMENT.md#启动与检查)和 `scripts/run-checks.ps1` 为准，历史报告按当轮项数解释。阶段 1 尚未全部验收，不代表全部宿主或全部功能可操作。持久操作实现/容量与无损终态维护见 application/operationRepository.ts、迁移 0018–0020 与 mcp/architecture.md 的可靠性细则；后续只能追加 0021+。桌面专项的 features、crash-ready、crash-recover、reopen、lifecycle 必须按顺序，构建串行；真实宿主独立验证环境及证据边界见 MCP 报告。
 
 Markdown + 独立导图 MCP 闭环回归：`src/application/mindmapCommands.test.ts`（同库持久 ledger、严格契约、原任务恢复/取消/授权与批量撤销）；`scripts/mcp-documents.mjs`（SDK 外部进程、真实 Codex discovery、原生源文件）；`scripts/check-mcp-documents.py`（隔离正常退出后物理回读）。隔离运行：
 

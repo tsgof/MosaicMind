@@ -31,7 +31,7 @@ UI 使用原生模态对话框、Tab 焦点约束/Escape、命名列表/只读�
 
 `versionHistoryTools.ts` 提供标准 `tools/list` / `tools/call` 方法适配器 `mindmap_version_history`，Zod 参数/结果 schema，版本 1。open/preview/status/request_restore/confirm/retry/cancel/close 与 UI 共用 `workspace.versions` 和原保存协调器。返回预览令牌、会话、来源/head、本地版本、operationId、保存状态、新 revision 与结构化错误。恢复前需要导图范围授权；模型提交 token 不等于人工确认，宿主必须通过独立 humanConfirmed 回调核验用户确认，默认拒绝。retry 仅续办 pending 的原历史请求；cancel 仅取消读取，不撤销已提交写入。
 
-仓库目前提供方法适配器，未安装外部 MCP transport/宿主。外部宿主授权、人工确认回传和实际跨进程一致性待验，不能宣传为已运行的完整 MCP 服务。
+该方法适配器尚未注册到正式外部 MCP 工具链。仓库已有 named-pipe/stdio 传输和独立导图核心工具，范围见 [MCP 架构](../mcp/architecture.md)；历史恢复的宿主授权、人工确认回传和实际跨进程一致性仍待接入/验收，不能将局部适配器视为正式工具已开放。
 
 ## 验证与限制
 
