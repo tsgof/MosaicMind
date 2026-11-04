@@ -3,6 +3,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { FileText, LockKeyhole } from 'lucide-react';
 import type { Topic } from './domain';
 import type { MindmapWorkspace } from './workspace';
+import { markdownSettings } from '../editor/markdownSettings';
 export type TopicFlowNode = Node<
   {
     topic: Topic;
@@ -101,6 +102,21 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
               if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 e.preventDefault();
                 workspace.addRelative('sibling', true);
+              }
+              if (e.key === 'Tab') {
+                const current = workspace.get();
+                if (
+                  !e.ctrlKey &&
+                  !e.metaKey &&
+                  !e.altKey &&
+                  current?.operationMode &&
+                  !markdownSettings.getState().value.tabMovesFocus
+                ) {
+                  e.preventDefault();
+                  if (e.shiftKey) workspace.levelUpEdit();
+                  else workspace.addRelative('child', true);
+                }
+                return;
               }
               if (e.key === 'Escape') {
                 e.preventDefault();

@@ -22,6 +22,7 @@ import {
   type ViewState,
 } from './repository';
 import { computeLayout, type LayoutTopic } from './layout';
+import { structureMove } from './keyboard';
 
 export type SavePhase = 'saved' | 'dirty' | 'saving' | 'unknown' | 'conflict' | 'error' | 'recoveryHold';
 export interface EndpointEdit {
@@ -459,6 +460,17 @@ export class MindmapWorkspace {
     this.select([added.id]);
     this.beginEdit(added.id);
     return true;
+  }
+  /** Structure mode Shift+Tab: promote the edited (or selected) topic one level in a single undo step. */
+  levelUpEdit() {
+    const s = this.get();
+    if (!s || !this.canEdit()) return false;
+    const topicId = s.edit?.topicId ?? s.view.selection[0];
+    if (!topicId) return false;
+    const gestureKey = s.edit ? `relative:${uid()}` : null;
+    if (s.edit && !this.finishEdit(true, gestureKey)) return false;
+    const move = structureMove(this.get()!.document, [topicId], 'levelUp');
+    return !!move && this.command(move, gestureKey);
   }
   input(text: string) {
     const s = this.get();

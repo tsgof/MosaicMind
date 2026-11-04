@@ -12,7 +12,7 @@ afterEach(() => {
   workspaces.forEach((w) => w.dispose());
   workspaces.length = 0;
 });
-async function setup() {
+async function setup(prepare?: (workspace: MindmapWorkspace) => string) {
   const port: MindmapRepository = {
       versions: async () => ({ mapId: "", currentRevision: 0, items: [] }), version: async () => { throw Error("not found"); },
     list: async () => ({ items: [], more: false }),
@@ -36,7 +36,8 @@ async function setup() {
   const workspace = new MindmapWorkspace(port);
   workspaces.push(workspace);
   await workspace.create(null);
-  const topic = workspace.get()!.document.topics[0]!;
+  const topicId = prepare ? prepare(workspace) : workspace.get()!.document.topics[0]!.id;
+  const topic = workspace.get()!.document.topics.find((t) => t.id === topicId)!;
   workspace.beginEdit(topic.id);
   const props: ComponentProps<typeof TopicNode> = {
     id: topic.id,
@@ -118,6 +119,34 @@ describe('topic input ownership and candidate guards', () => {
     expect(workspace.get()!.document.topics).toHaveLength(1);
     expect(workspace.get()!.edit?.text).toBe('父主题');
     expect(fireEvent.keyDown(input, { key: 'Enter', shiftKey: true, keyCode: 13 })).toBe(true);
+  });
+  it('creates a child topic with Tab only in explicit structure mode', async () => {
+    const { workspace, input } = await setup();
+    act(() => { workspace.mode(true); });
+    fireEvent.change(input, { target: { value: '父主题' } });
+    expect(fireEvent.keyDown(input, { key: 'Tab', keyCode: 9 })).toBe(false);
+    expect(workspace.get()!.document.topics).toHaveLength(2);
+    expect(workspace.get()!.document.topics[0]!.text).toBe('父主题');
+    expect(workspace.get()!.edit?.topicId).not.toBe(workspace.get()!.document.rootId);
+  });
+  it('promotes the edited topic with Shift+Tab only in explicit structure mode', async () => {
+    const { workspace, input } = await setup((w) => {
+      w.command({ type: 'add', parentId: w.get()!.document.rootId });
+      w.command({ type: 'add', parentId: w.get()!.document.topics.at(-1)!.id });
+      return w.get()!.document.topics.at(-1)!.id;
+    });
+    const leaf = workspace.get()!.edit!.topicId;
+    fireEvent.change(input, { target: { value: '待提升' } });
+    expect(fireEvent.keyDown(input, { key: 'Tab', shiftKey: true, keyCode: 9 })).toBe(true);
+    expect(workspace.get()!.document.topics.find((t) => t.id === leaf)!.parentId).toBe(workspace.get()!.document.topics[1]!.id);
+    act(() => { workspace.mode(true); });
+    const before = workspace.get()!.history.length;
+    expect(fireEvent.keyDown(input, { key: 'Tab', shiftKey: true, keyCode: 9 })).toBe(false);
+    const after = workspace.get()!;
+    expect(after.document.topics.find((t) => t.id === leaf)!.parentId).toBe(after.document.rootId);
+    expect(after.edit).toBeNull();
+    expect(after.history).toHaveLength(before + 1);
+    expect(after.document.topics).toHaveLength(3);
   });
   it('preserves local undo keys and cancels the unconfirmed value with Escape', async () => {
     const { workspace, input } = await setup();

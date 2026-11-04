@@ -6,7 +6,7 @@ const port = Number(process.env.MOSAICMIND_CDP_PORT ?? 19421);
 const devUrl = process.env.MOSAICMIND_DEV_URL ?? 'http://127.0.0.1:1420';
 const width = Number(process.env.MOSAICMIND_VIEWPORT_WIDTH ?? 390);
 const height = Number(process.env.MOSAICMIND_VIEWPORT_HEIGHT ?? 844);
-const tabs = ['笔记', '画布', '思维导图', '知识图谱', '时间线'];
+const tabs = ['文档', '思维导图', '知识画布', '实体导图', '知识图谱', '时间线'];
 const cdpRequestTimeoutMs = Number(process.env.MOSAICMIND_CDP_TIMEOUT_MS ?? 8000);
 const cdpRetryCount = Number(process.env.MOSAICMIND_CDP_RETRIES ?? 2);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

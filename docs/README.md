@@ -19,6 +19,7 @@
 | 范围 | 主文档与配套材料 |
 |---|---|
 | 全产品模块边界、三类文档实现与 DSH 式插件化目标 | [架构方案](ARCHITECTURE_PLAN.md)，含当前代码证据与渐进调整顺序 |
+| 后端模块化、WorkspaceRuntime、官方静态模块与 UI Shell 的综合说明 | [重构执行方案](REFACTOR_EXECUTION_PLAN.md)；用于串联现有任务，不另设状态、依赖、估算或验收标准 |
 | 实施顺序、任务卡、检查组与回退 | [开发计划](DEVELOPMENT_PLAN.md)；[任务台账](development-tasks.json)维护状态、依赖、负责人和证据 |
 | 现有 AI/MCP 架构、授权、生命周期与阶段门槛 | [MCP 架构](mcp/architecture.md)；[能力覆盖 CSV](mcp/capabilities.csv)，用 `python scripts/mcp-capabilities.py --check` 校验，按动作筛选 |
 | MCP 配置、宿主兼容与复现 | [客户端接入](mcp/clients.md)；[验证边界](mcp/verification.md) |

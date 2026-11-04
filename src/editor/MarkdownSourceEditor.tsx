@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { useStore } from 'zustand';
 import { Compartment, EditorState, Transaction, type StateEffect } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, type KeyBinding } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, undo, redo, undoDepth, redoDepth, indentWithTab, insertNewlineAndIndent, isolateHistory } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, undo, redo, undoDepth, redoDepth, insertNewlineAndIndent, isolateHistory } from '@codemirror/commands';
 import { markdown, markdownLanguage, insertNewlineContinueMarkupCommand, deleteMarkupBackward } from '@codemirror/lang-markdown';
 import { syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
@@ -12,9 +12,9 @@ import type { WorkspaceStore } from '../state/workspace';
 import { sourceHistory } from './sourceHistory';
 import { focusMarkdownInput, nativeMarkdownInput, needsNativeMarkdownInput } from './nativeMarkdownInput';
 import { MarkdownPreview } from './MarkdownPreview';
-import { formatActions, markdownCommand, type MarkdownCommand } from './markdownCommands';
+import { formatActions, markdownCommand, markdownTab, type MarkdownCommand } from './markdownCommands';
 import { markdownSearch, showMarkdownSearch } from './markdownSearch';
-import { markdownSettings, editorFonts } from './markdownSettings';
+import { markdownSettings, editorFonts, indentString } from './markdownSettings';
 import { sourceStats, validMapping, type OutlineEntry } from './markdownDerived';
 import { blockPosition, connectMarkdownScroll, previewBlock, previewLocations } from './markdownScroll';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
@@ -36,6 +36,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
   const appearanceConfig = useRef(new Compartment());
   const inputConfig = useRef(new Compartment());
   const displayConfig = useRef(new Compartment());
+  const indentConfig = useRef(new Compartment());
   const liveExtension = useRef<ReturnType<typeof liveMarkdown>>([]);
   const scrollAnchor = useRef<StateEffect<unknown> | null>(null);
   const readingAnchor = useRef<number | null>(null);
@@ -131,6 +132,11 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
     return () => { stopped = true; unlisten?.(); };
   }, [store]);
   useEffect(() => { void settings.getState().load(); }, [settings]);
+  const tabStep = (target: EditorView, shift: boolean) => {
+    const value = settings.getState().value;
+    if (value.tabMovesFocus) return false;
+    return markdownTab(shift, () => ({ onList: value.tabOnList, unit: indentString(value) }))(target);
+  };
   useEffect(() => {
     const session = store.getState().session;
     if (!parent.current || !session || session.draft.content.format !== 'markdown') return;
@@ -146,7 +152,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       state: EditorState.create({ doc: session.draft.content.source, extensions: [
         history(), source.extensions, drawSelection(), highlightActiveLine(), EditorState.allowMultipleSelections.of(true),
         displayConfig.current.of(lineNumbers()),
-        markdown({ base: markdownLanguage, extensions: markdownPlainRuns, addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentUnit.of('  '), syntaxHighlighting(HighlightStyle.define([
+        markdown({ base: markdownLanguage, extensions: markdownPlainRuns, addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
           { tag: tags.heading, color: 'var(--accent)', fontWeight: 'bold' },
           { tag: [tags.emphasis, tags.strong], color: 'var(--warning)' },
           { tag: [tags.link, tags.url], color: 'var(--ai)' },
@@ -159,7 +165,8 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
           { key: 'Mod-i', run: target => { if (target.composing || !canEdit.current) return false; return markdownCommand('italic')(target); } },
           { key: 'Enter', run: target => !target.composing && canEdit.current && (insertNewlineContinueMarkupCommand({ nonTightLists: false })(target) || insertNewlineAndIndent(target)) },
           { key: 'Backspace', run: target => !target.composing && canEdit.current && deleteMarkupBackward(target) },
-          indentWithTab, ...closeBracketsKeymap, ...historyKeymap, ...defaultKeymap,
+          { key: 'Tab', run: target => tabStep(target, false), shift: target => tabStep(target, true) },
+          ...closeBracketsKeymap, ...historyKeymap, ...defaultKeymap,
         ] satisfies KeyBinding[]).map(binding => ({ ...binding,
           ...(binding.run ? { run: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.run!(target) } : {}),
           ...('shift' in binding && binding.shift ? { shift: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.shift!(target) } : {}),
@@ -243,6 +250,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
         EditorView.theme({ '.cm-scroller': { fontFamily: editorFonts[appearance.font], fontSize: `${appearance.fontSize}px` },
           '.cm-content': { maxWidth: `${appearance.width}px`, margin: '0 auto', width: '100%' } }),
       ]));
+      effects.push(indentConfig.current.reconfigure(indentUnit.of(indentString(appearance))));
       if (scrollAnchor.current && mode !== 'preview') { effects.push(scrollAnchor.current); scrollAnchor.current = null; }
       instance.dispatch({ effects });
       appliedInput.current = compatibleInput;

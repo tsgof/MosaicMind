@@ -2,7 +2,7 @@
 
 日期：2026-10-29。状态：**架构改进提案，尚未实施**。本轮交付文档及现有测试的定向复验；不变更产品实现、数据库、v1 契约或发布结论。
 
-落实本提案时使用[可执行开发计划](DEVELOPMENT_PLAN.md)及[任务台账](development-tasks.json)：任务卡、依赖、检查组、完成标准与回退方式统一在该入口维护。
+落实本提案时使用[可执行开发计划](DEVELOPMENT_PLAN.md)及[任务台账](development-tasks.json)：任务卡、依赖、检查组、工作量、状态与回退方式以该处为准。[重构执行方案](REFACTOR_EXECUTION_PLAN.md)串联相关工作包，不能取代任务台账或本架构文档的边界决策。
 
 本文维护全产品模块边界、跨域数据流、改造顺序和架构验收。已实现状态仍以 [STATUS](STATUS.md) 为准；不可破坏的行为以 [CONTRACTS](CONTRACTS.md) 为准；AI 专项沿用 [ADR](AI_PLUGIN_ARCHITECTURE.md)、[R1-A](ai/R1A_SPEC.md)及[持久化设计](ai/PERSISTENCE_DESIGN.md)，不在这里另建提案状态机。R2/R3 仍为按需研究，不因本计划而启动。
 

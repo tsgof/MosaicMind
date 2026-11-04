@@ -59,13 +59,18 @@ describe('credentials, budget and privacy', () => {
   });
 
   it('enforces per-request and monthly budgets and records usage totals', () => {
-    const ledger = new UsageLedger();
-    ledger.record({ id: '1', projectId: 'p', providerId: 'test', model: 'economy-chat', inputTokens: 1, outputTokens: 1, cost: 0.5, createdAt: '2026-10-13T00:00:00Z' });
-    expect(ledger.monthlyTotal(new Date('2026-10-13T12:00:00Z'))).toBe(0.5);
-    expect(() => assertBudget({ strategy: 'economy', monthlyBudget: 1, perRequestBudget: 0.1 }, { currency: 'USD', inputTokens: 1, outputTokens: 1, amount: 0.2, model: 'm', pricingAvailable: true }, 0)).toThrowError(ProviderError);
-    const manager = new BudgetManager({ strategy: 'economy', monthlyBudget: 1, perRequestBudget: 1 }, ledger);
-    manager.check({ currency: 'USD', inputTokens: 1, outputTokens: 1, amount: 0.2, model: 'm', pricingAvailable: true });
-    expect(manager.usage().monthlyUsed).toBe(0.5);
+    vi.useFakeTimers({ now: new Date('2026-10-13T12:00:00Z') });
+    try {
+      const ledger = new UsageLedger();
+      ledger.record({ id: '1', projectId: 'p', providerId: 'test', model: 'economy-chat', inputTokens: 1, outputTokens: 1, cost: 0.5, createdAt: '2026-10-13T00:00:00Z' });
+      expect(ledger.monthlyTotal(new Date('2026-10-13T12:00:00Z'))).toBe(0.5);
+      expect(() => assertBudget({ strategy: 'economy', monthlyBudget: 1, perRequestBudget: 0.1 }, { currency: 'USD', inputTokens: 1, outputTokens: 1, amount: 0.2, model: 'm', pricingAvailable: true }, 0)).toThrowError(ProviderError);
+      const manager = new BudgetManager({ strategy: 'economy', monthlyBudget: 1, perRequestBudget: 1 }, ledger);
+      manager.check({ currency: 'USD', inputTokens: 1, outputTokens: 1, amount: 0.2, model: 'm', pricingAvailable: true });
+      expect(manager.usage().monthlyUsed).toBe(0.5);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('requires a confirmation before marking a cloud operation approved', () => {

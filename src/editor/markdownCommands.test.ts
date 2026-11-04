@@ -4,7 +4,7 @@ import { history, undo, redo, indentMore, indentLess, insertNewlineAndIndent, is
 import { markdown, markdownLanguage, insertNewlineContinueMarkupCommand } from '@codemirror/lang-markdown';
 import { insertBracket } from '@codemirror/autocomplete';
 import { markdownContent } from '../domain/noteContent';
-import { markdownCommand, formatActions } from './markdownCommands';
+import { markdownCommand, markdownTab, formatActions } from './markdownCommands';
 import { sourceHistory } from './sourceHistory';
 
 function editor(original: string, anchor = 0, head = anchor) {
@@ -15,6 +15,38 @@ function editor(original: string, anchor = 0, head = anchor) {
   return { target, source: () => state.field(source.source), content, command: (command: StateCommand) => command(target),
     select: (ranges: [number, number][]) => { state = state.update({ selection: EditorSelection.create(ranges.map(([a, h]) => EditorSelection.range(a, h))) }).state; } };
 }
+describe('Tab list demote and promote', () => {
+  const demote = { onList: 'demote' as const, unit: '  ' };
+  it('demotes list rows, deepens quotes and indents plain rows in one undo step', () => {
+    const original = '- 甲\n> 引用\n段落\n';
+    const e = editor(original); e.select([[2, 2], [6, 6], [10, 10]]);
+    expect(e.command(markdownTab(false, () => demote))).toBe(true);
+    expect(e.source()).toBe('  - 甲\n> > 引用\n  段落\n');
+    e.command(undo); expect(e.source()).toBe(original);
+  });
+  it('promotes list rows, flattens one quote level and outdents plain rows', () => {
+    const original = '  - 甲\n> > 引用\n  段落\n';
+    const e = editor(original); e.select([[4, 4], [9, 9], [15, 15]]);
+    expect(e.command(markdownTab(true, () => demote))).toBe(true);
+    expect(e.source()).toBe('- 甲\n> 引用\n段落\n');
+    e.command(undo); expect(e.source()).toBe(original);
+  });
+  it('keeps fenced code on plain indentation and consumes an empty promote', () => {
+    const e = editor('```\n> 甲\n```\n'); e.select([[5, 5]]);
+    e.command(markdownTab(false, () => demote));
+    expect(e.source()).toBe('```\n  > 甲\n```\n');
+    const f = editor('段落\n'); f.select([[2, 2]]);
+    expect(f.command(markdownTab(true, () => demote))).toBe(true);
+    expect(f.source()).toBe('段落\n');
+  });
+  it('delegates to plain indent and outdent when tabOnList is indent', () => {
+    const e = editor('- 甲\n'); e.select([[2, 2]]);
+    e.command(markdownTab(false, () => ({ onList: 'indent', unit: '    ' })));
+    expect(e.source()).toBe('  - 甲\n');
+    e.command(markdownTab(true, () => ({ onList: 'indent', unit: '    ' })));
+    expect(e.source()).toBe('- 甲\n');
+  });
+});
 describe('local Markdown commands and complete source fidelity', () => {
   it.each([
     ['bold', '**正文**'], ['italic', '*正文*'], ['strike', '~~正文~~'], ['inlineCode', '`正文`'], ['link', '[正文](https://example.com)'],

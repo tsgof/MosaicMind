@@ -5,6 +5,7 @@ import { Bold, Italic, List, ListOrdered, Undo2, Redo2 } from 'lucide-react';
 import { documentSchema, toEditorContent, type Note, type NoteDraft } from '../domain/notes';
 import type { NoteContent } from '../domain/noteContent';
 import type { WorkspaceStore } from '../state/workspace';
+import { markdownSettings } from './markdownSettings';
 
 export function RichTextEditor({
   store,
@@ -21,12 +22,28 @@ export function RichTextEditor({
 }) {
   const [, setToolbarVersion] = useState(0);
   const panel = useRef<HTMLElement>(null);
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor(
     {
       extensions: [StarterKit.configure({ link: false })],
       content: toEditorContent(draft.content.document),
       editable: !disabled,
-      editorProps: { attributes: { 'aria-label': '笔记正文', class: 'prose-editor' } },
+      editorProps: {
+        attributes: { 'aria-label': '笔记正文', class: 'prose-editor' },
+        handleKeyDown: (_view, event) => {
+          if (event.key !== 'Tab' || event.isComposing) return false;
+          const instance = editorRef.current;
+          if (!instance || instance.isDestroyed || markdownSettings.getState().value.tabMovesFocus) return false;
+          if (event.shiftKey) {
+            if (!instance.can().liftListItem('listItem')) return false;
+            instance.chain().focus().liftListItem('listItem').run();
+            return true;
+          }
+          if (!instance.can().sinkListItem('listItem')) return false;
+          instance.chain().focus().sinkListItem('listItem').run();
+          return true;
+        },
+      },
       onUpdate: ({ editor: instance }) => {
         if (store.getState().active?.id !== note.id) return;
         const parsed = documentSchema.safeParse(instance.getJSON());
@@ -46,6 +63,7 @@ export function RichTextEditor({
     },
     [note.id],
   );
+  editorRef.current = editor;
 
   useEffect(() => {
     editor?.setEditable(!disabled, false);

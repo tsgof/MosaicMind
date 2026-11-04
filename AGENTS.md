@@ -27,6 +27,6 @@
 - R1/R2 用宿主 principal、明确范围/外发批准及 proposal apply；R2 包只作 installation/hash/scope 归属数据，不引入 synthetic principal/ticket。外部委托不借宿主宽权限。R3 可执行调用才使用内部 client/activation/稳定 Grant/细分能力和逐命令 ticket，descriptor/requiredCapabilities 由宿主注册冻结，descriptorHash 绑定票据与指纹；撤权/重授替换对象与 generation，不扩旧 Action。
 - R1-A 先做真实云端+localhost 传输验证，正式云端前置 G-mini 窄原生认证传输与已保存 key 不返 renderer；完整响应不解决 CORS。完整 G/通用三队列/补全/导出分别验收，不把过渡浏览器路径当认证边界已完成。
 - 提案状态机、CAS/guarded claim、取消/容量、ERD、owner 绑定及 KV 窄原生事务统一见 [持久化设计](docs/ai/PERSISTENCE_DESIGN.md)。先固定 intent/原 ID 再可恢复 claim；不把多调用当原子。unknown/未决/永久身份不删除，先核原回执，不重放不确定 patch；重装不凭 pluginId 接管，数据/任务接管需明确批准，v3 排除须界面告知与独立导出。
-- 内容修改限当前活动对象/同会话/同快照的一次 transaction/undo，沿原协调器；非活动引用只读或新建，不自动切走草稿。自动灰字不改变 Tab/Shift+Tab；默认独立接受，显式选中且开启设置才允许 Tab，IME/多选/弹窗/只读不接管，提供 Tab 焦点模式与帮助。
+- 内容修改限当前活动对象/同会话/同快照的一次 transaction/undo，沿原协调器；非活动引用只读或新建，不自动切走草稿。自动灰字不改变 Tab/Shift+Tab；若实现候选接受能力，只有显式选中候选且启用对应设置时才允许 Tab 接受，并须保护 IME composition、多选、弹窗和只读状态；未实现候选能力时不保留无效设置。提供 Tab 焦点模式与帮助。
 - 社区代码不进主 renderer；仅在 R2 真实缺口后独立研究 WASM/OS 文件网络限权/可取消 RPC，负例失败不开放、不全权限回退，Job Object 不当权限沙箱。安装/启用、读取/外发、提案/应用分别批准，AI 不能自行批准；首期无通用组件树/network.request。
 - 扩展资源须有作用域/配额/取消/disposer，按需激活、失败/停用/升级清理但不清草稿/恢复链；Provider 命名显式选择，不按加载顺序覆盖。模型等待/计算不占唯一串行领域提交入口；schema/上下文按需提供，共享预算/用量，不每键加载全文/工具目录。按阶段验证权限/冲突/幂等/取消/恢复、升级卸载/兼容、UI/AI/MCP 一致性与性能。

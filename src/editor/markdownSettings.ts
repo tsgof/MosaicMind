@@ -10,8 +10,17 @@ export const appearanceSchema = z.object({
   wrap: z.boolean().catch(true), width: z.number().int().min(480).max(1200).catch(800),
   split: z.number().int().min(30).max(70).catch(50), sync: z.boolean().catch(true),
   inputMode: z.enum(['auto', 'standard', 'compatible']).catch('auto'),
+  tabMovesFocus: z.boolean().catch(false),
+  tabOnList: z.enum(['demote', 'indent']).catch('demote'),
+  indentSize: z.number().int().min(1).max(8).catch(2),
+  indentSpaces: z.boolean().catch(true),
 });
 export type MarkdownAppearance = z.infer<typeof appearanceSchema>;
+
+/** Tab / 缩进使用的缩进串（空格或制表符）。 */
+export function indentString(value: MarkdownAppearance): string {
+  return value.indentSpaces ? ' '.repeat(value.indentSize) : '\t';
+}
 export const defaultAppearance = appearanceSchema.parse({});
 export const editorFonts = { mono: 'Consolas, "Microsoft YaHei", monospace', sans: '"Segoe UI", "Microsoft YaHei", sans-serif', serif: 'Georgia, "SimSun", serif' };
 interface Persistence { get<T>(key: string): Promise<T | null>; set(key: string, value: unknown): Promise<void> }

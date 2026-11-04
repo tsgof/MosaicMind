@@ -18,7 +18,12 @@ export function CommandMenu({ entries, context, close, labelledBy }: { entries: 
     if (!menu) return;
     const items = Array.from(menu.querySelectorAll<HTMLElement>(':scope > [role="menuitem"]'));
     const index = items.indexOf(target);
-    if (event.key === 'Tab') { close(); return; }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const next = items[(Math.max(index, 0) + (event.shiftKey ? -1 : 1) + items.length) % items.length];
+      next?.focus();
+      return;
+    }
     if (event.key === 'Escape' || event.key === 'ArrowLeft') {
       event.preventDefault(); event.stopPropagation();
       if (submenu !== null) { const parent = ref.current?.querySelector<HTMLElement>(`[data-submenu="${submenu}"]`); setSubmenu(null); parent?.focus(); }

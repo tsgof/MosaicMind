@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { redo, undo, undoDepth } from '@codemirror/commands';
@@ -47,6 +47,30 @@ async function show(source: string, drafts?: MemoryDrafts) {
   return { store, settings, body, editor, save, content, ...ui };
 }
 function find(body: HTMLElement, replace = false) { fireEvent.keyDown(body, { key: replace ? 'h' : 'f', code: replace ? 'KeyH' : 'KeyF', ctrlKey: true }); }
+
+it('routes Tab through the selected editor mode and leaves IME composition untouched', async () => {
+  const { editor, body, settings, store } = await show('段落');
+  act(() => editor.dispatch({ selection: { anchor: 2 } }));
+  fireEvent.keyDown(body, { key: 'Tab' });
+  expect(store.getState().draft!.content).toMatchObject({ source: '  段落' });
+
+  await act(async () => { await settings.getState().change({ tabMovesFocus: true }); });
+  const focusTab = createEvent.keyDown(body, { key: 'Tab' });
+  fireEvent(body, focusTab);
+  expect(focusTab.defaultPrevented).toBe(false);
+  const focusShiftTab = createEvent.keyDown(body, { key: 'Tab', shiftKey: true });
+  fireEvent(body, focusShiftTab);
+  expect(focusShiftTab.defaultPrevented).toBe(false);
+  expect(store.getState().draft!.content).toMatchObject({ source: '  段落' });
+
+  await act(async () => { await settings.getState().change({ tabMovesFocus: false }); });
+  act(() => { fireEvent.compositionStart(body); });
+  const composingTab = createEvent.keyDown(body, { key: 'Tab', isComposing: true, keyCode: 229 });
+  fireEvent(body, composingTab);
+  expect(composingTab.defaultPrevented).toBe(false);
+  expect(store.getState().draft!.content).toMatchObject({ source: '  段落' });
+  act(() => { fireEvent.compositionEnd(body); });
+});
 
 it('external patches preserve the mounted editor, CRLF source, mapped selection and one isolated undo unit', async () => {
   const { store, editor, body } = await show('A🧩\r\né  \r\n```unknown\r\nraw\r\n```\r\n');

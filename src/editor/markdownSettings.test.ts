@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { appearanceSchema, createMarkdownSettings, defaultAppearance, markdownSettingsKey } from './markdownSettings';
+import { appearanceSchema, createMarkdownSettings, defaultAppearance, indentString, markdownSettingsKey } from './markdownSettings';
 
 describe('typed SQLite appearance settings', () => {
   it('uses bounded fallback values for corrupt or hostile fields', () => {
     expect(appearanceSchema.parse({ font: 'url(https://evil)', fontSize: 999, wrap: 'yes', width: -1, split: 101, sync: null })).toEqual(defaultAppearance);
+  });
+  it('locks Tab defaults to edit semantics, demoted lists and two-space indentation', () => {
+    expect(defaultAppearance).toMatchObject({ tabMovesFocus: false, tabOnList: 'demote', indentSize: 2, indentSpaces: true });
+    expect(indentString(defaultAppearance)).toBe('  ');
+    const parsed = appearanceSchema.parse({ tabOnList: 'weird', tabAcceptsSuggestion: 'explicit', indentSize: 99, indentSpaces: 'yes', tabMovesFocus: 1 });
+    expect(parsed).toMatchObject({ tabOnList: 'demote', indentSize: 2, indentSpaces: true, tabMovesFocus: false });
+    expect(parsed).not.toHaveProperty('tabAcceptsSuggestion');
   });
   it('does not allow asynchronous loading to overwrite an already applied setting', async () => {
     let resolve!: (value: null) => void;

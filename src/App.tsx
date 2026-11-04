@@ -10,6 +10,7 @@ import { TaskStatus } from './workbench/TaskStatus';
 import { DocumentContext } from './workbench/DocumentContext';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
 import { NoteInspector } from './editor/NoteInspector';
+import { markdownSettings } from './editor/markdownSettings';
 import { ChevronDown, CircleHelp, FilePlus2, FolderOpen, GitBranch, Grid2X2, MessageSquareWarning, Moon, Network, PanelLeft, PanelRightClose, PanelRightOpen, Plus, Search, Settings, SlidersHorizontal, Sparkles, Sun, Trash2, X, Paperclip, Star, Archive, CalendarClock } from 'lucide-react';
 import { NoteLibrary } from './NoteLibrary';
 import { MarkdownImportControl } from './MarkdownImportDialog';
@@ -197,6 +198,20 @@ export function App({
   const historyRef = useRef<{ open(): void }>(null);
   const noteVisible = activeTab === 'notes' && navItem === 'notes';
   const mapVisible = activeTab === 'standalone' && navItem === 'notes';
+  const tabMovesFocus = useStore(markdownSettings).value.tabMovesFocus;
+  useEffect(() => {
+    void markdownSettings.getState().load();
+  }, []);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyM' && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        void markdownSettings.getState().change({ tabMovesFocus: !markdownSettings.getState().value.tabMovesFocus });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   useEffect(() => {
     if (!backups) return;
     const refreshed = new Set<string>();
@@ -212,13 +227,20 @@ export function App({
     };
     sync(); return backups.subscribe(sync);
   }, [backups, store, mindmaps, core, onProjectsChanged]);
-  const showMindmap = () => { setActiveTab('standalone'); setNavItem('notes'); };
-  const showDocument = () => {
+  const flushCanvasBeforeLeaving = useCallback(async () => {
+    if (activeTab !== 'canvas' || !viewStore) return true;
+    try { await viewStore.getState().flushPending(); return true; }
+    catch { return false; }
+  }, [activeTab, viewStore]);
+  const showMindmap = async () => { if (!await flushCanvasBeforeLeaving()) return; setActiveTab('standalone'); setNavItem('notes'); };
+  const showDocument = async (): Promise<boolean> => {
+    if (!await flushCanvasBeforeLeaving()) return false;
     setActiveTab('notes'); setNavItem('notes');
     setSelectedEntity(null); setSelectedRelation(null); setSelectedAsset(null); setSelectedEvent(null);
     const scope = store.getState().projectId;
     if (scope !== undefined) { viewStore?.getState().setProject(scope); localStorage.setItem('mosaicmind-project', scope ?? '__unassigned'); }
     viewStore?.getState().setView('notes');
+    return true;
   };
   useEffect(() => {
     const media = window.matchMedia('(max-width: 1050px)');
@@ -226,8 +248,8 @@ export function App({
     media.addEventListener('change', fold);
     return () => media.removeEventListener('change', fold);
   }, []);
-  useEffect(() => { connections?.setNavigation(kind => { setActiveTab(kind === 'mindmap' ? 'standalone' : 'notes'); setNavItem('notes'); }); return () => connections?.setNavigation(undefined); }, [connections]);
-  const focusSearch = () => { setSearchOpen(true); setCollapsed(false); showDocument(); requestAnimationFrame(() => searchRef.current?.focus()); };
+  useEffect(() => { connections?.setNavigation(async kind => { if (!await flushCanvasBeforeLeaving()) return; setActiveTab(kind === 'mindmap' ? 'standalone' : 'notes'); setNavItem('notes'); }); return () => connections?.setNavigation(undefined); }, [connections, flushCanvasBeforeLeaving]);
+  const focusSearch = async () => { if (!await showDocument()) return; setSearchOpen(true); setCollapsed(false); requestAnimationFrame(() => searchRef.current?.focus()); };
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
@@ -244,6 +266,7 @@ export function App({
     if (!library || assetImportLock.current || closing) return;
     assetImportLock.current = true; cancelAssetImport.current = false;
     const job = (async () => {
+    if (!await flushCanvasBeforeLeaving()) { assetImportLock.current = false; return; }
     setNavItem('assets');
     const targetProjectId = projectId ?? null;
     setImporting(true);
@@ -279,6 +302,7 @@ export function App({
   };
   const activeId = active?.id;
   const selectProject = async (value: string) => {
+    if (!await flushCanvasBeforeLeaving()) return;
     const nextProject = value === '__unassigned' ? null : value;
     await store.getState().setProjectId(nextProject);
     localStorage.setItem('mosaicmind-project', nextProject ?? '__unassigned');
@@ -376,7 +400,8 @@ export function App({
     setSelectedAsset(null);
     viewStore?.getState().select({ entityIds: [], relationIds: [], assetIds: [], eventIds: [event.id] });
   };
-  const openNoteFromView = (noteId: string) => {
+  const openNoteFromView = async (noteId: string) => {
+    if (!await flushCanvasBeforeLeaving()) return;
     void store.getState().openNote(noteId).then(() => {
       if (store.getState().active?.id !== noteId) return;
       setSelectedAsset(null); setSelectedEntity(null); setSelectedRelation(null); setSelectedEvent(null); showDocument();
@@ -400,7 +425,7 @@ export function App({
   const tabs = [
     { id: 'notes', label: '文档', icon: FilePlus2 },
     ...(mindmaps ? [{ id: 'standalone', label: '思维导图', icon: GitBranch }] : []),
-    { id: 'canvas', label: '画布', icon: Grid2X2 },
+    { id: 'canvas', label: '知识画布', icon: Grid2X2 },
     { id: 'mindmap', label: '实体导图', icon: GitBranch },
     { id: 'graph', label: '知识图谱', icon: Network },
     { id: 'timeline', label: '时间线', icon: SlidersHorizontal },
@@ -425,10 +450,10 @@ export function App({
           <FileWorkbench store={store} projects={projects} mindmaps={mindmaps} showMindmap={showMindmap} visibleObject={mapVisible ? 'mindmap' : noteVisible ? 'document' : navItem === 'review' ? 'review' : navItem === 'assets' ? 'assets' : 'knowledge'} showDocument={showDocument} openImport={() => importRef.current?.open()} openExport={mode => { exportRef.current?.open(); void store.getState().documentExport.getState().start(mode); }} openAssets={() => fileInputRef.current?.click()} openBackup={() => setBackupOpen(true)} openHistory={() => historyRef.current?.open()} onDelete={setConfirmDelete} search={focusSearch} controlRef={filesRef} hasBackups={!!backups} hasHistory={!!library} hasAssets={!!library}/>
           <div className="project-control"><select disabled={busy} className="project-switch" aria-label="当前项目" value={projectId ?? '__unassigned'} onChange={event => event.target.value === '__create' ? setProjectFormOpen(true) : void selectProject(event.target.value)}><option value="__unassigned">未归属内容</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}{core && <option value="__create">＋ 新建项目</option>}</select><ChevronDown size={13}/></div>
         </div>
-        <nav className="global-views" role="tablist" aria-label="工作视图">{tabs.map(tab => { const Icon = tab.icon; return <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id && navItem === 'notes'} aria-current={activeTab === tab.id && navItem === 'notes' ? 'page' : undefined} disabled={tab.id !== 'notes' && tab.id !== 'standalone' && !(explorer && viewStore)} title={tab.id === 'mindmap' ? '实体关系的树状投影' : tab.label} onClick={() => { setNavItem('notes'); setActiveTab(tab.id as typeof activeTab); if (tab.id !== 'standalone') viewStore?.getState().setView(tab.id as ViewKind); setSelectedEntity(null); setSelectedRelation(null); setSelectedAsset(null); setSelectedEvent(null); }}><Icon size={16}/><span>{tab.label}</span></button>; })}</nav>
+        <nav className="global-views" role="tablist" aria-label="工作视图">{tabs.map(tab => { const Icon = tab.icon; return <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id && navItem === 'notes'} aria-current={activeTab === tab.id && navItem === 'notes' ? 'page' : undefined} disabled={tab.id !== 'notes' && tab.id !== 'standalone' && !(explorer && viewStore)} title={tab.id === 'mindmap' ? '实体关系的树状投影' : tab.label} onClick={async () => { if (tab.id !== activeTab && !await flushCanvasBeforeLeaving()) return; setNavItem('notes'); setActiveTab(tab.id as typeof activeTab); if (tab.id !== 'standalone') viewStore?.getState().setView(tab.id as ViewKind); setSelectedEntity(null); setSelectedRelation(null); setSelectedAsset(null); setSelectedEvent(null); }}><Icon size={16}/><span>{tab.label}</span></button>; })}</nav>
         <div className="top-actions">
           <button type="button" className="icon-button" title="搜索已保存笔记 Ctrl+K" aria-label="工作区搜索" onClick={focusSearch}><Search size={17}/></button>
-          {ai && <button type="button" className="icon-button" title="AI 审核" aria-label="AI 审核" onClick={() => setNavItem('review')}><Sparkles size={17}/></button>}
+          {ai && <button type="button" className="icon-button" title="AI 审核" aria-label="AI 审核" onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><Sparkles size={17}/></button>}
           {connections && <button type="button" className="icon-button" title="AI 与外部连接" aria-label="AI 与外部连接" onClick={() => setConnectionsOpen(true)}><Network size={17}/></button>}
           <button type="button" className="icon-button" title="工作台设置" aria-label="设置" onClick={() => setSettingsOpen(true)}><Settings size={17}/></button>
           <button type="button" className="icon-button" title={theme === 'dark' ? '切换浅色主题' : '切换深色主题'} aria-label={theme === 'dark' ? '切换浅色主题' : '切换深色主题'} onClick={toggleTheme}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>
@@ -451,13 +476,13 @@ export function App({
           <div className="sidebar-heading"><span>文档库</span><button type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></button></div>
           <label className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><input ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></label>
           <nav className="nav-list" aria-label="内容范围">
-            <button type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { showDocument(); void store.getState().setView('notes'); }}><FilePlus2 size={16}/><span>全部文档</span></button>
-            {library && <button type="button" className={navItem === 'assets' ? 'active' : ''} onClick={() => setNavItem('assets')}><Paperclip size={16}/><span>素材库</span></button>}
+            <button type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></button>
+            {library && <button type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></button>}
             {core && <button type="button" onClick={() => setProjectFormOpen(true)}><FolderOpen size={16}/><span>新建项目</span></button>}
-            {ai && <button type="button" className={navItem === 'review' ? 'active' : ''} onClick={() => setNavItem('review')}><MessageSquareWarning size={16}/><span>AI 审核</span></button>}
+            {ai && <button type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></button>}
           </nav>
           <NoteLibrary store={store} onOpen={showDocument} onRename={() => filesRef.current?.rename()}/>
-          <div className="sidebar-lower"><button className="trash-link" type="button" onClick={() => { showDocument(); void store.getState().setView('trash'); }}><Trash2 size={15}/>回收站</button></div>
+          <div className="sidebar-lower"><button className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</button></div>
         </aside>
         <main className="main-panel">
           {mindmaps && <div className="map-host" hidden={!mapVisible}><MindmapWorkbench workspace={mindmaps} noteStore={store} projectId={projectId ?? null} projectName={projects.find(p => p.id === projectId)?.name ?? '未归属内容'}/></div>}
@@ -570,8 +595,9 @@ export function App({
       </div>
       <footer className="statusbar">
         <span aria-live="polite">
-          {mapVisible ? '独立思维导图 · 保存与布局状态见导图底栏' : noteVisible && active ? active.deletedAt ? '回收站 · 正文只读' : '正文 · ' + statusText : navItem === 'assets' ? '素材库 · 本机存储' : navItem === 'review' ? 'AI 审核 · 上传需确认' : activeTab !== 'notes' ? '知识视图 · 布局状态见当前视图工具栏' : '未打开文档'}
+          {mapVisible ? '独立思维导图 · 保存与布局状态见导图底栏' : noteVisible && active ? active.deletedAt ? '回收站 · 正文只读' : '正文 · ' + statusText : navItem === 'assets' ? '素材库 · 本机存储' : navItem === 'review' ? 'AI 审核 · 上传需确认' : activeTab === 'canvas' ? '知识画布 · 整理项目来源与关系；布局独立保存' : activeTab === 'mindmap' ? '实体导图 · 知识对象关系投影' : activeTab === 'graph' ? '知识图谱 · 项目实体与关系' : activeTab === 'timeline' ? '知识时间线 · 项目事件' : '未打开文档'}
         </span>
+        <button type="button" className="statusbar-state" aria-pressed={tabMovesFocus} title="Tab 键焦点模式（Ctrl+M）：开启后 Tab 只移动焦点" onClick={() => void markdownSettings.getState().change({ tabMovesFocus: !tabMovesFocus })}>{tabMovesFocus ? 'Tab · 焦点模式' : 'Tab · 编辑'}</button>
         <TaskStatus store={store} importer={() => importRef.current?.open()} exporter={() => exportRef.current?.open()}/>
         <DraftRecoveryControl store={store} />
 

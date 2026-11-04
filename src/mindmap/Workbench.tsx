@@ -33,6 +33,7 @@ import { WorkspaceDialog } from '../workbench/WorkspaceDialog';
 import { CommandMenu, type MenuEntry } from '../workbench/CommandMenu';
 import { commandContext } from '../workbench/commands';
 import type { WorkspaceStore } from '../state/workspace';
+import { markdownSettings } from '../editor/markdownSettings';
 import {
   descendants,
   importDocument,
@@ -548,6 +549,13 @@ export function MindmapWorkbench({
                 : key === 'v'
                   ? 'paste'
                   : null;
+    }
+    if (!ctrl && !e.altKey && e.key === 'Tab') {
+      if (s?.operationMode && !markdownSettings.getState().value.tabMovesFocus) {
+        e.preventDefault();
+        e.stopPropagation();
+        action = e.shiftKey ? 'levelUp' : s.view.outline ? 'levelDown' : 'child';
+      } else return;
     }
     if (!ctrl && e.altKey && e.shiftKey) {
       action =
@@ -1292,6 +1300,14 @@ export function MindmapWorkbench({
             <span>
               {d.topics.length} 主题 · {d.relationships.length} 关系
             </span>
+            <button
+              type="button"
+              aria-pressed={Boolean(s?.operationMode)}
+              title="结构编辑模式：Tab 新增子主题、Shift+Tab 升级（大纲中为降级 / 升级）；主题输入中 Tab 新增子主题；Esc 退出模式"
+              onClick={() => workspace.mode(!workspace.get()?.operationMode)}
+            >
+              结构编辑 · {s?.operationMode ? '开' : '关'}
+            </button>
             <button type="button" title="快捷键帮助 · F1" onClick={() => setShortcutHelp(true)}>
               快捷键帮助 · F1
             </button>
@@ -1351,6 +1367,12 @@ export function MindmapWorkbench({
                 label: '保存 / 核实原请求 · Ctrl+S',
                 canExecute: () => (s && !s.composing ? true : '请先打开可操作导图'),
                 execute: () => workspace.save(),
+              },
+              {
+                id: 'structure-mode',
+                label: s?.operationMode ? '退出结构编辑模式' : '进入结构编辑模式（Tab 建主题）',
+                canExecute: () => (s && !s.composing ? true : '请先打开可操作导图'),
+                execute: () => workspace.mode(!workspace.get()?.operationMode),
               },
               {
                 id: 'copy-map',
@@ -1467,6 +1489,10 @@ export function MindmapWorkbench({
               ],
               ['Ctrl+Z / Ctrl+Shift+Z（或 Ctrl+Y）', '撤销 / 重做；每次结构操作或剪切粘贴只占一次撤销'],
               ['Tab / Shift+Tab', '向后 / 向前移动焦点，退出画布、大纲或主题输入；不新增主题'],
+              [
+                '结构编辑模式（底栏开关）',
+                '开启后 Tab 新增子主题、Shift+Tab 升级（大纲中为降级 / 升级），主题输入中 Tab 新增子主题；Esc 退出模式。Tab 焦点模式（Ctrl+M）开启时 Tab 始终只移动焦点',
+              ],
               ['Ctrl+S / N / O / W', '保存 / 新建 / 查找导图 / 关闭导图'],
               ['Delete / Esc / F1', '删除确认 / 取消关系操作 / 打开本帮助'],
             ].map(([key, text]) => (

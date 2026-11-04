@@ -344,6 +344,24 @@ describe('workbench keyboard routing', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: '关闭帮助' }), { key: 'Insert' });
     expect(w.get()!.version).toBe(0);
   });
+  it('creates child topics with Tab and promotes with Shift+Tab only in explicit structure mode', async () => {
+    const { w, d, key, choose } = await setup();
+    choose(d.topics[2]!.id);
+    act(() => { w.mode(true); });
+    expect(w.get()!.operationMode).toBe(true);
+    expect(key('Tab')).toBe(false);
+    expect(w.get()!.document.topics).toHaveLength(d.topics.length + 1);
+    expect(w.get()!.history).toHaveLength(1);
+    act(() => { w.finishEdit(true); });
+    expect(key('Tab', { shiftKey: true })).toBe(false);
+    expect(w.get()!.history).toHaveLength(2);
+    key('Escape');
+    expect(w.get()!.operationMode).toBe(false);
+    const version = w.get()!.version;
+    expect(key('Tab')).toBe(true);
+    expect(w.get()!.document.topics).toHaveLength(d.topics.length + 1);
+    expect(w.get()!.version).toBe(version);
+  });
 });
 
 describe('mindmap style inspector', () => {

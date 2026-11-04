@@ -1,5 +1,5 @@
 import { EditorSelection, Transaction, type EditorState, type StateCommand, type TransactionSpec } from '@codemirror/state';
-import { isolateHistory } from '@codemirror/commands';
+import { indentLess, indentMore, isolateHistory } from '@codemirror/commands';
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language';
 
 export type MarkdownCommand = 'heading' | 'bold' | 'italic' | 'strike' | 'inlineCode' | 'fence' | 'quote' | 'ordered' | 'bullet' | 'task' | 'rule' | 'link' | 'table';
@@ -112,6 +112,68 @@ export function markdownCommand(id: MarkdownCommand): StateCommand {
         range: EditorSelection.range(range.anchor > range.head ? to : from, range.anchor > range.head ? from : to) };
     });
     dispatch(state.update(annotate(spec)));
+    return true;
+  };
+}
+
+export interface TabBehavior { onList: 'demote' | 'indent'; unit: string }
+
+const tabLine = /^([ \t]*)((?:>[ \t]?)*)(.*)$/;
+const tabListMarker = /^(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/;
+
+function previousIndentWidth(width: string, unit: string): number {
+  const step = unit === '\t' ? 1 : unit.length;
+  return Math.max(0, Math.ceil(width.length / step) - 1) * step;
+}
+
+/**
+ * Tab：列表行降级（VSCode 语义）、引用行加深一层引用；Shift+Tab 反向（列表行升级、引用行减一层）。
+ * 其余行退化为普通缩进 / 反缩进；tabOnList='indent' 时全部按普通缩进处理。代码块内恒为普通缩进。
+ */
+export function markdownTab(shift: boolean, behavior: () => TabBehavior): StateCommand {
+  return ({ state, dispatch }) => {
+    if (state.readOnly) return false;
+    const { onList, unit } = behavior();
+    if (onList === 'indent') return (shift ? indentLess : indentMore)({ state, dispatch });
+    const lines = new Set<number>();
+    for (const range of state.selection.ranges) {
+      const end = state.doc.lineAt(range.to).number;
+      for (let n = state.doc.lineAt(range.from).number; n <= end; n++) {
+        if (range.to > range.from && n === end && state.doc.line(n).from === range.to) continue;
+        lines.add(n);
+      }
+    }
+    const changes: { from: number; to?: number; insert: string }[] = [];
+    for (const n of [...lines].sort((a, b) => a - b)) {
+      const line = state.doc.line(n);
+      const plain = codeAt(state, line.from + Math.min(1, line.length));
+      const match = tabLine.exec(line.text)!;
+      const indentWidth = match[1]!, quote = match[2]!;
+      const inner = /^([ \t]*)/.exec(match[3]!)![0];
+      const body = match[3]!.slice(inner.length);
+      const quoted = !plain && quote.length > 0;
+      const list = !plain && tabListMarker.test(body);
+      const prefix = line.from + indentWidth.length + quote.length;
+      if (!shift) {
+        if (list) changes.push({ from: prefix, insert: unit });
+        else if (quoted) changes.push({ from: prefix, insert: '> ' });
+        else changes.push({ from: line.from, insert: unit });
+      } else if (list && inner.length) {
+        const target = previousIndentWidth(inner, unit);
+        changes.push({ from: prefix + target, to: prefix + inner.length, insert: '' });
+      } else if (quoted && !list) {
+        const trimmed = quote.replace(/>[ \t]?$/, '');
+        changes.push({ from: line.from + indentWidth.length + trimmed.length, to: prefix, insert: '' });
+      } else if (indentWidth.length) {
+        const target = previousIndentWidth(indentWidth, unit);
+        changes.push({ from: line.from + target, to: line.from + indentWidth.length, insert: '' });
+      }
+    }
+    if (!changes.length) return true;
+    if (dispatch) {
+      const set = state.changes(changes);
+      dispatch(state.update(annotate({ changes: set, selection: state.selection.map(set, 1) })));
+    }
     return true;
   };
 }

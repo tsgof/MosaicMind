@@ -401,6 +401,16 @@ describe('multi-view explorer repository', () => {
     await expect(repository.getRelation(projectId, relation.id)).rejects.toMatchObject({ code: 'not_found' });
   });
 
+  it('retains a canvas node source identity after the referenced entity is deleted', async () => {
+    migrateExplorer();
+    const entity = await repository.createEntity({ projectId, name: 'Canvas source', kind: '概念' });
+    const canvas = await repository.createCanvas({ projectId, name: 'Source status' });
+    const node = await repository.createCanvasNode({ canvasId: canvas.id, nodeType: 'entity', source: { sourceType: 'entity', sourceId: entity.id }, dataJson: '{}', x: 12, y: 24 }, projectId);
+    await repository.deleteEntity(projectId, entity.id, entity.revision);
+    expect(await repository.listCanvasNodes(canvas.id)).toMatchObject([{ id: node.id, source: { sourceType: 'entity', sourceId: entity.id }, x: 12, y: 24 }]);
+    expect(await repository.listCanvasSources(projectId)).not.toContainEqual(expect.objectContaining({ sourceType: 'entity', sourceId: entity.id }));
+  });
+
   it('undoes and redoes mindmap node creation together with its hierarchy relation', async () => {
     migrateExplorer();
     const root = await repository.createEntity({ projectId, name: 'Mindmap root', kind: '概念' });

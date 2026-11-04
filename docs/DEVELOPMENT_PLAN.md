@@ -2,7 +2,7 @@
 
 日期：2026-10-29。状态：**待实施计划**。范围：从当前可靠性修复，到官方 AI，再到模块化、知识闭环与能力接入；条件性功能单独排期。本文件不代表已解除发布阻断，也不授权提交、发布、使用真实数据或自行批准模型外发。
 
-设计依据：[整体架构计划](ARCHITECTURE_PLAN.md)。任务状态、依赖、工作量、负责人和证据的唯一台账：[development-tasks.json](development-tasks.json)。协议细节继续在 [CONTRACTS](CONTRACTS.md)、[AI ADR](AI_PLUGIN_ARCHITECTURE.md)、[R1-A](ai/R1A_SPEC.md)、[持久化设计](ai/PERSISTENCE_DESIGN.md)维护；当前事实见 [STATUS](STATUS.md)。
+设计依据：[整体架构计划](ARCHITECTURE_PLAN.md)。任务状态、依赖、工作量、负责人和证据的唯一台账：[development-tasks.json](development-tasks.json)。[重构执行方案](REFACTOR_EXECUTION_PLAN.md)提供后端与 UI 工作包的综合说明；与本计划或台账不一致时，以本计划的阶段门槛及台账记录为准。协议细节继续在 [CONTRACTS](CONTRACTS.md)、[AI ADR](AI_PLUGIN_ARCHITECTURE.md)、[R1-A](ai/R1A_SPEC.md)、[持久化设计](ai/PERSISTENCE_DESIGN.md)维护；当前事实见 [STATUS](STATUS.md)。
 
 ## 1. 交付目标与执行方式
 

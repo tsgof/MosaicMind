@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Graph from 'graphology';
 import type Sigma from 'sigma';
 import { ReactFlow, Background, Controls, type Edge, type Node, useEdgesState, useNodesState } from '@xyflow/react';
@@ -12,7 +12,9 @@ import { useStore } from 'zustand';
 import { CanvasView } from './CanvasView';
 import { TimelineView } from './TimelineView';
 import { useExplorerHistory } from '../state/useExplorerHistory';
+import { markdownSettings } from '../editor/markdownSettings';
 import { runLayoutTask } from '../domain/layoutTask';
+import { shouldCreateStructureNodeOnTab } from './structureKeyboard';
 
 interface KnowledgeViewsProps {
   view: ViewKind;
@@ -229,12 +231,17 @@ function GraphView({ repository, store, projectId, onEntitySelect, onRelationSel
 
 interface MindMapNodeData extends Record<string, unknown> { entity: ExplorerEntity; onChoose(entity: ExplorerEntity): void; onCreateChild(entity: ExplorerEntity): void; onCreateSibling(entity: ExplorerEntity): void; onRename(entity: ExplorerEntity, name: string): void; onDelete(entity: ExplorerEntity): void; editing: boolean; onEditing(id: string | null): void; layoutState: NodeLayoutState; revision: number; }
 
+/** 显式结构编辑模式：开启后 Tab 才创建节点（PRODUCT 交互约定），Esc 退出。 */
+const structureModeContext = createContext<{ active: boolean; setActive(active: boolean): void }>({ active: false, setActive: () => {} });
+
 function MindMapNode({ data }: { data: MindMapNodeData }) {
+  const structureMode = useContext(structureModeContext);
   const [name, setName] = useState(data.entity.name);
   useEffect(() => setName(data.entity.name), [data.entity.name]);
   return <div className="mindmap-node" tabIndex={0} onDoubleClick={() => data.onEditing(data.entity.id)} onKeyDown={event => {
     if (event.target instanceof HTMLInputElement) return;
-    if (event.key === 'Tab') { event.preventDefault(); data.onCreateSibling(data.entity); }
+    if (event.key === 'Escape' && structureMode.active) { event.preventDefault(); structureMode.setActive(false); return; }
+    if (shouldCreateStructureNodeOnTab(event.nativeEvent, structureMode.active, markdownSettings.getState().value.tabMovesFocus)) { event.preventDefault(); data.onCreateSibling(data.entity); }
     if (event.key === 'Enter' && !data.editing) { event.preventDefault(); data.onCreateChild(data.entity); }
   }}>
     {data.editing ? <input autoFocus aria-label="编辑实体名称" value={name} onChange={event => setName(event.target.value)} onBlur={() => { if (name.trim() !== data.entity.name) data.onRename(data.entity, name); data.onEditing(null); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } if (event.key === 'Escape') { setName(data.entity.name); data.onEditing(null); } }}/>
@@ -490,23 +497,28 @@ function MindMapView({ repository, store, projectId, onEntitySelect }: Omit<Know
     catch (cause) { setLayoutError(cause instanceof Error ? cause.message : '重做布局失败。'); }
   };
 
+  const [structureMode, setStructureMode] = useState(false);
+  const structureModeValue = useMemo(() => ({ active: structureMode, setActive: setStructureMode }), [structureMode]);
   const nodeTypes = useMemo(() => ({ mindmap: MindMapNode }), []);
   const treeRelationIds = new Set(treeRelations.map(relation => relation.id));
   const nonTree = relations.filter(relation => !treeRelationIds.has(relation.id));
   return <section className="explorer-view mindmap-view" aria-label="思维导图视图">
-    <header className="explorer-toolbar"><strong><GitBranch size={15}/>层级视图</strong><span>{entities.length} 个实体 · {nonTree.length} 条非树关系已折叠</span>{layoutDirty && <span className="canvas-save-state">未保存</span>}<button type="button" className="icon-button mindmap-auto-layout" title="预览自动布局" aria-label="预览自动布局" onClick={() => void previewAutomaticLayout()}><WandSparkles size={15}/></button>{taskProgress !== null && <><progress className="layout-progress" aria-label="自动布局进度" value={taskProgress} max={1}/><button type="button" className="icon-button" title="取消自动布局" aria-label="取消自动布局" onClick={() => layoutTask.current?.cancel()}><Trash2 size={14}/></button></>}<button type="button" className="icon-button" title="撤销布局" aria-label="撤销布局" disabled={!undoEntries.length} onClick={() => void undoMindmap()}><Undo2 size={15}/></button><button type="button" className="icon-button" title="重做布局" aria-label="重做布局" disabled={!redoEntries.length} onClick={() => void redoMindmap()}><Redo2 size={15}/></button><button type="button" className="icon-button" title="新建子节点" aria-label="新建子节点" disabled={!root || projectId === undefined} onClick={() => root && void createNode(root)}><Plus size={16}/></button></header>
+    <header className="explorer-toolbar"><strong><GitBranch size={15}/>层级视图</strong><span>{entities.length} 个实体 · {nonTree.length} 条非树关系已折叠</span>{layoutDirty && <span className="canvas-save-state">未保存</span>}<button type="button" className="icon-button mindmap-auto-layout" title="预览自动布局" aria-label="预览自动布局" onClick={() => void previewAutomaticLayout()}><WandSparkles size={15}/></button>{taskProgress !== null && <><progress className="layout-progress" aria-label="自动布局进度" value={taskProgress} max={1}/><button type="button" className="icon-button" title="取消自动布局" aria-label="取消自动布局" onClick={() => layoutTask.current?.cancel()}><Trash2 size={14}/></button></>}<button type="button" className="icon-button" title="撤销布局" aria-label="撤销布局" disabled={!undoEntries.length} onClick={() => void undoMindmap()}><Undo2 size={15}/></button><button type="button" className="icon-button" title="重做布局" aria-label="重做布局" disabled={!redoEntries.length} onClick={() => void redoMindmap()}><Redo2 size={15}/></button><button type="button" className="icon-button" aria-pressed={structureMode} title="结构编辑模式：Tab 新增同级节点，Esc 退出" onClick={() => setStructureMode(value => !value)}>结构编辑</button><button type="button" className="icon-button" title="新建子节点" aria-label="新建子节点" disabled={!root || projectId === undefined} onClick={() => root && void createNode(root)}><Plus size={16}/></button></header>
     {layoutPreview && <div className="layout-preview"><span>布局预览 · {layoutPreview.algorithm} · 移动 {layoutPreview.movedNodes.length} 个节点 · 冲突 {layoutPreview.conflicts.length}</span><button type="button" className="primary-button" disabled={!layoutPreview.movedNodes.length} onClick={() => void applyAutomaticLayout()}>应用</button><button type="button" onClick={() => setLayoutPreview(null)}>取消</button>{layoutPreview.conflicts.length > 0 && <small>{layoutPreview.conflicts.slice(0, 2).join('；')}</small>}</div>}
     {layoutError && <p className="explorer-error" role="alert">{layoutError}<button type="button" onClick={() => void persistMindmapDraft()}>重试</button></p>}
+    <structureModeContext.Provider value={structureModeValue}>
     <div className="mindmap-stage" onDoubleClick={event => { if ((event.target as HTMLElement).closest('.react-flow__pane') && root) void createNode(root); }} onKeyDown={event => {
       if (event.target !== event.currentTarget || !root) return;
+      if (event.key === 'Escape' && structureMode) { event.preventDefault(); setStructureMode(false); return; }
       if (event.key === 'Enter') { event.preventDefault(); void createNode(root); }
-      if (event.key === 'Tab') { event.preventDefault(); void createNode(root); }
+      if (shouldCreateStructureNodeOnTab(event.nativeEvent, structureMode, markdownSettings.getState().value.tabMovesFocus)) { event.preventDefault(); void createNode(root); }
     }} tabIndex={0} aria-label="思维导图画布">
       {root ? <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} nodesDraggable={!smallScreen} selectionOnDrag={!smallScreen} onNodesChange={onNodesChange} onEdgesChange={changes => { onEdgesChange(changes); for (const change of changes) if (change.type === 'remove') { const relation = relations.find(item => item.id === change.id); if (relation) void repository.deleteRelation(projectId ?? null, relation.id, relation.revision, crypto.randomUUID(), 'mindmap').then(async () => { await refreshHistory(); await store.getState().focus(root.id, 2); }).catch(cause => setLayoutError(cause instanceof Error ? cause.message : '无法删除层级关系。')); } }} onNodeDragStart={onNodeDragStart} onNodeDragStop={onNodeDragStop} onConnect={connection => void createTreeRelation(connection)} fitView proOptions={{ hideAttribution: true }}><Background color="var(--border)" gap={24}/><Controls/></ReactFlow>
         : <div className="graph-empty"><h2>还没有可用于思维导图的实体</h2><p>先从素材审核确认实体，或创建项目实体。</p><button className="primary-button" type="button" disabled={projectId === undefined} onClick={() => void repository.createEntity({ projectId: projectId ?? null, name: '新实体', kind: '概念' }).then(entity => store.getState().focus(entity.id, 1))}><Plus size={15}/>创建根实体</button></div>}
       {nonTree.length > 0 && <div className="non-tree-relations" aria-label="折叠的非树关系"><strong>非树关系</strong>{nonTree.slice(0, 5).map(relation => <button key={relation.id} type="button" onClick={() => { const target = entities.find(entity => entity.id === relation.sourceEntityId); if (target) onEntitySelect(target); }}>{relation.kind} · {relation.sourceEntityId.slice(0, 6)} → {relation.targetEntityId.slice(0, 6)}</button>)}</div>}
       {state.loading && <span className="view-loading"><LoaderCircle size={15}/>正在加载</span>}
     </div>
+    </structureModeContext.Provider>
   </section>;
 }
 
