@@ -1,0 +1,15 @@
+# Markdown 格式转换导出
+
+转换读取点击时的 Markdown 草稿快照，不触发正文保存；输出经 Tauri 原生暂存、类型/大小校验和不可覆盖发布。可用格式：HTML、无样式 HTML、RTF、LaTeX、MediaWiki、reStructuredText、Textile、OPML、DOCX、PDF、PNG 长图、EPUB。DOCX 保留标题、段落、强调、列表与 GFM 表格；PDF 采用页面栅格化以支持本机中文字体，文字不可搜索/复制；PNG 为 2x 长图。EPUB 和网页/图像输出基于安全预览树。
+
+转换不自动读取受管资源、远程图片或本地路径，相关图片会缺失/呈占位；导出原始 Markdown 或文档及资源仍是携带资源的入口。格式各自有结构损失，输出需检查。项目使用 docx、html2canvas、jsPDF、epub-gen-memory 等宽松许可依赖；生产构建生成 `EDITOR-THIRD-PARTY-NOTICES.txt`，双许可依赖选择 MIT 条款。没有加入 Pandoc 或 GPL 专用依赖。
+
+ODT 未实现：OpenDoc 仍处预发布且 SDK 不稳定，本轮不将其作为发布运行依赖；可独立原型验证后再决定是否接入。PDF 未采用 pdfmake，因为此实现需保留当前工作区已选的 html2canvas/jsPDF 栅格化路径，避免未嵌入 CJK 字体造成乱码。
+
+新格式仅从桌面可信 UI 可用。MCP v1 `documents_export_source` 的冻结输出只允许 `.md` / `.mosaicmap`，本功能未扩展旧 schema。覆盖清单登记为未接入；替代入口是 Markdown 导出对话框，验收人为产品负责人，复查条件是定义并验证独立版本化导出信封、授权、固定快照及发布回执。
+
+可复用验收样本：[markdown-format-test.md](fixtures/markdown-format-test.md)，覆盖中文与组合字符、强调/删除线/行内代码、链接、嵌套列表、引用、GFM 表格/任务项、TypeScript 代码块、图片占位、原始 HTML 与末尾内容。`src/services/markdownFormatExport.test.ts` 直接读取该样本，验证 HTML/无样式 HTML、RTF、LaTeX、MediaWiki、reStructuredText、Textile、OPML、DOCX 和 EPUB；DOCX/EPUB 解包检查正文及表格结构。
+
+`npm run test:markdown-format-render` 在独立 Edge 临时配置中调用相同转换器，实际写出全部 12 种格式到忽略目录 `docs/audit/markdown-format-render-<时间戳>/`。检查包括 PDF.js 全页解码/渲染与每页非空像素、PNG 浏览器解码/尺寸/非空像素、DOCX/EPUB/PNG/PDF 文件签名。2026-11-06 检查通过：12/12 生成；PDF 2 页（893×1263 渲染像素/页），两页均含可见内容；PNG 1588×3100，含 62,287 个采样非白像素。渲染截图为该 audit 目录下 `pdf-page-1-rendered.png`、`pdf-page-2-rendered.png` 和 `png-rendered.png`。实际渲染发现 DOCX 的 Node Buffer 打包方式不能在浏览器执行，以及 EPUB UMD 包需按浏览器方式加载；已修复，并恢复其临时全局变量。渲染检查还发现 PDF 分页会让小节标题孤立在页尾，现调整切片边界使标题与后续内容保持同页。
+
+以上是转换器及其浏览器渲染验证，不是用户桌面端原生选址/暂存/发布的端到端验收。PDF 仍为不可搜索的栅格页；图片资源按既有策略显示占位，不读取远程或本地文件。EPUB 阅读器和 DOCX 目标应用打开验证仍待完成。原生暂存/发布边界由 `mindmap_io::artifact_tests` 验证。

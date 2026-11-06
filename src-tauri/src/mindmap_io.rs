@@ -26,8 +26,8 @@ pub async fn mindmap_pick_import(app:tauri::AppHandle,window:tauri::WebviewWindo
 }
 #[cfg(windows)]fn pick(extension:&str)->Result<Option<PathBuf>,String>{
     use windows::{core::{PCWSTR,PWSTR},Win32::UI::Controls::Dialogs::{GetSaveFileNameW,CommDlgExtendedError,OPENFILENAMEW,OFN_EXPLORER,OFN_NOCHANGEDIR,OFN_PATHMUSTEXIST}};use std::os::windows::ffi::OsStringExt;
-    let mut buffer=vec![0u16;32768];let initial:Vec<u16>=format!("未命名导图.{extension}").encode_utf16().collect();buffer[..initial.len()].copy_from_slice(&initial);
-    let title:Vec<u16>="导出独立导图（新文件，不覆盖）\0".encode_utf16().collect();let filter:Vec<u16>=format!("MosaicMind (*.{extension})\0*.{extension}\0\0").encode_utf16().collect();
+    let mut buffer=vec![0u16;32768];let initial:Vec<u16>=format!("未命名文档.{extension}").encode_utf16().collect();buffer[..initial.len()].copy_from_slice(&initial);
+    let title:Vec<u16>="导出文件（新文件，不覆盖）\0".encode_utf16().collect();let filter:Vec<u16>=format!("导出文件 (*.{extension})\0*.{extension}\0\0").encode_utf16().collect();
     let default_extension:Vec<u16>=format!("{extension}\0").encode_utf16().collect();
     let mut d=OPENFILENAMEW{lStructSize:std::mem::size_of::<OPENFILENAMEW>() as u32,lpstrFile:PWSTR(buffer.as_mut_ptr()),nMaxFile:buffer.len() as u32,lpstrTitle:PCWSTR(title.as_ptr()),lpstrFilter:PCWSTR(filter.as_ptr()),lpstrDefExt:PCWSTR(default_extension.as_ptr()),Flags:OFN_EXPLORER|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST,..Default::default()};
     if !unsafe{GetSaveFileNameW(&mut d)}.as_bool(){return if unsafe{CommDlgExtendedError()}.0==0{Ok(None)}else{Err("原生对话框失败".into())};}let end=buffer.iter().position(|c|*c==0).ok_or("路径无效")?;Ok(Some(PathBuf::from(std::ffi::OsString::from_wide(&buffer[..end]))))
@@ -45,10 +45,13 @@ fn export_payload(exchange:Option<Value>,artifact:Option<Value>)->Result<(Vec<u8
                 "png"=>bytes.starts_with(b"\x89PNG\r\n\x1a\n"),"jpeg"=>bytes.starts_with(&[255,216,255]),
                 "webp"=>bytes.starts_with(b"RIFF")&&bytes.get(8..12)==Some(b"WEBP"),
                 "pdf"=>bytes.starts_with(b"%PDF-"),
-                "svg"=>std::str::from_utf8(&bytes).is_ok_and(|s|s.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\"")&&s.ends_with("</svg>")),_=>false
+                "svg"=>std::str::from_utf8(&bytes).is_ok_and(|s|s.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\"")&&s.ends_with("</svg>")),
+                "html"|"html-plain"|"rtf"|"tex"|"mediawiki"|"rst"|"textile"|"opml"=>std::str::from_utf8(&bytes).is_ok(),
+                "docx"=>bytes.starts_with(b"PK\x03\x04"),"epub"=>bytes.starts_with(b"PK\x03\x04"),_=>false
             };
             if !valid{return Err("Unsupported export format or invalid file signature".into());}
-            Ok((bytes,format.into()))
+            let extension=match format {"html-plain"=>"html",value=>value};
+            Ok((bytes,extension.into()))
         },_=>Err("Provide exactly one export snapshot".into())
     }
 }
@@ -130,10 +133,11 @@ pub async fn mindmap_finish_export(window:tauri::WebviewWindow,id:String,publish
 #[cfg(test)]mod artifact_tests {
     use super::*;
     #[test]fn exact_binary_payload_and_format_guards(){
-        for (format,bytes) in [("png",b"\x89PNG\r\n\x1a\n".to_vec()),("jpeg",vec![255,216,255]),("webp",b"RIFFxxxxWEBP".to_vec()),("pdf",b"%PDF-1.4".to_vec()),("svg",b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".to_vec())]{
+        for (format,bytes) in [("png",b"\x89PNG\r\n\x1a\n".to_vec()),("jpeg",vec![255,216,255]),("webp",b"RIFFxxxxWEBP".to_vec()),("pdf",b"%PDF-1.4".to_vec()),("svg",b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>".to_vec()),("docx",b"PK\x03\x04docx".to_vec()),("epub",b"PK\x03\x04epub".to_vec())]{
             let (raw,extension)=export_payload(None,Some(json!({"format":format,"data":bytes}))).unwrap();assert_eq!(raw,bytes);assert_eq!(extension,format);
         }
         assert!(export_payload(None,Some(json!({"format":"pdf","data":[1,2,3]}))).is_err());
+        assert!(export_payload(None,Some(json!({"format":"docx","data":[1,2,3]}))).is_err());
         assert!(export_payload(None,Some(json!({"format":"png","data":[256]}))).is_err());
         assert!(export_payload(None,None).is_err());assert!(export_payload(Some(json!({})),Some(json!({}))).is_err());
     }

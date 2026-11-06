@@ -348,7 +348,7 @@ export function MarkdownSourceEditor({ store, disabled, settings = markdownSetti
       {formatActions.map(action => <button key={action.id} type="button" aria-label={action.label} title={action.label + (action.shortcut ? ` ${action.shortcut}` : '')}
         disabled={disabled || mode === 'preview'} onMouseDown={event => event.preventDefault()} onClick={() => run(action.id)}>{action.text}</button>)}
     </div>
-    {helpOpen && <div className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。表格保留原地源码，可在阅读预览查看排版。<button type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</button></div>}
+    {helpOpen && <div className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。表格在未编辑时显示排版，光标进入后可编辑原始源码。<button type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</button></div>}
     {settingsOpen && <div className="markdown-settings" role="group" aria-label="Markdown 外观设置">
       <label>输入方式<select aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></select></label>
       {compatibleInput && <span>中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</span>}

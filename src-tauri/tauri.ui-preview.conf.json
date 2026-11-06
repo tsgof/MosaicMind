@@ -1,0 +1,8 @@
+{
+  "identifier": "com.mosaicmind.uipreview",
+  "productName": "MosaicMind UI Preview",
+  "build": {
+    "beforeDevCommand": "",
+    "devUrl": "http://127.0.0.1:5173"
+  }
+}

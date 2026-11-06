@@ -154,6 +154,6 @@ Grant.mindmaps 明确分开对象白名单与动作；未设置不授权导图�
 
 阶段 1 的持久身份、恢复输入、可信确认、取消和容量维护已有实现，不按旧 prompt 重做。先核对 STATUS 和 verification 的当前失败/未验项，复用 clients 的隔离命令及[回归手册](../verification/regression.md)的门槛驱动；固定协议/SDK 版本见本文与 clients。
 
-优先排查隔离 SQL 启动，再验证真实宿主模型闭环、双客户端/UI 冲突、丢回执原任务重试、取消/提交/撤权竞态、renderer 崩溃恢复、跨用户负例和长期资源预算。Codex discovery、SDK/minimal 直调及 Harness 插件运行时均不等于真实模型业务完成。DeepSeek Harness 指 deepseek-ai/deepseek-harness；实际配置/版本按 clients，不复用旧 prompt 中的陈旧基线。模型/云端验证仍须明确授权隔离配置与上传范围，不能改用户现用配置或使用真实正文/凭据试验。
+验证真实宿主模型闭环、双客户端/UI 冲突、丢回执原任务重试、取消/提交/撤权竞态、renderer 崩溃恢复、跨用户负例和长期资源预算。Codex discovery、SDK/minimal 直调及 Harness 插件运行时均不等于真实模型业务完成。DeepSeek Harness 指 deepseek-ai/deepseek-harness；实际配置/版本按 clients，不复用旧 prompt 中的陈旧基线。模型/云端验证仍须明确授权隔离配置与上传范围，不能改用户现用配置或使用真实正文/凭据试验。
 
 完成后运行 Full 并更新矩阵生成源、当前状态及必要证据；未完成的门槛如实保留，不解除 T14 阻断。阶段 2–5 沿用上表，不能用提前扩工具代替阶段 1 验收。

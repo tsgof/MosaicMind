@@ -181,11 +181,14 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
         if (from >= to || state.doc.lineAt(from).number !== state.doc.lineAt(to).number) return;
         additions.push(Decoration.replace(widget ? { widget } : {}).range(from, to));
       };
-      const lineStyle = (span: Span, className: string, clip: Span) => {
+      const lineStyle = (span: Span, className: string, clip: Span, style?: string) => {
         let line = state.doc.lineAt(Math.max(span.from, clip.from));
         for (let count = 0; line.from <= Math.min(span.to, clip.to) && count < 400; count++) {
           const key = `${line.from}:${className}`;
-          if (!lines.has(key)) { additions.push(Decoration.line({ class: className }).range(line.from)); lines.add(key); }
+          if (!lines.has(key)) {
+            additions.push(Decoration.line({ class: className, ...(style ? { attributes: { style } } : {}) }).range(line.from));
+            lines.add(key);
+          }
           if (line.number === state.doc.lines) break;
           line = state.doc.line(line.number + 1);
         }
@@ -204,7 +207,13 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
           if (name === 'Blockquote') lineStyle(node, 'cm-live-quote', clip);
           if (name === 'FencedCode' || name === 'CodeBlock') { lineStyle(node, 'cm-live-fence', clip); }
           if (name === 'Table') lineStyle(node, 'cm-live-table', clip);
-          if (name === 'TableHeader') lineStyle(node, 'cm-live-table-head', clip);
+          if (name === 'TableHeader' || name === 'TableRow') {
+            let columns = 0;
+            const header = name === 'TableHeader' ? node : node.parent?.getChild('TableHeader');
+            for (let child = header?.firstChild; child; child = child.nextSibling) if (child.name === 'TableCell') columns++;
+            const grid = columns ? `grid-template-columns: repeat(${columns}, minmax(max-content, 1fr))` : undefined;
+            lineStyle(node, `cm-live-table-row${name === 'TableHeader' ? ' cm-live-table-head' : ''}`, clip, grid);
+          }
           // An incomplete parse is not a license to infer syntax or hide source.
           if (node.to > tree.length || node.from < clip.from || node.to > clip.to) return;
           if (styled[name]) {
@@ -214,6 +223,11 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
             }
           }
           if (active(node)) return;
+          if (name === 'TableCell') mark(node.from, node.to, 'cm-live-table-cell');
+          if (name === 'TableDelimiter') {
+            if (node.parent?.name === 'Table') lineStyle(node, 'cm-live-table-separator', clip);
+            else hide(node.from, node.to);
+          }
           if (name === 'HeaderMark') hide(node.from, Math.min(state.doc.lineAt(node.to).to, node.to + (state.sliceDoc(node.to, node.to + 1) === ' ' ? 1 : 0)));
           if (name === 'QuoteMark') hide(node.from, node.to);
           if (name === 'ListMark') {

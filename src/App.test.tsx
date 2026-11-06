@@ -84,6 +84,24 @@ beforeAll(() => {
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('desktop workspace UI', () => {
+  it('opens multi-format Markdown export from the current-document menu', async () => {
+    const store = createWorkspaceStore(new UiRepository(), 60000);
+    await store.getState().createNote();
+    render(<App store={store}/>);
+
+    await menuCommand('转换为其他格式…', '导出当前文档');
+    const dialog = screen.getByRole('dialog', { name: '导出 Markdown 文档' });
+    expect(dialog).toBeVisible();
+    const format = within(dialog).getByRole('combobox', { name: '转换格式' });
+    expect(within(format).getAllByRole('option')).toHaveLength(12);
+    await userEvent.selectOptions(format, 'docx');
+    expect(format).toHaveValue('docx');
+    await userEvent.selectOptions(format, 'epub');
+    expect(format).toHaveValue('epub');
+    expect(within(dialog).getByRole('button', { name: '转换并导出' })).toBeDisabled();
+    store.getState().dispose();
+  });
+
   it('opens an existing document by Ctrl+O, preserves focus on cancellation and closes without deletion', async () => {
     const repository = new UiRepository(), store = createWorkspaceStore(repository, 60000);
     const second = await repository.create({ title: '选择目标', content: markdownContent('目标正文') });
@@ -557,6 +575,7 @@ describe('desktop workspace UI', () => {
     await store.getState().initialize();
     render(<App store={store} />);
 
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     await user.keyboard('{Control>}n{/Control}');
     const title = await screen.findByRole('textbox', { name: '笔记标题' });
     await user.type(title, '星港世界观');
@@ -569,8 +588,9 @@ describe('desktop workspace UI', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: '搜索笔记' })).toHaveFocus());
     await user.type(screen.getByRole('textbox', { name: '搜索笔记' }), '世界观');
     await screen.findByRole('button', { name: /星港世界观/ });
-    await user.click(screen.getByRole('button', { name: '切换浅色主题' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    await user.click(screen.getByRole('button', { name: '切换深色主题' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(localStorage.getItem('mosaicmind-theme')).toBe('dark');
     expect(store.getState().draft?.content).toMatchObject({ format: 'markdown', source: '角色艾琳' });
     store.getState().dispose();
   });

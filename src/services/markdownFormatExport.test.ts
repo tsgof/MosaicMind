@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { strFromU8, unzipSync } from 'fflate';
+import { convertMarkdownExport, markdownExportFormats } from './markdownFormatExport';
+import fixture from '../../docs/verification/fixtures/markdown-format-test.md?raw';
+
+describe('permissive-license Markdown export formats', () => {
+  const source = fixture;
+  it('exports sanitized styled and unstyled HTML with GFM tables', async () => {
+    const styled = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html')).data);
+    const plain = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html-plain')).data);
+    expect(styled).toContain('<style>');
+    expect(plain).not.toContain('<style>');
+    for (const html of [styled, plain]) {
+      expect(html).toContain('<table>');
+      expect(html).toContain('<strong>粗体</strong>');
+      expect(html).toContain('A &amp; B');
+      expect(html).not.toContain('<script>');
+      expect(html).toContain('图片未加载');
+      expect(html).toContain('待检查项目');
+    }
+  });
+  it('converts the fixture through every text-based format and preserves key content', async () => {
+    const textFormats = ['rtf', 'latex', 'mediawiki', 'rst', 'textile', 'opml'] as const;
+    for (const format of textFormats) {
+      const result = await convertMarkdownExport(source, 'MosaicMind 验收', format);
+      const text = new TextDecoder().decode(result.data);
+      expect(result.data.length, format).toBeGreaterThan(0);
+      expect(text, format).toContain('MosaicMind');
+      if (format === 'rtf') {
+        expect(text).toMatch(/^\{\\rtf1/);
+        expect(text).toContain('\\u');
+      } else {
+        expect(text, format).toContain('中文');
+      }
+    }
+  });
+  it('produces declared text formats and an XML-safe OPML outline', async () => {
+    const output = async (format: Parameters<typeof convertMarkdownExport>[2]) => new TextDecoder().decode((await convertMarkdownExport('# 标题 &\n\n正文', '', format)).data);
+    expect(await output('opml')).toContain('text="标题 &amp;"');
+    expect(await output('rtf')).toContain('\\u');
+    expect(new TextDecoder().decode((await convertMarkdownExport('# A_B', '', 'latex')).data)).toContain('A\\_B');
+    expect(await output('mediawiki')).toContain('=标题 &=');
+    expect(await output('textile')).toContain('h1. 标题 &');
+    expect(await output('rst')).toContain('标题 &\n====');
+  });
+  it('keeps the user-facing set explicit and distinct', () => {
+    expect(markdownExportFormats.map((format) => format.id)).toEqual([
+      'html',
+      'html-plain',
+      'rtf',
+      'latex',
+      'mediawiki',
+      'rst',
+      'textile',
+      'opml',
+      'docx',
+      'pdf',
+      'png',
+      'epub',
+    ]);
+  });
+  it('writes a real DOCX package containing Chinese headings, paragraphs, and tables', async () => {
+    const artifact = await convertMarkdownExport(source, '测试文档', 'docx');
+    expect(artifact.format).toBe('docx');
+    expect([...artifact.data.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const documentXml = strFromU8(unzipSync(artifact.data)['word/document.xml']!);
+    expect(documentXml).toContain('中文与文本');
+    expect(documentXml).toContain('<w:tbl>');
+    expect(documentXml).toContain('粗体');
+    expect(documentXml).toContain('console.log');
+  });
+  it('generates an EPUB package from the sanitized HTML tree', async () => {
+    const artifact = await convertMarkdownExport(source, '测试书籍', 'epub');
+    expect(artifact.format).toBe('epub');
+    expect([...artifact.data.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const files = unzipSync(artifact.data);
+    expect(strFromU8(files.mimetype!)).toBe('application/epub+zip');
+    expect(Object.entries(files).some(([name, file]) => /xhtml$/.test(name) && strFromU8(file).includes('中文与文本'))).toBe(true);
+    expect(Object.entries(files).some(([name, file]) => /xhtml$/.test(name) && strFromU8(file).includes('<table>'))).toBe(true);
+  });
+});

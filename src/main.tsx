@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { isTauri } from '@tauri-apps/api/core';
+import { isTauri, invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { listen } from '@tauri-apps/api/event';
 import { listenForWorkspaceClose } from './lifecycle/closeWorkspace';
 import { App } from './App';
 import { openRepository, openBackupService, openLibraryRepository, openAIRepository, openCoreRepository, openExplorerRepository } from './repositories/openRepository';
@@ -16,84 +17,71 @@ import type { Project } from './domain/core';
 import './styles.css';
 import { markdownSettings } from './editor/markdownSettings';
 import { nativeDraftPort } from './services/draftRecovery';
-import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { MindmapWorkspace } from './mindmap/workspace';
 import { NativeMindmapRepository } from './mindmap/repository';
 import { createConnections, type Connections } from './application/connections';
+import { AttemptOwner, runStartupAttempt, startupFailure, StartupFailure, type StartupDiagnostic, type StartupPhase } from './startup/bootstrapRuntime';
+
+interface StartupRuntime { store: WorkspaceStore; backups: BackupService; library: LibraryRepository; ai: AIRepository; core: CoreRepository; explorer: ExplorerRepository; viewStore: ViewWorkspaceStore; mindmaps: MindmapWorkspace; connections: Connections; projects: Project[]; }
+interface AttemptState { repository?: Awaited<ReturnType<typeof openRepository>>; library?: LibraryRepository; ai?: AIRepository; core?: CoreRepository; explorer?: ExplorerRepository; backups?: BackupService; store?: WorkspaceStore; viewStore?: ViewWorkspaceStore; mindmaps?: MindmapWorkspace; connections?: Connections; projects: Project[]; }
+
+const stageMessage = (diagnostic: StartupDiagnostic) => `启动阶段失败：${diagnostic.stage}（${diagnostic.code}，${Math.round(diagnostic.durationMs)}ms）`;
+
+function buildPhases(state: AttemptState): readonly StartupPhase<unknown>[] {
+  return [
+    { stage: 'native-readiness', run: async () => { if (!isTauri()) throw startupFailure('native-readiness', 'NATIVE_UNAVAILABLE', false); } },
+    { stage: 'database-migration', run: async () => {
+      state.repository = await openRepository();
+      state.library = await openLibraryRepository();
+      state.ai = await openAIRepository();
+      state.core = await openCoreRepository();
+      state.explorer = await openExplorerRepository();
+    } },
+    { stage: 'recovery-check', run: async () => {
+      if (!state.ai) throw startupFailure('recovery-check', 'DATABASE_NOT_READY');
+      await state.ai.recoverInterrupted();
+      state.backups = await openBackupService();
+    } },
+    { stage: 'session-workspace', run: async ({ owner }) => {
+      if (!state.repository || !state.library || !state.core || !state.explorer) throw startupFailure('session-workspace', 'DATABASE_NOT_READY');
+      state.store = createWorkspaceStore(state.repository, 600, undefined, { backend: state.library }, undefined, { port: nativeDraftPort, verifyResource: (noteId, id) => invoke('verify_document_resource', { noteId, id }) }); owner.own(() => state.store?.getState().dispose());
+      const projects = await state.core.listAllProjects(); state.projects = projects;
+      const stored = localStorage.getItem('mosaicmind-project');
+      const initial = stored === '__unassigned' ? null : projects.some(project => project.id === stored) ? stored : projects[0]?.id ?? null;
+      await state.store.getState().setProjectId(initial);
+      state.viewStore = createViewWorkspaceStore(state.explorer); await state.viewStore.getState().setProject(initial);
+      state.mindmaps = new MindmapWorkspace(new NativeMindmapRepository()); owner.own(state.mindmaps); await state.mindmaps.initialize();
+    } },
+    { stage: 'close-protection', run: async ({ owner }) => {
+      if (!state.store || !state.viewStore || !state.mindmaps || !state.backups) throw startupFailure('close-protection', 'SESSION_NOT_READY');
+      const close = await listenForWorkspaceClose(state.store, getCurrentWindow(), async () => {
+        const results = await Promise.allSettled([state.viewStore!.getState().flushPending(), markdownSettings.getState().flush()]);
+        const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+        if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'View or settings flush failed');
+      }, () => state.backups!.getState().flush(), () => state.mindmaps!.flush());
+      owner.own(close);
+      const progress = await listen<{ id: string; phase: string }>('document-backup-progress', event => state.backups?.getState().progress(event.payload.id, event.payload.phase)); owner.own(progress);
+    } },
+    { stage: 'connections', run: async ({ owner }) => {
+      if (!state.repository || !state.store || !state.mindmaps) throw startupFailure('connections', 'SESSION_NOT_READY');
+      state.connections = createConnections(state.repository, state.store, state.mindmaps); owner.own(state.connections); await state.connections.initialize();
+    } },
+    { stage: 'renderer-ready', run: async () => {
+      if (!state.store || !state.backups || !state.library || !state.ai || !state.core || !state.explorer || !state.viewStore || !state.mindmaps || !state.connections) throw startupFailure('renderer-ready', 'RUNTIME_INCOMPLETE', false);
+      return { store: state.store, backups: state.backups, library: state.library, ai: state.ai, core: state.core, explorer: state.explorer, viewStore: state.viewStore, mindmaps: state.mindmaps, connections: state.connections, projects: state.projects } satisfies StartupRuntime;
+    } },
+  ];
+}
 
 export function Bootstrap() {
-  const [store, setStore] = useState<WorkspaceStore | null>(null);
-  const [backups, setBackups] = useState<BackupService | undefined>();
-  const [library, setLibrary] = useState<LibraryRepository | undefined>();
-  const [ai, setAi] = useState<AIRepository | undefined>();
-  const [core, setCore] = useState<CoreRepository | undefined>();
-  const [explorer, setExplorer] = useState<ExplorerRepository | undefined>();
-  const [viewStore, setViewStore] = useState<ViewWorkspaceStore | undefined>();
-  const [mindmaps, setMindmaps] = useState<MindmapWorkspace | undefined>();
-  const [connections, setConnections] = useState<Connections | undefined>();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
+  const [runtime, setRuntime] = useState<StartupRuntime | null>(null); const [diagnostic, setDiagnostic] = useState<StartupDiagnostic | null>(null); const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    let cancelled = false;
-    let current: WorkspaceStore | null = null;
-    let external: Connections | undefined;
-    let mapWorkspace: MindmapWorkspace | null = null;
-    let unlisten: (() => void) | undefined;
-    if (!isTauri()) {
-      setError('请通过 MosaicMind 桌面应用启动。本地 SQLite 数据库仅在桌面环境中可用。');
-      return;
-    }
-    void (async () => {
-      try {
-        const repository = await openRepository();
-        const library = await openLibraryRepository();
-        const ai = await openAIRepository();
-        const core = await openCoreRepository();
-        const explorer = await openExplorerRepository();
-        await ai.recoverInterrupted();
-        const backupService = await openBackupService();
-        current = createWorkspaceStore(repository, 600, undefined, { backend: library }, undefined, {
-          port: nativeDraftPort, verifyResource: (noteId, id) => invoke('verify_document_resource', { noteId, id }),
-        });
-        const projects = await core.listAllProjects();
-        const storedProject = localStorage.getItem('mosaicmind-project');
-        const initialProject = storedProject === '__unassigned' ? null : projects.some(project => project.id === storedProject) ? storedProject : projects[0]?.id ?? null;
-        await current.getState().setProjectId(initialProject);
-        const viewWorkspace = createViewWorkspaceStore(explorer);
-        mapWorkspace = new MindmapWorkspace(new NativeMindmapRepository());
-        await mapWorkspace.initialize();
-        await viewWorkspace.getState().setProject(initialProject);
-        try {
-          unlisten = await listenForWorkspaceClose(current, getCurrentWindow(), async () => {
-            await Promise.all([viewWorkspace.getState().flushPending(), markdownSettings.getState().flush()]);
-          }, () => backupService.getState().flush(), () => mapWorkspace!.flush());
-          const unlistenBackup = await listen<{ id: string; phase: string }>('document-backup-progress', event => backupService.getState().progress(event.payload.id, event.payload.phase));
-          const unlistenClose = unlisten;
-          unlisten = () => { unlistenBackup(); unlistenClose(); };
-        } catch {
-          if (!cancelled) setError('无法注册关闭保护，工作区尚未开放编辑。请重试或检查桌面窗口权限。');
-          return;
-        }
-        if (cancelled) { unlisten(); current.getState().dispose(); return; }
-        await current.getState().initialize();
-        external = createConnections(repository, current, mapWorkspace);
-        await external.initialize();
-        if (cancelled) { external.dispose(); return; }
-        setConnections(external);
-        if (!cancelled) { setMindmaps(mapWorkspace); setBackups(backupService); setLibrary(library); setAi(ai); setCore(core); setExplorer(explorer); setViewStore(viewWorkspace); setProjects(projects); setStore(current); setError(null); }
-        else current.getState().dispose();
-      } catch {
-        if (!cancelled) setError('无法打开本地数据库。请检查磁盘空间与文件权限，然后重试。');
-      }
-    })();
-    return () => { cancelled = true; unlisten?.(); external?.dispose(); current?.getState().dispose(); mapWorkspace?.dispose(); };
+    const controller = new AbortController(); const owner = new AttemptOwner(); const state: AttemptState = { projects: [] }; let active = true; let committed = false;
+    void runStartupAttempt<StartupRuntime>(buildPhases(state), controller.signal, owner).then(value => { if (active && !controller.signal.aborted) { committed = true; setRuntime(value); } }).catch(error => { if (active && error instanceof StartupFailure) setDiagnostic(error.diagnostic); }).finally(() => { if (!committed) void owner.dispose(); });
+    return () => { active = false; controller.abort(); void owner.dispose(); };
   }, [attempt]);
-
-  if (store) return <App connections={connections} store={store} backups={backups} library={library} ai={ai} core={core} explorer={explorer} viewStore={viewStore} mindmaps={mindmaps} projects={projects} onProjectsChanged={setProjects} />;
-  return <div className="boot-screen" role="status"><h1>MosaicMind</h1><p>{error ?? '正在打开本地工作区…'}</p>{error && isTauri() && <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试</button>}</div>;
+  if (runtime) return <App connections={runtime.connections} store={runtime.store} backups={runtime.backups} library={runtime.library} ai={runtime.ai} core={runtime.core} explorer={runtime.explorer} viewStore={runtime.viewStore} mindmaps={runtime.mindmaps} projects={runtime.projects} onProjectsChanged={projects => setRuntime(previous => previous ? { ...previous, projects } : previous)} />;
+  return <div className="boot-screen" role={diagnostic ? 'alert' : 'status'}><h1>MosaicMind</h1><p>{diagnostic ? stageMessage(diagnostic) : '正在打开本地工作区…'}</p>{diagnostic?.retryable && isTauri() && <button type="button" onClick={() => { setDiagnostic(null); setRuntime(null); setAttempt(value => value + 1); }}>重试</button>}</div>;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Bootstrap /></StrictMode>);

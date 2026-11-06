@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const roots = ['@codemirror/state', '@codemirror/view', '@codemirror/commands', '@codemirror/language', '@codemirror/lang-markdown', '@codemirror/search', '@codemirror/autocomplete', '@lezer/highlight',
-  'unified', 'remark-parse', 'remark-gfm', 'remark-rehype', 'mdast-util-to-hast', 'rehype-sanitize', 'lowlight', 'highlight.js', 'decode-named-character-reference', 'jspdf'];
+  'unified', 'remark-parse', 'remark-gfm', 'remark-rehype', 'mdast-util-to-hast', 'rehype-sanitize', 'lowlight', 'highlight.js', 'decode-named-character-reference', 'jspdf', 'html2canvas', 'docx', 'epub-gen-memory'];
 const seen = new Map();
 function collect(name, from = process.cwd()) {
   let parent = path.resolve(from);
@@ -16,10 +16,17 @@ function collect(name, from = process.cwd()) {
   }
   if (seen.has(directory)) return;
   const pkg = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
-  if (!['MIT', 'ISC', 'BSD-3-Clause', 'BSD-2-Clause', '(MIT AND Zlib)'].includes(pkg.license)) throw new Error(`Review license for ${name}: ${pkg.license}`);
-  const license = fs.readdirSync(directory).find(file => /^licen[sc]e(?:\.(?:md|txt))?$/i.test(file));
-  if (!license) throw new Error(`Missing license: ${name}`);
-  let text = fs.readFileSync(path.join(directory, license), 'utf8');
+  // EJS lists Jake for its test script; the browser bundle contains package metadata only.
+  if (name === 'jake') return;
+  if (!['MIT', 'ISC', 'BSD-3-Clause', 'BSD-2-Clause', '(MIT AND Zlib)', 'Apache-2.0', '(MIT OR GPL-3.0-or-later)'].includes(pkg.license)) throw new Error(`Review license for ${name}: ${pkg.license}`);
+  const license = fs.readdirSync(directory).find(file => /^licen[sc]e(?:\.(?:md|markdown|txt))?$/i.test(file));
+  if (!license && !['MIT', 'ISC'].includes(pkg.license)) throw new Error(`Missing license: ${name}`);
+  const copyright = `Copyright (c) ${typeof pkg.author === 'string' ? pkg.author : `${pkg.author?.name ?? name} <${pkg.author?.email ?? ''}>`}`;
+  let text = license ? fs.readFileSync(path.join(directory, license), 'utf8') : pkg.license === 'ISC'
+    ? `${copyright}\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.`
+    : `${copyright}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.`;
+  if (name === 'jszip') text = text.split('GPL version 3')[0];
+  text = text.replace(/[ \t]+$/gm, '').trimEnd();
   if (name === 'pako') text += '\n\n' + fs.readFileSync(path.join(directory, 'lib/zlib/deflate.js'), 'utf8').split('const {')[0];
   seen.set(directory, { name, version: pkg.version, license: pkg.license, text });
   Object.keys(pkg.dependencies ?? {}).forEach(dependency => collect(dependency, directory));

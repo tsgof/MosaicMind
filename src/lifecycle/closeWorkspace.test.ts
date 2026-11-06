@@ -19,6 +19,49 @@ async function setup(flushViews?: () => Promise<void>, flushBackups?: () => Prom
 }
 
 describe('desktop close protection', () => {
+  it('starts independent protections while views are pending and rejects duplicate close', async () => {
+    let finish!: () => void;
+    const views = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+    const maps = vi.fn().mockResolvedValue(true);
+    const context = await setup(views, undefined, maps);
+    const imports = vi.spyOn(context.store.getState().markdownImport.getState(), 'flush');
+    const checkpoint = vi.spyOn(context.store.getState(), 'checkpointDraft');
+    const pending = context.close();
+    await vi.waitFor(() => expect(checkpoint).toHaveBeenCalledOnce());
+    expect(context.save).toHaveBeenCalledOnce(); expect(maps).toHaveBeenCalledOnce(); expect(imports).toHaveBeenCalledOnce();
+    await context.close(); expect(views).toHaveBeenCalledOnce(); expect(context.destroy).not.toHaveBeenCalled();
+    finish(); await pending; expect(context.destroy).toHaveBeenCalledOnce();
+  });
+  it('reports multiple failed protections together', async () => {
+    const context = await setup(async () => { throw new Error('view'); });
+    vi.spyOn(context.store.getState().documentExport.getState(), 'flush').mockResolvedValue(false);
+    await context.close();
+    expect(context.store.getState().error).toContain('视图保存失败');
+    expect(context.store.getState().error).toContain('导出写入');
+    expect(context.destroy).not.toHaveBeenCalled();
+  });
+  it.each(['backups', 'exports', 'resources', 'imports', 'copies', 'asset-imports', 'organization', 'mindmaps'])('starts other independent work while %s is pending', async stage => {
+    let finish!: (value: boolean) => void;
+    const held = vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    const backups = stage === 'backups' ? held : vi.fn().mockResolvedValue(true);
+    const mindmaps = stage === 'mindmaps' ? held : vi.fn().mockResolvedValue(true);
+    const context = await setup(undefined, backups, mindmaps);
+    const targets = {
+      exports: vi.spyOn(context.store.getState().documentExport.getState(), 'flush'),
+      resources: vi.spyOn(context.store.getState().resourceTasks.getState(), 'flush'),
+      imports: vi.spyOn(context.store.getState().markdownImport.getState(), 'flush'),
+      copies: vi.spyOn(context.store.getState(), 'flushCopies'),
+      'asset-imports': vi.spyOn(context.store.getState(), 'flushAssetImports'),
+      organization: vi.spyOn(context.store.getState(), 'flushOrganization'),
+    };
+    if (stage in targets) targets[stage as keyof typeof targets].mockImplementation(held);
+    const pending = context.close();
+    await vi.waitFor(() => expect(held).toHaveBeenCalledOnce());
+    expect(context.save).toHaveBeenCalledOnce(); expect(backups).toHaveBeenCalledOnce(); expect(mindmaps).toHaveBeenCalledOnce();
+    for (const target of Object.values(targets)) expect(target).toHaveBeenCalledOnce();
+    await context.close(); expect(held).toHaveBeenCalledOnce(); expect(context.destroy).not.toHaveBeenCalled();
+    finish(false); await pending; expect(context.destroy).not.toHaveBeenCalled();
+  });
   it('flushes notes and checkpoints even when independent mindmaps reject close', async () => {
     const maps=vi.fn().mockResolvedValue(false), context=await setup(undefined,undefined,maps);
     const checkpoint=vi.spyOn(context.store.getState(),'checkpointDraft');

@@ -58,8 +58,8 @@ GROUPS = [
      'list:分页事件,filter:时间实体筛选,read:事件详情,create:创建事件,date:更新日期,select:选择事件,locate:来源定位,undo:时间线撤销,redo:时间线重做'),
     ('canvas', 'src/views/CanvasView.tsx;src/repositories/explorerRepository.ts', '知识画布', 'projectId/canvasId/nodeId/edgeId', 4,
      'list:画布列表,create:创建画布,sources:可用来源,list_nodes:节点查询,list_edges:边查询,add_node:来源节点新增,delete_node:删除节点,restore_node:恢复节点,add_edge:纯画布边或关系边,delete_edge:删除边,restore_edge:恢复边,move:手工位置,resize:尺寸,lock:锁定位置,collapse:折叠,color:颜色,group:分组,z_index:层级,viewport:视口,layout_preview:自动布局预览,layout_apply:明确应用布局,layout_cancel:取消布局,layout_retry:重试布局,undo:画布撤销,redo:画布重做'),
-    ('file.markdown', 'src/MarkdownImportDialog.tsx;src/services/markdownImport.ts;src/DocumentExportDialog.tsx;src/services/documentExport.ts', '笔记导入导出', 'projectId/noteId/taskId/fileGrant', 2,
-     'import_select:Markdown 批量选择,import_preflight:UTF8 与预算预检,import_commit:批量导入,import_progress:进度,import_cancel:取消导入,import_retry:原任务重试,export_select:选择目录,export_preflight:固定快照预检,export_issues:确认部分导出问题,export_source:原文导出,export_bundle:独立文档包,export_progress:导出状态,export_cancel:取消导出,export_retry:原任务重试'),
+    ('file.markdown', 'src/MarkdownImportDialog.tsx;src/services/markdownImport.ts;src/DocumentExportDialog.tsx;src/services/documentExport.ts;src/services/markdownFormatExport.ts;src-tauri/src/mindmap_io.rs', '笔记导入导出', 'projectId/noteId/taskId/fileGrant', 2,
+     'import_select:Markdown 批量选择,import_preflight:UTF8 与预算预检,import_commit:批量导入,import_progress:进度,import_cancel:取消导入,import_retry:原任务重试,export_select:选择目录,export_preflight:固定快照预检,export_issues:确认部分导出问题,export_source:原文导出,export_bundle:独立文档包,export_convert:转换格式导出,export_progress:导出状态,export_cancel:取消导出,export_retry:原任务重试'),
     ('backup', 'src/BackupPanel.tsx;src/services/documentBackup.ts;src/services/documentBackupTools.ts', 'v3 备份', 'workspace/operationId/fileGrant', 2,
      'status:备份任务状态,inspect:发现持久恢复任务,start_create:开始创建备份,start_restore:选择恢复包,preflight:恢复范围与预算,confirm:可信确认恢复独立副本,cancel:请求取消,retry:原任务重试,resume:继续已确认持久任务,release:释放已核实任务'),
     ('settings', 'src/workbench/SettingsDialog.tsx;src/editor/markdownSettings.ts;src/App.tsx', '设置', 'local-window', 2,
@@ -104,6 +104,8 @@ def inventory():
                     'SDK/minimal 隔离 stdio 子集；Codex/Harness 此动作矩阵未齐') + '；见 docs/mcp/verification.md') if tool else '未完成此动作的跨进程 MCP 验收',
                 status='partial' if tool else 'adapter_only' if adapter else 'missing',
                 gap=('阶段 1 门槛未齐：完整模型会话、跨用户/远程、人工读屏及长期资源归因仍待验；非全功能完成' if tool else '缺统一 schema、授权与正式传输接入'), stage=str(stage)))
+            if cid == 'file.markdown.export_convert':
+                rows[-1]['gap'] = 'v1 documents_export_source 冻结为 .md/.mosaicmap，不能扩展旧枚举；桌面可信 UI 提供 HTML/RTF/TeX/MediaWiki/reST/Textile/OPML/DOCX/PDF/PNG/EPUB，ODT 未支持；PDF 为不可检索栅格页且受管/远程图片不自动读取。替代入口：Markdown 导出对话框；验收人：产品负责人；复查条件：独立版本化外部导出信封与授权/回执验收完成。详见 docs/verification/markdown-conversion-export.md。'
     return rows
 
 

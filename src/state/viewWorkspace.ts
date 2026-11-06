@@ -105,7 +105,11 @@ export function createViewWorkspaceStore(repository: ExplorerRepository) {
       flushers.set(key, callback);
       return () => { if (flushers.get(key) === callback) flushers.delete(key); };
     },
-    flushPending: async () => { for (const flush of flushers.values()) await flush(); },
+    flushPending: async () => {
+      const results = await Promise.allSettled([...flushers.values()].map(flush => Promise.resolve().then(flush)));
+      const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'View flush failed');
+    },
   }));
 }
 

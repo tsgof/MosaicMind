@@ -49,6 +49,24 @@ describe('live Markdown projection on the original CodeMirror document', () => {
     expect(f.source()).toBe(original.replace('完成', '🧠e\u0301 完成'));
     undo(view); expect(f.source()).toBe(original); redo(view); expect(f.source()).toBe(original.replace('完成', '🧠e\u0301 完成'));
   });
+  it('renders inactive GFM tables as cells and restores raw table source when selected', () => {
+    const original = '| 链接文字 | 列 2 | 奥术大\n| --- | :---: | ---: |\n| 内容 | **内容** | 大 |\n\n';
+    const f = fixture(original), { view } = f;
+    expect(view.dom.querySelectorAll('.cm-live-table-cell')).toHaveLength(6);
+    expect(view.dom.querySelectorAll('.cm-live-table-row')).toHaveLength(2);
+    const rows = [...view.dom.querySelectorAll<HTMLElement>('.cm-live-table-row')];
+    expect(rows.map(row => row.style.gridTemplateColumns)).toEqual([
+      'repeat(3, minmax(max-content, 1fr))',
+      'repeat(3, minmax(max-content, 1fr))',
+    ]);
+    expect(view.dom.querySelector('.cm-live-table-separator')).not.toBeNull();
+    const cell = view.state.doc.toString().indexOf('内容');
+    view.dispatch({ selection: { anchor: cell } });
+    expect(view.contentDOM.textContent).toContain('| 链接文字 | 列 2 | 奥术大');
+    expect(view.contentDOM.textContent).toContain('| --- | :---: | ---: |');
+    expect(view.contentDOM.textContent).toContain('**内容**');
+    expect(f.source()).toBe(original);
+  });
   it('reveals every selected structure for reverse/multiple/cross-block ranges and leaves blank EOF accessible', () => {
     const f = fixture('# h **b**\n\n> outer\n> - inner *e*\n\n- [ ] one\n\n```\nx\n```\n\n\n');
     const { view } = f;

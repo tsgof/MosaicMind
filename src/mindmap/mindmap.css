@@ -388,6 +388,39 @@
   font-size: 12px;
   margin: 17px 0 10px;
 }
+.map-inspector-heading {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.map-inspector fieldset > button:not(.icon-button),
+.map-inspector-grid > button,
+.map-color-field button {
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  white-space: normal;
+}
+.map-inspector fieldset > button:hover,
+.map-inspector-grid > button:hover,
+.map-color-field button:hover { background: var(--hover); }
+.map-inspector .map-inspector-back {
+  width: 100%;
+  text-align: left;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.map-relations-panel {
+  margin: 0 0 14px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.map-relations-panel summary { cursor: pointer; color: var(--text); font-size: 12px; font-weight: 600; }
+.map-relations-panel ul:empty { display: none; }
 .map-inspector label {
   display: flex;
   flex-wrap: wrap;
@@ -420,7 +453,7 @@
 .map-inspector-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 7px;
 }
 .map-inspector .map-color-field {
   display: grid;

@@ -27,13 +27,25 @@ try {
         $arguments = $check.arguments
         $code = 1
         $priorPreference = $ErrorActionPreference
+        $priorTemp = $env:TEMP
+        $priorTmp = $env:TMP
         try {
+            if ($check.name -eq 'cargo') {
+                $nativeTemp = Join-Path $out 'native-temp'
+                New-Item -ItemType Directory -Path $nativeTemp | Out-Null
+                $env:TEMP = $nativeTemp
+                $env:TMP = $nativeTemp
+            }
             $ErrorActionPreference = 'Continue'
             & $check.command @arguments *> $log
             $code = $LASTEXITCODE
         } catch {
             $_ | Out-File -LiteralPath $log -Append
-        } finally { $ErrorActionPreference = $priorPreference }
+        } finally {
+            $ErrorActionPreference = $priorPreference
+            $env:TEMP = $priorTemp
+            $env:TMP = $priorTmp
+        }
         $results += @{ name = $check.name; exitCode = $code; startedAt = $started.ToString('o'); finishedAt = (Get-Date).ToString('o'); log = $log }
         $results | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $out 'results.json') -Encoding UTF8
         Write-Output ($check.name + ': exit ' + $code)

@@ -98,11 +98,13 @@ export function MindmapWorkbench({
   noteStore,
   projectId,
   projectName,
+  visible = false,
 }: {
   workspace: MindmapWorkspace;
   noteStore: WorkspaceStore;
   projectId: string | null;
   projectName: string;
+  visible?: boolean;
 }) {
   const mapSearch = useStore(workspace.search.store);
   const searchReturn = useRef<HTMLElement | null>(null);
@@ -204,6 +206,16 @@ export function MindmapWorkbench({
     }
   }, [folded]);
   const previousActive = useRef(state.activeId);
+  useEffect(() => {
+    const current = workspace.get();
+    if (!visible || !current || current.edit || !workspace.canEdit() || document.querySelector('dialog[open]')) return;
+    workspace.select([current.document.rootId]);
+    workspace.mode(true);
+    if (markdownSettings.getState().value.tabMovesFocus)
+      void markdownSettings.getState().change({ tabMovesFocus: false });
+    const selector = current.view.outline ? '[role="tree"]' : '.map-canvas';
+    document.querySelector<HTMLElement>(`.map-host:not([hidden]) ${selector}`)?.focus({ preventScroll: true });
+  }, [visible, state.activeId, workspace]);
   useEffect(() => {
     const previous = previousActive.current;
     previousActive.current = state.activeId;
@@ -480,6 +492,12 @@ export function MindmapWorkbench({
     }
     const ids = workspace.get()?.view.selection ?? [];
     workspace.select(multiple ? (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]) : [id]);
+  };
+  const toggleStructureMode = () => {
+    const enabled = !workspace.get()?.operationMode;
+    if (enabled && markdownSettings.getState().value.tabMovesFocus)
+      void markdownSettings.getState().change({ tabMovesFocus: false });
+    workspace.mode(enabled);
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     // FileWorkbench also listens on window. Never let a blocked map shortcut
@@ -1304,7 +1322,11 @@ export function MindmapWorkbench({
               type="button"
               aria-pressed={Boolean(s?.operationMode)}
               title="结构编辑模式：Tab 新增子主题、Shift+Tab 升级（大纲中为降级 / 升级）；主题输入中 Tab 新增子主题；Esc 退出模式"
-              onClick={() => workspace.mode(!workspace.get()?.operationMode)}
+              onClick={() => {
+                const enabling = !workspace.get()?.operationMode;
+                toggleStructureMode();
+                if (enabling) focusSurface();
+              }}
             >
               结构编辑 · {s?.operationMode ? '开' : '关'}
             </button>
@@ -1372,7 +1394,7 @@ export function MindmapWorkbench({
                 id: 'structure-mode',
                 label: s?.operationMode ? '退出结构编辑模式' : '进入结构编辑模式（Tab 建主题）',
                 canExecute: () => (s && !s.composing ? true : '请先打开可操作导图'),
-                execute: () => workspace.mode(!workspace.get()?.operationMode),
+                execute: toggleStructureMode,
               },
               {
                 id: 'copy-map',

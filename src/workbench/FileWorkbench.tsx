@@ -16,9 +16,9 @@ import { WorkspaceDialog } from './WorkspaceDialog';
 import type { MindmapWorkspace } from '../mindmap/workspace';
 
 export interface FileWorkbenchHandle { menu(anchor: HTMLElement): void; rename(): void; picker(): void; create(): Promise<string | null>; copy(): void }
-export function FileWorkbench({ store, projects, visibleObject, showDocument, openImport, openExport, openAssets, openBackup, openHistory, onDelete, search, controlRef, hasBackups, hasHistory, hasAssets, mindmaps, showMindmap }: {
+export function FileWorkbench({ store, projects, visibleObject, showDocument, openImport, openExport, openFormatExport, openAssets, openBackup, openHistory, onDelete, search, controlRef, hasBackups, hasHistory, hasAssets, mindmaps, showMindmap }: {
   store: WorkspaceStore; projects: Project[]; visibleObject: CommandContext['visibleObject']; showDocument(): void;
-  openImport(): void; openExport(mode: 'markdown' | 'bundle'): void; openAssets(): void; openBackup(): void; openHistory(): void;
+  openImport(): void; openExport(mode: 'markdown' | 'bundle'): void; openFormatExport(): void; openAssets(): void; openBackup(): void; openHistory(): void;
   onDelete(target: { id: string; revision: number; title: string }): void; search(): void;
   controlRef: Ref<FileWorkbenchHandle>; hasBackups: boolean; hasHistory: boolean; hasAssets: boolean;
   mindmaps?: MindmapWorkspace | undefined; showMindmap?: (() => void) | undefined;
@@ -86,7 +86,7 @@ export function FileWorkbench({ store, projects, visibleObject, showDocument, op
     command('info', '文档信息…', () => setDialog('info'), available),
     ...(context.format === 'tiptap' ? [command('markdown-copy', '新建 Markdown 副本…', () => newCopy(true), writable)] : []), 'separator',
     { label: '从磁盘导入', children: [command('import-markdown', 'Markdown 文档…', openImport, () => state.projectId === undefined ? '先选择目标项目范围' : globalAvailable()), command('import-assets', '素材…', openAssets, () => hasAssets ? globalAvailable() : '素材仓储不可用')] },
-    { label: '导出当前文档', children: [command('export-markdown', '原始 Markdown…', () => openExport('markdown'), ctx => available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本'), command('export-bundle', '文档及资源…', () => openExport('bundle'), ctx => available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本')] },
+    { label: '导出当前文档', children: [command('export-formats', '转换为其他格式…', openFormatExport, ctx => available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本'), command('export-markdown', '原始 Markdown…', () => openExport('markdown'), ctx => available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本'), command('export-bundle', '文档及资源…', () => openExport('bundle'), ctx => available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本')] },
     command('backup', '本地备份与恢复…', openBackup, () => hasBackups ? globalAvailable() : '备份后端不可用'), 'separator',
     command('delete', '移到回收站…', ctx => { const active = store.getState().active; if (active && active.id === ctx.documentId) onDelete({ id: active.id, revision: active.revision, title: displayTitle(store.getState().draft?.title ?? active.title) }); }, writable),
     command('trash', '打开回收站', async () => { await store.getState().setView('trash'); showDocument(); }), commands.close,

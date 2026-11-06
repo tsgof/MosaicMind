@@ -26,7 +26,7 @@ export function RelationsPanel({
     ? d.relationships.filter((r) => scope.has(r.sourceId) || scope.has(r.targetId))
     : visibility.hidden;
   return (
-    <details className="map-relations-panel" open>
+    <details className="map-relations-panel">
       <summary>
         {ids.length ? '相关关系' : '隐藏关系'}（{relations.length}）
       </summary>

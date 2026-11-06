@@ -9,6 +9,7 @@ import { computeLayout } from './layout';
 import type { Canvas } from './Canvas';
 import type { MindmapRepository } from './repository';
 import type { WorkspaceStore } from '../state/workspace';
+import { markdownSettings } from '../editor/markdownSettings';
 const systemClipboard = vi.hoisted(() => ({
   record: { text: '', token: null as string | null, sequence: 1 },
   read: vi.fn(),
@@ -70,7 +71,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-async function setup() {
+async function setup(visible = false) {
   let d = newDocument(null);
   for (let i = 0; i < 4; i++) {
     d = applyCommand(d, { type: 'add', parentId: d.rootId });
@@ -88,7 +89,7 @@ async function setup() {
   await w.open(d.id);
   const noteStore = { getState: () => ({ projectId: null, closing: false }) } as WorkspaceStore;
   await act(async () => {
-    render(<MindmapWorkbench workspace={w} noteStore={noteStore} projectId={null} projectName="test" />);
+    render(<div className="map-host"><MindmapWorkbench workspace={w} noteStore={noteStore} projectId={null} projectName="test" visible={visible} /></div>);
   });
   vi.useFakeTimers();
   const canvas = screen.getByTestId('canvas');
@@ -121,6 +122,21 @@ describe('version history dialog', () => {
   });
 });
 describe('workbench keyboard routing', () => {
+  it('selects the center and starts Tab editing on entering the map', async () => {
+    const original = markdownSettings.getState().value;
+    act(() => markdownSettings.setState({ value: { ...original, tabMovesFocus: true } }));
+    try {
+      const { w, d, canvas } = await setup(true);
+      expect(w.get()!.view.selection).toEqual([d.rootId]);
+      expect(w.get()!.operationMode).toBe(true);
+      expect(markdownSettings.getState().value.tabMovesFocus).toBe(false);
+      expect(document.activeElement).toBe(canvas);
+      expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(false);
+      expect(w.get()!.document.topics.at(-1)?.parentId).toBe(d.rootId);
+    } finally {
+      act(() => markdownSettings.setState({ value: original }));
+    }
+  });
   it('navigates both sides visually without a content revision and treats no selection as center', async () => {
     const { w, d, key, choose } = await setup();
     const left = d.topics[2]!,
@@ -361,6 +377,24 @@ describe('workbench keyboard routing', () => {
     expect(key('Tab')).toBe(true);
     expect(w.get()!.document.topics).toHaveLength(d.topics.length + 1);
     expect(w.get()!.version).toBe(version);
+  });
+  it('enables Tab editing when structure mode is selected from focus mode', async () => {
+    const original = markdownSettings.getState().value;
+    const { w, d, canvas, choose } = await setup();
+    try {
+      act(() => markdownSettings.setState({ value: { ...original, tabMovesFocus: true } }));
+      choose(d.topics[1]!.id);
+      const toggle = screen.getByRole('button', { name: '结构编辑 · 关' });
+      toggle.focus();
+      fireEvent.click(toggle);
+      expect(markdownSettings.getState().value.tabMovesFocus).toBe(false);
+      expect(w.get()!.operationMode).toBe(true);
+      expect(document.activeElement).toBe(canvas);
+      expect(fireEvent.keyDown(document.activeElement!, { key: 'Tab' })).toBe(false);
+      expect(w.get()!.document.topics).toHaveLength(d.topics.length + 1);
+    } finally {
+      act(() => markdownSettings.setState({ value: original }));
+    }
   });
 });
 

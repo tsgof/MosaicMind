@@ -284,10 +284,10 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
   const inherit = (key: keyof Topic['style']) => patch({ type: 'format', ids, style: {}, scope, unset: [key] });
   return (
     <>
-      <button type="button" onClick={() => workspace.select([])}>
+      <button className="map-inspector-back" type="button" onClick={() => workspace.select([])}>
         整图属性与主题
       </button>
-      <h3>{one ? '主题属性' : `批量修改 ${ids.length} 个主题`}</h3>
+      {!one && <h3>批量修改 {ids.length} 个主题</h3>}
       <RelationsPanel key={ids.join(',')} workspace={workspace} document={d} ids={ids} />
       <label>
         样式层级
