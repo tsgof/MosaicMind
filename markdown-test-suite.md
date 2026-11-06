@@ -82,9 +82,9 @@ Setext 二级标题
 
 引用式图片：![引用式图片][img1]
 
-ref1: https://example.com/ref1 "ref1 标题"
-ref2: https://example.com/ref2
-img1: https://example.com/ref-img.png "引用图片标题"
+[ref1]: https://example.com/ref1 "ref1 标题"
+[ref2]: https://example.com/ref2
+[img1]: https://example.com/ref-img.png "引用图片标题"
 
 ## 6. 列表
 

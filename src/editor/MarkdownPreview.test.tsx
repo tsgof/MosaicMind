@@ -12,6 +12,7 @@ import type { Note, NoteDraft } from '../domain/notes';
 import { markdownContent } from '../domain/noteContent';
 import { markdownSources } from '../test/fixtures/noteFidelity';
 import { managedImageCache } from '../services/resourceResolver';
+import fullSuite from '../../markdown-test-suite.md?raw';
 
 vi.mock('../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: vi.fn() }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
@@ -22,6 +23,17 @@ function show(source: string, openLink = vi.fn().mockResolvedValue(undefined)) {
 }
 
 describe('actual CommonMark and GFM preview rendering', () => {
+  it('renders the complete Markdown test suite without losing core CommonMark/GFM semantics', () => {
+    const { container } = show(fullSuite);
+    expect(container.querySelectorAll('h1,h2,h3,h4,h5,h6').length).toBeGreaterThanOrEqual(21);
+    expect(container.querySelectorAll('table').length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelectorAll('button.preview-link').length).toBeGreaterThanOrEqual(8);
+    expect(container.querySelectorAll('input[type="checkbox"]:checked').length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelector('del')).toHaveTextContent('删除线');
+    expect(container.querySelector('pre code')).toBeInTheDocument();
+    expect(container.textContent).toContain('第一个脚注的内容');
+    expect(container.textContent).toContain('$E = mc^2$');
+  });
   it('keeps cached links working across analyses and cleans images only at note change or unmount', async () => {
     const clear = vi.spyOn(managedImageCache, 'clear'), openLink = vi.fn().mockResolvedValue(undefined);
     const first = analyzeMarkdown('[链接](https://example.com)\n\nfirst'), next = analyzeMarkdown('[链接](https://example.com)\n\nnext');

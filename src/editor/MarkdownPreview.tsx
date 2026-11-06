@@ -43,7 +43,10 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   function nodeView(node: RootContent, key: number): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element' || !allowedTags.has(node.tagName)) return null;
-    const children = node.children.map(nodeView);
+    const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
+    const children = node.children
+      .filter(child => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
+      .map(nodeView);
     const location = {
       'data-source-start': node.position?.start.offset, 'data-source-end': node.position?.end.offset,
     };

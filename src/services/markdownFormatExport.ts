@@ -23,6 +23,7 @@ type Node = RootContent | Text;
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const escapeXml = (s: string) => escapeHtml(s);
+const tableCss = 'table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:.4rem .5rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
 const markdownText = (node: MarkdownNode): string =>
   'value' in node
     ? String(node.value)
@@ -38,7 +39,7 @@ function htmlNode(node: Node): string {
   if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a)$/.test(tag))
     return body;
   if (tag === 'a') return `<a href="${escapeHtml(String(el.properties.href ?? ''))}">${body}</a>`;
-  if (tag === 'input') return '<input type="checkbox" disabled>';
+  if (tag === 'input') return `<input type="checkbox" disabled${el.properties.checked === true ? ' checked' : ''}>`;
   if (tag === 'hr' || tag === 'br') return `<${tag}>`;
   return `<${tag}>${body}</${tag}>`;
 }
@@ -151,6 +152,9 @@ async function renderDocument(source: string, title: string, format: 'pdf' | 'pn
   host.lang = 'zh-CN';
   host.style.cssText = 'position:fixed;left:-100000px;top:0;width:794px;padding:48px;box-sizing:border-box;background:#fff;color:#202a2a;font:16px/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
   host.innerHTML = `<h1>${escapeHtml(title)}</h1>${analysis.tree.children.map((node) => htmlNode(node as Node)).join('')}`;
+  const tableStyle = document.createElement('style');
+  tableStyle.textContent = tableCss;
+  host.prepend(tableStyle);
   document.body.append(host);
   try {
     const scale = format === 'png' ? 2 : 1.5;
@@ -239,7 +243,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
       const body = analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n');
       text = format === 'html-plain'
         ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title><body>${body}</body></html>`
-        : `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title><style>body{max-width:72ch;margin:3rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202a2a}table{border-collapse:collapse}td,th{border:1px solid #9aa;padding:.4rem .7rem}pre{overflow:auto;padding:1rem;background:#f2f5f4}img{max-width:100%}</style><body>${body}</body></html>`;
+        : `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title><style>body{max-width:72ch;margin:3rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202a2a}${tableCss}pre{overflow:auto;padding:1rem;background:#f2f5f4}img{max-width:100%}</style><body>${body}</body></html>`;
       break;
     }
     case 'rtf':

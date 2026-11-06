@@ -19,6 +19,17 @@ describe('permissive-license Markdown export formats', () => {
       expect(html).toContain('图片未加载');
       expect(html).toContain('待检查项目');
     }
+    expect(styled).toContain('table-layout:fixed');
+    expect(styled).toContain('<input type="checkbox" disabled checked>');
+  });
+  it('preserves checked task state and constrains wide tables in rendered document markup', async () => {
+    const markdown = '| 表头 | 很长的列标题 |\n| --- | --- |\n| 内容 | Pneumonoultramicroscopicsilicovolcanoconiosis-supercalifragilisticexpialidocious |\n\n- [x] 已完成\n- [ ] 待办';
+    const html = new TextDecoder().decode((await convertMarkdownExport(markdown, '任务与表格', 'html')).data);
+    expect(html).toContain('<input type="checkbox" disabled checked>');
+    expect(html).toContain('<input type="checkbox" disabled>');
+    const { analyzeMarkdown } = await import('./markdownPipeline');
+    const tree = analyzeMarkdown(markdown).tree;
+    expect(tree.children.some(node => node.type === 'element' && node.tagName === 'table')).toBe(true);
   });
   it('converts the fixture through every text-based format and preserves key content', async () => {
     const textFormats = ['rtf', 'latex', 'mediawiki', 'rst', 'textile', 'opml'] as const;
