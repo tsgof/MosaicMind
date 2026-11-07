@@ -32,7 +32,9 @@ describe('actual CommonMark and GFM preview rendering', () => {
     expect(container.querySelector('del')).toHaveTextContent('删除线');
     expect(container.querySelector('pre code')).toBeInTheDocument();
     expect(container.textContent).toContain('第一个脚注的内容');
-    expect(container.textContent).toContain('$E = mc^2$');
+    expect(container.querySelectorAll('.katex').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelector('.markdown-mermaid')).toHaveTextContent('D[发布]');
+    expect(container.querySelectorAll('.markdown-alert')).toHaveLength(5);
   });
   it('keeps cached links working across analyses and cleans images only at note change or unmount', async () => {
     const clear = vi.spyOn(managedImageCache, 'clear'), openLink = vi.fn().mockResolvedValue(undefined);
@@ -92,23 +94,33 @@ describe('actual CommonMark and GFM preview rendering', () => {
     expect(container.querySelector('th[align="center"]')).toHaveTextContent('中');
     expect(container.textContent).toContain('after'); expect(container.textContent).not.toContain('ignored');
   });
-  it('keeps backtick/tilde fences literal, language labels intact, and unknown/Mermaid code plain', () => {
+  it('keeps backtick/tilde fences literal and renders Mermaid with a readable loading fallback', () => {
     const { container } = show('```unknown-lang\n# literal\n- [x] not task\n<table>\n```\n\n~~~js\nconst value = "<img onerror=evil()>";\n~~~\n\n```mermaid\ngraph TD; A-->B\n```\n');
     expect(container.querySelectorAll('pre')).toHaveLength(3);
     expect(container.querySelectorAll('h1, table, img, input, svg')).toHaveLength(0);
     expect(container.querySelector('pre code')?.textContent).toBe('# literal\n- [x] not task\n<table>');
     expect(screen.getByText('unknown-lang')).toBeInTheDocument();
     expect(container.querySelector('pre code span.hljs-keyword')).toHaveTextContent('const');
-    expect(container.querySelectorAll('pre code')[2]?.textContent).toBe('graph TD; A-->B');
-    expect(container.querySelectorAll('pre code')[2]?.childNodes).toHaveLength(1);
+    expect(container.querySelector('.markdown-mermaid')).toHaveTextContent('graph TD; A-->B');
+    expect(container.querySelectorAll('.markdown-mermaid svg')).toHaveLength(0);
   });
-  it('preserves Front Matter, HTML, formulas, footnote definitions and unknown extensions visibly', () => {
+  it('renders formulas and bidirectional footnotes while preserving unsafe HTML and unknown extensions inertly', () => {
     const source = '---\ntitle: 原样\nextra: "<script>"\n---\n\n$x^2$\n\n$$\na+b\n$$\n\n正文[^n]\n\n[^n]: 脚注原文\n\n:::custom\n[[未知|别名]]\n:::\n\n<div onclick="evil()">HTML</div>\n';
     const { container, analysis } = show(source);
     expect(container.querySelector('pre code')?.textContent).toBe(source.slice(0, source.indexOf('\n\n')));
-    for (const text of ['$x^2$', '$$', '[^n]', '[^n]: 脚注原文', ':::custom', '[[未知|别名]]', '<div onclick="evil()">HTML</div>']) expect(container.textContent).toContain(text);
-    expect(container.querySelectorAll('div[onclick], script, math, svg')).toHaveLength(0);
+    for (const text of [':::custom', '[[未知|别名]]', '<div onclick="evil()">HTML</div>']) expect(container.textContent).toContain(text);
+    expect(container.querySelector('.katex')).toBeInTheDocument();
+    expect(container.querySelectorAll('.footnotes li')).toHaveLength(1);
+    expect(container.querySelector('.footnotes a[href^="#markdown-preview-fnref-"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href^="#markdown-preview-fn-"]')).toBeInTheDocument();
+    expect(container.querySelectorAll('div[onclick], script, [onclick]')).toHaveLength(0);
     expect(analysis.ast.children[0]?.type).toBe('frontMatter');
+  });
+  it('renders every GFM alert as a labeled accessible aside', () => {
+    const source = ['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'].map(kind => '> [!' + kind + ']\n> 正文').join('\n\n');
+    const { container } = show(source);
+    expect([...container.querySelectorAll('.markdown-alert')].map(node => node.textContent?.replace(/\s/g, ''))).toEqual(['说明正文', '提示正文', '重要正文', '警告正文', '注意正文']);
+    expect(container.querySelectorAll('aside')).toHaveLength(5);
   });
   it('opens inline/reference/autolinks only on deliberate activation and reports native failures', async () => {
     const { container, openLink } = show('[内联](https://example.com/a) [引用][r]\n\nhttps://example.org/a_(b).\n\n[r]: https://example.net\n');

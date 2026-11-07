@@ -54,3 +54,36 @@ console.log('中文转换验收', { passed: true });
 <script>alert('unsafe')</script>
 
 <!-- 结束：检查末尾内容没有丢失。 -->
+
+## 6. 数学、图表、提示块与脚注
+
+行内数学 $E = mc^2$ 与分块数学：
+
+$$
+a^2 + b^2 = c^2
+$$
+
+~~~mermaid
+flowchart LR
+  A[编辑] --> B[保存]
+  B --> C[校验]
+~~~
+
+> [!NOTE]
+> 说明提示块。
+
+> [!TIP]
+> 技巧提示块。
+
+> [!IMPORTANT]
+> 重要提示块。
+
+> [!WARNING]
+> 警告提示块。
+
+> [!CAUTION]
+> 注意提示块。
+
+带脚注的正文[^export-note]。
+
+[^export-note]: PDF、HTML 与 EPUB 应展示此脚注。

@@ -1,8 +1,10 @@
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
 import remarkRehype, { type Options } from 'remark-rehype';
 import rehypeSanitize from 'rehype-sanitize';
+import rehypeKatex from 'rehype-katex';
 import { defaultHandlers } from 'mdast-util-to-hast';
 import { createLowlight } from 'lowlight';
 import javascript from 'highlight.js/lib/languages/javascript';
@@ -12,7 +14,7 @@ import python from 'highlight.js/lib/languages/python';
 import css from 'highlight.js/lib/languages/css';
 import xml from 'highlight.js/lib/languages/xml';
 import bash from 'highlight.js/lib/languages/bash';
-import type { Root as MarkdownRoot, Html, Definition, LinkReference, Image, ImageReference, Code, Nodes, FootnoteDefinition, FootnoteReference } from 'mdast';
+import type { Root as MarkdownRoot, Html, LinkReference, Image, ImageReference, Code, Nodes } from 'mdast';
 import type { State } from 'mdast-util-to-hast';
 import type { Root, Element } from 'hast';
 import { previewSchema } from './markdownPreviewSchema';
@@ -52,6 +54,29 @@ const aliases: Record<string, string> = { js: 'javascript', ts: 'typescript', py
 const sanitizer = unified().use(rehypeSanitize, previewSchema);
 export const sanitizePreviewTree = (tree: Root): Root => sanitizer.runSync(tree) as Root;
 
+function remarkAlerts() {
+  return (tree: MarkdownRoot) => {
+    const visit = (node: Nodes) => {
+      if (node.type === 'blockquote') {
+        const paragraph = node.children[0];
+        const first = paragraph?.type === 'paragraph' ? paragraph.children[0] : undefined;
+        if (first?.type === 'text') {
+          const match = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\r?\n|[ \t]+)?/i.exec(first.value);
+          if (match) {
+            const kind = match[1]!.toLowerCase();
+            const labels: Record<string, string> = { note: '说明', tip: '提示', important: '重要', warning: '警告', caution: '注意' };
+            first.value = first.value.slice(match[0].length);
+            node.children.unshift({ type: 'paragraph', children: [{ type: 'strong', children: [{ type: 'text', value: labels[kind]! }] }] });
+            node.data = { ...node.data, hName: 'aside', hProperties: { className: ['markdown-alert', `markdown-alert-${kind}`] } };
+          }
+        }
+      }
+      if ('children' in node) node.children.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
 /** Derived data only: never serialize the AST back into authoritative Markdown. */
 export function analyzeMarkdown(source: string, purpose?: 'references'): MarkdownAnalysis {
   const started = performance.now(); let highlightMs = 0, highlightedCharacters = 0;
@@ -65,13 +90,6 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
           ...(node.position ? { position: node.position } : {}) };
       },
       frontMatter(_state, node: FrontMatter) { return { ...rawBlock(node.value), position: node.position }; },
-      footnoteDefinition(_state, node: FootnoteDefinition) { return { ...rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)), ...(node.position ? { position: node.position } : {}) }; },
-      footnoteReference(_state, node: FootnoteReference) { return { type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) }; },
-      definition(_state, node: Definition) {
-        // CommonMark otherwise treats footnote definitions as link definitions and hides them.
-        if (node.identifier.startsWith('^')) return { ...rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)), ...(node.position ? { position: node.position } : {}) };
-        return undefined;
-      },
       linkReference(state, node: LinkReference) {
         if (node.identifier.startsWith('^')) return { type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) };
         return defaultHandlers.linkReference?.(state, node);
@@ -90,6 +108,15 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
           ...(resourceId(address) ? { properties: { className: ['md-image-placeholder'], dataResource: address, dataResourceLabel: node.alt || '未命名图片' } } : {}),
           ...(node.position ? { position: node.position } : {}) };
       },
+      inlineMath(_state, node) {
+        return { type: 'element', tagName: 'span', properties: { role: 'math', ariaLabel: node.value },
+          children: [{ type: 'element', tagName: 'code', properties: { className: ['language-math', 'math-inline'] }, children: [{ type: 'text', value: node.value }] }] };
+      },
+      math(_state, node) {
+        return { type: 'element', tagName: 'span', properties: { role: 'math', ariaLabel: node.value },
+          children: [{ type: 'element', tagName: 'pre', properties: {}, children: [{ type: 'element', tagName: 'code',
+            properties: { className: ['language-math', 'math-display'] }, children: [{ type: 'text', value: node.value }] }] }] };
+      },
       code(_state, node: Code) {
         const start = performance.now();
         const language = node.lang ?? '';
@@ -105,7 +132,12 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
     },
     unknownHandler(_state: State, node: Nodes) { return rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)); },
   };
-  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, options);
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkAlerts).use(remarkRehype, {
+    ...options,
+    clobberPrefix: 'markdown-preview-',
+    footnoteLabel: '脚注',
+    footnoteBackLabel: (referenceIndex: number) => `返回正文脚注 ${referenceIndex + 1}`,
+  });
   const matter = frontMatter(source);
   const end = matter?.position.end.offset ?? 0;
   // Mask only derived parser input, preserving UTF-16 offsets and all line endings.
@@ -129,7 +161,10 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   // targets, but never display a preview. Skip only the unused HAST/highlighting.
   if (purpose === 'references') return { ast, tree: { type: 'root', children: [] }, exportTargets: exportTargets(ast, source), timings: { parseMs: parsed - started, totalMs: performance.now() - started } };
   const tree = processor.runSync(ast) as unknown as Root;
-  const converted = performance.now(), sanitized = sanitizePreviewTree(tree), cleaned = performance.now();
+  const converted = performance.now(), preSanitized = sanitizePreviewTree(tree);
+  const mathTree = unified().use(rehypeKatex, { trust: false, strict: 'warn', maxExpand: 1000, maxSize: 20, output: 'html' }).runSync(preSanitized) as Root;
+  // Only generated KaTeX markup follows sanitization; trust:false rejects HTML/URL commands.
+  const sanitized = mathTree, cleaned = performance.now();
   const derived = deriveMarkdown(ast, source), targets = exportTargets(ast, source), derivedAt = performance.now();
   const previewKeys = previewSignatures(sanitized);
   return { ast, tree: sanitized, derived, exportTargets: targets, previewKeys, timings: { parseMs: parsed-started, transformMs: converted-parsed, highlightMs, sanitizeMs: cleaned-converted, deriveMs: derivedAt-cleaned, keyMs: performance.now()-derivedAt, totalMs: performance.now()-started } };

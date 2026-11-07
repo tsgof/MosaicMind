@@ -10,10 +10,13 @@ import { resourceId } from '../domain/resourceReferences';
 import { ManagedAttachment, ManagedImage } from './ManagedResource';
 import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
+import { MermaidDiagram } from './MermaidDiagram';
+import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from '../services/markdownMath';
+import 'katex/dist/katex.min.css';
 
 const allowedTags = new Set(previewTags);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
-
+const textValue = (node: RootContent): string => node.type === 'text' ? node.value : node.type === 'element' ? node.children.map(textValue).join('') : '';
 // These bound callbacks must not close over a render's complete analysis.
 // Effects and cached link elements can outlive that render for the same note.
 function usePreviewImages(noteId: string | undefined) {
@@ -40,13 +43,15 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   usePreviewImages(noteId);
   const cache = useRef<{ noteId: typeof noteId; openLink: typeof openLink; accessAllowed: typeof accessAllowed; nodes: Map<string, ReactNode> } | null>(null);
   if (!cache.current || cache.current.noteId !== noteId || cache.current.openLink !== openLink || cache.current.accessAllowed !== accessAllowed) cache.current = { noteId, openLink, accessAllowed, nodes: new Map() };
-  function nodeView(node: RootContent, key: number): ReactNode {
+  function nodeView(node: RootContent, key: number, inMath = false): ReactNode {
     if (node.type === 'text') return node.value;
-    if (node.type !== 'element' || !allowedTags.has(node.tagName)) return null;
+    if (node.type !== 'element') return null;
+    inMath ||= isMathRoot(node.properties);
+    if (!allowedTags.has(node.tagName) && !(inMath && mathTags.has(node.tagName))) return null;
     const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
     const children = node.children
       .filter(child => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
-      .map(nodeView);
+      .map((child, index) => nodeView(child, index, inMath));
     const location = {
       'data-source-start': node.position?.start.offset, 'data-source-end': node.position?.end.offset,
     };
@@ -58,6 +63,12 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
     if (node.tagName === 'a') {
       const id = typeof properties.href === 'string' ? resourceId(properties.href) : null;
       if (id && noteId) return <ManagedAttachment key={key} noteId={noteId} id={id} allowed={accessAllowed}>{children}</ManagedAttachment>;
+      if (typeof properties.href === 'string' && /^#markdown-preview-[\w-]+$/.test(properties.href)) {
+        const targetId = typeof properties.id === 'string' && /^markdown-preview-[\w-]+$/.test(properties.id) ? properties.id : undefined;
+        return <a key={key} {...location} id={targetId} href={properties.href}
+          aria-label={typeof properties.ariaLabel === 'string' ? properties.ariaLabel : undefined}
+          className={Array.isArray(properties.className) && properties.className.includes('data-footnote-backref') ? 'data-footnote-backref' : undefined}>{children}</a>;
+      }
       const url = typeof properties.href === 'string' ? externalMarkdownUrl(properties.href) : null;
       // No href: middle-click, context menus, drag/drop and browser defaults cannot navigate the WebView.
       return url ? <button key={key} {...location} type="button" role="link" className="preview-link" title={url}
@@ -67,16 +78,19 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
     if (node.tagName === 'pre') {
       const code = node.children.find((child): child is Element => child.type === 'element' && child.tagName === 'code');
       const language = code?.properties.dataLanguage;
+      if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code) return <div key={key} {...location}><MermaidDiagram source={code.children.map(textValue).join('')} /></div>;
       return <div key={key} {...location} className="preview-code">
         {typeof language === 'string' && language && <div className="preview-language">{language}</div>}
         <pre>{children}</pre>
       </div>;
     }
     if (node.tagName === 'table') return <div key={key} {...location} className="preview-table"><table>{children}</table></div>;
-    const className = Array.isArray(properties.className) ? properties.className.filter(value =>
-      typeof value === 'string' && (/^hljs-[\w-]+$/.test(value) || ['hljs', 'task-list-item', 'contains-task-list', 'md-image-placeholder'].includes(value))).join(' ') : undefined;
+    const className = inMath ? mathClass(properties.className) : Array.isArray(properties.className) ? properties.className.filter(value =>
+      typeof value === 'string' && (/^hljs-[\w-]+$/.test(value) || /^(?:markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(value))).join(' ') : undefined;
+    const id = typeof properties.id === 'string' && /^markdown-preview-[\w-]+$/.test(properties.id) ? properties.id : undefined;
     return createElement(node.tagName, {
-      key, ...location, ...(className ? { className } : {}),
+      key, ...location, ...(id ? { id } : {}), ...(className ? { className } : {}),
+      ...(inMath ? { style: Object.fromEntries(Object.entries(mathStyle(properties.style) ?? {}).map(([name, value]) => [name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), value])), ...Object.fromEntries(mathSvgAttributes.filter(name => properties[name] !== undefined).map(name => [name, properties[name]])) } : {}),
       ...(node.tagName === 'ol' && typeof properties.start === 'number' ? { start: properties.start } : {}),
       ...(['th', 'td'].includes(node.tagName) && ['left', 'center', 'right'].includes(String(properties.align)) ? { align: properties.align } : {}),
     }, ['br', 'hr'].includes(node.tagName) ? undefined : children);

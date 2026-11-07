@@ -3,6 +3,10 @@ import type { RootContent as MarkdownNode } from 'mdast';
 import type * as Docx from 'docx';
 import type { Paragraph, Table } from 'docx';
 import { analyzeMarkdown } from './markdownPipeline';
+import { renderMermaidDataUrl, renderMermaidSvg } from './mermaidRender';
+import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from './markdownMath';
+import katexCss from 'katex/dist/katex.min.css?raw';
+
 
 export const markdownExportFormats = [
   { id: 'html', label: 'HTML', extension: 'html' },
@@ -23,25 +27,81 @@ type Node = RootContent | Text;
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const escapeXml = (s: string) => escapeHtml(s);
-const tableCss = 'table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:.4rem .5rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
+const tableCss = 'table{width:100%;table-layout:auto;border-collapse:collapse}th,td{padding:.4rem .5rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
+const extensionCss = '.markdown-alert{margin:1em 0;padding:8px 12px;border-left:3px solid #376da6;background:#f2f6fa}.markdown-alert-tip{border-color:#26734d}.markdown-alert-important{border-color:#8056a5}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400}.footnotes{border-top:1px solid #9aa;margin-top:2em;font-size:.9em}.katex-display{overflow-x:auto;overflow-y:hidden}.markdown-mermaid img{max-width:100%;height:auto}.markdown-mermaid{margin:1em 0;text-align:center}.markdown-render-error{color:#a12626}';
+const mathFonts = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
+function mathExportCss(body: string): string {
+  if (!body.includes('class="katex')) return '';
+  return katexCss.replace(/@font-face[{][^}]+[}]/g, rule => {
+    const name = /fonts[/](KaTeX_[^()]+[.]woff2)/.exec(rule)?.[1];
+    const data = name ? mathFonts['/node_modules/katex/dist/fonts/' + name] : undefined;
+    return data ? rule.replace(/src:[^;}]*/, 'src:url(' + data + ') format("woff2")') : '';
+  });
+}
+async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false): Promise<void> {
+  const blocks = [...host.querySelectorAll<HTMLElement>('pre[data-mermaid-source]')];
+  for (const [index, block] of blocks.entries()) {
+    try {
+      if (index >= 20) throw new Error('单次导出最多渲染 20 个 Mermaid 图表');
+      const source = block.textContent ?? '';
+      const svg = inlineSvg ? await renderMermaidSvg(source) : null;
+      const url = inlineSvg ? null : await renderMermaidDataUrl(source);
+      const figure = document.createElement('figure'); figure.className = 'markdown-mermaid';
+      if (url) {
+        const img = document.createElement('img'); img.src = url; img.alt = 'Mermaid 图表';
+        await img.decode(); figure.append(img);
+      } else {
+        const vector = new DOMParser().parseFromString(svg!, 'image/svg+xml').documentElement;
+        figure.append(document.importNode(vector, true));
+      }
+      block.replaceWith(figure);
+    } catch (error) {
+      const status = document.createElement('p'); status.className = 'markdown-render-error';
+      status.textContent = '图表渲染失败，源码已保留：' + (error instanceof Error ? error.message : String(error));
+      block.after(status);
+    }
+    block.removeAttribute('data-mermaid-source');
+  }
+}
+async function staticHtml(body: string): Promise<string> {
+  if (!body.includes('data-mermaid-source')) return body;
+  if (typeof document === 'undefined') throw new Error('Mermaid 导出需要桌面文档环境。');
+  const host = document.createElement('article'); host.innerHTML = body;
+  await renderMermaidBlocks(host);
+  return host.innerHTML;
+}
 const markdownText = (node: MarkdownNode): string =>
   'value' in node
     ? String(node.value)
     : 'children' in node
       ? node.children.map((child) => markdownText(child as MarkdownNode)).join('')
       : '';
-function htmlNode(node: Node): string {
+function htmlNode(node: Node, inMath = false): string {
   if (node.type === 'text') return escapeHtml(node.value);
   if (node.type !== 'element') return '';
-  const el = node as Element,
-    body = el.children.map((child) => htmlNode(child as Node)).join('');
-  const tag = el.tagName;
-  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a)$/.test(tag))
-    return body;
-  if (tag === 'a') return `<a href="${escapeHtml(String(el.properties.href ?? ''))}">${body}</a>`;
-  if (tag === 'input') return `<input type="checkbox" disabled${el.properties.checked === true ? ' checked' : ''}>`;
-  if (tag === 'hr' || tag === 'br') return `<${tag}>`;
-  return `<${tag}>${body}</${tag}>`;
+  const el = node as Element, tag = el.tagName, properties = el.properties;
+  inMath ||= isMathRoot(properties);
+  const body = el.children.map(child => htmlNode(child as Node, inMath)).join('');
+  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|aside)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
+  const attributes: Record<string, string> = {};
+  if (tag === 'a') attributes.href = String(properties.href ?? '');
+  if (typeof properties.id === 'string') attributes.id = properties.id;
+  if (typeof properties.ariaLabel === 'string') attributes['aria-label'] = properties.ariaLabel;
+  if (properties.role === 'math') attributes.role = 'math';
+  if (inMath) {
+    for (const name of mathSvgAttributes) if (properties[name] !== undefined) attributes[name === 'strokeWidth' ? 'stroke-width' : name] = String(properties[name]);
+    const styles = mathStyle(properties.style);
+    if (styles) attributes.style = Object.entries(styles).map(([name, value]) => name + ':' + value).join(';');
+  }
+  const classes = mathClass(properties.className);
+  if (classes) attributes.class = classes;
+  if (['th', 'td'].includes(tag) && ['left', 'center', 'right'].includes(String(properties.align))) attributes.align = String(properties.align);
+  if (tag === 'ol' && typeof properties.start === 'number') attributes.start = String(properties.start);
+  if (tag === 'pre' && el.children.some(child => child.type === 'element' && String(child.properties.dataLanguage).toLowerCase() === 'mermaid')) attributes['data-mermaid-source'] = 'true';
+  const attrs = Object.entries(attributes).map(([name, value]) => ' ' + name + '="' + escapeHtml(value) + '"').join('');
+  if (tag === 'input') return '<input type="checkbox" disabled' + (properties.checked === true ? ' checked' : '') + '>';
+  if (tag === 'hr' || tag === 'br') return '<' + tag + '>';
+  return '<' + tag + attrs + '>' + body + '</' + tag + '>';
 }
 function rtf(s: string) {
   let out = '';
@@ -153,10 +213,11 @@ async function renderDocument(source: string, title: string, format: 'pdf' | 'pn
   host.style.cssText = 'position:fixed;left:-100000px;top:0;width:794px;padding:48px;box-sizing:border-box;background:#fff;color:#202a2a;font:16px/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
   host.innerHTML = `<h1>${escapeHtml(title)}</h1>${analysis.tree.children.map((node) => htmlNode(node as Node)).join('')}`;
   const tableStyle = document.createElement('style');
-  tableStyle.textContent = tableCss;
+  tableStyle.textContent = tableCss + extensionCss + mathExportCss(host.innerHTML);
   host.prepend(tableStyle);
   document.body.append(host);
   try {
+    await renderMermaidBlocks(host, true);
     const scale = format === 'png' ? 2 : 1.5;
     const pixels = host.scrollWidth * host.scrollHeight * scale * scale;
     if (host.scrollHeight * scale > 30_000 || pixels > 20_000_000) throw new Error('文档过长，图像导出最多 2000 万像素。');
@@ -202,8 +263,8 @@ export async function convertMarkdownExport(source: string, title: string, forma
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
   if (format === 'epub') {
-    const body = analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n');
-    const options = { title: title || 'MosaicMind 文档', lang: 'zh-CN', css: 'body{font-family:serif;line-height:1.6}table{border-collapse:collapse}td,th{border:1px solid;padding:.3em}' };
+    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n'));
+    const options = { title: title || 'MosaicMind 文档', lang: 'zh-CN', css: 'body{font-family:serif;line-height:1.6}' + tableCss + extensionCss + mathExportCss(body) };
     const chapters = [{ title: title || '正文', content: `<h1>${escapeHtml(title)}</h1>${body}` }];
     if (typeof process !== 'undefined' && process.versions?.node) {
       const { default: epub } = await import('epub-gen-memory/bundle');
@@ -240,10 +301,11 @@ export async function convertMarkdownExport(source: string, title: string, forma
   switch (format) {
     case 'html':
     case 'html-plain': {
-      const body = analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n');
+      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n'));
+      const mathCss = mathExportCss(body);
       text = format === 'html-plain'
-        ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title><body>${body}</body></html>`
-        : `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title><style>body{max-width:72ch;margin:3rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202a2a}${tableCss}pre{overflow:auto;padding:1rem;background:#f2f5f4}img{max-width:100%}</style><body>${body}</body></html>`;
+        ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title>${mathCss ? '<style>' + mathCss + '</style>' : ''}<body>${body}</body></html>`
+        : `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title><style>body{max-width:72ch;margin:3rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202a2a}${tableCss}${extensionCss}${mathCss}pre{overflow:auto;padding:1rem;background:#f2f5f4}img{max-width:100%}</style><body>${body}</body></html>`;
       break;
     }
     case 'rtf':
