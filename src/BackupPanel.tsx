@@ -1,3 +1,4 @@
+import { VectorDocument } from './ui/VectorDocument';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
 import { VectorButton } from './ui/VectorButton';
@@ -119,7 +120,7 @@ export function BackupPanel({
           )}
           <details>
             <VectorCopy as="summary">ID 映射清单</VectorCopy>
-            <pre>{JSON.stringify(summary.mapping, null, 2)}</pre>
+            <VectorDocument>{JSON.stringify(summary.mapping, null, 2)}</VectorDocument>
           </details>
           {state.phase === 'complete' && (
             <VectorCopy as="p" className="backup-output">

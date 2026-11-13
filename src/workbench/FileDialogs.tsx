@@ -1,3 +1,4 @@
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
@@ -92,7 +93,7 @@ export function CopyDialog({
           </VectorCopy>
           <details>
             <VectorCopy as="summary">查看转换预览</VectorCopy>
-            <pre>{fixed.draft.content.format === 'markdown' ? fixed.draft.content.source.slice(0, 6000) : ''}</pre>
+            <VectorDocument>{fixed.draft.content.format === 'markdown' ? fixed.draft.content.source.slice(0, 6000) : ''}</VectorDocument>
           </details>
           <VectorCopy as="label" className="inline-label">
             <VectorToggle type="checkbox" checked={confirmed} onChange={(e) => confirm(e.target.checked)} />
@@ -108,7 +109,7 @@ export function CopyDialog({
       {task?.detail && (
         <details>
           <VectorCopy as="summary">技术详情</VectorCopy>
-          <pre>{task.detail}</pre>
+          <VectorDocument>{task.detail}</VectorDocument>
         </details>
       )}
       {task?.busy && (

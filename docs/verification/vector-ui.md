@@ -4,6 +4,8 @@
 
 剩余项见[可核验台账](vector-ui-remaining.md)，新批次证据见[后续实施](vector-ui-continuation.md)。
 
+剩余项见[可核验台账](vector-ui-remaining.md)，新批次证据见[后续实施](vector-ui-continuation.md)。
+
 ## 当前实现
 
 - `VectorSurface` 用 rect/line 绘制宿主五个面板底层；`VectorDialog` 保留原生 dialog 的模态、焦点和取消语义，加入 SVG 底板。

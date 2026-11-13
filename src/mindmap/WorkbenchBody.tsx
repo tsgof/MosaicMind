@@ -1,3 +1,4 @@
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -269,7 +270,7 @@ export function WorkbenchBody({ model }: { model: WorkbenchModel }) {
                       {s.baseline.relationships.length} 关系 · 草稿 {d!.topics.length} 主题 / {d!.relationships.length}{' '}
                       关系
                     </VectorCopy>
-                    <pre>{JSON.stringify({ baseline: s.baseline, draft: workspace.visible() }, null, 2)}</pre>
+                    <VectorDocument>{JSON.stringify({ baseline: s.baseline, draft: workspace.visible() }, null, 2)}</VectorDocument>
                   </details>
                 </>
               )}

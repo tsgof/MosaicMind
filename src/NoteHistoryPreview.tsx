@@ -1,3 +1,4 @@
+import { VectorDocument } from './ui/VectorDocument';
 import { VectorButton } from './ui/VectorButton';
 import { useEffect, useState } from 'react';
 import type { HistoryDetail } from './domain/noteHistory';
@@ -30,11 +31,11 @@ export function SourceDiff({ detail, comparison }: { detail: HistoryDetail; comp
           <p>
             历史 [{diff.start},{diff.endA}) 删除：
           </p>
-          <pre tabIndex={0}>{sourceNotation(diff.removed)}</pre>
+          <VectorDocument tabIndex={0}>{sourceNotation(diff.removed)}</VectorDocument>
           <p>
             比较对象 [{diff.start},{diff.endB}) 新增：
           </p>
-          <pre tabIndex={0}>{sourceNotation(diff.added)}</pre>
+          <VectorDocument tabIndex={0}>{sourceNotation(diff.added)}</VectorDocument>
         </>
       )}
     </div>

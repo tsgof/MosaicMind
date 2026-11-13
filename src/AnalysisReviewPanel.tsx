@@ -1,3 +1,4 @@
+import { VectorDocument } from './ui/VectorDocument';
 import { VectorTextarea } from './ui/VectorTextarea';
 import { VectorField } from './ui/VectorField';
 import { VectorToggle } from './ui/VectorToggle';
@@ -83,6 +84,6 @@ export function AnalysisReviewPanel({repository,assets,mode='review',query='',of
       {!runs.length&&<VectorCopy as="p">选择素材并配置 Provider 开始分析。</VectorCopy>}
       {editor&&<section className="analysis-editor" aria-label="编辑建议"><VectorCopy as="h3">编辑建议（JSON）</VectorCopy><VectorTextarea aria-label="建议 JSON" rows={12} value={editor.text} onChange={event=>setEditor({...editor,text:event.target.value})}/><VectorButton disabled={busy} onClick={()=>{try{void review([editor.id],'edit',JSON.parse(editor.text));}catch(error){showError(error);}}}>保存编辑，等待确认</VectorButton><VectorButton onClick={()=>setEditor(null)}>取消编辑</VectorButton></section>}
     </>}
-    {source&&<section className="source-preview" aria-label="原文证据"><VectorCopy as="h3">{source.run.sourceName} {source.position.page!==undefined&&`· 第 ${source.position.page} 页`} {source.position.timestampMs!==undefined&&`· ${(source.position.timestampMs/1000).toFixed(1)} 秒`}</VectorCopy><VectorButton onClick={()=>setSource(null)}>关闭原文</VectorButton><pre>{source.run.text.slice(0,source.position.start)}<mark ref={evidenceRef} tabIndex={-1}>{source.run.text.slice(source.position.start,source.position.end)}</mark>{source.run.text.slice(source.position.end)}</pre></section>}
+    {source&&<section className="source-preview" aria-label="原文证据"><VectorCopy as="h3">{source.run.sourceName} {source.position.page!==undefined&&`· 第 ${source.position.page} 页`} {source.position.timestampMs!==undefined&&`· ${(source.position.timestampMs/1000).toFixed(1)} 秒`}</VectorCopy><VectorButton onClick={()=>setSource(null)}>关闭原文</VectorButton><VectorDocument>{source.run.text.slice(0,source.position.start)}<mark ref={evidenceRef} tabIndex={-1}>{source.run.text.slice(source.position.start,source.position.end)}</mark>{source.run.text.slice(source.position.end)}</VectorDocument></section>}
   </section>;
 }

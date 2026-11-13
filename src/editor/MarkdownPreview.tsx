@@ -1,4 +1,5 @@
 import { VectorToggle } from '../ui/VectorToggle';
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
 import { Component, createElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
@@ -316,7 +317,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   return (
     <>
       {linkError && <p role="alert">链接打开失败：{linkError}</p>}
-      <article
+      <VectorDocument as="article"
         className="markdown-preview-body"
         data-cache-entries={nextCache.size}
         data-cache-bytes={cacheBytes}
@@ -340,7 +341,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         }}
       >
         {children}
-      </article>
+      </VectorDocument>
     </>
   );
 });

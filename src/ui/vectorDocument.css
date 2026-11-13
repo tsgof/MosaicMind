@@ -1,0 +1,7 @@
+[data-vector-document] { position: relative; -webkit-text-fill-color: transparent; }
+[data-vector-document] :not(svg, svg *) { -webkit-text-fill-color: transparent; }
+[data-vector-document]::selection, [data-vector-document] *::selection { -webkit-text-fill-color: transparent; }
+.vector-document-paint { position: absolute; pointer-events: none; overflow: hidden; user-select: none; }
+.vector-document-paint text { white-space: pre; }
+.markdown-preview-body > .vector-document-paint { content-visibility: visible; contain-intrinsic-size: none; }
+@media (forced-colors: active) { .vector-document-paint text { fill: CanvasText; forced-color-adjust: none; } }

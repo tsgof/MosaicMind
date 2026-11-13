@@ -1,3 +1,4 @@
+import { VectorDocument } from './ui/VectorDocument';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
 import { VectorButton } from './ui/VectorButton';
@@ -352,14 +353,14 @@ function HistoryDialog({
               </div>
               {tab === 'source' && (
                 <>
-                  <pre tabIndex={0} aria-label="历史原始源码">
+                  <VectorDocument tabIndex={0} aria-label="历史原始源码">
                     {detail.content?.format === 'markdown' ? detail.content.source : detail.raw}
-                  </pre>
+                  </VectorDocument>
                   <details>
                     <VectorCopy as="summary">精确字符表示（JSON 转义）</VectorCopy>
-                    <pre tabIndex={0}>
+                    <VectorDocument tabIndex={0}>
                       {sourceNotation(detail.content?.format === 'markdown' ? detail.content.source : detail.raw)}
-                    </pre>
+                    </VectorDocument>
                   </details>
                   {detail.content?.format === 'markdown' && (
                     <VectorCopy as="p">

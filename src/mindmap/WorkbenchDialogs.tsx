@@ -1,3 +1,4 @@
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -145,7 +146,7 @@ export function WorkbenchDialogs({ model }: { model: WorkbenchModel }) {
               和反斜线。Markdown 列表符号按普通文字处理，不自动解析 Markdown。
             </VectorCopy>
           </details>
-          <pre className="map-clipboard-preview">{branchPreview(pastePreview.branch)}</pre>
+          <VectorDocument className="map-clipboard-preview">{branchPreview(pastePreview.branch)}</VectorDocument>
           {(pastePreview.branch.topics.length > 80 || pastePreview.branch.topics.some((t) => t.text.length > 200)) && (
             <VectorCopy as="p">
               预览最多显示前 80 个主题、每主题前 200 字符；确认会导入全部 {pastePreview.branch.topics.length} 个。

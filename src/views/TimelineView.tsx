@@ -1,5 +1,6 @@
 import { TimelineBackdrop, TimelineCard, TimelineCluster, TimelineStage } from './TimelineSurface';
 import { VectorField } from '../ui/VectorField';
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -451,7 +452,7 @@ export function TimelineView({
                       </VectorButton>
                     ))}
                     {selectedEvidence && (
-                      <blockquote className="timeline-evidence">
+                      <VectorDocument as="blockquote" className="timeline-evidence">
                         <TimelineBackdrop kind="evidence" />
                         {selectedEvidence.quote}
                         <VectorCopy as="small">
@@ -462,7 +463,7 @@ export function TimelineView({
                               ? ` · 位置 ${selectedEvidence.locator.start}-${selectedEvidence.locator.end}`
                               : ''}
                         </VectorCopy>
-                      </blockquote>
+                      </VectorDocument>
                     )}
                   </VectorCopy>
                 )}

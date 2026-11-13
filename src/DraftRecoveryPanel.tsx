@@ -1,3 +1,4 @@
+import { VectorDocument } from './ui/VectorDocument';
 import { VectorToggle } from './ui/VectorToggle';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
@@ -176,9 +177,9 @@ function RecoveryDialog({ store, recovery, close }: { store: WorkspaceStore; rec
               )}
             </VectorCopy>
             {selected === entry.record.sessionId && (
-              <pre className="recovery-source" aria-label="检查点正文">
+              <VectorDocument className="recovery-source" aria-label="检查点正文">
                 {entry.record.draft.content.format === 'markdown' ? entry.record.draft.content.source : ''}
-              </pre>
+              </VectorDocument>
             )}
             {cleanup === entry.record.sessionId && (
               <VectorCopy as="p">

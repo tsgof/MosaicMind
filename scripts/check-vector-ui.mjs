@@ -1,4 +1,5 @@
 import { dateFixtureSource, verifyVectorDates } from './vector-date-browser.mjs';
+import { documentFixtureSource, verifyVectorDocuments } from './vector-document-browser.mjs';
 import { verifyVectorTopics } from './vector-topic-browser.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,6 +27,7 @@ import { MindmapWorkspace } from '/src/mindmap/workspace';
 import { MemoryMindmaps } from '/src/test/memoryMindmaps';
 ${formFixtureSource}
 ${dateFixtureSource}
+${documentFixtureSource}
 class Repository extends MemoryOrganization {
  records = new Map();
  async list() { return [...this.records.values()]; }
@@ -79,6 +81,9 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
+  if (process.argv.includes('--documents-only')) {
+    await verifyVectorDocuments(page, out, check);
+  } else {
   await verifyVectorForms(page, out, check);
   check('five SVG panel surfaces', await page.locator('.vector-surface').count() === 5);
   check('navigation label uses SVG text', await page.getByRole('button', { name: '全部文档', exact: true }).locator('svg text').textContent() === '全部文档');
@@ -209,6 +214,8 @@ try {
   await page.getByRole('button', { name: '关闭设置', exact: true }).click();
   await verifyScaledVectorField(page, out, check);
   await verifyVectorDates(page, out, check);
+  await verifyVectorDocuments(page, out, check);
+  }
   check('no browser errors', errors.length === 0);
 } finally {
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));

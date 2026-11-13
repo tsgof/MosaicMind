@@ -1,3 +1,4 @@
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorTextarea } from '../ui/VectorTextarea';
 import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
@@ -75,7 +76,7 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
       <VectorButton type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'retry')}>重试原任务</VectorButton>
       <VectorButton type="button" onClick={() => void connections.task(t.clientId, t.operationId, 'cancel')}>取消原任务</VectorButton>
     </VectorCopy>)}</ul></section>}
-    {s.exports.length > 0 && <section aria-label="待确认源文件导出"><VectorCopy as="h3">固定已保存快照导出</VectorCopy><VectorCopy as="p">明确确认后选择新的 .md 或 .mosaicmap 目标；不会覆盖已有文件。后续编辑不改变本次快照。</VectorCopy>{s.exports.map(t => <div key={`${t.clientId}:${t.operationId}`}><VectorCopy as="p">{t.title} · {t.object.kind} · {t.object.id} · 已保存 revision {t.revision}</VectorCopy><details><VectorCopy as="summary">固定快照预览（前 4096 字符）</VectorCopy><pre>{t.preview}</pre></details><VectorButton type="button" key={`${t.clientId}:${t.operationId}`} onClick={() => void connections.confirmExport(t.clientId, t.operationId)}>确认导出并选择目标 · {t.operationId}</VectorButton></div>)}</section>}
+    {s.exports.length > 0 && <section aria-label="待确认源文件导出"><VectorCopy as="h3">固定已保存快照导出</VectorCopy><VectorCopy as="p">明确确认后选择新的 .md 或 .mosaicmap 目标；不会覆盖已有文件。后续编辑不改变本次快照。</VectorCopy>{s.exports.map(t => <div key={`${t.clientId}:${t.operationId}`}><VectorCopy as="p">{t.title} · {t.object.kind} · {t.object.id} · 已保存 revision {t.revision}</VectorCopy><details><VectorCopy as="summary">固定快照预览（前 4096 字符）</VectorCopy><VectorDocument>{t.preview}</VectorDocument></details><VectorButton type="button" key={`${t.clientId}:${t.operationId}`} onClick={() => void connections.confirmExport(t.clientId, t.operationId)}>确认导出并选择目标 · {t.operationId}</VectorButton></div>)}</section>}
     <section aria-label="白板待确认任务" data-refresh={boardRefresh}><VectorCopy as="h3">图示白板任务</VectorCopy><VectorButton type="button" onClick={() => refreshBoards(v => v + 1)}>刷新白板待确认任务</VectorButton>
       {[...connections.boardTools].flatMap(([clientId, tool]) => tool.pending().map(t => <VectorCopy as="p" key={clientId + t.operationId}>{t.action} · {t.documentId} · {t.operationId}<VectorButton type="button" onClick={() => { void tool.confirm(t.operationId).then(result => { setBoardResult(`${result.operationId} · ${result.state}${result.error ? ' · ' + result.error.message : ''}`); refreshBoards(v => v + 1); }).catch(e => setBoardResult(String(e))); }}>确认并续办原任务</VectorButton></VectorCopy>))}
       {boardResult && <VectorCopy as="p" role="status">{boardResult}</VectorCopy>}
