@@ -1,3 +1,6 @@
+import { VectorText } from './ui/VectorText';
+import { VectorSurface } from './ui/VectorSurface';
+import { VectorButton } from './ui/VectorButton';
 import { AssetTray,ConfirmDelete } from './AppDialogs';
 import { AppInspector } from './AppInspector';
 import { AppTopbar } from './AppTopbar';
@@ -48,26 +51,26 @@ return (
           <label>项目名称<input autoFocus required maxLength={200} value={projectName} onChange={event => setProjectName(event.target.value)} /></label>
           <label>说明（可选）<textarea maxLength={2000} value={projectDescription} onChange={event => setProjectDescription(event.target.value)} /></label>
           {projectError && <p role="alert">{projectError}</p>}
-          <div className="dialog-actions"><button type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</button><button className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</button></div>
+          <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
         </form>
       </WorkspaceDialog>}
       <div className="workspace-grid" data-collapsed={collapsed} data-inspector={inspectorOpen} data-mindmap={mapVisible || boardVisible}>
-        <aside id="workspace-navigation" className="sidebar" aria-label="主导航" hidden={collapsed || mapVisible || boardVisible}>
-          <div className="sidebar-heading"><span>文档库</span><button type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></button></div>
+        <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
+          <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
           <label className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><input ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></label>
           <nav className="nav-list" aria-label="内容范围">
-            <button type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></button>
-            {library && <button type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></button>}
-            {core && <button type="button" onClick={() => setProjectFormOpen(true)}><FolderOpen size={16}/><span>新建项目</span></button>}
-            {ai && <button type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></button>}
+            <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
+            {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></VectorButton>}
+            {core && <VectorButton type="button" onClick={() => setProjectFormOpen(true)}><FolderOpen size={16}/><span>新建项目</span></VectorButton>}
+            {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
           </nav>
           <NoteLibrary store={store} onOpen={showDocument} onRename={() => filesRef.current?.rename()}/>
-          <div className="sidebar-lower"><button className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</button></div>
+          <div className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton></div>
         </aside>
-        <main className="main-panel">
+        <main className="main-panel vector-panel"><VectorSurface tone="background" />
           {whiteboards && <div className="map-host" hidden={!boardVisible}><WhiteboardWorkbench workspace={whiteboards} projectId={projectId ?? null} visible={boardVisible}/></div>}
           {mindmaps && <div className="map-host" hidden={!mapVisible}><MindmapWorkbench workspace={mindmaps} noteStore={store} projectId={projectId ?? null} projectName={projects.find(p => p.id === projectId)?.name ?? '未归属内容'} visible={mapVisible}/></div>}
-          {navItem === 'assets' && <section className="asset-dropzone" aria-label="素材库" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); void importFiles(e.dataTransfer.files); }}><header><h2>素材库</h2><p>素材属于当前项目；导入素材不会自动插入后台文档。</p><button type="button" disabled={importing} onClick={() => fileInputRef.current?.click()}>导入素材…</button></header>{assetTask && <section className="asset-import-status" aria-label="素材导入任务"><p role="status">目标：{projects.find(p => p.id === assetTask.projectId)?.name ?? '未归属内容'} · 已处理 {assetTask.done} / {assetTask.total}{importing ? ` · ${assetTask.file}（${assetTask.bytes.toLocaleString()} / ${assetTask.size.toLocaleString()} 字节）` : assetTask.done < assetTask.total ? ' · 后续文件已取消' : ' · 处理完成'}</p>{importing && <button type="button" onClick={() => { cancelAssetImport.current = true; }}>完成当前文件后停止</button>}<details><summary>逐文件结果（失败项可重新选择重试）</summary><ul>{assetTask.results.map((item, i) => <li key={i}>{item.name}：{item.result}</li>)}</ul></details></section>}
+          {navItem === 'assets' && <section className="asset-dropzone" aria-label="素材库" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); void importFiles(e.dataTransfer.files); }}><header><h2>素材库</h2><p>素材属于当前项目；导入素材不会自动插入后台文档。</p><VectorButton type="button" disabled={importing} onClick={() => fileInputRef.current?.click()}>导入素材…</VectorButton></header>{assetTask && <section className="asset-import-status" aria-label="素材导入任务"><p role="status">目标：{projects.find(p => p.id === assetTask.projectId)?.name ?? '未归属内容'} · 已处理 {assetTask.done} / {assetTask.total}{importing ? ` · ${assetTask.file}（${assetTask.bytes.toLocaleString()} / ${assetTask.size.toLocaleString()} 字节）` : assetTask.done < assetTask.total ? ' · 后续文件已取消' : ' · 处理完成'}</p>{importing && <VectorButton type="button" onClick={() => { cancelAssetImport.current = true; }}>完成当前文件后停止</VectorButton>}<details><summary>逐文件结果（失败项可重新选择重试）</summary><ul>{assetTask.results.map((item, i) => <li key={i}>{item.name}：{item.result}</li>)}</ul></details></section>}
           <AssetTray
             assets={assets}
             selected={selectedAssets}
@@ -94,13 +97,13 @@ return (
             <div className="error-banner" role="alert">
               <span>{error}</span>
               {!editorInvalid && (
-                <button type="button" onClick={() => void store.getState().retry()}>
+                <VectorButton type="button" onClick={() => void store.getState().retry()}>
                   重试
-                </button>
+                </VectorButton>
               )}
-              <button type="button" aria-label="关闭错误提示" onClick={() => store.setState({ error: null })}>
+              <VectorButton type="button" aria-label="关闭错误提示" onClick={() => store.setState({ error: null })}>
                 <X size={16} />
-              </button>
+              </VectorButton>
             </div>
           )}
           {active && <div className="editor-host-frame" hidden={!noteVisible}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} context={<DocumentContext store={store} menu={anchor => filesRef.current?.menu(anchor)} rename={() => filesRef.current?.rename()}/>} /><div className="document-attachments"><DocumentResourceControl store={store}/></div></div>}
@@ -113,9 +116,9 @@ return (
           ) : activeTab === 'notes' && active ? (
             null
           ) : activeTab === 'notes' && !active ? (
-            <div className="view-empty"><div className="empty-icon"><Plus size={20}/></div><h2>从一则笔记开始</h2><p>{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</p><button className="primary-button" type="button" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={16}/>新建笔记</button></div>
+            <div className="view-empty"><div className="empty-icon"><Plus size={20}/></div><h2><VectorText>从一则笔记开始</VectorText></h2><p>{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</p><VectorButton className="primary-button" type="button" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={16}/>新建笔记</VectorButton></div>
           ) : (
-            <div className="view-empty"><h2>当前视图不可用</h2><p>请返回文档或选择已连接的知识视图。</p></div>
+            <div className="view-empty"><h2><VectorText>当前视图不可用</VectorText></h2><p>请返回文档或选择已连接的知识视图。</p></div>
           )}
         </main>
         {inspectorOpen && !mapVisible && !boardVisible && (
@@ -123,11 +126,11 @@ return (
         )}
 
       </div>
-      <footer className="statusbar">
+      <footer className="statusbar vector-panel"><VectorSurface edge="top" />
         <span aria-live="polite">
           {boardVisible ? '图示白板 · 保存与恢复状态见白板底栏' : mapVisible ? '独立思维导图 · 保存与布局状态见导图底栏' : noteVisible && active ? active.deletedAt ? '回收站 · 正文只读' : '正文 · ' + statusText : navItem === 'assets' ? '素材库 · 本机存储' : navItem === 'review' ? 'AI 审核 · 上传需确认' : activeTab === 'canvas' ? '知识画布 · 整理项目来源与关系；布局独立保存' : activeTab === 'mindmap' ? '实体导图 · 知识对象关系投影' : activeTab === 'graph' ? '知识图谱 · 项目实体与关系' : activeTab === 'timeline' ? '知识时间线 · 项目事件' : '未打开文档'}
         </span>
-        <button type="button" className="statusbar-state" aria-pressed={tabMovesFocus} title="Tab 键焦点模式（Ctrl+M）：开启后 Tab 只移动焦点" onClick={toggleTabFocus}>{tabMovesFocus ? 'Tab · 焦点模式' : 'Tab · 编辑'}</button>
+        <VectorButton type="button" className="statusbar-state" aria-pressed={tabMovesFocus} title="Tab 键焦点模式（Ctrl+M）：开启后 Tab 只移动焦点" onClick={toggleTabFocus}>{tabMovesFocus ? 'Tab · 焦点模式' : 'Tab · 编辑'}</VectorButton>
         <TaskStatus store={store} importer={() => importRef.current?.open()} exporter={() => exportRef.current?.open()}/>
         <PowerMonitor />
         <DraftRecoveryControl store={store} />

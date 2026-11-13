@@ -1,3 +1,4 @@
+import { VectorButton } from './ui/VectorButton';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -35,7 +36,7 @@ export function FolderDialog({ mode, name, onClose, store }: { mode: 'create' | 
       {mode === 'delete' ? <p>删除“{name}”后，其中的文档（含回收站）移回未分类，收藏保留。不会删除正文或历史。存在子文件夹或素材引用时拒绝删除。</p>
         : <label>文件夹名称<input aria-label="文件夹名称" maxLength={200} value={value} onChange={event => setValue(event.target.value)} /></label>}
       {organizationError && <p role="alert">{organizationError} 可再次提交重试。</p>}
-      <div className="dialog-actions"><button type="button" disabled={organizationBusy} onClick={cancel}>取消</button><button type="submit" disabled={organizationBusy}>{organizationBusy ? '正在整理…' : mode === 'delete' ? '确认删除文件夹' : '保存文件夹'}</button></div>
+      <div className="dialog-actions"><VectorButton type="button" disabled={organizationBusy} onClick={cancel}>取消</VectorButton><VectorButton type="submit" disabled={organizationBusy}>{organizationBusy ? '正在整理…' : mode === 'delete' ? '确认删除文件夹' : '保存文件夹'}</VectorButton></div>
     </form>
   </dialog>;
 }
@@ -57,26 +58,26 @@ export function NoteLibrary({ store, onOpen, onRename }: { store: WorkspaceStore
         {state.folders.map(folder => <option key={folder.id} value={folder.id}>{folder.parentId ? '子文件夹 · ' : ''}{folder.name}</option>)}
       </select></label>
       <label className="favorite-filter"><input type="checkbox" checked={state.favoritesOnly} onChange={event => void store.getState().setFavoritesOnly(event.target.checked)} />仅收藏</label>
-      <div className="folder-actions"><button type="button" disabled={disabled || state.projectId === undefined} onClick={() => setDialog('create')}>新建文件夹</button><button type="button" disabled={disabled || !selected} onClick={() => setDialog('rename')}>重命名</button><button type="button" disabled={disabled || !selected} onClick={() => setDialog('delete')}>删除文件夹</button></div>
+      <div className="folder-actions"><VectorButton type="button" disabled={disabled || state.projectId === undefined} onClick={() => setDialog('create')}>新建文件夹</VectorButton><VectorButton type="button" disabled={disabled || !selected} onClick={() => setDialog('rename')}>重命名</VectorButton><VectorButton type="button" disabled={disabled || !selected} onClick={() => setDialog('delete')}>删除文件夹</VectorButton></div>
       <small>{state.foldersLoading ? '正在读取文件夹…' : state.projectId === undefined ? '选择项目后可整理文件夹' : !state.folders.length ? '暂无文件夹，可新建' : '文件夹属于当前项目范围'}</small>
-      {state.foldersError && <div role="alert">{state.foldersError}<button type="button" onClick={() => void store.getState().refreshFolders()}>重试文件夹列表</button></div>}
-      {state.organizationError && !dialog && <div role="alert">{state.organizationError}<button type="button" disabled={disabled} onClick={() => void store.getState().retryOrganization()}>重试整理</button><button type="button" disabled={disabled} onClick={() => store.getState().dismissOrganizationError()}>放弃失败整理</button></div>}
+      {state.foldersError && <div role="alert">{state.foldersError}<VectorButton type="button" onClick={() => void store.getState().refreshFolders()}>重试文件夹列表</VectorButton></div>}
+      {state.organizationError && !dialog && <div role="alert">{state.organizationError}<VectorButton type="button" disabled={disabled} onClick={() => void store.getState().retryOrganization()}>重试整理</VectorButton><VectorButton type="button" disabled={disabled} onClick={() => store.getState().dismissOrganizationError()}>放弃失败整理</VectorButton></div>}
     </section>
     <section className="note-list" aria-label="笔记列表" aria-busy={state.loading || state.loadingMore}>
       <p className="search-source">{state.view === 'trash' ? '回收站' : '笔记'} · 搜索已保存的标题与正文，忽略首尾空白；不含未保存草稿。</p>
       {state.active && (state.saveStatus !== 'saved' || !state.notes.some(note => note.id === state.active?.id)) && <p className="current-note-notice">当前文档保持打开；{state.saveStatus !== 'saved' ? '草稿尚未全部保存，结果可能与编辑区不同。' : '可能不在本页或筛选中。'}</p>}
       {state.notes.map(note => <div key={note.id} className="note-result">
-        <button type="button" className={`note-list-item${state.active?.id === note.id ? ' selected' : ''}`} onClick={async () => { await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) onOpen?.(); }} onKeyDown={async event => { if (event.key !== 'F2' || event.nativeEvent.isComposing || event.keyCode === 229 || store.getState().session?.composing) return; event.preventDefault(); await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) { onOpen?.(); onRename?.(); } }} aria-label={displayTitle(note.title)}>
+        <VectorButton type="button" className={`note-list-item${state.active?.id === note.id ? ' selected' : ''}`} onClick={async () => { await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) onOpen?.(); }} onKeyDown={async event => { if (event.key !== 'F2' || event.nativeEvent.isComposing || event.keyCode === 229 || store.getState().session?.composing) return; event.preventDefault(); await store.getState().openNote(note.id); if (store.getState().active?.id === note.id) { onOpen?.(); onRename?.(); } }} aria-label={displayTitle(note.title)}>
           <strong>{note.favorite ? '★ ' : ''}{displayTitle(note.title)}</strong><span>{note.issue ? '无法读取，请查看记录提示' : note.excerpt || '空白笔记'}</span>
           <small>{note.format === 'markdown' ? 'Markdown' : note.format === 'tiptap' ? '富文本' : '未知格式'} · 已保存 r{note.revision || '?'}{state.active?.id === note.id && state.active.revision !== note.revision ? ` · 编辑区基线 r${state.active.revision}` : ''}{state.active?.id === note.id && state.saveStatus !== 'saved' ? ' · 含未保存草稿' : ''}</small>
           <small>{Number.isFinite(Date.parse(note.updatedAt)) ? new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(note.updatedAt)) : '日期不可读'}</small>
-        </button>
-        {(note.issue || state.rowErrors[note.id]) && <div className="note-record-error" role="status">{note.issue || state.rowErrors[note.id]}<small>记录 ID：{note.id}</small><button type="button" onClick={() => void store.getState().openNote(note.id)}>重试打开记录</button></div>}
+        </VectorButton>
+        {(note.issue || state.rowErrors[note.id]) && <div className="note-record-error" role="status">{note.issue || state.rowErrors[note.id]}<small>记录 ID：{note.id}</small><VectorButton type="button" onClick={() => void store.getState().openNote(note.id)}>重试打开记录</VectorButton></div>}
       </div>)}
       {state.loading && <p role="status">正在加载笔记…</p>}
-      {state.listError && <div role="alert">{state.listError}<button type="button" onClick={() => void (state.nextCursor ? store.getState().loadMore() : store.getState().refresh())}>重试列表</button></div>}
+      {state.listError && <div role="alert">{state.listError}<VectorButton type="button" onClick={() => void (state.nextCursor ? store.getState().loadMore() : store.getState().refresh())}>重试列表</VectorButton></div>}
       {!state.loading && !state.listError && !state.notes.length && <p className="list-empty" role="status">没有符合条件的笔记。</p>}
-      {state.nextCursor && <button className="load-more" type="button" disabled={state.loadingMore || state.loading} onClick={() => void store.getState().loadMore()}>{state.loadingMore ? '正在加载更多…' : '加载更多笔记'}</button>}
+      {state.nextCursor && <VectorButton className="load-more" type="button" disabled={state.loadingMore || state.loading} onClick={() => void store.getState().loadMore()}>{state.loadingMore ? '正在加载更多…' : '加载更多笔记'}</VectorButton>}
       {!state.loading && !state.listError && state.notes.length > 0 && !state.nextCursor && <p role="status" className="list-end">已到末页 · 本次已加载 {state.notes.length} 条</p>}
     </section>
     {dialog && <FolderDialog key={`${dialog}:${selected?.id ?? ''}`} mode={dialog} name={dialog === 'create' ? '' : selected?.name ?? ''} store={store} onClose={() => setDialog(null)} />}
@@ -90,12 +91,12 @@ export function CurrentNoteOrganization({ store, targetId }: { store: WorkspaceS
   const organization = organizations[active.id];
   const sameScope = projectId !== undefined && (active.projectId ?? null) === projectId;
   return <section className="current-organization" aria-label="当前文档整理">
-    <button type="button" disabled={organizationBusy || closing || !organization} aria-pressed={organization?.favorite ?? false} onClick={() => void store.getState().organizeNote(active.id, { favorite: !organization?.favorite })}>{organization?.favorite ? '取消收藏文档' : '收藏文档'}</button>
+    <VectorButton type="button" disabled={organizationBusy || closing || !organization} aria-pressed={organization?.favorite ?? false} onClick={() => void store.getState().organizeNote(active.id, { favorite: !organization?.favorite })}>{organization?.favorite ? '取消收藏文档' : '收藏文档'}</VectorButton>
     <label>文档文件夹<select aria-label="当前文档文件夹" disabled={organizationBusy || closing || !sameScope || !organization} value={organization?.folderId ?? '__none'} onChange={event => void store.getState().organizeNote(active.id, { folderId: event.target.value === '__none' ? null : event.target.value })}>
       <option value="__none">未分类</option>{folders.map(folder => <option key={folder.id} value={folder.id}>{folder.parentId ? '子文件夹 · ' : ''}{folder.name}</option>)}
     </select></label>
     {organizationBusy && <small role="status">正在保存整理信息…</small>}
     {!sameScope && <small>切回该文档所属项目可移动文件夹；当前正文保持打开。</small>}
-    {organizationError && <span role="alert">{organizationError}<button type="button" disabled={organizationBusy || closing} onClick={() => void store.getState().retryOrganization()}>重试当前整理</button><button type="button" disabled={organizationBusy || closing} onClick={() => store.getState().dismissOrganizationError()}>放弃本次整理</button></span>}
+    {organizationError && <span role="alert">{organizationError}<VectorButton type="button" disabled={organizationBusy || closing} onClick={() => void store.getState().retryOrganization()}>重试当前整理</VectorButton><VectorButton type="button" disabled={organizationBusy || closing} onClick={() => store.getState().dismissOrganizationError()}>放弃本次整理</VectorButton></span>}
   </section>;
 }

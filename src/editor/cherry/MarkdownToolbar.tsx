@@ -1,3 +1,4 @@
+import { VectorButton } from '../../ui/VectorButton';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AlignLeft, Bold, ChevronDown, Code, Heading, IndentDecrease, IndentIncrease, Info, Italic, List, Network, Search, Sigma, ChartNoAxesColumn, Type, Keyboard, Plus } from 'lucide-react';
 import type { MarkdownFormatAction } from '../markdownFormatting';
@@ -19,13 +20,13 @@ export function MarkdownToolbar({ disabled, hasSelection, run, resources, find, 
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
-  const button = (label: string, icon: ReactNode, action: () => void, readOnly = false) => <button type="button" aria-label={label} title={label} disabled={disabled && !readOnly}
-    onMouseDown={event => event.preventDefault()} onClick={action}>{icon}</button>;
+  const button = (label: string, icon: ReactNode, action: () => void, readOnly = false) => <VectorButton type="button" aria-label={label} title={label} disabled={disabled && !readOnly}
+    onMouseDown={event => event.preventDefault()} onClick={action}>{icon}</VectorButton>;
   const group = (label: string, icon: ReactNode, items: Item[]) => <div className="markdown-tool-group">
-    <button type="button" aria-label={label} title={label} disabled={disabled} aria-expanded={open === label} aria-controls={open === label ? id + label : undefined}
-      onMouseDown={event => event.preventDefault()} onClick={event => { trigger.current = event.currentTarget; event.currentTarget.focus({ preventScroll: true }); setOpen(open === label ? null : label); }}>{icon}<ChevronDown size={10} /></button>
+    <VectorButton type="button" aria-label={label} title={label} disabled={disabled} aria-expanded={open === label} aria-controls={open === label ? id + label : undefined}
+      onMouseDown={event => event.preventDefault()} onClick={event => { trigger.current = event.currentTarget; event.currentTarget.focus({ preventScroll: true }); setOpen(open === label ? null : label); }}>{icon}<ChevronDown size={10} /></VectorButton>
     {open === label && !disabled && <div id={id + label} className="markdown-tool-options" role="group" aria-label={label + '选项'}>{items.map(item =>
-      <button type="button" key={item.label} onMouseDown={event => event.preventDefault()} onClick={() => { setOpen(null); if ('action' in item) run(item.action); else item.invoke(); }}>{item.label}</button>)}</div>}
+      <VectorButton type="button" key={item.label} onMouseDown={event => event.preventDefault()} onClick={() => { setOpen(null); if ('action' in item) run(item.action); else item.invoke(); }}>{item.label}</VectorButton>)}</div>}
   </div>;
   const basic = (label: string, command: Extract<MarkdownFormatAction, { kind: 'basic' }>['command']): Item => ({ label, action: { kind: 'basic', command } });
   return <div ref={root} className="markdown-format-toolbar" role="toolbar" aria-label="Markdown 格式" onKeyDown={event => {

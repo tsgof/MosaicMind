@@ -1,0 +1,29 @@
+.vector-text { display: inline-block; position: relative; vertical-align: baseline; min-width: 0; max-width: 100%; }
+.vector-text > .vector-text-metrics { opacity: 0; white-space: pre; font: inherit; color: inherit; }
+.vector-text-metrics::before { content: attr(data-vector-label); }
+.vector-text-paint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: inherit; letter-spacing: inherit; }
+.vector-text-paint text { font: inherit; letter-spacing: inherit; }
+.vector-button { position: relative; isolation: isolate; }
+.vector-button-paint { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: visible; }
+.vector-button-fill { fill: transparent; }
+.vector-button:hover:not(:disabled) > .vector-button-paint .vector-button-fill { fill: var(--hover); }
+.vector-button:active:not(:disabled) > .vector-button-paint .vector-button-fill { fill: color-mix(in srgb, var(--accent) 18%, var(--hover)); }
+.vector-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vector-button:disabled { cursor: default; }
+.vector-button.primary-button > .vector-button-paint .vector-button-fill { fill: var(--accent); }
+.vector-button.primary-button { background: transparent; }
+.vector-button > .vector-text { vertical-align: middle; }
+.note-list-item .vector-text, .note-list-item .vector-text-metrics { font: inherit; color: inherit; }
+.vector-button.active > .vector-button-paint .vector-button-fill,
+.vector-button.selected > .vector-button-paint .vector-button-fill,
+.vector-button[aria-selected="true"] > .vector-button-paint .vector-button-fill,
+.vector-button[aria-pressed="true"] > .vector-button-paint .vector-button-fill { fill: var(--hover); }
+.vector-panel { position: relative; isolation: isolate; }
+.vector-panel > .vector-surface { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.vector-panel.topbar, .vector-panel.sidebar, .vector-panel.inspector, .vector-panel.main-panel, .vector-panel.statusbar { background: transparent; border-color: transparent; }
+@media (forced-colors: active) {
+  .vector-text-paint text { fill: CanvasText; }
+  .vector-button:disabled .vector-text-paint text { fill: GrayText; }
+  .vector-button-paint .vector-button-fill { fill: ButtonFace; stroke: ButtonText; }
+  .vector-surface rect { fill: Canvas; }
+}
