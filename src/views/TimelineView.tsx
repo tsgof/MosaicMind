@@ -1,4 +1,4 @@
-import { TimelineCard, TimelineCluster } from './TimelineSurface';
+import { TimelineBackdrop, TimelineCard, TimelineCluster, TimelineStage } from './TimelineSurface';
 import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -18,18 +18,7 @@ interface TimelineViewProps {
   onEventSelect?(event: ExplorerTimelineEvent): void;
 }
 
-type Granularity = 'day' | 'month' | 'year';
-function dateBucket(event: ExplorerTimelineEvent, granularity: Granularity): string {
-  const date = new Date(event.occurredAt);
-  if (granularity === 'year') return `${date.getFullYear()}`;
-  if (granularity === 'month') return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  return date.toISOString().slice(0, 10);
-}
-
-function localDate(value: string): string {
-  const date = new Date(value);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
+import { dateBucket, localDate, type Granularity } from './timelineDates';
 
 export function TimelineView({
   projectId,
@@ -218,6 +207,7 @@ export function TimelineView({
   return (
     <section className="explorer-view timeline-view" aria-label="时间线视图">
       <header className="explorer-toolbar timeline-toolbar">
+        <TimelineBackdrop kind="toolbar" />
         <VectorCopy as="label">
           从<VectorField aria-label="开始日期" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </VectorCopy>
@@ -293,6 +283,7 @@ export function TimelineView({
       </header>
       {createOpen && (
         <form className="timeline-create-form" onSubmit={(event) => void createEvent(event)}>
+          <TimelineBackdrop kind="create" />
           <VectorCopy as="label">
             事件
             <VectorField
@@ -357,7 +348,7 @@ export function TimelineView({
           </VectorButton>
         </VectorCopy>
       )}
-      <VectorCopy as="div" className="timeline-stage">
+      <TimelineStage>
         {loading && (
           <VectorCopy as="span" className="view-loading">
             <LoaderCircle size={15} />
@@ -441,6 +432,7 @@ export function TimelineView({
                 </VectorButton>
                 {selected?.id === event.id && (
                   <VectorCopy as="div" className="timeline-sources">
+                    <TimelineBackdrop kind="sources" />
                     <VectorCopy as="strong">关联来源</VectorCopy>
                     {event.sourceLinks.map((link) => (
                       <VectorButton
@@ -460,6 +452,7 @@ export function TimelineView({
                     ))}
                     {selectedEvidence && (
                       <blockquote className="timeline-evidence">
+                        <TimelineBackdrop kind="evidence" />
                         {selectedEvidence.quote}
                         <VectorCopy as="small">
                           {selectedEvidence.sourceAssetId ? '素材证据' : '笔记证据'}
@@ -477,7 +470,7 @@ export function TimelineView({
             ))}
           </TimelineCluster>
         ))}
-      </VectorCopy>
+      </TimelineStage>
     </section>
   );
 }

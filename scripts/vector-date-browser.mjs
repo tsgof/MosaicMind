@@ -44,6 +44,22 @@ export async function verifyVectorDates(page, out, check) {
   await page.setViewportSize({width:1440,height:950});
   await page.evaluate(() => window.mountVectorTimeline());
   const host = page.locator('#vector-date-fixture');
+  async function verifyBackdrop(kind) {
+    const layer = host.locator(`.timeline-backdrop-${kind}`).first();
+    const target = layer.locator('..');
+    check(`timeline ${kind} has no CSS surface fallback`, await target.evaluate(node => {
+      const css = getComputedStyle(node);
+      return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none' &&
+        (css.borderBottomWidth === '0px' || css.borderBottomColor === 'rgba(0, 0, 0, 0)');
+    }));
+    if (process.argv.includes(`--timeline-${kind}-negative-control`)) await layer.evaluate(node => { node.style.visibility = 'hidden'; });
+    const visible = await target.screenshot();
+    await layer.evaluate(node => { node.style.visibility = 'hidden'; });
+    check(`timeline ${kind} SVG changes visible pixels without CSS fallback`, !visible.equals(await target.screenshot()));
+    await layer.evaluate(node => { node.style.visibility = ''; });
+  }
+  await verifyBackdrop('toolbar');
+  await verifyBackdrop('stage');
   const boundary = page.getByLabel('边界日期', { exact: true });
   await page.waitForFunction(() => document.querySelector('#vector-date-fixture .vector-field')?.dataset.ready === 'true');
   await boundary.blur();
@@ -72,6 +88,8 @@ export async function verifyVectorDates(page, out, check) {
   await page.keyboard.press('Escape');
   check('calendar affordance preserves the native date input and cancel value', await boundary.inputValue() === '2024-02-29' && await boundary.evaluate(node => document.activeElement === node));
   await page.getByRole('button', { name: '创建时间线事件', exact: true }).click();
+  await verifyBackdrop('create');
+  await page.screenshot({ path: path.join(out, 'timeline-create-surfaces.png') });
   await page.getByLabel('事件名称', { exact: true }).fill('SVG 日期事件');
   const createDate = page.getByLabel('新事件日期', { exact: true });
   await createDate.fill('2026-11-13');
@@ -83,6 +101,7 @@ export async function verifyVectorDates(page, out, check) {
   await eventDate.waitFor();
   const card = host.locator('.timeline-event').first();
   const fill = card.locator('.timeline-card-fill');
+  await verifyBackdrop('sources');
   check('timeline card and cluster decorations use SVG with transparent native surfaces', await card.evaluate(node => getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(node).borderTopColor === 'rgba(0, 0, 0, 0)') && await host.locator('.timeline-cluster-marker circle').count() === 2);
   check('created event selection paints the SVG card border', await fill.evaluate(node => getComputedStyle(node).stroke === getComputedStyle(node.closest('.timeline-cluster').querySelector('h2')).color));
   if (process.argv.includes('--timeline-negative-control')) await card.locator('.timeline-card-paint').evaluate(node => { node.style.visibility = 'hidden'; });

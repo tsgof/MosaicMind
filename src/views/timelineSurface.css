@@ -10,7 +10,21 @@
 .timeline-cluster-marker { position: absolute; left: -8px; top: 5px; overflow: visible; pointer-events: none; }
 .timeline-marker-outline { fill: none; stroke: var(--accent); stroke-width: 1; }
 .timeline-marker-fill { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.timeline-view :is(.timeline-toolbar, .timeline-create-form, .timeline-sources, .timeline-evidence), .timeline-stage-frame { position: relative; isolation: isolate; background: transparent; border-color: transparent; }
+.timeline-stage-frame { display: flex; flex: 1; min-height: 260px; min-width: 0; overflow: hidden; }
+.timeline-view .timeline-stage { background: transparent; background-image: none; min-height: 0; }
+.timeline-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
+.timeline-backdrop rect { fill: var(--panel); }
+.timeline-backdrop line { stroke: var(--border); stroke-width: 2; }
+.timeline-backdrop-stage rect, .timeline-backdrop-evidence rect { fill: var(--bg); }
+.timeline-backdrop-stage .timeline-stage-axis { stroke: color-mix(in srgb, var(--accent) 28%, transparent); }
+.timeline-backdrop-sources rect { fill: none; }
+.timeline-backdrop-evidence line { stroke: var(--accent); stroke-width: 4; }
 @media (forced-colors: active) {
+  .timeline-view :is(.timeline-toolbar, .timeline-create-form, .timeline-sources, .timeline-evidence), .timeline-stage-frame { forced-color-adjust: none; }
+  .timeline-backdrop rect { fill: Canvas; }
+  .timeline-backdrop-sources rect { fill: none; }
+  .timeline-backdrop line, .timeline-backdrop-stage .timeline-stage-axis { stroke: CanvasText; }
   .timeline-event { forced-color-adjust: none; }
   .timeline-card-fill { fill: Canvas; stroke: CanvasText; }
   .timeline-event.selected > .timeline-card-paint > :is(.timeline-card-fill, .timeline-card-ring) { stroke: Highlight; }

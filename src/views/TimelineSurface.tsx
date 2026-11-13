@@ -1,5 +1,20 @@
 import type { ComponentPropsWithRef } from 'react';
+import { VectorCopy } from '../ui/VectorCopy';
 import './timelineSurface.css';
+
+export function TimelineStage({ children }: { children: React.ReactNode }) {
+  return <div className="timeline-stage-frame"><TimelineBackdrop kind="stage" /><VectorCopy as="div" className="timeline-stage">{children}</VectorCopy></div>;
+}
+
+export function TimelineBackdrop({ kind }: { kind: 'toolbar' | 'create' | 'stage' | 'sources' | 'evidence' }) {
+  return <svg className={`timeline-backdrop timeline-backdrop-${kind}`} aria-hidden="true" focusable="false">
+    <rect width="100%" height="100%" />
+    {kind === 'stage' && <line className="timeline-stage-axis" x1="23" x2="23" y1="0" y2="100%" />}
+    {(kind === 'toolbar' || kind === 'create') && <line x1="0" x2="100%" y1="100%" y2="100%" />}
+    {kind === 'sources' && <line x1="0" x2="100%" y1="0" y2="0" />}
+    {kind === 'evidence' && <line x1="0" x2="0" y1="0" y2="100%" />}
+  </svg>;
+}
 
 /** Decorations never intercept the original section, drag handlers or focus targets. */
 export function TimelineCluster({ children, ...props }: ComponentPropsWithRef<'section'>) {

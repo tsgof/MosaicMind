@@ -1,0 +1,26 @@
+# SVG 剩余绘制台账（2026-11-13）
+
+以代码入口和浏览器像素为准；状态只有待实现、待验、已验和系统边界，不估算完成比例。通用完成条件：真实 SVG primitive/text；隐藏对应层后像素消失且无 HTML/CSS 后备；主题/高对比/窄屏/缩放、键盘/焦点和原领域结果不变。正文额外保留复制、选区、IME、原实例与撤销，验证长文和视口成本。
+
+| ID | 页面/入口 | 分类与剩余内容 | 完成条件/专项 | 状态 |
+|---|---|---|---|---|
+| T1 | TimelineView / TimelineSurface | 应用：工具栏、创建表单、背景纵线、来源分隔和证据底板 | Repository 创建/日期历史/筛选、各层独立像素负例 | 待实现 |
+| D1 | VectorField date | 应用内原生控件：活动年/月/日字形、分段选择、未完成值 | 不替换原生 date 会话；分段方向键、清空单段、约束/reset、选中段绘制及像素负例 | 待实现 |
+| F1 | VectorField / VectorTextarea | 应用内原生控件：composition 字形/下划线、数字 badInput、光标、滚动条、resize | 原生输入/未完成值可见，真实 IME 不能被模拟事件替代；逐项迁移后验收 | 待实现 |
+| E1 | Cherry / CodeMirror source、split、live | 第三方+应用适配：正文/高亮、行号、光标/选区、搜索/当前行、live widgets 的 HTML/CSS | 不重建 EditorView/状态；100k/1MiB、虚拟化/滚动/缩放、输入/粘贴/跨模式历史、生产 Worker及隔离桌面 | 待实现 |
+| E2 | nativeMarkdownInput | 应用适配：兼容 textarea 源码及活动段落绘制 | 同 E1，双通道源/选区同步和 composition 原生路径 | 待实现 |
+| E3 | MarkdownPreviewContent / MermaidDiagram | 应用+第三方：段落/标题/表格/代码/列表标记、KaTeX HTML 与 Mermaid foreignObject、底板/边框 | 保留 HAST 安全白名单、来源定位/链接/表格图片入口；数学/图形逐项无 foreignObject；长文/像素负例 | 待实现 |
+| E4 | RichTextEditor / ProseMirror | 第三方+应用：旧 TipTap 正文字形/列表/光标/选择/装饰 | 原文 JSON 不转换；原 editor/原生输入/格式/撤销/复制与独立桌面 | 待实现 |
+| L1 | NoteHistoryPanel / NoteHistoryPreview | 应用：精确源码、删除/新增差异和历史预览长文 | 完整可复制原文/CRLF 标记、选择/滚动、原恢复/CAS 不变，长文像素负例 | 待实现 |
+| L2 | AnalysisReviewPanel / Timeline evidence | 应用：证据 pre/mark/blockquote 长文 | 原偏移与高亮定位/复制不变，滚动/长文像素负例 | 待实现 |
+| L3 | DraftRecoveryPanel / BackupPanel / FileDialogs / ConnectionsPanel / mindmap dialogs | 应用：恢复、JSON、固定导出快照和剪贴板 pre | 完整快照/恢复保护/复制不变；不能截断替代完整原文 | 待实现 |
+| S1 | styles/*.css / ui/vector*.css | 应用：导航、文档列表、元数据、菜单/弹窗/历史/工具栏的 CSS 背景/边框/阴影/焦点/分隔/summary 标记 | 按选择器建立清单；各状态 SVG 绘制，不能用透明覆盖隐藏漏项 | 待实现 |
+| S2 | editor/cherry/*.css / markdown*.css | 应用：背景图片/模糊蒙版、阅读底板/halo、编辑器和预览结构装饰 | 图片是文档内容；底板/蒙版/装饰使用 SVG，保护统一阅读增强规则与标题连续背景 | 待实现 |
+| M1 | mindmap/*.css / ReactFlow | 应用+第三方：画布背景、controls/minimap、handles、outline/inspector/status/对话框、关系控件 | 原布局/拖放/关系/历史和大图性能；SVG 后端已有项逐项核验 | 待实现 |
+| K1 | KnowledgeGraphView / Sigma | 第三方+应用：WebGL 图谱、标签/工具栏/面板 | 真 SVG 图谱后端；布局、选择、来源和相机/性能不变；WebGL 不是系统豁免 | 待实现 |
+| K2 | CanvasView / ReactFlow | 第三方+应用：HTML 节点、边控件、网格/miniMap/工具栏/面板 | SVG 节点与装饰；位置/保存/历史/来源不变 | 待实现 |
+| W1 | whiteboard / Drawnix / Plait / Slate | 第三方+宿主：工具条/菜单/颜色控件、foreignObject 文本、HTML 文字编辑、CSS 面板 | 固定 0.4.0-0/MIT，现有 SVG 几何复用；不大改 vendor；原事务/撤销/受管图片/导出/SDK与隔离桌面 | 待实现 |
+| OS1 | 系统窗口、IME 候选/系统输入辅助、文件/颜色/日历弹窗、select 展开列表 | 系统界面，非应用绘制；date 闭合/活动输入仍属 D1 | 明确入口与系统归属；自动化不冒充真人系统 IME/读屏 | 系统边界 |
+| C1 | 用户 PNG/JPEG、背景原图、导出 PDF/PNG | 文档内容，不是 UI 冒充 SVG | 不截图替代 UI；保留资源识别/导出链 | 内容边界 |
+
+现有 React/Lucide/SVG 实现继续复用，不增加领域 handler 或授权接口。本台账不将第三方内部未迁移项目登记为豁免。依赖固定版本及许可证以 lockfile、vendor 清单与 `scripts/editor-license-notices.mjs` 为准；若引入替代实现，须另记来源/版本/商用兼容。
