@@ -5,12 +5,12 @@
 | ID | 页面/入口 | 分类与剩余内容 | 完成条件/专项 | 状态 |
 |---|---|---|---|---|
 | T1 | TimelineView / TimelineSurface | 应用：工具栏、创建表单、背景纵线、来源分隔和证据底板已用SVG；按钮CSS边框另见S1 | Repository 创建/日期历史/筛选和前四层像素已验，证据底板仍需专门流程 | 部分已验 |
-| D1 | VectorField date | 应用内原生控件：活动年/月/日字形、分段选择、未完成值 | 不替换原生 date 会话；分段方向键、清空单段、约束/reset、选中段绘制及像素负例 | 待实现 |
+| D1 | VectorField date | 应用内原生控件：活动年/月/日字形、分段选择、未完成值；用户已允许替换为真实文本分段输入 | 沿原handler/验证/保存；分段方向键、清空单段、约束/reset、选中段SVG及像素负例 | 待实现 |
 | F1 | VectorField / VectorTextarea | 应用内原生控件：composition 字形/下划线、数字 badInput、光标、滚动条、resize | 原生输入/未完成值可见，真实 IME 不能被模拟事件替代；逐项迁移后验收 | 待实现 |
-| E1 | Cherry / CodeMirror source、split、live | 第三方+应用适配：正文/高亮、行号、光标/选区、搜索/当前行、live widgets 的 HTML/CSS | 不重建 EditorView/状态；100k/1MiB、虚拟化/滚动/缩放、输入/粘贴/跨模式历史、生产 Worker及隔离桌面 | 待实现 |
+| E1 | Cherry / CodeMirror source、split、live | 正文/高亮/行号字形已接SVG；composition原生字形、光标/选区、搜索/当前行、live widgets 的HTML/CSS仍待做 | 134项生产浏览器、100k/1MiB与9项隔离桌面增量通过；250k批量输入原生及SVG均未达标，不能称完整编辑态已验 | 部分实现 |
 | E2 | nativeMarkdownInput | 应用适配：兼容 textarea 源码及活动段落绘制 | 同 E1，双通道源/选区同步和 composition 原生路径 | 待实现 |
 | E3 | MarkdownPreviewContent / MermaidDiagram | 段落等原DOM字形已接SVG显示；列表标记、数学/图形完整适配、底板/边框仍待做 | 349项原功能回归通过；新增复杂排版/图形逐项像素验收仍缺，不能登记全绘制已验 | 部分实现 |
-| E4 | RichTextEditor / ProseMirror | 第三方+应用：旧 TipTap 正文字形/列表/光标/选择/装饰 | 原文 JSON 不转换；原 editor/原生输入/格式/撤销/复制与独立桌面 | 待实现 |
+| E4 | RichTextEditor / ProseMirror | 原EditorContent正文接SVG字形；composition原生字形、列表/光标/选择/装饰仍待做 | 原JSON/实例/输入/撤销、CDP组合与像素对照已验；旧格式独立桌面及完整绘制待验 | 部分实现 |
 | L1 | NoteHistoryPanel / NoteHistoryPreview | 精确源码、删除/新增差异和历史预览接VectorDocument | 共用显示层1MiB/原文复制/滚动/负例通过；原恢复/CAS专项和复杂排版仍待验 | 部分实现 |
 | L2 | AnalysisReviewPanel / Timeline evidence | 证据pre/blockquote接VectorDocument，原mark保留 | 共用显示层精确选择/原mark焦点已验；各证据实际来源流程及标记底板SVG仍待验 | 部分实现 |
 | L3 | DraftRecoveryPanel / BackupPanel / FileDialogs / ConnectionsPanel / mindmap dialogs | 恢复、JSON、固定导出快照和剪贴板pre接VectorDocument | 共用显示层已验；各实际恢复/导出流程与复杂排版仍待验，不截断原文 | 部分实现 |

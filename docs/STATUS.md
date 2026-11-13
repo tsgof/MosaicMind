@@ -15,7 +15,7 @@
 
 ## 最新验证与限制
 
-- 2026-11-13 SVG迁移：时间线容器及历史/恢复/证据/导出快照长文、Markdown阅读字形增量接入。前端 **1203/1203**，SVG Edge **112项**及随后长文专项 **15项**，Markdown Edge **349项**；类型/lint/构建通过，隐藏SVG像素负例被拒。**全产品迁移未完成**，编辑态、第三方与其他CSS绘制仍待做。范围、失败与人工/桌面待验见[后续证据](verification/vector-ui-continuation.md)及[剩余台账](verification/vector-ui-remaining.md)。
+- 2026-11-13 SVG迁移：时间线容器、只读长文/阅读及CM/旧TipTap编辑字形增量接入。前端 **1203/1203**，SVG Edge **134项**、独立Release/WebView2 **9项**；类型/lint/构建/两个Worker通过，隐藏SVG像素负例被拒。100k输入p95 48.3ms、1MiB首开380ms；250k批量输入仍未达标。**全产品迁移未完成**，兼容输入/composition、第三方与CSS绘制仍待做。范围、失败及人工待验见[后续证据](verification/vector-ui-continuation.md)和[剩余台账](verification/vector-ui-remaining.md)。
 
 - 2026-11-13 提交前按职责拆分超限文件，保留原编辑/保存/恢复及协议边界；前端 **1194/1194**、集成 **129/129**、原生 **110/110**，完整工程 **11 项**与钩子 **16 项**通过。真实 Edge Markdown **348 项**、白板 **21 项**，错误 0；首轮 Vite 504 及未覆盖范围见[维护记录](verification/maintenance.md#2026-11-13-提交前职责拆分)。既有发布阻断保留。
 

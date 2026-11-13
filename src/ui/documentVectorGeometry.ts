@@ -8,6 +8,7 @@ export interface DocumentLine {
   color: string;
   spacing: string;
   direction: string;
+  decoration: string;
 }
 export interface DocumentViewport { left: number; top: number; right: number; bottom: number; scale: number }
 
@@ -31,22 +32,36 @@ export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewpo
   const lines: DocumentLine[] = [];
   if (viewport.bottom <= viewport.top || viewport.right <= viewport.left) return lines;
   const range = document.createRange();
-  const skip = 'svg,input,textarea,select,button,.vector-text,.sr-only,.katex-mathml,script,style';
-  const visit = (element: HTMLElement) => {
+  const skip = 'svg,input,textarea,select,.vector-text,.sr-only,.katex-mathml,script,style';
+  const visit = (element: HTMLElement, inherited: readonly string[] = []) => {
     if (element !== root && element.matches(skip)) return;
     const box = element.getBoundingClientRect();
     if (box.bottom < viewport.top || box.top > viewport.bottom || !box.width || !box.height) return;
     const css = getComputedStyle(element);
     if (css.display === 'none' || css.visibility !== 'visible') return;
+    const decorations = new Set(inherited);
+    for (const line of css.textDecorationLine.split(' ')) if (line === 'underline' || line === 'overline' || line === 'line-through') decorations.add(line);
+    const decoration = [...decorations].join(' ') || 'none';
     for (const child of element.childNodes) {
-      if (child instanceof HTMLElement) { visit(child); continue; }
+      if (child instanceof HTMLElement) { visit(child, [...decorations]); continue; }
       if (!(child instanceof Text) || !child.length) continue;
       const length = child.length;
       // Browser hit-testing can resolve line endpoints directly. In particular,
       // repeated character Ranges on a single 1MiB text node rescan its long
       // layout and are too slow even when the character offsets are bisected.
       range.selectNodeContents(child);
-      const visible = Array.from(range.getClientRects()).filter(rect => rect.height && rect.bottom >= viewport.top && rect.top <= viewport.bottom);
+      const rects = Array.from(range.getClientRects());
+      const visible = rects.filter(rect => rect.height && rect.bottom >= viewport.top && rect.top <= viewport.bottom);
+      // CM already virtualizes its lines. An entirely visible single run needs
+      // one Range box, not two native caret hit-tests through the editor tree.
+      const single = visible[0];
+      if (rects.length === 1 && visible.length === 1 && single && length < 4096 && single.left >= viewport.left && single.right <= viewport.right) {
+        const rect = single;
+        lines.push({ text: child.data, x: ((css.direction === 'rtl' ? rect.right : rect.left) - viewport.left) / viewport.scale,
+          y: (rect.top - viewport.top + rect.height / 2) / viewport.scale,
+          font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction, decoration });
+        continue;
+      }
       const nativeLines: DocumentLine[] = [];
       let nativeComplete = typeof document.caretPositionFromPoint === 'function';
       if (nativeComplete) for (const rect of visible) {
@@ -58,7 +73,7 @@ export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewpo
         const start = Math.min(a.offset, b.offset), end = Math.max(a.offset, b.offset);
         nativeLines.push({ text: child.data.slice(start, end), x: ((css.direction === 'rtl' ? rect.right : rect.left) - viewport.left) / viewport.scale,
           y: (rect.top - viewport.top + rect.height / 2) / viewport.scale,
-          font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction });
+          font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction, decoration });
       }
       if (nativeComplete) { lines.push(...nativeLines); continue; }
       const rectAt = (offset: number) => {
@@ -84,7 +99,7 @@ export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewpo
         // same box, avoiding per-character measurement or a duplicate layout tree.
         lines.push({ text: child.data.slice(start, end), x: ((css.direction === 'rtl' ? rect.right : rect.left) - viewport.left) / viewport.scale,
           y: (rect.top - viewport.top) / viewport.scale + (rect.height / viewport.scale - size) / 2 + size / 2,
-          font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction });
+          font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction, decoration });
         start = end;
       }
     }

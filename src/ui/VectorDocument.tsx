@@ -2,14 +2,14 @@ import { createElement, useLayoutEffect, useRef, type ComponentPropsWithoutRef, 
 import { documentViewport, visibleDocumentLines } from './documentVectorGeometry';
 import { observeVectorLayout } from './vectorLayoutObservers';
 import { documentVectorBlocks } from './documentVectorBlocks';
+import { createDocumentPaint, paintDocumentLines } from './documentVectorPaint';
 import './vectorDocument.css';
 
-const namespace = 'http://www.w3.org/2000/svg';
 type DocumentTag = 'pre' | 'article' | 'blockquote' | 'div';
 
-/** Read-only long copy. Original text remains selectable and accessible. This
- * does not handle or replace any editing session and never writes source text. */
-export function VectorDocument<T extends DocumentTag = 'pre'>({ as, children, ref: forwarded, ...props }: { as?: T; ref?: Ref<HTMLElement> } & ComponentPropsWithoutRef<T>) {
+/** SVG projection of native layout. Read-only strings may use layout blocks;
+ * editable DOM stays intact. This never handles keys or writes source text. */
+export function VectorDocument<T extends DocumentTag = 'pre'>({ as, children, ref: forwarded, editing = false, ...props }: { as?: T; ref?: Ref<HTMLElement>; editing?: boolean } & ComponentPropsWithoutRef<T>) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (typeof forwarded === 'function') {
@@ -21,33 +21,32 @@ export function VectorDocument<T extends DocumentTag = 'pre'>({ as, children, re
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || typeof Range.prototype.getBoundingClientRect !== 'function') return;
-    const layer = document.createElementNS(namespace, 'svg');
-    layer.classList.add('vector-document-paint');
-    layer.setAttribute('aria-hidden', 'true'); layer.setAttribute('focusable', 'false');
+    const layer = createDocumentPaint();
     root.append(layer);
-    let frame = 0, disposed = false;
+    let frame = 0, disposed = false, composing = false;
     const paint = () => {
-      if (disposed) return;
+      if (disposed || composing) return;
       if (layer.parentElement !== root) root.append(layer);
       const viewport = documentViewport(root), bounds = root.getBoundingClientRect();
       const lines = visibleDocumentLines(root, viewport);
-      const nodes = lines.map(line => {
-        const text = document.createElementNS(namespace, 'text');
-        text.textContent = line.text;
-        text.setAttribute('x', String(line.x)); text.setAttribute('y', String(line.y));
-        text.setAttribute('dominant-baseline', 'central'); text.setAttribute('fill', line.color);
-        text.setAttribute('direction', line.direction);
-        text.style.font = line.font; text.style.letterSpacing = line.spacing;
-        return text;
-      });
       layer.style.left = `${(viewport.left - bounds.left) / viewport.scale + root.scrollLeft - root.clientLeft}px`;
       layer.style.top = `${(viewport.top - bounds.top) / viewport.scale + root.scrollTop - root.clientTop}px`;
       layer.setAttribute('width', String(Math.max(0, viewport.right - viewport.left) / viewport.scale));
       layer.setAttribute('height', String(Math.max(0, viewport.bottom - viewport.top) / viewport.scale));
-      layer.replaceChildren(...nodes);
-      root.dataset.vectorDocument = 'true';
+      paintDocumentLines(layer, lines);
+      if (root.dataset.vectorDocument !== 'true') root.dataset.vectorDocument = 'true';
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
+    const startComposition = () => {
+      composing = true; root.dataset.vectorComposing = 'true'; layer.style.visibility = 'hidden';
+    };
+    const endComposition = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        composing = false; root.removeAttribute('data-vector-composing'); layer.style.visibility = ''; paint();
+      });
+    };
+    if (editing) { root.addEventListener('compositionstart', startComposition, true); root.addEventListener('compositionend', endComposition, true); }
     const observer = new MutationObserver(records => { if (records.some(record => !layer.contains(record.target) && record.target !== layer && !(record.type === 'attributes' && record.target === root && record.attributeName === 'data-vector-document'))) schedule(); });
     observer.observe(root, { childList: true, characterData: true, subtree: true, attributes: true });
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule); resize?.observe(root);
@@ -57,8 +56,9 @@ export function VectorDocument<T extends DocumentTag = 'pre'>({ as, children, re
     return () => {
       disposed = true; cancelAnimationFrame(frame); observer.disconnect(); resize?.disconnect(); unobserve();
       document.removeEventListener('scroll', schedule, true); window.removeEventListener('resize', schedule);
-      root.removeAttribute('data-vector-document'); layer.remove();
+      root.removeEventListener('compositionstart', startComposition, true); root.removeEventListener('compositionend', endComposition, true);
+      root.removeAttribute('data-vector-document'); root.removeAttribute('data-vector-composing'); layer.remove();
     };
-  }, []);
-  return createElement(as ?? 'pre', { ...props, ref }, documentVectorBlocks(children));
+  }, [editing]);
+  return createElement(as ?? 'pre', { ...props, ref }, editing ? children : documentVectorBlocks(children));
 }

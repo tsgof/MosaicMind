@@ -1,5 +1,9 @@
 import { dateFixtureSource, verifyVectorDates } from './vector-date-browser.mjs';
 import { documentFixtureSource, verifyVectorDocuments } from './vector-document-browser.mjs';
+import { setupVectorEditor, verifyVectorEditor } from './vector-editor-browser.mjs';
+import { vectorBaselinePlugins } from './vector-baseline-plugin.mjs';
+import { persistentEditorFixtureSource } from './vector-editor-fixture.mjs';
+import { verifyPersistentVectorEditors } from './vector-persistent-editors-browser.mjs';
 import { verifyVectorTopics } from './vector-topic-browser.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,6 +32,7 @@ import { MemoryMindmaps } from '/src/test/memoryMindmaps';
 ${formFixtureSource}
 ${dateFixtureSource}
 ${documentFixtureSource}
+${persistentEditorFixtureSource}
 class Repository extends MemoryOrganization {
  records = new Map();
  async list() { return [...this.records.values()]; }
@@ -42,11 +47,12 @@ markdownSettings.setState({status:'saved',load:async()=>{},change:async patch=>{
 await store.getState().setProjectId(null);
 const mindmaps = new MindmapWorkspace(new MemoryMindmaps());
 window.vectorAcceptance = {store, mindmaps};
-createRoot(document.getElementById('root')).render(<App store={store} mindmaps={mindmaps}/>);
+const shell=createRoot(document.getElementById('root'));shell.render(<App store={store} mindmaps={mindmaps}/>);
+window.unmountVectorShell=()=>{store.getState().dispose();shell.unmount();};
 `);
 if (!process.env.MOSAICMIND_VECTOR_AUDIT) {
   const buildDirectory = path.join(out, 'build');
-  await build({ build: { outDir: buildDirectory, rolldownOptions: { input: path.join(out, 'index.html') } }, logLevel: 'error' });
+  await build({ plugins: vectorBaselinePlugins(process.argv), build: { outDir: buildDirectory, rolldownOptions: { input: path.join(out, 'index.html') } }, logLevel: 'error' });
   const server = await preview({ build: { outDir: buildDirectory }, preview: { host: '127.0.0.1', port: 19883, strictPort: true } });
   try {
     await new Promise((resolve, reject) => execFile(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { env: { ...process.env, MOSAICMIND_VECTOR_AUDIT: out }, timeout: 120000 }, (error, stdout, stderr) => { process.stdout.write(stdout); process.stderr.write(stderr); error ? reject(error) : resolve(); }));
@@ -81,8 +87,12 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
-  if (process.argv.includes('--documents-only')) {
+  if (process.argv.includes('--persistent-editors-only')) {
+    await verifyPersistentVectorEditors(page,out,check,{baseline:process.argv.includes('--editor-baseline')});
+  } else if (process.argv.includes('--documents-only')) {
     await verifyVectorDocuments(page, out, check);
+  } else if (process.argv.includes('--editor-only')) {
+    await setupVectorEditor(page, out, check);
   } else {
   await verifyVectorForms(page, out, check);
   check('five SVG panel surfaces', await page.locator('.vector-surface').count() === 5);
@@ -148,6 +158,7 @@ try {
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
   await page.waitForFunction(() => window.vectorAcceptance.store.getState().draft.content.source === 'SVG 回归正文');
   check('formatting uses the original undo history', true);
+  await verifyVectorEditor(page, out, check);
   await page.getByRole('button', { name: '可视表格', exact: true }).click();
   check('vector table panel opens', await page.getByRole('region', { name: '可视表格编辑' }).isVisible());
   await page.screenshot({ path: path.join(out, '05-editor-table-panel.png') });
@@ -215,6 +226,7 @@ try {
   await verifyScaledVectorField(page, out, check);
   await verifyVectorDates(page, out, check);
   await verifyVectorDocuments(page, out, check);
+  await verifyPersistentVectorEditors(page,out,check);
   }
   check('no browser errors', errors.length === 0);
 } finally {

@@ -21,6 +21,7 @@ import { indentString } from '../markdownSettings';
 import { nativeMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
 import { createCherryAdapter } from './cherryAdapter';
 import { cherryMarkdownSyntax } from './cherryMarkdownSyntax';
+import { vectorMarkdown } from '../vectorMarkdown';
 import './markdownToc.css';
 import type { WorkspaceStore } from '../../state/workspace';
 import type { Compartment, Extension } from '@codemirror/state';
@@ -70,6 +71,7 @@ useEffect(() => {
       changed: draft => store.getState().acceptEditorUpdate(draft),
       failed: () => store.getState().reportEditorError(),
       extensions: [
+        vectorMarkdown,
         drawSelection(), highlightActiveLine(),
         displayConfig.current.of(lineNumbers()),
         markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([

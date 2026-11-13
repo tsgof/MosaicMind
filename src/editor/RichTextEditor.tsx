@@ -1,4 +1,5 @@
 import { VectorField } from '../ui/VectorField';
+import { VectorDocument } from '../ui/VectorDocument';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -181,7 +182,7 @@ export function RichTextEditor({
           readOnly={disabled}
           onChange={(event) => store.getState().edit({ ...draft, title: event.target.value })}
         />
-        <EditorContent editor={editor} />
+        <VectorDocument as="div" editing><EditorContent editor={editor} /></VectorDocument>
       </div>
     </section>
   );

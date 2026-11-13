@@ -74,6 +74,7 @@ export async function verifyVectorDates(page, out, check) {
   await boundary.press('ArrowUp');
   check('native date segment keyboard editing changes the actual date', await boundary.inputValue() !== '2024-02-29');
   await boundary.press('Backspace');
+  await page.waitForFunction(node => node.value === '' && !node.parentElement.dataset.ready, await boundary.elementHandle());
   if (process.argv.includes('--date-fallback-negative-control')) await boundary.locator('..').locator('.vector-field-frame').evaluate(node => { node.style.visibility = 'visible'; });
   check('incomplete native date segments remain editable and invalid', await boundary.evaluate(node => !node.validity.valid && node.value === '' && getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(node.parentElement.querySelector('.vector-field-frame')).visibility === 'hidden' && getComputedStyle(node.parentElement).outlineStyle === 'none'));
   await page.screenshot({ path: path.join(out, 'date-native-segments.png') });
