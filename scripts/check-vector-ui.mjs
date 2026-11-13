@@ -1,3 +1,4 @@
+import { dateFixtureSource, verifyVectorDates } from './vector-date-browser.mjs';
 import { verifyVectorTopics } from './vector-topic-browser.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -24,6 +25,7 @@ import { markdownSettings } from '/src/editor/markdownSettings';
 import { MindmapWorkspace } from '/src/mindmap/workspace';
 import { MemoryMindmaps } from '/src/test/memoryMindmaps';
 ${formFixtureSource}
+${dateFixtureSource}
 class Repository extends MemoryOrganization {
  records = new Map();
  async list() { return [...this.records.values()]; }
@@ -206,6 +208,7 @@ try {
   await page.screenshot({ path: path.join(out, '04-wrapped-settings-150-percent.png') });
   await page.getByRole('button', { name: '关闭设置', exact: true }).click();
   await verifyScaledVectorField(page, out, check);
+  await verifyVectorDates(page, out, check);
   check('no browser errors', errors.length === 0);
 } finally {
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));

@@ -1,3 +1,4 @@
+import { TimelineCard, TimelineCluster } from './TimelineSurface';
 import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -129,6 +130,7 @@ export function TimelineView({
   }, [filtered, granularity]);
 
   const saveDate = async (event: ExplorerTimelineEvent, nextDate: string) => {
+    if (!nextDate) return;
     const next = new Date(`${nextDate}T12:00:00.000Z`).toISOString();
     if (localDate(event.occurredAt) === nextDate) return;
     setPendingId(event.id);
@@ -217,10 +219,10 @@ export function TimelineView({
     <section className="explorer-view timeline-view" aria-label="时间线视图">
       <header className="explorer-toolbar timeline-toolbar">
         <VectorCopy as="label">
-          从<input aria-label="开始日期" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          从<VectorField aria-label="开始日期" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
         </VectorCopy>
         <VectorCopy as="label">
-          到<input aria-label="结束日期" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          到<VectorField aria-label="结束日期" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </VectorCopy>
         <VectorSelect
           aria-label="事件类型筛选"
@@ -304,7 +306,7 @@ export function TimelineView({
           </VectorCopy>
           <VectorCopy as="label">
             日期
-            <input
+            <VectorField
               aria-label="新事件日期"
               required
               type="date"
@@ -370,13 +372,13 @@ export function TimelineView({
           </div>
         )}
         {clusters.map(([bucket, items]) => (
-          <section className="timeline-cluster" key={bucket}>
+          <TimelineCluster key={bucket}>
             <VectorCopy as="h2">
               {bucket}
               <small>{items.length} 个事件</small>
             </VectorCopy>
             {items.map((event) => (
-              <article
+              <TimelineCard
                 className={`timeline-event${selected?.id === event.id ? ' selected' : ''}`}
                 key={event.id}
                 draggable={!pendingId}
@@ -407,7 +409,7 @@ export function TimelineView({
                 </VectorButton>
                 <VectorCopy as="label" className="timeline-date-label">
                   日期{dateDraft?.event.id === event.id && <VectorCopy as="span">未保存</VectorCopy>}
-                  <input
+                  <VectorField
                     aria-label={`${event.title}日期`}
                     type="date"
                     value={dateDraft?.event.id === event.id ? dateDraft.value : localDate(event.occurredAt)}
@@ -419,7 +421,7 @@ export function TimelineView({
                   <div className="timeline-date-actions">
                     <VectorButton
                       type="button"
-                      disabled={!!pendingId}
+                      disabled={!!pendingId || !dateDraft.value}
                       onClick={() => void saveDate(event, dateDraft.value)}
                     >
                       {pendingId === event.id ? '保存中…' : '保存日期'}
@@ -471,9 +473,9 @@ export function TimelineView({
                     )}
                   </VectorCopy>
                 )}
-              </article>
+              </TimelineCard>
             ))}
-          </section>
+          </TimelineCluster>
         ))}
       </VectorCopy>
     </section>

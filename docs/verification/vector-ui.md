@@ -13,6 +13,7 @@
 - `VectorTextarea` 接入7处项目说明、建议JSON、连接配置、导图文字/备注及节点编辑。复用原生textarea会话；浏览器镜像负责换行，二分查找可见行后由SVG绘制，不逐字符扫描全文。
 - `VectorField` 增加1处密码和3处数字输入；密码的镜像、SVG和测量缓存只含掩码。数字保留原生步进、约束及中间无效值的原生显示。`VectorFileInput` 绘制可见背景选图入口，保留真实file input、原解码/会话守卫和清空处理。
 - 接入文件与项目窗口、导入导出、资源、备份、恢复、历史、AI 连接/审核、Markdown 外观/表格/图片工具、独立导图、白板宿主及知识视图。导图显示节点文字也已迁移，编辑中的textarea也由SVG显示，仍沿原生输入会话。
+- `VectorField`接入4处日期输入，静态值以ISO日期显示，保留真实date input的分段编辑、约束、表单及系统日历。`TimelineCard`/`TimelineCluster`绘制事件卡片、选中环、时间簇连接线与圆点，原拖放/来源选择/历史入口保留。
 - `TopicSurface`用SVG rect/ellipse/polygon绘制独立导图五种节点形状、填充/边框/阴影，以及悬停、选中、拖放目标、关系端点和搜索状态环；颜色/宽度/形状仍取原样式解析器，不新建状态或命令。
 - 超限组件按职责拆分为历史预览、导图布局与工作台、知识视图、画布状态/加载/保存/操作等模块，不压缩功能绕过 20,000 字节限制。
 
@@ -20,7 +21,7 @@
 
 ## 尚未迁移与限制
 
-- 日期输入仍待迁移。表单字段IME组合期间保留原生字形/组合标记，结束后恢复SVG；光标、滚动条、textarea调整手柄、数字无效中间值和系统输入辅助仍由真实控件绘制。隐藏文件input无显示绘制，系统文件/颜色选择器展开面板继续由浏览器/系统绘制。
+- 4处日期输入的静态显示、边框与日历图标已迁移；编辑期间仍使用原生年/月/日分段及选中态，日历展开面板由浏览器绘制。表单字段IME组合期间保留原生字形/组合标记，结束后恢复SVG；光标、滚动条、textarea调整手柄、数字无效中间值和系统输入辅助仍由真实控件绘制。隐藏文件input无显示绘制，系统文件/颜色选择器展开面板继续由浏览器/系统绘制。
 - Markdown/旧 TipTap 正文、预览、可复制源码及历史差异，保留原文和原编辑会话；不将整篇正文改成不可编辑图片。
 - Drawnix/ReactFlow/Sigma 等第三方内部控件与绘制后端，含 WebGL 图谱、部分 HTML 节点标签。
 - 宿主其他 CSS 背景、边框、阴影和列表标记尚有保留；SVG 状态层并不等于所有 CSS 绘制已替换。
@@ -80,3 +81,19 @@ Markdown完整Edge **349/349、错误0**：`docs/audit/cherry-workbench-17945677
 最终生产Edge **72/72、错误0**：`docs/audit/vector-ui-1794568880127/`（`vector-topic-browser-final-high-contrast.log`）。五形状、真实填充/边框、选择/悬停、主动搜索导航、高对比与原输入流程均通过；节点绘制截图`topic-{rectangle,rounded,ellipse,pill,diamond,search-active,forced-colors}.png`已核对。高对比关闭节点的自动颜色强改并显式使用系统色，避免透明CSS边框被浏览器补画；表单字段同样使用系统色且只显示一层SVG字形，避免textarea原生文字重叠。`--topic-negative-control`隐藏节点底层后，以`topic SVG surface changes pixels without CSS fallback`拒绝（`vector-topic-negative.log`）。
 
 前端独立全量 **1203/1203、124文件**（`vector-topic-full-tests.log`，原超时与断言）；类型与lint通过（`vector-topic-typecheck-final.log`、`vector-topic-lint-verified.log`），最终生产构建通过（`vector-topic-build-verified.log`）。最后仅补高对比CSS与浏览器断言，未新增领域逻辑；浏览器最终完整复验72项。前一批本轮Markdown349项及两个Worker证据仍有效，Worker源码/原生协议未改，不重复无关检查。大导图性能、真实系统IME/读屏、拖放/关系端点状态的完整桌面流程未在本批重复验收，仍保留原专项及待验边界。用户AGENTS.md未纳入提交，无推送、安装或发布。
+
+
+## 第七批：日期与时间线卡片
+
+4处时间线日期控件复用VectorField与原生date input；SVG负责静态日期（ISO格式）、占位、边框及日历图标。获得焦点时保留原生日期分段文字/选中态和未完成输入，实际日历选择器仍由浏览器绘制；本批未宣称活动日期编辑已全部SVG化。空日期禁止保存，并在保存入口拒绝空值，避免对空字符串生成时间戳；取消草稿保留原事件。TimelineCard/TimelineCluster以SVG绘制卡片底板、边框/选中环、簇连接线与圆点，移除对应CSS伪元素/阴影，布局与拖放handler沿用原实现。时间线背景纵线、工具栏/创建表单等其他CSS绘制仍待处理。
+
+生产Edge完整SVG专项 **91/91、错误0**：`docs/audit/vector-ui-1794570446091/`（`vector-timeline-browser-themes.log`）。日期流程使用全新内存SQLite、迁移0001–0009与真实CoreRepository/ExplorerRepository，实际验证创建/关联来源、保存日期、共用历史撤销/重做、日期筛选、空值禁止提交/取消、闰日、原生分段方向键及未完成状态、原生约束/FormData/reset；沿用前72项回归。日历图标真实鼠标命中打开浏览器日历，Escape保留日期；`date-calendar-popup.png`已看图。`date-{timeline,forced-colors,narrow-zoom,native-segments}.png`记录静态绘制/高对比/150%窄屏/分段输入，已核对卡片与日期截图；尚未重复真人系统IME/读屏或桌面日期流程。
+
+隐藏日期SVG文字的负例以`date SVG changes pixels without native idle glyph fallback`被拒：`vector-date-negative.log`。早期高对比断言误读WebKit内部伪元素的computed opacity，改为检查实际input字形透明与SVG可见；截图与隐藏SVG像素对照继续约束真实绘制。合成时间线先放在主工作台检查前，窄屏改变了宿主抽屉状态，现将独立流程移到主工作台完整流程后；原失败日志`vector-date-browser-{first,v2,v3}.log`保留。首次日期完整85项及卡片完整88项均有日志，最终90项包含空日期保护。
+
+
+隐藏卡片SVG后以`timeline SVG card changes pixels without CSS surface fallback`被拒：`vector-timeline-negative.log`。截图复查发现日期未完成时SVG边框和原生回退边框重叠，现仅在data-ready时绘制SVG边框/外层焦点；原生回退承担其边框及焦点，组合输入仍保留SVG底板。最终90项复验同时断言日期未完成状态的SVG边框隐藏且外层无重复焦点，最新`date-native-segments.png`已核对。
+
+前端独立全量 **1203/1203、124文件**：`vector-timeline-full-tests.log`（69.29秒，未改原断言/超时）。类型检查通过（`vector-timeline-typecheck.log`），最终生产构建内再次执行tsc；lint与生产构建通过：`vector-timeline-lint-final.log`、`vector-timeline-build-final.log`。最后仅修回退边框CSS并完整复验浏览器90项。未新增依赖、AI/MCP能力、正文写入路径、Rust或迁移；本批不重复Worker与原生桌面验证，既有原生/真人IME/读屏限制保留。用户AGENTS.md修改保留且不纳入提交，无推送、安装或发布。
+
+最后补深浅主题切换与日期值保持，`date-dark-theme.png`已看图，完整专项由90增至91项。`--date-fallback-negative-control`重新显示未完成输入的SVG边框，以`incomplete native date segments remain editable and invalid`预期拒绝（`vector-date-fallback-negative.log`），避免重新引入双层边框。

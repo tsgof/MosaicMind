@@ -10,9 +10,10 @@
 .vector-field[data-ready]:not([data-composing]) > :is(input, textarea)::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
 .vector-field[data-ready]:not([data-composing]) > :is(input, textarea)::selection { color: transparent; background: transparent; }
 .vector-field:not([data-ready]) > .vector-field-paint, .vector-field[data-composing] > .vector-field-paint { visibility: hidden; }
+.vector-field:not([data-ready]) > .vector-field-frame { visibility: hidden; }
 .vector-field-selection { fill: Highlight; }
 .vector-field-selected-text { fill: HighlightText; }
-.vector-field:has(> :is(input, textarea):focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
+.vector-field[data-ready]:has(> :is(input, textarea):focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
 .vector-field[data-ready] > :is(input, textarea):focus-visible { outline: none !important; }
 .vector-field > :is(input, textarea):disabled ~ .vector-field-paint { opacity: .5 !important; }
 .vector-field:has(> :is(input, textarea):disabled) > .vector-field-frame { opacity: .5; }
@@ -25,7 +26,7 @@
   .vector-field-paint .vector-field-selected-text { fill: HighlightText; }
   .vector-field > :is(input, textarea) { color: FieldText !important; caret-color: FieldText !important; }
   .vector-field:not([data-ready]) > :is(input, textarea), .vector-field[data-composing] > :is(input, textarea) { -webkit-text-fill-color: FieldText !important; }
-  .vector-field:has(> :is(input, textarea):focus-visible) { outline-color: Highlight; }
+  .vector-field[data-ready]:has(> :is(input, textarea):focus-visible) { outline-color: Highlight; }
 }
 
 .vector-textarea { display: grid; }

@@ -1,0 +1,19 @@
+.timeline-event { position: relative; isolation: isolate; }
+.timeline-card-paint { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; z-index: -1; pointer-events: none; }
+.timeline-card-fill { fill: var(--panel); stroke: var(--border); stroke-width: 1; }
+.timeline-card-ring { fill: none; stroke: none; stroke-width: 1; }
+.timeline-event.selected > .timeline-card-paint > .timeline-card-fill { stroke: var(--accent); }
+.timeline-event.selected > .timeline-card-paint > .timeline-card-ring { stroke: color-mix(in srgb, var(--accent) 35%, transparent); }
+.timeline-cluster-axis { position: absolute; left: -8px; top: 23px; width: 16px; height: calc(100% - 1px); overflow: visible; pointer-events: none; }
+.timeline-cluster:last-child > .timeline-cluster-axis { height: max(0px, calc(100% - 43px)); }
+.timeline-cluster-axis line { stroke: color-mix(in srgb, var(--accent) 35%, var(--border)); stroke-width: 2; }
+.timeline-cluster-marker { position: absolute; left: -8px; top: 5px; overflow: visible; pointer-events: none; }
+.timeline-marker-outline { fill: none; stroke: var(--accent); stroke-width: 1; }
+.timeline-marker-fill { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+@media (forced-colors: active) {
+  .timeline-event { forced-color-adjust: none; }
+  .timeline-card-fill { fill: Canvas; stroke: CanvasText; }
+  .timeline-event.selected > .timeline-card-paint > :is(.timeline-card-fill, .timeline-card-ring) { stroke: Highlight; }
+  .timeline-cluster-axis line, .timeline-marker-outline { stroke: CanvasText; }
+  .timeline-marker-fill { fill: CanvasText; stroke: Canvas; }
+}
