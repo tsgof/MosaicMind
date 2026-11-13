@@ -2,7 +2,7 @@ import type { WorkspaceStore } from '../state/workspace';
 
 export interface CommandContext {
   projectId: string | null | undefined;
-  visibleObject: 'document' | 'knowledge' | 'assets' | 'review' | 'mindmap';
+  visibleObject: 'document' | 'knowledge' | 'assets' | 'review' | 'mindmap' | 'whiteboard';
   documentId: string | null;
   sessionId: string | null;
   format: 'markdown' | 'tiptap' | null;
@@ -15,6 +15,10 @@ export interface WorkbenchCommand {
   shortcut?: string;
   canExecute(context: CommandContext): true | string;
   execute(context: CommandContext): void | Promise<unknown>;
+}
+export interface DocumentCommandRegistration {
+  kind: CommandContext['visibleObject']; label: string;
+  commands: Record<'new' | 'open' | 'save' | 'close', WorkbenchCommand>;
 }
 export function commandContext(store: WorkspaceStore, visibleObject: CommandContext['visibleObject']): CommandContext {
   const state = store.getState();

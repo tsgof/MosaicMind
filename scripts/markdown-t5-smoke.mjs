@@ -59,6 +59,7 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   const beforeReverse = await evaluate(`${editorView}.scrollDOM.scrollTop`);
   await call('Input.dispatchMouseEvent', { type: 'mouseWheel', ...position, deltaX: 0, deltaY: -4000 }); await wait(500);
   check('T5 user preview scroll moves source without changing selection', await evaluate(`${editorView}.scrollDOM.scrollTop<${beforeReverse} && JSON.stringify(${editorView}.state.selection.toJSON())===JSON.stringify(window.__t5ScrollSelection)`));
+  check('T5 local controls and scrolling leave fixed workbench chrome at its viewport origin', await evaluate(`document.querySelector('.workspace-grid').scrollTop===0 && document.querySelector('.main-panel').getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom`));
   await checkbox('双向滚动同步');
   await execute("CREATE TRIGGER markdown_setting_failure BEFORE UPDATE ON app_settings WHEN OLD.key='markdown.editor.appearance.v1' BEGIN SELECT RAISE(ABORT,'t5_settings_disk_failure'); END");
   await select('编辑字号', '22'); await until(`document.querySelector('.markdown-setting-error')?.textContent.includes('外观设置保存失败')`);

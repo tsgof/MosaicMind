@@ -12,7 +12,9 @@ import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
 import { MermaidDiagram } from './MermaidDiagram';
 import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from '../services/markdownMath';
+import { cherryStyle } from '../services/cherryStyles';
 import 'katex/dist/katex.min.css';
+import { defaultImagePresentation, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
 const allowedTags = new Set(previewTags);
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -26,6 +28,7 @@ async function activatePreviewLink(openLink: (url: string) => Promise<void>, set
   setError(null);
   try { await openLink(value); } catch (error) { setError(message(error)); }
 }
+function editPreviewTable(edit: (offset: number, version: number) => void, version: number, offset: number) { edit(offset, version); }
 
 class PreviewBoundary extends Component<{ children: ReactNode; resetKey: string }, { error: string | null; resetKey: string }> {
   override state = { error: null as string | null, resetKey: '' };
@@ -36,13 +39,16 @@ class PreviewBoundary extends Component<{ children: ReactNode; resetKey: string 
   }
 }
 
-export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ analysis, openLink = openMarkdownLink, noteId, accessAllowed }: {
-  analysis: MarkdownAnalysis; openLink?: (url: string) => Promise<void>; noteId?: string | undefined; accessAllowed?: (() => boolean) | undefined;
+export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ analysis, openLink = openMarkdownLink, noteId, accessAllowed, codeLineNumbers = false, onEditTable, onEditImage, onNavigateHeading }: {
+  analysis: MarkdownAnalysis; openLink?: (url: string) => Promise<void>; noteId?: string | undefined; accessAllowed?: (() => boolean) | undefined; codeLineNumbers?: boolean;
+  onEditTable?: ((offset: number) => void) | undefined;
+  onEditImage?: ((offset: number) => void) | undefined;
+  onNavigateHeading?: ((offset: number) => void) | undefined;
 }) {
   const [linkError, setLinkError] = useState<string | null>(null);
   usePreviewImages(noteId);
-  const cache = useRef<{ noteId: typeof noteId; openLink: typeof openLink; accessAllowed: typeof accessAllowed; nodes: Map<string, ReactNode> } | null>(null);
-  if (!cache.current || cache.current.noteId !== noteId || cache.current.openLink !== openLink || cache.current.accessAllowed !== accessAllowed) cache.current = { noteId, openLink, accessAllowed, nodes: new Map() };
+  const cache = useRef<{ noteId: typeof noteId; openLink: typeof openLink; accessAllowed: typeof accessAllowed; codeLineNumbers: boolean; onEditTable: typeof onEditTable; onEditImage: typeof onEditImage; nodes: Map<string, ReactNode> } | null>(null);
+  if (!cache.current || cache.current.noteId !== noteId || cache.current.openLink !== openLink || cache.current.accessAllowed !== accessAllowed || cache.current.codeLineNumbers !== codeLineNumbers || cache.current.onEditTable !== onEditTable || cache.current.onEditImage !== onEditImage) cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, onEditImage, nodes: new Map() };
   function nodeView(node: RootContent, key: number, inMath = false): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return null;
@@ -58,7 +64,12 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
     const properties = node.properties;
     if (node.tagName === 'span' && noteId && typeof properties.dataResource === 'string') {
       const id = resourceId(properties.dataResource);
-      if (id) return <span key={key} {...location}><ManagedImage noteId={noteId} id={id} label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'} /></span>;
+      if (id) {
+        const parsed = imagePresentationSchema.safeParse({ width: properties.dataImageWidth || null, align: properties.dataImageAlign ?? 'inline' });
+        const offset = node.position?.start.offset;
+        return <span key={key} {...location} className="preview-managed-image"><ManagedImage noteId={noteId} id={id} label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'} presentation={parsed.success ? parsed.data : defaultImagePresentation} />
+          {onEditImage && offset !== undefined && <button type="button" className="preview-image-edit" onClick={onEditImage.bind(null, offset)}>调整图片</button>}</span>;
+      }
     }
     if (node.tagName === 'a') {
       const id = typeof properties.href === 'string' ? resourceId(properties.href) : null;
@@ -79,17 +90,24 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
       const code = node.children.find((child): child is Element => child.type === 'element' && child.tagName === 'code');
       const language = code?.properties.dataLanguage;
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code) return <div key={key} {...location}><MermaidDiagram source={code.children.map(textValue).join('')} /></div>;
+      const text = codeLineNumbers && code ? code.children.map(textValue).join('') : '';
+      const lines = codeLineNumbers ? text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').length : 0;
       return <div key={key} {...location} className="preview-code">
         {typeof language === 'string' && language && <div className="preview-language">{language}</div>}
-        <pre>{children}</pre>
+        <pre className={codeLineNumbers ? 'preview-numbered-code' : undefined}>{codeLineNumbers && <span className="preview-line-numbers" aria-hidden="true">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</span>}{children}</pre>
       </div>;
     }
-    if (node.tagName === 'table') return <div key={key} {...location} className="preview-table"><table>{children}</table></div>;
+    if (node.tagName === 'table') {
+      const offset = node.position?.start.offset;
+      const editable = onEditTable && offset !== undefined && analysis.ast.children.some(child => child.type === 'table' && child.position?.start.offset === offset);
+      return <div key={key} {...location} className="preview-table">{editable && <button type="button" className="preview-table-edit" onClick={onEditTable.bind(null, offset)}>编辑表格</button>}<table>{children}</table></div>;
+    }
     const className = inMath ? mathClass(properties.className) : Array.isArray(properties.className) ? properties.className.filter(value =>
-      typeof value === 'string' && (/^hljs-[\w-]+$/.test(value) || /^(?:markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(value))).join(' ') : undefined;
+      typeof value === 'string' && (/^hljs-[\w-]+$/.test(value) || /^(?:markdown-auto-toc|cherry-align|markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(value))).join(' ') : undefined;
     const id = typeof properties.id === 'string' && /^markdown-preview-[\w-]+$/.test(properties.id) ? properties.id : undefined;
     return createElement(node.tagName, {
-      key, ...location, ...(id ? { id } : {}), ...(className ? { className } : {}),
+      key, ...location, style: cherryStyle(properties), ...(id ? { id } : {}), ...(className ? { className } : {}),
+      ...(node.tagName === 'nav' && properties.ariaLabel === '自动目录' ? { 'aria-label': '自动目录' } : {}),
       ...(inMath ? { style: Object.fromEntries(Object.entries(mathStyle(properties.style) ?? {}).map(([name, value]) => [name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), value])), ...Object.fromEntries(mathSvgAttributes.filter(name => properties[name] !== undefined).map(name => [name, properties[name]])) } : {}),
       ...(node.tagName === 'ol' && typeof properties.start === 'number' ? { start: properties.start } : {}),
       ...(['th', 'td'].includes(node.tagName) && ['left', 'center', 'right'].includes(String(properties.align)) ? { align: properties.align } : {}),
@@ -106,11 +124,20 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({ ana
   cache.current.nodes = nextCache;
   return <>
     {linkError && <p role="alert">链接打开失败：{linkError}</p>}
-    <article className="markdown-preview-body" data-cache-entries={nextCache.size} data-cache-bytes={cacheBytes}>{children}</article>
+    <article className="markdown-preview-body" data-cache-entries={nextCache.size} data-cache-bytes={cacheBytes} onClick={event => {
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#markdown-preview-heading-"]');
+      if (!link || !event.currentTarget.contains(link)) return;
+      event.preventDefault();
+      const id = link.getAttribute('href')!.slice(1), offset = Number(id.slice('markdown-preview-heading-'.length));
+      if (!analysis.derived?.outline.some(entry => entry.start === offset)) return;
+      if (onNavigateHeading) { onNavigateHeading(offset); return; }
+      const target = event.currentTarget.querySelector<HTMLElement>(`[id="${id}"]`);
+      target?.scrollIntoView({ block: 'start' }); target?.setAttribute('tabindex', '-1'); target?.focus({ preventScroll: true });
+    }}>{children}</article>
   </>;
 });
 
-export function MarkdownPreview({ store, onAnalysis, renderContent = true }: { store: WorkspaceStore; onAnalysis?: (result: MarkdownParseResult | null) => void; renderContent?: boolean }) {
+export function MarkdownPreview({ store, onAnalysis, renderContent = true, codeLineNumbers = false, onEditTable, onEditImage, onNavigateHeading }: { store: WorkspaceStore; onAnalysis?: (result: MarkdownParseResult | null) => void; renderContent?: boolean; codeLineNumbers?: boolean; onEditTable?: ((offset: number, version: number) => void) | undefined; onEditImage?: ((offset: number, version: number) => void) | undefined; onNavigateHeading?: ((offset: number, version: number) => void) | undefined }) {
   const session = useStore(store, state => state.session);
   const source = useStore(store, state => state.draft?.content.format === 'markdown' ? state.draft.content.source : '');
   const localVersion = useStore(store, state => state.session?.localVersion ?? 0);
@@ -147,10 +174,13 @@ export function MarkdownPreview({ store, onAnalysis, renderContent = true }: { s
       <span>CommonMark / GFM · 任务状态只读</span>
     </div>
     <details className="preview-limits"><summary>预览范围与安全降级</summary>
-      <p>支持 CommonMark 基础结构与 GFM。HTML 和 Front Matter 按原文显示；公式、脚注和未知扩展不作专门渲染，Mermaid 按代码显示。代码高亮限单块 16,384、每篇 65,536 个 UTF-16 单元，超预算保留完整纯文本。仅加载本篇明确关联的受管 PNG/JPEG；附件由用户另存副本。远程、相对、file: 及其他未知图片显示地址占位，不请求网络或相邻文件。HTTP/HTTPS 链接交给系统浏览器。</p>
+      <p>支持 CommonMark、GFM、公式、脚注、Mermaid，以及 Cherry 的颜色、字号、上下标、下划线、高亮、提示面板与段落对齐。HTML、Front Matter 和未知扩展按原文显示；图表渲染失败时保留代码并显示错误。代码高亮限单块 16,384、每篇 65,536 个 UTF-16 单元，超预算保留完整纯文本。仅加载本篇明确关联的受管 PNG/JPEG；附件由用户另存副本。远程、相对、file: 及其他未知图片显示地址占位，不请求网络或相邻文件。HTTP/HTTPS 链接交给系统浏览器。</p>
     </details>
     {error ? <div role="alert" className="preview-error">预览解析失败：{error}。源码仍可编辑和保存。
       <button type="button" onClick={() => { setError(null); setAttempt(value => value + 1); }}>重试预览</button>
-    </div> : renderContent && currentResult && <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} /></PreviewBoundary>}
+    </div> : renderContent && currentResult && <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}><MarkdownPreviewContent analysis={currentResult.analysis} noteId={session?.noteId} accessAllowed={accessAllowed.current} codeLineNumbers={codeLineNumbers}
+      onEditImage={onEditImage && !updating ? editPreviewTable.bind(null, onEditImage, currentResult.localVersion) : undefined}
+      onNavigateHeading={onNavigateHeading ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion) : undefined}
+      onEditTable={onEditTable && !updating ? editPreviewTable.bind(null, onEditTable, currentResult.localVersion) : undefined} /></PreviewBoundary>}
   </section>;
 }

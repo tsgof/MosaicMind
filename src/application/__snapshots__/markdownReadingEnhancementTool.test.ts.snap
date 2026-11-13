@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`discovers the independent v2 tool and shares UI/MCP rules without extending v1 1`] = `
+{
+  "input": "001b9dc248a01911ab931ee53a2fa1e1342fc27322aa22bfdd05044d6953428c",
+  "name": "markdown_reading_enhancement_v2",
+  "output": "2dc04c9d4a1f6e4f9a79c897adc545131d825fa8795a6c88f5e8393347ccd152",
+}
+`;

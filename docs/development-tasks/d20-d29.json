@@ -1,0 +1,289 @@
+{
+  "tasks": [
+    {
+      "id": "D20",
+      "stage": "R1A",
+      "title": "R1-A 真实模型与故障验收",
+      "guideAnchor": "d20",
+      "dependsOn": [
+        "D19"
+      ],
+      "entryGates": [
+        "TRANSPORT_MODELS",
+        "MCP_MODEL",
+        "MANUAL_OPERATOR"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "测试操作者",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "TRANSPORT",
+        "MCP",
+        "MANUAL"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D21",
+      "stage": "CORE",
+      "title": "WorkspaceRuntime 与工作台职责拆分",
+      "guideAnchor": "d21",
+      "dependsOn": [
+        "D20"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE",
+        "SAVE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D22",
+      "stage": "CORE",
+      "title": "静态命令视图注册与资源清理",
+      "guideAnchor": "d22",
+      "dependsOn": [
+        "D21"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 3
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "CONTRACT",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D23",
+      "stage": "CORE",
+      "title": "独立导图 Workbench 按用例拆分",
+      "guideAnchor": "d23",
+      "dependsOn": [
+        "D21"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MINDMAP",
+        "DESKTOP",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D24",
+      "stage": "CORE",
+      "title": "素材证据数据迁移规格与夹具",
+      "guideAnchor": "d24",
+      "dependsOn": [
+        "D20",
+        "D06",
+        "D07"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 3
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D25",
+      "stage": "CORE",
+      "title": "物理字节与逻辑素材归属分离",
+      "guideAnchor": "d25",
+      "dependsOn": [
+        "D24"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "MATERIALS",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D26",
+      "stage": "CORE",
+      "title": "版本化证据与审核并发边界",
+      "guideAnchor": "d26",
+      "dependsOn": [
+        "D25"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D27",
+      "stage": "CORE",
+      "title": "有范围的知识查询与分页",
+      "guideAnchor": "d27",
+      "dependsOn": [
+        "D24",
+        "D13"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D28",
+      "stage": "CORE",
+      "title": "多视图版本失效与布局冲突保护",
+      "guideAnchor": "d28",
+      "dependsOn": [
+        "D27"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D29",
+      "stage": "CORE",
+      "title": "知识成果包独立格式冻结",
+      "guideAnchor": "d29",
+      "dependsOn": [
+        "D25",
+        "D26",
+        "D28"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC",
+        "PERSISTENCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    }
+  ]
+}

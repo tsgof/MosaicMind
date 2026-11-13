@@ -17,7 +17,7 @@
 
 ## DSH 式模块化与三类文档
 
-三类能力定义见 [PRODUCT](PRODUCT.md#三类实现与插件化方向)；DSH 的服务/依赖/生命周期映射、固定参考版本与现有接缝统一见[架构方案](ARCHITECTURE_PLAN.md#34-借鉴-dsh-的插件化设计目标)。后端与 UI 工作包的综合串联见[重构执行方案](REFACTOR_EXECUTION_PLAN.md)。本 ADR 只维护准入决策：官方静态注册先行，核心保存/恢复/授权不插件化；R1/R2/R3 范围和停止条件不因借鉴 DSH 而改变，不据此宣称动态发现、热卸载或第三方执行已实现。
+三类能力定义见 [PRODUCT](PRODUCT.md#三类实现与插件化方向)；DSH 的服务/依赖/生命周期映射、固定参考版本与现有接缝统一见[架构方案](ARCHITECTURE_PLAN.modules.md#34-借鉴-dsh-的插件化设计目标)。后端与 UI 工作包见[开发计划](DEVELOPMENT_PLAN.md#d21)。本 ADR 只维护准入决策：官方静态注册先行，核心保存/恢复/授权不插件化；R1/R2/R3 范围和停止条件不因借鉴 DSH 而改变，不据此宣称动态发现、热卸载或第三方执行已实现。
 
 ## 阶段与停止条件
 
@@ -44,3 +44,5 @@
 本次代码核对支持评审的接缝判断：`openAiCompatible.ts` 默认浏览器 fetch；`credentials.ts` 将已保存 key 读回 renderer；CSP 允许 HTTPS 出站但不提供 CORS；`contracts.ts`、`mcp.ts` 和 `service.ts` 使用静态注册/枚举/写命令列表；`SqlClient` 仅 execute/select；App.tsx 是直接注入依赖的组合根。现有 `--mcp-stdio` 仅是进程分流先例，`--extension-host` **拟新增**。
 
 这些事实证明风险和设计缺口，不能证明某一云端必定拒绝 CORS、全部端点行为相同或曾发生密钥泄露。本次未读取现用凭据、未调用真实模型，也没有完成传输/沙箱验收。新增脚本只校验设计契约，黄金测试只冻结当前 v1 契约形状。
+
+图示白板增量注册 `whiteboards_v1` 独立信封/描述符与 FileWorkbench 命令，UI/AI/MCP 共用白板领域 handler，App 只组合挂载。不改旧 v1 枚举和 scope_get.actions，不引入扩展平台重构；原生限窄事务/文件传输。限制与覆盖见 [白板专项](verification/whiteboards.md)。

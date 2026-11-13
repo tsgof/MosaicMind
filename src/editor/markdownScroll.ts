@@ -16,7 +16,7 @@ export function previewLocations(pane: HTMLElement) {
   const locations = new Map<number, HTMLElement>();
   for (const node of pane.querySelectorAll<HTMLElement>('[data-source-start]')) {
     const offset = Number(node.dataset.sourceStart);
-    if (!locations.has(offset) && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'HR', 'CODE'].includes(node.tagName)) locations.set(offset, node);
+    if (!locations.has(offset) && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'NAV', 'HR', 'CODE'].includes(node.tagName)) locations.set(offset, node);
   }
   return locations;
 }

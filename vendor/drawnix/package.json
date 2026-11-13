@@ -1,0 +1,7 @@
+{
+  "name": "@mosaicmind/drawnix",
+  "version": "0.4.0-0.mosaicmind.1",
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.mjs" }, "./index.css": "./index.css", "./react-board.css": "./react-board.css" }
+}

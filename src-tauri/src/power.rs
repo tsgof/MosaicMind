@@ -10,6 +10,16 @@
 
 use serde::Serialize;
 use std::process::{Command, Stdio};
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
+fn powershell_command() -> Command {
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut command = Command::new("powershell");
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
 
 /// 一次采样结果。所有值都是瞬时快照, 没有历史。
 #[derive(Debug, Clone, Default, Serialize)]
@@ -64,7 +74,7 @@ fn sample_windows() -> PowerSample {
         "}; ",
         "$result | ConvertTo-Json -Compress"
     );
-    let Ok(output) = Command::new("powershell")
+    let Ok(output) = powershell_command()
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -100,15 +110,19 @@ fn sample_windows() -> PowerSample {
     PowerSample { supported: false, sampled_at: iso_now(), ..PowerSample::default() }
 }
 
+#[cfg(windows)]
 fn iso_now() -> String {
     // 简易 ISO-8601 (本地时间). 不引入 chrono 以保持依赖极简.
-    let Ok(output) = Command::new("powershell")
+    let Ok(output) = powershell_command()
         .args(["-NoProfile", "-NonInteractive", "-Command",
                "Get-Date -Format o"])
         .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).output()
     else { return String::from("unknown") };
     String::from_utf8(output.stdout).unwrap_or_default().trim().to_string()
 }
+
+#[cfg(not(windows))]
+fn iso_now() -> String { String::from("unknown") }
 
 #[tauri::command]
 pub async fn power_sample() -> Result<PowerSample, String> {
@@ -125,6 +139,16 @@ mod tests {
     fn default_is_unsupported() {
         let s = PowerSample::default();
         assert!(!s.supported);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn powershell_has_no_console_window() {
+        let output = powershell_command()
+            .args(["-NoProfile", "-NonInteractive", "-Command", "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ConsoleProbe { [DllImport(\"kernel32.dll\")] public static extern IntPtr GetConsoleWindow(); }'; [ConsoleProbe]::GetConsoleWindow().ToInt64()"])
+            .output().expect("start PowerShell");
+        assert!(output.status.success());
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "0");
     }
 
     #[cfg(windows)]

@@ -1,0 +1,39 @@
+.appearance-reading-plate { display: grid; gap: 12px; }
+
+/* Paint a fixed column in each viewport, behind both editor input paths and preview.
+   Background paint never changes selection, hit testing, scroll metrics or history. */
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-reading-plate] {
+  --plate-bg: var(--reading-theme-bg);
+  --text: var(--reading-theme-text); --muted: var(--reading-theme-muted);
+  --accent: var(--reading-theme-accent); --surface: var(--reading-theme-bg);
+  --ai: var(--reading-theme-ai); --warning: var(--reading-theme-warning);
+  --hover: color-mix(in srgb, var(--text) 8%, transparent);
+  --border: color-mix(in srgb, var(--text) 20%, transparent);
+  --plate-paint: color-mix(in srgb, var(--plate-bg) var(--reading-plate-opacity), transparent);
+  color: var(--text);
+}
+:root { --reading-theme-bg: #f5f7f6; --reading-theme-text: #1d2927; --reading-theme-muted: #435751; --reading-theme-accent: #126f5d; --reading-theme-ai: #3477b8; --reading-theme-warning: #9a6714; }
+:root[data-theme="dark"] { --reading-theme-bg: #182322; --reading-theme-text: #edf1f2; --reading-theme-muted: #c4ced0; --reading-theme-accent: #7ddbc3; --reading-theme-ai: #78a6db; --reading-theme-warning: #d5a65c; }
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-reading-plate="light"] {
+  --plate-bg: #f5f7f6; --text: #1d2927; --muted: #435751; --accent: #126f5d; --surface: #f5f7f6; --ai: #3477b8; --warning: #9a6714; color-scheme: light;
+}
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-reading-plate="dark"] {
+  --plate-bg: #182322; --text: #edf1f2; --muted: #c4ced0; --accent: #7ddbc3; --surface: #182322; --ai: #78a6db; --warning: #d5a65c; color-scheme: dark;
+}
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-reading-plate][data-backdrop]::after {
+  backdrop-filter: saturate(var(--backdrop-saturation)) brightness(var(--backdrop-brightness)); background: transparent;
+}
+.markdown-panes[data-reading-plate] :is(.cm-editor, .markdown-native-input) { background-color: transparent; }
+.markdown-panes[data-reading-plate] :is(.markdown-source, .markdown-preview-pane) {
+  background-color: transparent;
+  background-image: linear-gradient(var(--plate-paint), var(--plate-paint));
+  background-position: center; background-repeat: no-repeat;
+  background-size: min(calc(100% - 24px), var(--markdown-width, 800px)) 100%;
+}
+.markdown-panes[data-reading-plate] .markdown-preview-pane {
+  background-size: min(calc(100% - 24px), calc(var(--markdown-width, 800px) + 24px)) 100%;
+}
+.markdown-document[data-reading-plate] > .title-input { background: var(--plate-paint); }
+.appearance-backdrop-preview[data-reading-plate] > div {
+  margin: 10px 24px; padding: 10px 12px; background: var(--plate-paint);
+}

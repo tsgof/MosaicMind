@@ -1,0 +1,25 @@
+.whiteboard-host { height:100%; min-height:0; display:flex; flex-direction:column; background:var(--bg); color:var(--text); }
+.whiteboard-toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--border); }
+.whiteboard-toolbar button { min-height:32px; padding:4px 10px; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--text); font:inherit; cursor:pointer; }
+.whiteboard-toolbar button:hover:not(:disabled),.whiteboard-list button:hover { background:var(--hover); }
+.whiteboard-toolbar button:disabled { opacity:.45; cursor:default; }
+.whiteboard-toolbar input { flex:1; min-width:140px; max-width:240px; height:32px; border:1px solid var(--border); border-radius:5px; padding:0 8px; background:var(--surface); color:var(--text); font:inherit; }
+.whiteboard-body { display:flex; flex:1; min-height:0; }
+.whiteboard-list { width:210px; overflow:auto; flex-shrink:0; border-right:1px solid var(--border); padding:8px; }
+.whiteboard-list button { width:100%; text-align:left; margin:3px 0; overflow-wrap:anywhere; border:1px solid transparent; border-radius:5px; padding:7px 9px; background:transparent; color:var(--text); font:inherit; cursor:pointer; }
+.whiteboard-list button[aria-current="true"] { outline:2px solid var(--accent); }
+.whiteboard-scene { flex:1; min-width:0; min-height:0; overflow:hidden; position:relative; }
+.whiteboard-editor { height:100%; min-height:260px; }
+.whiteboard-editor .drawnix { height:100%; width:100%; }
+.whiteboard-editor g[data-host-geometry] .plait-text-container { color:var(--whiteboard-text-color); }
+.app-shell:has(.whiteboard-host:not([hidden])) { grid-template-columns:minmax(0,1fr); overflow:hidden; }
+.whiteboard-editor [data-testid="image-button"] { display:none; }
+.whiteboard-status { padding:6px 12px; font-size:12px; border-top:1px solid var(--border); }
+.whiteboard-error { padding:6px 12px; color:var(--danger); white-space:pre-wrap; }
+.whiteboard-empty { padding:24px; }
+.whiteboard-host[hidden],.whiteboard-session[hidden] { display:none; }
+.whiteboard-session { height:100%; }
+[data-theme="dark"] .whiteboard-host { color-scheme:dark; }
+.whiteboard-toolbar button:focus-visible,.whiteboard-list button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media(max-width:900px) { .whiteboard-list { width:150px; } .whiteboard-toolbar { gap:4px; } }
+@media(prefers-reduced-motion:reduce) { .whiteboard-host * { transition:none!important; animation:none!important; } }

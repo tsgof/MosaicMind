@@ -1,0 +1,22 @@
+.markdown-editor-layout { position: relative; display: flex; flex: 1; gap: 8px; min-height: 0; min-width: 0; }
+.markdown-editor-layout > .markdown-panes { min-width: 0; }
+.markdown-outline { --outline-accent: #79b8ff; display: flex; flex: 0 0 240px; flex-direction: column; width: 240px; min-height: 0; margin: 8px 8px 8px 0; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 13px; }
+:root[data-theme="light"] .markdown-outline { --outline-accent: #0969da; }
+.markdown-outline[data-expanded="false"] { flex-basis: 32px; width: 32px; align-self: flex-start; }
+.markdown-outline-header { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 38px; padding-left: 12px; color: var(--outline-accent); border-bottom: 1px dashed var(--border); font-weight: 600; }
+.markdown-outline[data-expanded="false"] .markdown-outline-header { padding: 0; border: 0; }
+.markdown-outline-header button { display: grid; place-items: center; width: 32px; min-height: 36px; padding: 0; border: none; background: transparent; color: var(--muted); }
+.markdown-outline nav { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.markdown-outline-list { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px 0; scrollbar-width: thin; }
+.markdown-outline-list > button { display: block; width: 100%; min-height: 28px; padding: 4px 12px 4px calc(12px + var(--outline-depth) * 12px); border: 0; border-left: 4px solid var(--border); border-radius: 0; color: inherit; background: transparent; text-align: left; overflow-wrap: anywhere; line-height: 1.5; }
+.markdown-outline-list > button[aria-current="location"] { color: var(--outline-accent); border-left-color: var(--outline-accent); font-weight: 650; }
+.markdown-outline button:hover { background: var(--hover); }
+.markdown-outline-list p { margin: 0; padding: 0 12px; color: var(--muted); line-height: 1.6; }
+.markdown-outline-updating { padding: 4px 12px; color: var(--muted); font-size: 11px; }
+@container (max-width: 900px) {
+  .markdown-outline { position: absolute; z-index: 15; top: 8px; right: 8px; bottom: 8px; width: min(260px, calc(100% - 56px)); max-width: calc(100% - 56px); margin: 0; box-shadow: 0 4px 14px #0002; }
+  .markdown-outline[data-expanded="false"] { bottom: auto; width: 32px; }
+}
+@media (forced-colors: active) {
+  .markdown-outline-list > button[aria-current="location"] { color: Highlight; border-left-color: Highlight; }
+}

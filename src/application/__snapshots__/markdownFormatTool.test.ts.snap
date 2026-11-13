@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes the independent formatting descriptor without changing legacy v1 snapshots 1`] = `
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "input": "de11f9fb5cb623c6ae288c77235432fbf80c6df5b1e6c5fa6b4289b8e77848e8",
+  "name": "markdown_format_v1",
+  "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+}
+`;

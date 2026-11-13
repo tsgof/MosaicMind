@@ -1,3 +1,5 @@
+import { retryPhase } from './markdown-t10-recovery-retry.mjs';
+import { initialPhase } from './markdown-t10-recovery-initial.mjs';
 // Real Release UI and processes. Only selection results / specified faults are injected.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +49,8 @@ let environment;
 const note=async id=>(await rows('SELECT * FROM notes WHERE id=$1',[id]))[0];
 const journal=()=>{
   const records=new Map();
+  // The native journal directory is created lazily on its first checkpoint.
+  if(!fs.existsSync(environment.journalDirectory))return [];
   for(const name of fs.readdirSync(environment.journalDirectory).filter(n=>n.endsWith('.draft'))){const e=readJson(path.join(environment.journalDirectory,name));check('physical checkpoint integrity '+name,e.formatVersion===1&&e.length===Buffer.byteLength(e.payload)&&e.sha256===digest(Buffer.from(e.payload)));const r=JSON.parse(e.payload);if(!records.has(r.sessionId)||records.get(r.sessionId).generation<r.generation)records.set(r.sessionId,r);}
   return [...records.values()];
 };
@@ -64,57 +68,7 @@ try{
   check('database and private journal paths are independent exact T10 directories',path.resolve(environment.database).toLowerCase()===expectedDb.toLowerCase()&&path.resolve(environment.journalDirectory).toLowerCase()===expectedJournal.toLowerCase());
   check('SQLite connection points at the verified independent physical database',(await rows('PRAGMA database_list')).some(r=>path.resolve(r.file).toLowerCase()===expectedDb.toLowerCase()));
   fs.writeFileSync(path.join(output,`phase-${phase}-identity.json`),JSON.stringify({verified:true,appId,pid,...environment},null,2));
-  if(phase===1){
-    check('fresh T10 database has no documents',(await rows('SELECT id FROM notes')).length===0);
-    check('fresh T10 private journal has no checkpoints',journal().length===0);
-    prepareResourceFixtures(output);const fixture=readJson(path.join(output,'resource-fixtures.json'));
-    fs.writeFileSync(path.join(output,'native-selection.json'),JSON.stringify([fixture.document]));
-    const resourceFiles=[fixture.files.find(f=>f.relative.endsWith('.png')),fixture.files.find(f=>f.relative.endsWith('.txt'))];
-    fs.writeFileSync(path.join(output,'native-resource-selection.json'),JSON.stringify(resourceFiles.map(f=>f.filename)));
-    await fileCommand(evaluate,until,'Markdown 文档…','从磁盘导入');await until(`!!document.querySelector('.markdown-import-dialog[open]')`);await button('确认导入','.markdown-import-dialog');await until(`!!document.querySelector('.markdown-import-results li button')`);
-    const id=await evaluate(`document.querySelector('.markdown-import-results li small:last-of-type').textContent.replace('文档 ID：','')`);
-    await evaluate(`document.querySelector('.markdown-import-results li button').click()`);await until(`!!document.querySelector('.cm-content')&&!document.querySelector('dialog[open]')`);
-    check('real UI import retains BOM, body FEFF, CRLF and full source',JSON.stringify(JSON.parse((await note(id)).content_json))===JSON.stringify({format:'markdown',schemaVersion:1,source:fixture.source,textFormat:fixture.textFormat}));
-    await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}})`);
-    await click('插入当前文档资源');await until(`!!document.querySelector('.resource-dialog[open]')`);await button('确认准备资源','.resource-dialog');await until(`document.querySelectorAll('.resource-dialog [data-resource-status="就绪"]').length===2`);
-    await button('插入就绪项到当前光标','.resource-dialog');await until(`!document.querySelector('dialog[open]')`);await click('查看资源任务');await until(`!!document.querySelector('.resource-dialog[open]')`);await button('关闭资源结果','.resource-dialog');await until(`!document.querySelector('dialog[open]')`);await saved();
-    const base=await note(id), bindings=await rows('SELECT * FROM document_resource_operations WHERE note_id=$1 ORDER BY id',[id]);
-    check('real UI resource insertion created two legal mappings and saved references',bindings.length===2&&bindings.every(b=>JSON.parse(base.content_json).source.includes('mosaicmind-resource:'+b.id)));
-    fs.writeFileSync(path.join(output,'native-draft-fault.txt'),'after-body-commit');
-    const firstSuffix=' 正文已提交但响应丢失 🧩';await append(firstSuffix);await failed();
-    const committed=await note(id);check('injected acknowledgement loss occurs after real SQLite commit',committed.revision===base.revision+1);
-    const secondSuffix=' 更晚可见草稿 e\u0301';await append(secondSuffix);await checkpoint();await failed();
-    const record=journal().find(r=>r.noteId===id);
-    check('durable record separates older fixed intent and latest visible draft',record.pending&&record.pending.draft.content.source===JSON.parse(committed.content_json).source&&record.draft.content.source===JSON.parse(base.content_json).source+firstSuffix+secondSuffix&&record.localVersion>record.pending.version);
-    check('retry under lost-response fault did not add duplicate revision',(await note(id)).revision===committed.revision);
-    expected={originalId:id,base,committed,record,latest:record.draft,bindings,resourceFiles,assets:await rows('SELECT * FROM asset_records ORDER BY id'),managed:fs.readdirSync(path.join(privateRoot,'assets')).map(name=>({name,hex:fs.readFileSync(path.join(privateRoot,'assets',name)).toString('hex')}))};
-    // Explicit read-unavailability fixture, after UI-created data. No service/SQL body seeds.
-    await execute('ALTER TABLE note_operations RENAME TO t10_held_operations');
-    fs.writeFileSync(path.join(output,'native-draft-fault.txt'),'');await screenshot('60-before-first-force-kill');
-  }else if(phase===2){
-    await recovery();await until(`document.querySelector('[data-recovery-session="${expected.record.sessionId}"]')?.dataset.recoveryState==='unknown'`);
-    check('fresh process keeps unreadable original receipt uncertain',await evaluate(`(()=>{const e=document.querySelector('[data-recovery-session="${expected.record.sessionId}"]');return e.textContent.includes('待确认')&&![...e.querySelectorAll('button')].some(b=>b.textContent.startsWith('恢复')||b.textContent.startsWith('核实并重试'));})()`));
-    check('original committed receipt remains exactly once in physical held table',(await rows('SELECT operation_id FROM t10_held_operations WHERE operation_id=$1',[expected.record.pending.operationId])).length===1);
-    await screenshot('61-unknown-receipt-after-crash');await execute('ALTER TABLE t10_held_operations RENAME TO note_operations');await rescan();
-    await until(`document.querySelector('[data-recovery-session="${expected.record.sessionId}"]')?.dataset.recoveryState==='ready'`);
-    check('startup reconciliation did not repeat the committed revision',(await note(expected.originalId)).revision===expected.committed.revision);
-    await entryButton(expected.record.sessionId,'查看检查点正文');check('recovery preview shows complete latest draft',await evaluate(`document.querySelector('.recovery-source').textContent`)===expected.latest.content.source);
-    await entryButton(expected.record.sessionId,'恢复为当前草稿');await restored();
-    check('real UI restores latest source to editor',await evaluate(visible)===normalize(expected.latest.content.source));await wait(1300);
-    check('restored draft remains unsaved until explicit UI action',(await note(expected.originalId)).revision===expected.committed.revision);
-    check('restored draft status never promises automatic body saving',await evaluate(`!document.querySelector('.statusbar').textContent.includes('等待自动保存')&&document.querySelector('.statusbar').textContent.includes('恢复草稿尚未保存')`));
-    await screenshot('62-current-draft-hold');
-    await call('Emulation.setDeviceMetricsOverride',{width:760,height:560,deviceScaleFactor:1,mobile:false});
-    check('760x560 recovery controls fit in the viewport',await evaluate(`(()=>{const buttons=[...document.querySelectorAll('.draft-recovery-control button')];return document.documentElement.scrollWidth<=innerWidth&&buttons.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;});})()`));
-    await screenshot('62-current-draft-hold-760x560');await call('Emulation.clearDeviceMetricsOverride');await saveRestored();
-    check('explicit recovered save adds exactly one new revision',(await note(expected.originalId)).revision===expected.committed.revision+1&&(await rows('SELECT operation_id FROM note_operations WHERE operation_id=$1',[expected.record.pending.operationId])).length===1);
-    await execute(`CREATE TRIGGER t10_conflict_failure BEFORE UPDATE ON notes WHEN OLD.id='${expected.originalId}' BEGIN SELECT RAISE(ABORT,'t10_conflict_failure'); END`);
-    await append(' 冲突前的恢复草稿');await failed();await checkpoint();expected.conflictRecord=journal().find(r=>r.noteId===expected.originalId);
-    await execute('DROP TRIGGER t10_conflict_failure');
-    const prior=await note(expected.originalId), external={...JSON.parse(prior.content_json),source:'\ufeff# 外部较新版本\r\n'};
-    await execute('UPDATE notes SET content_json=$1,plain_text=$2,title=$3,revision=revision+1 WHERE id=$4',[JSON.stringify(external),external.source,'外部较新版本',expected.originalId]);
-    expected.external=await note(expected.originalId);await screenshot('63-before-conflict-force-kill');
-  }else if(phase===3){
+  if(phase===1){await initialPhase({ get check(){return check;}, get rows(){return rows;}, get journal(){return journal;}, get output(){return output;}, get readJson(){return readJson;}, get evaluate(){return evaluate;}, get until(){return until;}, get button(){return button;}, get note(){return note;}, get editor(){return editor;}, get click(){return click;}, get saved(){return saved;}, get append(){return append;}, get failed(){return failed;}, get checkpoint(){return checkpoint;}, get expected(){return expected;}, set expected(value){expected=value;}, get privateRoot(){return privateRoot;}, get execute(){return execute;}, get screenshot(){return screenshot;} });}else if(phase===2){await retryPhase({ get recovery(){return recovery;}, get until(){return until;}, get expected(){return expected;}, set expected(value){expected=value;}, get check(){return check;}, get evaluate(){return evaluate;}, get rows(){return rows;}, get screenshot(){return screenshot;}, get execute(){return execute;}, get rescan(){return rescan;}, get note(){return note;}, get entryButton(){return entryButton;}, get restored(){return restored;}, get visible(){return visible;}, get normalize(){return normalize;}, get wait(){return wait;}, get call(){return call;}, get saveRestored(){return saveRestored;}, get append(){return append;}, get failed(){return failed;}, get checkpoint(){return checkpoint;}, get journal(){return journal;} });}else if(phase===3){
     await recovery();await until(`document.querySelector('[data-recovery-session="${expected.conflictRecord.sessionId}"]')?.dataset.recoveryState==='conflict'`);
     check('newer DB revision disables current-draft replacement',await evaluate(`![...document.querySelector('[data-recovery-session="${expected.conflictRecord.sessionId}"]').querySelectorAll('button')].some(b=>b.textContent==='恢复为当前草稿')`));
     await entryButton(expected.conflictRecord.sessionId,'恢复安全副本');await restored();
@@ -123,7 +77,8 @@ try{
     expected.copyRecord=journal().find(r=>r.noteId===copyId);expected.copyId=copyId;
     check('durable child checkpoint records handoff before recovery is exposed',expected.copyRecord?.supersedes===expected.conflictRecord.sessionId&&expected.copyRecord.pending===null);
     check('safe copy has only legally inherited asset associations',(await rows('SELECT * FROM asset_attachments WHERE note_id=$1',[copyId])).length===2);
-    await until(`!!document.querySelector('.managed-resource-image')`);await evaluate(`document.querySelector('.managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.managed-resource-image')?.querySelector('img')?.naturalWidth>0`);await screenshot('64-safe-copy-before-force-kill');
+    await button('阅读预览');await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`);
+    await until(`!!document.querySelector('.markdown-preview-pane .managed-resource-image')`);await evaluate(`document.querySelector('.markdown-preview-pane .managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.markdown-preview-pane .managed-resource-image img')?.naturalWidth>0`);await screenshot('64-safe-copy-before-force-kill');
   }else if(phase===4){
     await recovery();await until(`!!document.querySelector('[data-recovery-session="${expected.copyRecord.sessionId}"]')`);
     check('repeat startup did not create a second safe copy',(await rows("SELECT * FROM note_operations WHERE json_extract(request_json,'$.kind')='recovery_copy'")).length===1);
@@ -153,7 +108,7 @@ try{
     await openTitle(expected.deletedCopy.title);await saved();
     check('normal close and another actual process preserve recovered LF source exactly',await evaluate(visible)===expected.deletedRecord.draft.content.source&&(await note(expected.deletedCopyId)).content_json===expected.deletedCopy.content_json);
     check('repeated startup has exactly two explicit safe-copy receipts',(await rows("SELECT * FROM note_operations WHERE json_extract(request_json,'$.kind')='recovery_copy'")).length===2);
-    await openTitle(expected.savedCopy.title);await until(`!!document.querySelector('.managed-resource-image')`);await evaluate(`document.querySelector('.managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.managed-resource-image')?.querySelector('img')?.naturalWidth>0`);
+    await openTitle(expected.savedCopy.title);await button('阅读预览');await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`);await until(`!!document.querySelector('.markdown-preview-pane .managed-resource-image')`);await evaluate(`document.querySelector('.markdown-preview-pane .managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.markdown-preview-pane .managed-resource-image img')?.naturalWidth>0`);
     check('resource copy remains available after real process restart',await evaluate(visible)===normalize(expected.conflictRecord.draft.content.source));
     let rejected=false;try{await invoke('read_document_resource',{noteId:expected.deletedCopyId,id:expected.bindings.find(b=>b.kind==='image').id});}catch{rejected=true;}check('unrelated recovered document cannot read another note resource',rejected);
     await screenshot('67-normal-restart-managed-copy');

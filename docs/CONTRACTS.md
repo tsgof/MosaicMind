@@ -1,6 +1,6 @@
 # 不可破坏的行为约束
 
-本文维护实现和后续修改必须遵守的不变量，不表示全部路径已通过验收。已知实现缺口与修复顺序见 [STATUS](STATUS.md#改进优先级与实施入口)及[架构评审](ARCHITECTURE_PLAN.md#2-当前架构证据与缺口)。具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
+本文维护实现和后续修改必须遵守的不变量，不表示全部路径已通过验收。已知实现缺口与修复顺序见 [STATUS](STATUS.md#改进优先级与实施入口)及[架构评审](ARCHITECTURE_PLAN.overview.md#2-当前架构证据与缺口)。具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
 
 ## 原文与编辑会话
 
@@ -29,6 +29,7 @@
 - 导图系统粘贴必须读系统剪贴板，只有文本、sequence、随机 token 完全匹配才复用应用内结构。外部文本先确认；剪切写入确认前不删源，同图延迟移动校验来源会话及本地版本，跨图确认转为复制且保留来源。一次粘贴/移动一个撤销单元，失败继续保留既有草稿恢复链路；限额与解析规则见 verification/mindmap.md。
 - Markdown 导入单文件 1 MiB，最多 32 文件/8 MiB；严格 UTF-8，BOM、统一 LF/CRLF，拒绝混合换行/裸 CR，不修改原文件。
 - 资源单批 16 文件、单份 8 MiB、合计 32 MiB；PNG/JPEG 最大边 8192/1600 万像素，禁 SVG/HTML，不执行附件。权限链 operation→asset→source→storage+SHA，不授权远程/file:/邻居文件/其他文档；不可变文件先落盘再数据库提交。
+- Word/网页 HTML 粘贴只在 inert template 清理后转成局部 Markdown 原文事务，一次撤销；不插入原始 HTML、不自动加载/授权图片或相对/本地资源。失败/超限保留正文，纯文件仍经原资源确认。AI 只转换调用者提供的 HTML，不读取系统剪贴板；范围与降级见 verification/markdown-rich-paste.md。
 - 独立导出为 Windows 目录而非 ZIP，固定可见草稿；只精确 patch AST 指向的合法引用，未知语法和代码原样保留。正文 4M 字节/4096 引用，16 逻辑资源/32 MiB，单份 8 MiB。部分导出必须确认 issues；不覆盖，使用同盘 staging，仅清理本次拥有的路径。
 - v2 备份采用已提交 SQLx 一致性快照、流式完整校验，兼容读取 v1。恢复确定性映射 ID、独立副本、整批事务与固定重试。排除未保存草稿、已删历史、AI/图谱/画布/设置/密钥/原始收据，不能宣传完整工作区镜像。
 - 新建 v3 包在同一快照/恢复事务中加入独立导图正文及数据库仍保留的全部版本；严格验证主题、关系、样式与嵌入背景，当前索引从正文重建。兼容 v1/v2 原范围和旧恢复意图；未提交笔记/导图草稿仍明确排除，不宣传完整工作区镜像。未知或未确认持久恢复阻止原生另开任务。格式、预算与验证见 [v3 交付约束](verification/mindmap-backup-v3.md)。
@@ -71,8 +72,12 @@ MCP 默认关闭，实例专属 pipe 只连接现有应用；clientId/PID 来自
 
 原任务查询仅需 read；operations_cancel 还须 edit（可信 UI 明示），只读重新授权不能取消原待确认任务。operations_retry 仍须通过原命令的动作与范围检查，不借任务查询权限升级写入。
 
-独立导图 MCP 使用 typed object，不改变既有 noteId；笔记许可不授予导图许可。新建必须同时可读取核验；原领域回执方可报告 committed。非激活创建、批量原子草稿命令、固定范围读取和保存 guard 复用原 domain/workspace/checkpoint/事务。源导出固定已保存 revision，独立 export 权限和逐任务可信 UI 确认；模型不能传路径，不覆盖现有文件。原生目标授权不持久重建，发布前重启丢失目标时保持 unknown，不能盲目重选目标。typed object 从迁移 0019 引入；当前迁移已至 0020，后续只追加。实现说明见 [MCP 架构](mcp/architecture.md#0019-业务闭环增量不等于阶段-25-完成)。
+独立导图 MCP 使用 typed object，不改变既有 noteId；笔记许可不授予导图许可。新建必须同时可读取核验；原领域回执方可报告 committed。非激活创建、批量原子草稿命令、固定范围读取和保存 guard 复用原 domain/workspace/checkpoint/事务。源导出固定已保存 revision，独立 export 权限和逐任务可信 UI 确认；模型不能传路径，不覆盖现有文件。原生目标授权不持久重建，发布前重启丢失目标时保持 unknown，不能盲目重选目标。typed object 从迁移 0019 引入；当前迁移已至 0021，后续只追加。实现说明见 [MCP 架构](mcp/architecture.md#0019-业务闭环增量不等于阶段-25-完成)。
 
 MCP 输出按最终完整 NDJSON（含双份 text/structuredContent 与换行）限制 1 MiB；队列与写入最长各 5 秒，失败关闭通道并记录固定脱敏原因，不改领域结果。普通请求队列不阻塞取消通知。意外执行/输出校验错误返回关联 RPC 内部错误；保存可能已完成时查原 operationId。会话停止/断连释放协议任务及 pending channel，不删除领域恢复输入。
 
 导图默认每页最多 128 主题，按完整响应 UTF-8 字节动态缩短；summary/topicIds/subtreeId 可选。普通 saved 读取只传有界候选主题和去正文 header，最终检查轻量归属/revision；草稿重查 session/localVersion，不缓存绕过撤权。列表续页携带 mapListVersion → listVersion，导图库 epoch 变化拒绝续页；缺版本的旧 offset>0 调用明确拒绝，客户端须重读首页。v1 信封、原操作/原回执保持；输出 schema 按 state 和命令类别校验。
+
+## 图示白板独立格式
+
+`mosaicmind-whiteboard/1` 使用独立表和 0021 迁移，不能写入 MosaicMap schema。元素 ID 稳定；只接受固定引擎词汇和受管 PNG/JPEG。保存使用固定快照、原 request/hash、operationId、session/localVersion 和 expectedRevision 的 CAS 原回执；unknown/conflict/recoveryHold 保留草稿，先核原回执，不能采纳其他写者 revision 重放。Plait 同步事务预检与宿主唯一撤销、恢复检查点、AI 效果回执原子落盘及文件边界详见 [白板专项](verification/whiteboards.md)。v4 备份仅含已保存白板/历史/资源，不含草稿或任务。

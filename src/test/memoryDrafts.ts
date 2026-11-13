@@ -9,7 +9,7 @@ export class MemoryDrafts implements DraftPort {
   failRead = false;
   failDiscard = false;
   afterPublish = false;
-  afterBodyWrite = async () => undefined;
+  afterBodyWrite = async (): Promise<void> => undefined;
   async list() {
     if (this.failRead) throw new Error('Journal unavailable');
     return { records: structuredClone([...this.records.values()]), diagnostics: [] };

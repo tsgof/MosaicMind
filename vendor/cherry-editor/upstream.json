@@ -1,0 +1,62 @@
+{
+  "repository": "https://github.com/Tencent/cherry-markdown",
+  "commit": "a1ac3ee9026f0ede92b8abc0897f68b1bd787a8c",
+  "version": "0.11.11",
+  "files": [
+    {
+      "path": "src/Editor.js",
+      "upstreamSha256": "09ff75f0bdd6d8afb17070543b050c0963ea0dd8d6770c0cc8c232732b4a0316",
+      "sha256": "cf4d09342576c811a5a108997fce819dfa4d479ddb388b22946ff4afea31b725"
+    },
+    {
+      "path": "src/Logger.js",
+      "upstreamSha256": "b98d60e4d42ae6c2882cd9c2205db212203c16de5644ee97b18c514fe4ce53c2",
+      "sha256": "b98d60e4d42ae6c2882cd9c2205db212203c16de5644ee97b18c514fe4ce53c2"
+    },
+    {
+      "path": "src/utils/autoindent.js",
+      "upstreamSha256": "97bfbd3a4104ceb037af5b4d130cd641b6f4a6040a854eca1f2e67c16540065b",
+      "sha256": "97bfbd3a4104ceb037af5b4d130cd641b6f4a6040a854eca1f2e67c16540065b"
+    },
+    {
+      "path": "src/utils/dom.js",
+      "upstreamSha256": "ded64f5361d08717efb2730d1a9793eae84cfa542bb3eacec081f4057c78a1af",
+      "sha256": "ded64f5361d08717efb2730d1a9793eae84cfa542bb3eacec081f4057c78a1af"
+    },
+    {
+      "path": "src/utils/event.js",
+      "upstreamSha256": "fdb176b695d9c5739da9c69db01bfe7abc67f5bb4b4f9bb017b6ed73ba4fb284",
+      "sha256": "fdb176b695d9c5739da9c69db01bfe7abc67f5bb4b4f9bb017b6ed73ba4fb284"
+    },
+    {
+      "path": "src/utils/file.js",
+      "upstreamSha256": "ae0a2d9fbd3d26c13a6cf8a0e0e8adc0a22eb4889869d068f7943edc7c2b46e8",
+      "sha256": "ae0a2d9fbd3d26c13a6cf8a0e0e8adc0a22eb4889869d068f7943edc7c2b46e8"
+    },
+    {
+      "path": "src/utils/htmlparser.js",
+      "upstreamSha256": "a530bb6118a4ea486ccbfbb7892488b0bda65757a0803561c955d7ee61a8ca71",
+      "sha256": "a530bb6118a4ea486ccbfbb7892488b0bda65757a0803561c955d7ee61a8ca71"
+    },
+    {
+      "path": "src/utils/markdownEnter.js",
+      "upstreamSha256": "db6be561b30e3fca0d7c41f0787a9f9145b46e977d42c8cbdcb98854f68650b7",
+      "sha256": "db6be561b30e3fca0d7c41f0787a9f9145b46e977d42c8cbdcb98854f68650b7"
+    },
+    {
+      "path": "src/utils/markdownKeymap.js",
+      "upstreamSha256": "763f7ab66ef9941dbf6cce8da76f96b7c7f4631587784add8ec5d6b7888f3a50",
+      "sha256": "c38dc805f6d7e1093eec6226417be335bb909aab5ba2e2570787b84847f6bee5"
+    },
+    {
+      "path": "src/utils/pasteHelper.js",
+      "upstreamSha256": "39bcfb58a508cc1c66b9b55fa08cf7cd1f04d8cc3a7b5a23b9a98430e26187a0",
+      "sha256": "84750bf746a77d56c5a7661f9beb872128b44ec03dc3f42c408467d398873931"
+    },
+    {
+      "path": "src/utils/regexp.js",
+      "upstreamSha256": "04ff1a63e132df9e37e510604a1d084714d37d1252201bde7f6804c935096171",
+      "sha256": "04ff1a63e132df9e37e510604a1d084714d37d1252201bde7f6804c935096171"
+    }
+  ]
+}

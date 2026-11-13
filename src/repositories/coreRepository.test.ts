@@ -8,6 +8,8 @@ import coreMigration from '../../src-tauri/migrations/0004_core_entities.sql?raw
 import { CoreRepository } from './coreRepository';
 import { SettingsStore } from '../infrastructure/settings';
 import type { SqlClient } from './sqliteNoteRepository';
+import { createMarkdownSettings } from '../editor/markdownSettings';
+import { defaultBackdrop } from '../editor/markdownBackdrop';
 
 const require = createRequire(import.meta.url);
 
@@ -103,6 +105,22 @@ describe('core SQLite repositories', () => {
     await expect(settings.set('ui.invalid', undefined)).rejects.toMatchObject({
       code: 'invalid_input',
     });
+  });
+
+  it('reopens image background, effects and recent colors from a real SQLite database snapshot', async () => {
+    const first = createMarkdownSettings(async () => new SettingsStore(client));
+    await first.getState().load();
+    const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+    await first.getState().change({ backdrop: { ...defaultBackdrop, kind: 'image', image, name: '本地.png', blur: 37, tint: 62, fit: 'contain' },
+      readingPlate: { tone: 'dark', opacity: 73 }, textHalo: { tone: 'auto', radius: 8, opacity: 65 }, recentColors: ['#157b66'], textColor: '#bd1234' });
+    const SQL = await initSqlJs({ locateFile: () => require.resolve('sql.js/dist/sql-wasm.wasm') });
+    const reopenedDb = new SQL.Database(db.export());
+    try {
+      const reopened = createMarkdownSettings(async () => new SettingsStore(new SqlJsClient(reopenedDb)));
+      await reopened.getState().load();
+      expect(reopened.getState().value).toEqual(first.getState().value);
+      expect(reopened.getState().status).toBe('saved');
+    } finally { reopenedDb.close(); }
   });
 
   it('migrates every application table with timestamp columns', () => {

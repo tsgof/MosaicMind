@@ -8,11 +8,23 @@ const out = path.resolve('docs/audit/markdown-format-render-' + Date.now());
 fs.mkdirSync(out, { recursive: true });
 const fixturePath = path.resolve('docs/verification/fixtures/markdown-format-test.md');
 const source = fs.readFileSync(fixturePath, 'utf8');
+const workerFile = fs.readdirSync(path.resolve('dist/assets')).find((name) => /^markdownPreview\.worker-.*\.js$/.test(name));
+assert.ok(workerFile, 'Build the app before checking the production preview worker');
 const html = `<!doctype html><meta charset="utf-8"><body><script type="module">
 import * as pdfjs from '/node_modules/pdfjs-dist/build/pdf.mjs';
 import worker from '/node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjs.GlobalWorkerOptions.workerSrc=worker;
 window.run = async (source) => {
+ const previewWorker=new Worker(${JSON.stringify('/dist/assets/' + workerFile)},{type:'module'});
+ try {
+  const result=await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Production preview worker timed out')),30000);
+   previewWorker.onmessage=(event)=>{clearTimeout(timer);resolve(event.data)};
+   previewWorker.onerror=(event)=>{clearTimeout(timer);reject(Error(event.message))};
+   previewWorker.postMessage({requestId:1,noteId:'test',localVersion:1,source:'公式 $x^2$ 和普通文本'});
+  });
+  if(result.error||!result.analysisJson?.includes('katex'))throw Error('Production preview worker failed: '+(result.error||'missing KaTeX'));
+ } finally { previewWorker.terminate(); }
  const {convertMarkdownExport,markdownExportFormats}=await import('/src/services/markdownFormatExport.ts');
  const outputs=[];
  for(const item of markdownExportFormats){
@@ -28,7 +40,9 @@ window.run = async (source) => {
    const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(bitmap,0,0);
    const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;let ink=0;
    for(let i=0;i<pixels.length;i+=16)if(pixels[i]<245||pixels[i+1]<245||pixels[i+2]<245)ink++;
-   if(canvas.width<500||canvas.height<500||ink<100)throw Error('PNG dimensions or rendered ink check failed');
+   if(canvas.width!==640||canvas.height<500||ink<100)throw Error('PNG dimensions or rendered ink check failed');
+   let topInk=0;for(let y=0;y<Math.min(300,canvas.height);y+=2)for(let x=0;x<canvas.width;x+=2){const i=(y*canvas.width+x)*4;if(pixels[i]<245||pixels[i+1]<245||pixels[i+2]<245)topInk++}
+   if(topInk<200)throw Error('PNG heading and introductory content appear missing');
    output.visual={width:canvas.width,height:canvas.height,inkSamples:ink,preview:canvas.toDataURL('image/png')};bitmap.close();
   }
   if(item.id==='pdf'){

@@ -1,0 +1,18 @@
+.appearance-reading-enhancement { display: grid; gap: 12px; }
+/* All three effects are selected by the same domain mode. Legacy global
+   blur/tint values remain durable, but never participate in the new paint. */
+:is(.markdown-document, .appearance-backdrop-preview)[data-reading-enhancement][data-backdrop]::after { display: none; }
+:is(.markdown-document, .appearance-backdrop-preview)[data-reading-enhancement][data-backdrop]::before {
+  filter: saturate(var(--backdrop-saturation)) brightness(var(--backdrop-brightness));
+}
+.markdown-local-background-blur {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--backdrop-color); background-image: var(--backdrop-image);
+  background-size: var(--backdrop-size); background-repeat: var(--backdrop-repeat); background-position: var(--backdrop-position);
+  mask-image: linear-gradient(transparent, transparent);
+}
+@media (forced-colors: active) {
+  .markdown-local-background-blur { display: none; }
+  .markdown-document[data-reading-enhancement]::before { display: none; }
+  .markdown-document[data-reading-enhancement] { background: Canvas; color: CanvasText; }
+}

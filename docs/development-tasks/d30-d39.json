@@ -1,0 +1,321 @@
+{
+  "tasks": [
+    {
+      "id": "D30",
+      "stage": "CORE",
+      "title": "知识成果包导出恢复与回读",
+      "guideAnchor": "d30",
+      "dependsOn": [
+        "D29"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "PERSISTENCE",
+        "DESKTOP",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D31",
+      "stage": "CORE",
+      "title": "笔记文件历史设置能力接入",
+      "guideAnchor": "d31",
+      "dependsOn": [
+        "D14",
+        "D22"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "SAVE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D32",
+      "stage": "CORE",
+      "title": "独立导图剩余能力接入",
+      "guideAnchor": "d32",
+      "dependsOn": [
+        "D14",
+        "D23"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MINDMAP",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D33",
+      "stage": "CORE",
+      "title": "素材分析审核能力接入",
+      "guideAnchor": "d33",
+      "dependsOn": [
+        "D14",
+        "D26"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "KNOWLEDGE",
+        "CONTRACT",
+        "MCP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D34",
+      "stage": "CORE",
+      "title": "知识图谱时间线画布能力接入",
+      "guideAnchor": "d34",
+      "dependsOn": [
+        "D14",
+        "D28"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 4,
+        "max": 8
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "KNOWLEDGE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D35",
+      "stage": "CORE",
+      "title": "连接定位身份与脱敏诊断加固",
+      "guideAnchor": "d35",
+      "dependsOn": [
+        "D20"
+      ],
+      "entryGates": [
+        "CORE_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D36",
+      "stage": "CORE",
+      "title": "整体改造集成与能力逐项审计",
+      "guideAnchor": "d36",
+      "dependsOn": [
+        "D22",
+        "D23",
+        "D26",
+        "D28",
+        "D30",
+        "D31",
+        "D32",
+        "D33",
+        "D34",
+        "D35"
+      ],
+      "entryGates": [
+        "MCP_MODEL",
+        "MANUAL_OPERATOR"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "维护者",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "FULL",
+        "MCP",
+        "PERFORMANCE",
+        "MANUAL",
+        "DOC"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D37",
+      "stage": "OPTIONAL",
+      "title": "R1-B 独立导图生成与提案",
+      "guideAnchor": "d37",
+      "dependsOn": [
+        "D20",
+        "D23",
+        "D32"
+      ],
+      "entryGates": [
+        "MINDMAP_AI_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 5
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "MINDMAP",
+        "MCP",
+        "TRANSPORT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D38",
+      "stage": "OPTIONAL",
+      "title": "R1-C 显式控制的补全",
+      "guideAnchor": "d38",
+      "dependsOn": [
+        "D20",
+        "D22"
+      ],
+      "entryGates": [
+        "COMPLETION_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "FULL",
+        "SAVE",
+        "MCP",
+        "MANUAL",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D39",
+      "stage": "OPTIONAL",
+      "title": "Markdown 结构导图",
+      "guideAnchor": "d39",
+      "dependsOn": [
+        "D21",
+        "D28"
+      ],
+      "entryGates": [
+        "STRUCTURE_MAP_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 5,
+        "max": 9
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "SAVE",
+        "MCP",
+        "MANUAL",
+        "PERFORMANCE"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    }
+  ]
+}

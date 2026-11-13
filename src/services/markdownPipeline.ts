@@ -2,6 +2,9 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
+import remarkDirective from 'remark-directive';
+import { remarkCherryInline } from './cherryInlineSyntax';
+import { remarkCherryDirectives } from './cherryDirectives';
 import remarkRehype, { type Options } from 'remark-rehype';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeKatex from 'rehype-katex';
@@ -22,6 +25,8 @@ import { deriveMarkdown, type MarkdownDerived } from '../editor/markdownDerived'
 import { resourceId } from '../domain/resourceReferences';
 import { exportTargets, type ExportTargets } from './markdownExportSource';
 import { previewSignatures } from './markdownPreviewCache';
+import { imageDirective } from '../domain/markdownImagePresentation';
+import { renderMarkdownToc } from './markdownToc';
 
 export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets; previewKeys?: string[]; timings?: Record<string, number> }
 export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' }
@@ -85,6 +90,24 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   const options: Options = {
     allowDangerousHtml: false,
     handlers: {
+      textDirective(state, node) {
+        const presentation = imageDirective(node);
+        const fallback: Element = { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) }], ...(node.position ? { position: node.position } : {}) };
+        if (!presentation) return fallback;
+        const children = state.all(node), image = children[0];
+        if (image?.type !== 'element' || typeof image.properties.dataResource !== 'string') return fallback;
+        const result: Element = { ...image, properties: { ...image.properties, dataImageWidth: presentation.width ?? '', dataImageAlign: presentation.align } };
+        state.patch(node, result); return result;
+      },
+      containerDirective(state, node) {
+        if (!node.data?.hName) return rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset));
+        const result: Element = { type: 'element', tagName: node.data.hName, properties: node.data.hProperties ?? {}, children: state.all(node) };
+        state.patch(node, result); return result;
+      },
+      cherryInline(state, node) {
+        const result: Element = { type: 'element', tagName: node.data.hName, properties: node.data.hProperties ?? {}, children: state.all(node) };
+        state.patch(node, result); return result;
+      },
       html(_state, node: Html) {
         return { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: node.value }],
           ...(node.position ? { position: node.position } : {}) };
@@ -130,9 +153,13 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
           ...(node.position ? { position: node.position } : {}) };
       },
     },
-    unknownHandler(_state: State, node: Nodes) { return rawBlock(source.slice(node.position?.start.offset, node.position?.end.offset)); },
+    unknownHandler(_state: State, node: Nodes) {
+      const value = source.slice(node.position?.start.offset, node.position?.end.offset);
+      if (node.type === 'textDirective') return { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value }], ...(node.position ? { position: node.position } : {}) };
+      return rawBlock(value);
+    },
   };
-  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkAlerts).use(remarkRehype, {
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkDirective).use(remarkCherryInline).use(remarkAlerts).use(remarkRehype, {
     ...options,
     clobberPrefix: 'markdown-preview-',
     footnoteLabel: '脚注',
@@ -156,16 +183,20 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
     restore(ast);
   }
   if (matter) ast.children.unshift(matter);
+  // Complete and reference-only consumers share the same derived block metadata.
+  remarkCherryDirectives()(ast);
   const parsed = performance.now();
   // Export/backup/recovery require the COMPLETE AST and exact original-source
   // targets, but never display a preview. Skip only the unused HAST/highlighting.
   if (purpose === 'references') return { ast, tree: { type: 'root', children: [] }, exportTargets: exportTargets(ast, source), timings: { parseMs: parsed - started, totalMs: performance.now() - started } };
   const tree = processor.runSync(ast) as unknown as Root;
+  const derived = deriveMarkdown(ast, source);
+  renderMarkdownToc(tree, derived, source);
   const converted = performance.now(), preSanitized = sanitizePreviewTree(tree);
   const mathTree = unified().use(rehypeKatex, { trust: false, strict: 'warn', maxExpand: 1000, maxSize: 20, output: 'html' }).runSync(preSanitized) as Root;
   // Only generated KaTeX markup follows sanitization; trust:false rejects HTML/URL commands.
   const sanitized = mathTree, cleaned = performance.now();
-  const derived = deriveMarkdown(ast, source), targets = exportTargets(ast, source), derivedAt = performance.now();
+  const targets = exportTargets(ast, source), derivedAt = performance.now();
   const previewKeys = previewSignatures(sanitized);
   return { ast, tree: sanitized, derived, exportTargets: targets, previewKeys, timings: { parseMs: parsed-started, transformMs: converted-parsed, highlightMs, sanitizeMs: cleaned-converted, deriveMs: derivedAt-cleaned, keyMs: performance.now()-derivedAt, totalMs: performance.now()-started } };
 }

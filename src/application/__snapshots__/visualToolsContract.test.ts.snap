@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes the two independent visual tool v1 descriptors without altering prior v1 contracts 1`] = `
+[
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "input": "91a8dd0a2fbb4629379447e46ca1bcb1dad06e90eb6ff3f57f204bede10dfe08",
+    "name": "markdown_color_v1",
+    "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "input": "d4b7bd914bdb26a966193875887a094ed7d8f1ab362df1888e80ee43cfdd85d9",
+    "name": "markdown_backdrop_v1",
+    "output": "540009f49d301768c0e09c9dc11139c48fb5e22f49efdc7c0aa6b04a668808f7",
+  },
+]
+`;

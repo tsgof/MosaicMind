@@ -1,0 +1,264 @@
+import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
+// Synthetic, memory-only editor acceptance. Never launches the installed app or opens a real DB.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+import { checkMarkdownAppearance } from './check-markdown-appearance.mjs';
+import { checkReadingPlate } from './check-reading-plate.mjs';
+import { checkTextHalo } from './check-text-halo.mjs';
+import { checkReadingEnhancement } from './check-reading-enhancement.mjs';
+import { checkTitleBackdrop } from './check-title-backdrop.mjs';
+import { checkMarkdownTables } from './check-markdown-tables.mjs';
+import { checkMarkdownImages } from './check-markdown-images.mjs';
+import { checkRichPaste } from './check-rich-paste.mjs';
+import { checkMarkdownToc } from './check-markdown-toc.mjs';
+import { checkMarkdownOutline } from './check-markdown-outline.mjs';
+
+const out = path.resolve('docs/audit/cherry-workbench-' + Date.now());
+fs.mkdirSync(out, { recursive: true });
+const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES;
+const require = createRequire(runtime ? path.resolve(runtime, '__cherry_browser__.cjs') : import.meta.url);
+const { chromium } = require('playwright');
+const fixture = `格式目标
+
+# 格式与双栏验收
+
+!!red 红色!! !24 大字! x^2^ H^^2^^O ==高亮== /下划线/
+
+| 左对齐 | 居中 | 右对齐 |
+| :--- | :---: | ---: |
+| **加粗** | 内容 | 42 |
+
+:::center
+
+**居中段落**
+
+:::
+
+:::warning
+
+提示面板内的 **文字**。
+
+:::
+
+- [x] 已完成
+- [ ] 待处理
+
+公式 $E = mc^2$
+
+${'`'.repeat(3)}mermaid
+flowchart LR
+  A[开始] --> B[结束]
+${'`'.repeat(3)}
+
+末尾原文  
+
+未知扩展 :unknown[原文]
+
+:::unknown
+保留未识别的 **原文**
+:::
+`;
+const entry = cherryWorkbenchEntry(fixture);
+fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
+fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
+const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+await server.listen();
+const executable = process.env.MOSAICMIND_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const profile = path.join(out, 'browser-profile');
+const child = spawn(executable, ['--headless=new', '--disable-gpu', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+const identity = () => JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "ProcessId = ${child.pid}" | Select-Object ProcessId,ExecutablePath,CreationDate,CommandLine | ConvertTo-Json`], { encoding: 'utf8' }));
+let browser, processInfo;
+const errors = [], checks = [];
+try {
+  processInfo = identity();
+  assert.equal(path.normalize(processInfo.ExecutablePath).toLowerCase(), path.normalize(executable).toLowerCase());
+  assert.ok(processInfo.CommandLine.includes(profile)); assert.ok(processInfo.CreationDate);
+  fs.writeFileSync(path.join(out, 'browser-identity.json'), JSON.stringify(processInfo, null, 2));
+  const activePort = path.join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 150 && !fs.existsSync(activePort); i++) await new Promise(resolve => setTimeout(resolve, 100));
+  assert.ok(fs.existsSync(activePort));
+  const port = Number(fs.readFileSync(activePort, 'utf8').split('\n')[0]);
+  browser = await chromium.connectOverCDP('http://127.0.0.1:' + port);
+  const page = browser.contexts()[0].pages()[0];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
+  if (process.argv.includes('--rich-paste-negative-control')) {
+    await page.route('**/src/editor/richPasteConversion.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'const markdown = service.turndown(root);';
+      assert.ok(original.includes(marker), 'Negative control must intercept the actual converter');
+      await route.fulfill({ response, body: original.replace(marker, 'const markdown = service.turndown(root).replaceAll("**", "");') });
+    });
+  }
+  if (process.argv.includes('--toc-negative-control')) {
+    await page.route('**/src/services/markdownToc.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'function renderMarkdownToc(tree, derived, source) {';
+      assert.ok(original.includes(marker), 'Negative control must intercept the actual TOC renderer');
+      await route.fulfill({ response, body: original.replace(marker, marker + ' return;') });
+    });
+  }
+  if (process.argv.includes('--outline-negative-control')) {
+    await page.route('**/src/editor/cherry/markdownOutline.css', async route => {
+      const response = await route.fetch(), original = await response.text();
+      assert.ok(original.includes('240px'), 'Negative control must intercept actual sidebar styles');
+      await route.fulfill({ response, body: original.replaceAll('240px', '60px') });
+    });
+  }
+  if (process.argv.includes('--image-negative-control')) {
+    await page.route('**/src/domain/markdownImagePresentation.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'function imagePresentationStyle(value) {';
+      assert.ok(original.includes(marker), 'Negative control must intercept actual presentation styles');
+      await route.fulfill({ response, body: original.replace(marker, marker + ' return {};') });
+    });
+  }
+  if (process.argv.includes('--table-negative-control')) {
+    await page.route('**/src/editor/markdownTables.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const start = original.indexOf('function cellSource(value) {'), end = original.indexOf('\n}', start);
+      assert.ok(start >= 0 && end > start, 'Negative control must intercept the actual table planner');
+      // Only this isolated browser receives the broken planner. No source file
+      // or production bundle is modified while other checks are running.
+      await route.fulfill({ response, body: original.slice(0, start) + 'function cellSource(value) { return value.trim();' + original.slice(end) });
+    });
+  }
+  if (process.argv.includes('--table-focus-negative-control')) {
+    await page.route('**/src/editor/cherry/MarkdownTableEditor.tsx', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const refresh = original.indexOf('const refresh = () => {'), start = original.indexOf('setActive(', refresh), end = original.indexOf(';', start);
+      assert.ok(refresh >= 0 && start > refresh && end > start, 'Focus negative control must intercept the refresh action');
+      await route.fulfill({ response, body: original.slice(0, start) + 'setActive({ row: 0, column: 0 })' + original.slice(end) });
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto('http://127.0.0.1:19880/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
+  await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
+  await page.locator('.markdown-preview-body sup').waitFor();
+  const check = (name, value) => { assert.ok(value, name); checks.push(name); };
+  const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
+  let templates = [];
+  if (process.argv.includes('--outline-only')) {
+    await checkMarkdownOutline(page, check, screenshot);
+  } else if (process.argv.includes('--toc-only')) {
+    await checkMarkdownToc(page, check, screenshot);
+  } else if (process.argv.includes('--rich-paste-only')) {
+    await checkRichPaste(page, check, screenshot);
+  } else if (process.argv.includes('--images-only')) {
+    await checkMarkdownImages(page, check, screenshot);
+  } else if (process.argv.includes('--tables-only')) {
+    await checkMarkdownTables(page, check, screenshot);
+  } else if (process.argv.includes('--title-backdrop-only')) {
+    await checkTitleBackdrop(page, check, screenshot);
+  } else {
+  if (!process.argv.includes('--reading-plate-only')) {
+  await checkMarkdownOutline(page, check, screenshot);
+  await checkMarkdownToc(page, check, screenshot);
+  await checkRichPaste(page, check, screenshot);
+  await checkMarkdownTables(page, check, screenshot);
+  check('unknown directives stay literal without invalid paragraph nesting', await page.locator('.markdown-preview-body').evaluate(node => node.textContent.includes(':unknown[原文]') && node.textContent.includes(':::unknown') && !node.querySelector('p > pre')));
+  for (const width of [1280, 760, 560]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.getByRole('button', { name: '源码', exact: true }).click();
+    await page.getByRole('button', { name: '分栏', exact: true }).click();
+    const panes = await page.evaluate(() => [...document.querySelectorAll('.markdown-panes > div')].map(node => ({ x: node.getBoundingClientRect().x, width: node.getBoundingClientRect().width, visible: getComputedStyle(node).display !== 'none' })));
+    check('both split panes visible at ' + width, panes.length === 2 && panes.every(p => p.visible && p.width > 150) && panes[1].x > panes[0].x);
+    check('no horizontal page overflow at ' + width, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await screenshot('split-' + width + '-dark');
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+  const body = page.getByRole('textbox', { name: '笔记正文' });
+  await body.click(); await page.keyboard.press('Control+Home');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
+  const initialSelection = await page.evaluate(() => window.editorAcceptance.view().state.selection.toJSON());
+  const original = await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
+  await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await screenshot('color-options-dark');
+  await page.getByRole('button', { name: '蓝色', exact: true }).click();
+  await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('!!blue 格式目标!!'));
+  await screenshot('color-applied-dark');
+  for (const label of ['红色', '默认颜色']) {
+    await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('button', { name: label, exact: true }).click();
+  }
+  check('changing and resetting color keeps the original text', await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click(); await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  await page.getByRole('button', { name: '即时编辑', exact: true }).click(); await screenshot('live-dark');
+  await page.getByRole('button', { name: '分栏', exact: true }).click();
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  check('formatting is one undo across modes', await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
+  const selection = await page.evaluate(() => window.editorAcceptance.view().state.selection.toJSON());
+  check('undo restores selection', JSON.stringify(selection) === JSON.stringify(initialSelection));
+  await page.getByRole('button', { name: '文字格式', exact: true }).click(); await page.keyboard.press('Tab'); await page.keyboard.press('Escape');
+  check('Escape returns focus to format trigger', await page.getByRole('button', { name: '文字格式', exact: true }).evaluate(node => node === document.activeElement));
+  await page.getByRole('button', { name: '段落对齐', exact: true }).click(); await page.getByRole('button', { name: '居中', exact: true }).click();
+  await page.locator('.markdown-preview-body .cherry-align').first().waitFor(); await screenshot('alignment-dark');
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  await page.getByRole('button', { name: '数学公式', exact: true }).click(); await page.getByRole('button', { name: '独立公式', exact: true }).click();
+  await page.locator('.markdown-preview-body .katex-display').waitFor(); await screenshot('formula-dark');
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  await page.getByRole('button', { name: '数据图表', exact: true }).click(); await screenshot('charts-menu-dark');
+  await page.getByRole('button', { name: '柱状图', exact: true }).click();
+  check('drawing preserves selected prose', await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('格式目标\n\n```mermaid\nxychart-beta')));
+  // Undo the insertion, then exercise insertion at the end of the same document.
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  await body.click(); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '数据图表', exact: true }).click(); await page.getByRole('button', { name: '柱状图', exact: true }).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.markdown-mermaid img')].length >= 2, { timeout: 30000 });
+  check('inserted Mermaid chart renders', await page.locator('.markdown-mermaid img').count() >= 2);
+  templates = await page.evaluate(async () => {
+    const { diagramSources } = await import('/src/editor/markdownFormatting.ts');
+    const { renderMermaidDataUrl } = await import('/src/services/mermaidRender.ts');
+    const result = [];
+    for (const [name, source] of Object.entries(diagramSources)) { const url = await renderMermaidDataUrl(source); result.push({ name, rendered: url.startsWith('data:image/') }); }
+    return result;
+  });
+  check('all drawing/chart templates render', templates.length === 9 && templates.every(item => item.rendered));
+  const failureCleanup = await page.evaluate(async () => {
+    const { renderMermaidDataUrl } = await import('/src/services/mermaidRender.ts');
+    let rejected = false;
+    try { await renderMermaidDataUrl('xychart-beta\n x-axis [一月, 二月]\n bar [1,2]'); } catch { rejected = true; }
+    return rejected && !document.querySelector('[id^="dmosaicmind-diagram-"]');
+  });
+  check('invalid diagrams leave no error SVG outside the preview', failureCleanup);
+  await page.evaluate(() => document.documentElement.dataset.theme = 'light');
+  await page.getByRole('button', { name: '分栏', exact: true }).click();
+  await page.evaluate(() => { document.querySelector('.markdown-preview-pane').scrollTop = 0; }); await screenshot('split-light');
+  await page.getByRole('button', { name: '插入', exact: true }).click(); await screenshot('insert-options-light');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '画图', exact: true }).click(); await screenshot('drawing-options-light');
+  await page.keyboard.press('Escape');
+  await page.evaluate(async () => window.editorAcceptance.settings.getState().change({ inputMode: 'compatible' }));
+  await page.getByRole('button', { name: '即时编辑', exact: true }).click();
+  await page.locator('textarea.markdown-native-input').waitFor(); await screenshot('compatible-live-light');
+  await page.getByRole('button', { name: '阅读预览', exact: true }).click();
+  check('preview disables mutation commands', await page.getByRole('button', { name: '加粗', exact: true }).isDisabled());
+  await screenshot('reading-light');
+  await checkMarkdownAppearance(page, check, screenshot);
+  await checkTitleBackdrop(page, check, screenshot);
+  }
+  await checkReadingPlate(page, check, screenshot);
+  await checkTextHalo(page, check, screenshot);
+  await checkReadingEnhancement(page, check, screenshot, { artifact: (name, bytes, ext = 'png') => fs.writeFileSync(path.join(out, name + '.' + ext), bytes) });
+  }
+  check('browser has no errors', errors.length === 0);
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors, templates }, null, 2));
+  console.log(`${checks.length} browser checks passed; screenshots: ${out}`);
+} catch (error) {
+  const state = browser ? await browser.contexts()[0].pages()[0].evaluate(() => ({ text: document.body.innerText, source: window.editorAcceptance?.store.getState().draft.content.source, alerts: [...document.querySelectorAll('[role="alert"]')].map(node => node.textContent) })).catch(() => null) : null;
+  fs.writeFileSync(path.join(out, 'failure.json'), JSON.stringify({ error: String(error.stack ?? error), checks, errors, state }, null, 2));
+  if (browser) await browser.contexts()[0].pages()[0].screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
+  throw error;
+} finally {
+  // Verify the same isolated process identity again before ending only that browser.
+  try {
+    const current = identity();
+    if (processInfo && current?.ProcessId === processInfo.ProcessId && current.ExecutablePath === processInfo.ExecutablePath && current.CreationDate === processInfo.CreationDate && current.CommandLine.includes(profile)) {
+      if (browser) { const session = await browser.contexts()[0].newCDPSession(browser.contexts()[0].pages()[0]); await session.send('Browser.close').catch(() => {}); }
+      else child.kill();
+    }
+  } finally { await browser?.close().catch(() => {}); await server.close(); }
+}

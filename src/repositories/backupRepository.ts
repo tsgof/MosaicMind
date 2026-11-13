@@ -9,6 +9,7 @@ import { backupSummarySchema, restoreResultSchema, type DocumentBackupPort } fro
 /** Native T12 adapter shares the existing database pool, tables and managed asset files.
  * Only one bounded content record crosses IPC; resource bytes stay in native streams. */
 export class DocumentBackupRepository implements DocumentBackupPort {
+  readonly formatVersion = 4;
   async begin(id: string, mode: 'create' | 'restore') {
     const value = await invoke<unknown>('begin_document_backup', { id, mode });
     return value === null ? null : backupSummarySchema.parse(value);

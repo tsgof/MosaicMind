@@ -1,0 +1,15 @@
+{
+  "upstreamPackage": "@drawnix/drawnix",
+  "version": "0.4.0-0",
+  "gitHead": "63584f894de296929280df70405a6d14ba066795",
+  "integrity": "sha512-mR3XbWbGy+nU1vD5iQhgM8bUsTQAaoQXK5+kT1gbY5WLegQxOnjC9wQfdBfsKqQU+deP+ieMEDQAy7riW/CIoA==",
+  "license": "MIT",
+  "files": {
+    "index.mjs": "a6303fce735535605a82bb61dc99788a4b7215e0ca7d23a1aa9f7617f788752b",
+    "index.d.ts": "742486f254a431e1196795a8b352523df874dbc53ac6cfa498b6fd61c0ddc11c",
+    "index.css": "0f59c5be43a71119dab6dc6f894ac82f1d169c07fe5c4c4f1a8f4456f02aff37",
+    "react-board.css": "5fca28eb9cdea5b27336749f3ea656316926ca4f0a843ade794aa6119c637070",
+    "LICENSE": "4f1a9d0d4be46b51a8127e6f34ff815a020c8bfbe7d7e65d6c333c25b5a26a94",
+    "package.json": "f3ac0f3c7fb210507ad5a28db0c997050f1eb4680d190f1bac3f733f73eddcf9"
+  }
+}

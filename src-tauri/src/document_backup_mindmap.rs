@@ -18,7 +18,8 @@ const EXTRA: &[(&str, &str)] = &[
 pub fn tables(v: &Value) -> Vec<(&'static str, &'static str)> {
     fmt::TABLES
         .iter()
-        .chain(if v["version"] == 3 { EXTRA } else { &[] }.iter())
+        .chain(if v["version"].as_u64().is_some_and(|n|n>=3) { EXTRA } else { &[] }.iter())
+        .chain(if v["version"] == 4 { crate::whiteboard_backup::TABLES } else { &[] }.iter())
         .copied()
         .collect()
 }
@@ -152,7 +153,7 @@ fn mapped(mapping: &Value, kind: &str, id: &str) -> Result<Value, String> {
         .ok_or(format!("缺少 {kind} 映射"))
 }
 pub fn plan(v: &Value, id: &str, mapping: &mut Value) -> Result<(), String> {
-    if v["version"] != 3 {
+    if v["version"].as_u64().is_none_or(|n|n<3) {
         return Ok(());
     }
     for (table, field, kind) in [
@@ -176,7 +177,7 @@ pub fn plan(v: &Value, id: &str, mapping: &mut Value) -> Result<(), String> {
     Ok(())
 }
 pub fn remap(source: &Value, mapping: &Value, result: &mut Value) -> Result<(), String> {
-    if source["version"] != 3 {
+    if source["version"].as_u64().is_none_or(|n|n<3) {
         return Ok(());
     }
     for (t, _) in EXTRA {
@@ -227,7 +228,7 @@ pub async fn projections(
     tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     v: &Value,
 ) -> Result<(), String> {
-    if v["version"] != 3 {
+    if v["version"].as_u64().is_none_or(|n|n<3) {
         return Ok(());
     }
     for r in rows(v, "mindmap_documents")? {

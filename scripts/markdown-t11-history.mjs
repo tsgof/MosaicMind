@@ -1,9 +1,12 @@
+import { restorePhase } from './markdown-t11-history-restore.mjs';
+import { initialPhase } from './markdown-t11-history-initial.mjs';
 // Real Release UI and processes. Only selection results / specified faults are injected.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { prepareResourceFixtures } from './markdown-t8-smoke.mjs';
+import { fileCommand } from './workbench-menu.mjs';
 const [output,appId,phaseText,port='19641',pidText]=process.argv.slice(2), phase=Number(phaseText), pid=Number(pidText);
 if(!/^com\.mosaicmind\.releasesmoke\.markdown20261018\.t11\.run\d+$/.test(appId)||!Number.isInteger(pid)||!pid)throw Error('Expected exact isolated T11 app/PID');
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), readJson=p=>JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
@@ -39,6 +42,8 @@ let environment;
 const note=async id=>(await rows('SELECT * FROM notes WHERE id=$1',[id]))[0];
 const journal=()=>{
   const records=new Map();
+  // The native journal directory is created lazily on its first checkpoint.
+  if(!fs.existsSync(environment.journalDirectory))return [];
   for(const name of fs.readdirSync(environment.journalDirectory).filter(n=>n.endsWith('.draft'))){const e=readJson(path.join(environment.journalDirectory,name));check('physical checkpoint integrity '+name,e.formatVersion===1&&e.length===Buffer.byteLength(e.payload)&&e.sha256===digest(Buffer.from(e.payload)));const r=JSON.parse(e.payload);if(!records.has(r.sessionId)||records.get(r.sessionId).generation<r.generation)records.set(r.sessionId,r);}
   return [...records.values()];
 };
@@ -48,7 +53,7 @@ const rescan=async()=>{await button('重新核对恢复记录','.draft-recovery-
 const restored=()=>until(`!![...document.querySelectorAll('.draft-recovery-control button')].find(n=>n.textContent==='保存恢复草稿')&&!document.querySelector('dialog[open]')`);
 const saveRestored=async()=>{await button('保存恢复草稿','.draft-recovery-control');await saved();};
 const openTitle=async title=>{await input('.search-field input',title);await until(`[...document.querySelectorAll('.note-list-item')].some(n=>n.getAttribute('aria-label')===${JSON.stringify(title)})`);await evaluate(`[...document.querySelectorAll('.note-list-item')].find(n=>n.getAttribute('aria-label')===${JSON.stringify(title)}).click()`);await until(`document.querySelector('.title-input')?.value===${JSON.stringify(title)}`);};
-const history=async()=>{await button('历史版本');await until(`!!document.querySelector('.note-history-dialog[open]')`);await until(`document.querySelectorAll('[data-history-revision]').length>0`);};
+const history=async()=>{await fileCommand(evaluate,until,'查看版本历史…');await until(`!!document.querySelector('.note-history-dialog[open]')`);await until(`document.querySelectorAll('[data-history-revision]').length>0`);};
 const historySelect=async revision=>{await until(`!!document.querySelector('[data-history-revision="${revision}"]')`);await evaluate(`document.querySelector('[data-history-revision="${revision}"]').click()`);await until(`document.querySelector('.history-detail h3')?.textContent.startsWith('选定 r${revision} ')`);};
 const confirmRestore=async revision=>{await historySelect(revision);await button('恢复此版本为新修订…','.note-history-dialog');await until(`!!document.querySelector('[aria-label="确认历史恢复"]')`);await button('确认恢复为新修订','.note-history-dialog');await until(`!document.querySelector('dialog[open]')`);};
 const keySave=async()=>{await call('Input.dispatchKeyEvent',{type:'keyDown',key:'s',code:'KeyS',windowsVirtualKeyCode:83,modifiers:2});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'s',code:'KeyS',windowsVirtualKeyCode:83,modifiers:2});};
@@ -59,70 +64,7 @@ try{
   check('independent native app/PID/database/journal/resource identities verified before test writes',environment.appId===appId&&environment.pid===pid&&await invoke('plugin:app|identifier')===appId&&path.resolve(environment.database).toLowerCase()===path.join(privateRoot,'mosaicmind.db').toLowerCase()&&path.resolve(environment.journalDirectory).toLowerCase()===path.join(privateRoot,'drafts-v1').toLowerCase()&&path.resolve(environment.resourceDirectory).toLowerCase()===path.join(privateRoot,'assets').toLowerCase(),environment);
   check('actual SQLite connection uses isolated physical database',(await rows('PRAGMA database_list')).some(r=>path.resolve(r.file).toLowerCase()===path.resolve(environment.database).toLowerCase()));
   fs.writeFileSync(path.join(output,`phase-${phase}-identity.json`),JSON.stringify({verified:true,...environment},null,2));
-  if(phase===1){
-    check('fresh database and private journal are empty',(await rows('SELECT id FROM notes')).length===0&&journal().length===0);
-    prepareResourceFixtures(output);const fixture=readJson(path.join(output,'resource-fixtures.json'));
-    fs.writeFileSync(path.join(output,'native-selection.json'),JSON.stringify([fixture.document]));
-    const resourceFiles=[fixture.files.find(f=>f.relative.endsWith('.png')),fixture.files.find(f=>f.relative.endsWith('.txt'))];
-    fs.writeFileSync(path.join(output,'native-resource-selection.json'),JSON.stringify(resourceFiles.map(f=>f.filename)));
-    await click('导入 Markdown 文档');await until(`!!document.querySelector('.markdown-import-dialog[open]')`);await button('确认导入','.markdown-import-dialog');await until(`!!document.querySelector('.markdown-import-results li button')`);
-    const id=await evaluate(`document.querySelector('.markdown-import-results li small:last-of-type').textContent.replace('文档 ID：','')`);
-    await evaluate(`document.querySelector('.markdown-import-results li button').click()`);await until(`!!document.querySelector('.cm-content')&&!document.querySelector('dialog[open]')`);
-    await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}})`);
-    await click('插入当前文档资源');await until(`!!document.querySelector('.resource-dialog[open]')`);await button('确认准备资源','.resource-dialog');await until(`document.querySelectorAll('.resource-dialog [data-resource-status="就绪"]').length===2`);
-    await button('插入就绪项到当前光标','.resource-dialog');await until(`!document.querySelector('dialog[open]')`);await click('查看资源任务');await until(`!!document.querySelector('.resource-dialog[open]')`);await button('关闭资源结果','.resource-dialog');await until(`!document.querySelector('dialog[open]')`);await saved();
-    const base=await note(id),bindings=await rows('SELECT * FROM document_resource_operations WHERE note_id=$1 ORDER BY id',[id]);
-    check('UI imported exact BOM/body-FEFF/CRLF and inserted real managed resources',JSON.parse(base.content_json).source.startsWith('\ufeff')&&JSON.parse(base.content_json).textFormat.bom&&bindings.length===2);
-    for(let i=1;i<=44;i++){
-      const before=await note(id);await append(`  修订 ${i} 🧩 e\u0301`);await keySave();await until(`document.querySelector('.statusbar')?.textContent.includes('已保存在本机')`);
-      for(let attempt=0;attempt<100&&(await note(id)).revision===before.revision;attempt++)await wait(50);
-      const after=await note(id);check(`real UI edit ${i} creates one monotonic revision`,after.revision===before.revision+1);
-    }
-    const beforeBrowse=await note(id),versionCount=(await rows('SELECT count(*) AS n FROM note_versions WHERE note_id=$1',[id]))[0].n;
-    await evaluate(`window.__historyEditor=${editor};window.__historySelection=${editor}.state.selection.toJSON();`);
-    await history();check('first history page is bounded to 20 metadata items',await evaluate(`document.querySelectorAll('[data-history-revision]').length===20`));
-    await button('加载下一页历史','.note-history-dialog');await until(`document.querySelectorAll('[data-history-revision]').length===40`);
-    await button('加载下一页历史','.note-history-dialog');await until(`document.querySelectorAll('[data-history-revision]').length===${versionCount}`);
-    await historySelect(base.revision);await button('与当前已保存比较','.note-history-dialog');await until(`!!document.querySelector('[aria-label="精确源码差异"]')`);const diffText=await evaluate(`document.querySelector('.history-detail').textContent`);check('diff explicitly names saved comparison snapshot',diffText.includes('比较对象：当前已保存')&&diffText.includes(String.fromCharCode(92)+'r'+String.fromCharCode(92)+'n'));
-    await button('安全预览','.note-history-dialog');await until(`!!document.querySelector('.history-preview .markdown-preview-body')`);await until(`!!document.querySelector('.history-preview .managed-resource-image')`);await evaluate(`document.querySelector('.history-preview .managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.history-preview .managed-resource-image img')?.naturalWidth>0`);
-    check('history preview loads authorized original resources and does not execute HTML',await evaluate(`!document.querySelector('.history-preview script,.history-preview iframe')`));
-    await screenshot('70-history-managed-preview');
-    await button('历史源码','.note-history-dialog');await until(`!!document.querySelector('[aria-label="历史原始源码"]')`);await evaluate(`document.querySelector('.history-detail details').open=true`);const notationText=await evaluate(`document.querySelector('.history-detail').textContent`);check('history exact notation preserves body FEFF, CRLF and BOM metadata',notationText.includes(String.fromCharCode(92)+'uFEFF')&&notationText.includes('BOM true')&&notationText.includes(String.fromCharCode(92)+'r'+String.fromCharCode(92)+'n'));
-    check('viewing/preview/diff do not write a revision',beforeBrowse.content_json===(await note(id)).content_json&&(await note(id)).revision===beforeBrowse.revision);
-    check('history browsing preserves the same editor and exact selection',await evaluate(`window.__historyEditor===${editor}&&JSON.stringify(window.__historySelection)===JSON.stringify(${editor}.state.selection.toJSON())`));
-    await call('Emulation.setDeviceMetricsOverride',{width:760,height:560,deviceScaleFactor:1,mobile:false});await screenshot('71-history-dark-760x560');
-    check('narrow history dialog has no page or dialog horizontal overflow',await evaluate(`document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.note-history-dialog').scrollWidth<=document.querySelector('.note-history-dialog').clientWidth`));
-    await evaluate(`document.documentElement.dataset.theme='light'`);await screenshot('72-history-light-760x560');await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});check('history keyboard focus remains inside dialog',await evaluate(`document.querySelector('.note-history-dialog').contains(document.activeElement)`));await call('Emulation.clearDeviceMetricsOverride');
-    await confirmRestore(base.revision);await saved();const restoredNote=await note(id);check('confirmed UI restoration creates a new revision with exact selected body and title',restoredNote.revision===beforeBrowse.revision+1&&isDeepStrictEqual(JSON.parse(restoredNote.content_json),JSON.parse(base.content_json))&&restoredNote.title===base.title);
-    const protectedRows=await rows('SELECT revision FROM note_versions WHERE note_id=$1 AND protected_until IS NOT NULL',[id]);check('pre/target/result versions have durable protection',protectedRows.some(r=>r.revision===beforeBrowse.revision)&&protectedRows.some(r=>r.revision===base.revision)&&protectedRows.some(r=>r.revision===restoredNote.revision));
-    fs.writeFileSync(path.join(output,'native-draft-fault.txt'),'after-body-commit');
-    await history();await historySelect(beforeBrowse.revision);await confirmRestore(beforeBrowse.revision);await failed();
-    const committed=await note(id);await append(' 更晚可见草稿 🧩 e\u0301');await checkpoint();await failed();
-    const originalPending=journal().find(r=>r.noteId===id&&r.pending?.historyRestore)?.pending;
-    await button('重试','.error-banner');await wait(250);await failed();
-    const record=journal().find(r=>r.noteId===id&&r.pending?.historyRestore);
-    check('same-process UI retry of the fixed restore returns no duplicate revision while a newer draft remains visible',(await note(id)).revision===committed.revision&&record?.pending?.operationId===originalPending?.operationId&&isDeepStrictEqual(record.pending,originalPending));
-    check('lost restore response keeps exact selected intent apart from newer visible draft',committed.revision===restoredNote.revision+1&&record&&record.pending.historyRestore.revision===beforeBrowse.revision&&record.draft.content.source!==record.pending.draft.content.source);
-    expected={id,base,beforeBrowse,restoredNote,committed,record,bindings,managed:fs.readdirSync(environment.resourceDirectory).map(name=>({name,hex:fs.readFileSync(path.join(environment.resourceDirectory,name)).toString('hex')}))};
-    await execute('ALTER TABLE note_operations RENAME TO t11_held_operations');fs.writeFileSync(path.join(output,'native-draft-fault.txt'),'');await screenshot('73-before-lost-response-kill');
-  }else if(phase===2){
-    await recovery();await until(`document.querySelector('[data-recovery-session="${expected.record.sessionId}"]')?.dataset.recoveryState==='unknown'`);
-    check('new process retains unknown result while receipt table is unreadable',await evaluate(`document.querySelector('.draft-recovery-dialog').textContent.includes('提交结果待确认')`));await screenshot('74-unknown-after-real-restart');
-    await execute('ALTER TABLE t11_held_operations RENAME TO note_operations');await rescan();await until(`document.querySelector('[data-recovery-session="${expected.record.sessionId}"]')?.dataset.recoveryState==='ready'`);
-    check('restart reconciles original restore receipt without duplicate revision',(await note(expected.id)).revision===expected.committed.revision);
-    await entryButton(expected.record.sessionId,'恢复为当前草稿');await restored();await history();await historySelect(expected.committed.revision);await button('与可见草稿比较','.note-history-dialog');await until(`!!document.querySelector('[aria-label="精确源码差异"]')`);
-    check('recoveryHold permits history/diff but disables restoring over the draft',await evaluate(`document.querySelector('.history-detail').textContent.includes('可见草稿')&&[...document.querySelectorAll('.history-detail button')].find(b=>b.textContent==='恢复此版本为新修订…').disabled`));
-    await button('执行一批维护','.note-history-dialog');await until(`document.querySelector('.note-history-dialog').textContent.includes('本批删除历史')`);await wait(1000);
-    check('history and maintenance do not auto-save a recoveryHold draft',(await note(expected.id)).revision===expected.committed.revision);
-    await button('返回编辑','.note-history-dialog');await saveRestored();expected.savedAfterRecovery=await note(expected.id);check('explicit save preserves the newer visible draft',isDeepStrictEqual(JSON.parse(expected.savedAfterRecovery.content_json),expected.record.draft.content));
-    // Explicit AGE fixtures only, all bodies/revisions were generated above through real UI.
-    await execute("UPDATE note_versions SET created_at='2026-01-01T01:00:00Z' WHERE note_id=$1",[expected.id]);await execute("UPDATE note_operation_acknowledgements SET acknowledged_at='2026-01-01T00:00:00Z'");
-    expected.beforeMaintenance={versions:await rows('SELECT * FROM note_versions ORDER BY revision'),receipts:await rows('SELECT * FROM note_operations ORDER BY operation_id'),acks:await rows('SELECT * FROM note_operation_acknowledgements ORDER BY operation_id'),states:await rows('SELECT * FROM note_history_state ORDER BY note_id')};
-    fs.writeFileSync(path.join(output,'native-history-fault.txt'),'hold-before-commit');await history();await button('执行一批维护','.note-history-dialog');
-    for(let i=0;i<150&&!fs.existsSync(path.join(privateRoot,'history-maintenance-test-ready'));i++)await wait(100);
-    const marker=readJson(path.join(privateRoot,'history-maintenance-test-ready'));check('real native maintenance transaction reached deletes/compaction before forced termination',marker.pid===pid&&marker.deleted>0&&marker.compacted>0,marker);
-    check('UI truthfully reports native maintenance still in progress',await evaluate(`document.querySelector('.note-history-dialog').textContent.includes('维护中…')`));await screenshot('75-uncommitted-maintenance-before-kill');
-  }else if(phase===3){
+  if(phase===1){await initialPhase({ get check(){return check;}, get rows(){return rows;}, get journal(){return journal;}, get output(){return output;}, get readJson(){return readJson;}, get evaluate(){return evaluate;}, get until(){return until;}, get button(){return button;}, get editor(){return editor;}, get click(){return click;}, get saved(){return saved;}, get note(){return note;}, get append(){return append;}, get keySave(){return keySave;}, get wait(){return wait;}, get history(){return history;}, get historySelect(){return historySelect;}, get screenshot(){return screenshot;}, get call(){return call;}, get confirmRestore(){return confirmRestore;}, get failed(){return failed;}, get checkpoint(){return checkpoint;}, get expected(){return expected;}, set expected(value){expected=value;}, get environment(){return environment;}, set environment(value){environment=value;}, get execute(){return execute;} });}else if(phase===2){await restorePhase({ get recovery(){return recovery;}, get until(){return until;}, get expected(){return expected;}, set expected(value){expected=value;}, get check(){return check;}, get evaluate(){return evaluate;}, get screenshot(){return screenshot;}, get execute(){return execute;}, get rescan(){return rescan;}, get note(){return note;}, get entryButton(){return entryButton;}, get restored(){return restored;}, get history(){return history;}, get historySelect(){return historySelect;}, get button(){return button;}, get wait(){return wait;}, get saveRestored(){return saveRestored;}, get rows(){return rows;}, get output(){return output;}, get privateRoot(){return privateRoot;}, get readJson(){return readJson;}, get pid(){return pid;} });}else if(phase===3){
     fs.writeFileSync(path.join(output,'native-history-fault.txt'),'');
     check('new process rolled back the killed multi-table maintenance transaction',isDeepStrictEqual(await rows('SELECT * FROM note_versions ORDER BY revision'),expected.beforeMaintenance.versions)&&isDeepStrictEqual(await rows('SELECT * FROM note_operations ORDER BY operation_id'),expected.beforeMaintenance.receipts)&&isDeepStrictEqual(await rows('SELECT * FROM note_operation_acknowledgements ORDER BY operation_id'),expected.beforeMaintenance.acks)&&isDeepStrictEqual(await rows('SELECT * FROM note_history_state ORDER BY note_id'),expected.beforeMaintenance.states)&&(await rows('SELECT * FROM note_operation_tombstones')).length===0);
     await openTitle(expected.savedAfterRecovery.title);await history();
@@ -141,7 +83,7 @@ try{
     await recovery();await until(`document.querySelector('[data-recovery-session="${expected.copyRecord.sessionId}"]')?.dataset.recoveryState==='conflict'`);await entryButton(expected.copyRecord.sessionId,'恢复安全副本');await restored();expected.copyId=expected.copyRecord.sessionId;
     check('UI safe copy stays an unsaved empty database document',JSON.parse((await note(expected.copyId)).content_json).source==='');await saveRestored();expected.savedCopy=await note(expected.copyId);
     await history();await button('执行一批维护','.note-history-dialog');await until(`document.querySelector('.note-history-dialog').textContent.includes('本批删除历史')`);await button('返回编辑','.note-history-dialog');
-    await until(`!!document.querySelector('.managed-resource-image')`);await evaluate(`document.querySelector('.managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.managed-resource-image img')?.naturalWidth>0`);
+    await button('阅读预览');await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`);await until(`!!document.querySelector('.markdown-preview-pane .managed-resource-image')`);await evaluate(`document.querySelector('.markdown-preview-pane .managed-resource-image').scrollIntoView({block:'center'})`);await until(`document.querySelector('.markdown-preview-pane .managed-resource-image img')?.naturalWidth>0`);
     check('recovery_copy authorization survives maintenance and renders managed resource',isDeepStrictEqual(JSON.parse(expected.savedCopy.content_json),expected.copyRecord.draft.content)&&(await rows("SELECT * FROM note_operations WHERE json_extract(request_json,'$.kind')='recovery_copy'")).length===1);
     let unauthorized=false;const unrelated=crypto.randomUUID();try{await invoke('read_document_resource',{noteId:unrelated,id:expected.bindings.find(b=>b.kind==='image').id});}catch{unauthorized=true;}check('maintenance does not widen resource authorization',unauthorized);
     await screenshot('78-safe-copy-after-maintenance');

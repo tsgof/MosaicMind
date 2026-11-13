@@ -29,8 +29,8 @@ export function BackupPanel({ store, service, onClose }: { store: WorkspaceStore
     {!state.id && <div className="backup-actions"><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('create')}>创建本地备份</button><button type="button" disabled={newTaskDisabled} onClick={() => void state.start('restore')}>选择备份并预检</button></div>}
     <p role="status" data-backup-phase={state.phase}>{phases[state.phase] ?? state.phase}{state.busy && summary ? `：正文 ${state.completed}/${summary.records}` : ''}</p>
     {summary && <section aria-label="备份预检清单">
-      <p>{summary.format} · {summary.createdAt}<br />{summary.notes} 篇笔记（回收站 {summary.trash}） / {summary.mindmaps} 份导图 / 笔记历史 {summary.history} 条 / 导图历史 {summary.mindmapHistory} 条 / {summary.resources} 个资源 / {summary.backgrounds} 份嵌入背景（含历史重复） / 逻辑字节 {summary.bytes.toLocaleString()}</p>
-      {!summary.format.startsWith('v3') && <p>此旧包不包含独立导图及其历史/背景；恢复不会补回包外数据。</p>}
+      <p>{summary.format} · {summary.createdAt}<br />{summary.whiteboards ?? 0} 份白板 / 白板历史 {summary.whiteboardHistory ?? 0} 条 / {summary.notes} 篇笔记（回收站 {summary.trash}） / {summary.mindmaps} 份导图 / 笔记历史 {summary.history} 条 / 导图历史 {summary.mindmapHistory} 条 / {summary.resources} 个资源 / {summary.backgrounds} 份嵌入背景（含历史重复） / 逻辑字节 {summary.bytes.toLocaleString()}</p>
+      {!summary.format.startsWith('v3') && !summary.format.startsWith('v4') && <p>此旧包不包含独立导图及其历史/背景；恢复不会补回包外数据。</p>}
       {summary.legacy && <p>旧 v1 只有笔记和回收站；不含项目、整理、资源和历史。仅以当前正文建立历史基线，不声称找回原历史。</p>}
       <p>恢复将新建项目/工作区、文件夹、标签、笔记、导图和保留历史的独立副本；同内容受管资源仅在核实目标文件后复用。现有文档和资源不会被覆盖。</p>
       <p>检测到 {summary.external} 项外部、相邻或未识别的链接；这些链接不会下载或绑定到目标库。包内文档关系按 note_links 映射；当前未启用正文内部文档 URI 协议。</p>

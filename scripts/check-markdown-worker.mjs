@@ -24,6 +24,23 @@ assert.equal(result.localVersion, 3);
 assert.equal(result.analysis.ast.children[0].children[0].value, '© 中文');
 assert.equal(result.analysis.ast.children[1].position.start.offset, source.indexOf('```js'));
 assert.ok(JSON.stringify(result.analysis.tree).includes('hljs-keyword'));
+// Test the shipped parser/transport too: Vitest does not exercise the bundled
+// Worker. A label claiming two spaces is never itself a hard-break marker.
+for (const eol of ['\n', '\r\n']) {
+  for (const [suffix, expectedBreaks] of [['', 0], ['  ', 1], ['\\', 1]]) {
+    const source = '硬换行测试（行尾两个空格）：' + suffix + eol + '本行应按实际源码渲染。';
+    self.onmessage({ data: { requestId: 10, noteId: 'hard-break-check', localVersion: 1, source } });
+    const message = messages.at(-1);
+    assert.equal(message.error, undefined);
+    const analysis = JSON.parse(message.analysisJson);
+    const paragraph = analysis.ast.children[0];
+    assert.equal(paragraph.type, 'paragraph');
+    const breaks = paragraph.children.filter(node => node.type === 'break');
+    assert.equal(breaks.length, expectedBreaks, JSON.stringify({ eol, suffix }));
+    if (expectedBreaks) assert.equal(source.slice(breaks[0].position.start.offset, breaks[0].position.end.offset), suffix + eol);
+    assert.equal(analysis.tree.children[0].children.filter(node => node.type === 'element' && node.tagName === 'br').length, expectedBreaks);
+  }
+}
 // Compare the actual aliased production Worker with the untouched Node parser.
 // Include definitions used before/inside blocks, GFM, lazy containers, unfinished
 // syntax and exact CRLF/Unicode offsets. No block boundaries are inferred.
@@ -54,4 +71,27 @@ for (const source of corpus) {
   const signed = complete.previewKeys.map((key, index) => key ? `${index}:${key}` : '').filter(Boolean);
   assert.ok(signed.length <= 2048); assert.ok(signed.reduce((sum, key) => sum + key.length * 2, 0) <= 4 * 1024 * 1024);
 }
-console.log(JSON.stringify({ bundle: bundles[0], passed: true, domAvailable: false, runtimeCodeGeneration: false, requestIdentity: true, entities: true, crlfOffsets: true, highlighting: true }, null, 2));
+const cherrySource = '!!blue [链接](https://example.com)!!\r\n\r\n:::center\r\n\r\nH^^2^^O x^2^ ==高亮==\r\n\r\n:::\r\n';
+self.onmessage({ data: { requestId: 11, noteId: 'cherry-extensions', localVersion: 1, source: cherrySource } });
+assert.equal(messages.at(-1).error, undefined);
+const cherry = JSON.parse(messages.at(-1).analysisJson);
+const cherryJson = JSON.stringify(cherry.tree);
+for (const marker of ['dataCherryColor', 'dataCherryAlign', '"tagName":"sup"', '"tagName":"sub"', '"tagName":"mark"']) assert.ok(cherryJson.includes(marker), marker);
+assert.equal(cherry.exportTargets.targets.length, 1);
+assert.equal(cherrySource.slice(cherry.exportTargets.targets[0].start, cherry.exportTargets.targets[0].end), 'https://example.com');
+self.onmessage({ data: { requestId: 12, noteId: 'cherry-extensions', localVersion: 1, source: cherrySource, purpose: 'references' } });
+const cherryReferences = JSON.parse(messages.at(-1).analysisJson);
+assert.deepEqual(cherryReferences.ast, cherry.ast); assert.deepEqual(cherryReferences.exportTargets, cherry.exportTargets);
+const tocSource = '[toc]\r\n\r\n# 重复\r\n\r\n## 子节\r\n\r\n# 重复\r\n';
+self.onmessage({ data: { requestId: 13, noteId: 'cherry-toc', localVersion: 1, source: tocSource } });
+assert.equal(messages.at(-1).error, undefined);
+const toc = JSON.parse(messages.at(-1).analysisJson);
+const tocNodes = [];
+const visitToc = node => { if (node.type === 'element') tocNodes.push(node); for (const child of node.children ?? []) visitToc(child); };
+visitToc(toc.tree);
+assert.equal(tocNodes.filter(node => node.tagName === 'nav').length, 1);
+const links = tocNodes.filter(node => node.tagName === 'a');
+assert.equal(links.length, 3);
+for (const link of links) assert.ok(tocNodes.some(node => node.properties.id === link.properties.href.slice(1)));
+assert.equal(new Set(links.map(link => link.properties.href)).size, 3);
+console.log(JSON.stringify({ bundle: bundles[0], passed: true, domAvailable: false, runtimeCodeGeneration: false, requestIdentity: true, entities: true, crlfOffsets: true, highlighting: true, cherryExtensions: true, automaticToc: true }, null, 2));

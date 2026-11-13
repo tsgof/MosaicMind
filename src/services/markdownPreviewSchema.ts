@@ -1,16 +1,19 @@
 import type { Options } from 'rehype-sanitize';
 
 export const previewTags = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'em', 'strong', 'blockquote', 'hr',
-  'ul', 'ol', 'li', 'input', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'del', 'a', 'pre', 'code', 'br', 'span', 'section', 'sup', 'aside'];
+  'ul', 'ol', 'li', 'input', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'del', 'a', 'pre', 'code', 'br', 'span', 'section', 'sup', 'sub', 'mark', 'u', 'aside', 'div', 'nav'];
 
 // Applied before KaTeX. Raw HTML, SVG, styles and events are never accepted.
 // IDs are restricted to generated footnotes; trusted KaTeX markup follows.
 export const previewSchema: Options = {
   tagNames: previewTags,
   attributes: {
+    '*': [['id', /^markdown-preview-heading-\d+$/]],
+    nav: ['ariaLabel', ['className', 'markdown-auto-toc']],
     a: ['href', 'title', ['id', /^markdown-preview-fnref-/], 'ariaLabel', ['className', 'data-footnote-backref', 'data-footnote-ref']],
     code: ['dataLanguage', ['className', 'hljs', 'language-math', 'math-inline', 'math-display']],
-    span: ['dataResource', 'dataResourceLabel', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
+    span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right'], 'dataCherryColor', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
+    div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align']],
     pre: [['className', 'md-frontmatter']],
     input: [['type', 'checkbox'], ['disabled', true], ['checked', true]],
     ul: [['className', 'contains-task-list']],

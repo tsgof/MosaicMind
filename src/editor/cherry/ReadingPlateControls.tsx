@@ -1,0 +1,14 @@
+import type { MarkdownReadingPlate } from '../markdownReadingPlate';
+
+export function ReadingPlateControls({ value, change }: { value: MarkdownReadingPlate; change(patch: Partial<Omit<MarkdownReadingPlate, 'tone'> & { tone: 'auto' | 'light' | 'dark' }>): void }) {
+  return <div className="appearance-reading-plate">
+    <label className="appearance-tone">底板色调<select aria-label="底板色调" value={value.tone === 'off' ? 'auto' : value.tone}
+      onChange={event => change({ tone: event.target.value as 'auto' | 'light' | 'dark' })}>
+      <option value="auto">跟随主题</option><option value="light">浅色</option><option value="dark">深色</option>
+    </select></label>
+    <label className="appearance-range"><span>底板不透明度<output>{value.opacity}%</output></span>
+      <input type="range" aria-label="底板不透明度" min={0} max={100} value={value.opacity}
+        onChange={event => change({ opacity: Number(event.target.value) })} /></label>
+    <p className="appearance-hint">只衬正文，四周图片保持清晰。数值越高，底板越实。</p>
+  </div>;
+}

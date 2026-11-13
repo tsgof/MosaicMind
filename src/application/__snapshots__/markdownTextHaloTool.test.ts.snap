@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes the new descriptor independently from existing v1 envelopes 1`] = `
+{
+  "input": "9af993508888248f1ef5013ab1a2f23a6d9fdd9ffd0c6ecaf2b21f4e13544f9a",
+  "name": "markdown_text_halo_v1",
+  "output": "4d2f4f54a6fffe17d852f29f1589a6063e86f9034f87b4f53bd2c015500a41ce",
+}
+`;

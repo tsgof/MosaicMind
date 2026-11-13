@@ -9,7 +9,7 @@ import sys
 
 output, app_id, stage = sys.argv[1:4]
 expected_migration = int(sys.argv[4]) if len(sys.argv) > 4 else 13
-assert expected_migration in (13, 14, 15)
+assert expected_migration in (13, 14, 15, 20)
 assert app_id.startswith('com.mosaicmind.releasesmoke.markdown20261017.t10.run')
 out = Path(output)
 identity = json.loads((out / 'phase-1-identity.json').read_text(encoding='utf-8-sig'))

@@ -1,0 +1,294 @@
+{
+  "tasks": [
+    {
+      "id": "D00",
+      "stage": "R0",
+      "title": "冻结开发基线与隔离验证入口",
+      "guideAnchor": "d00",
+      "dependsOn": [],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 0.5,
+        "max": 1
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "DOC"
+      ],
+      "status": "verified",
+      "assignee": "Codex",
+      "reviewer": "维护者",
+      "evidence": [
+        "docs/audit/D00-D01-20261104-01/baseline.json"
+      ],
+      "actualDays": null,
+      "notes": "2026-11-04 D00 基线已核验：HEAD ccdb3e6b5567c4a8a7256acd3cbc6230e243517e，工作树干净、master ahead 1；锁文件 SHA256 与迁移 0001–0020 已记录。Node 22.15.0、Rust 1.99.0、WebView2 Runtime 149.0.4022.69；未运行桌面 runner（无已核实独立 Release runner，现有 WebView2 属 Windows Search/Widgets），仅允许运行合成自动检查。原始证据 docs/audit/D00-D01-20261104-01/baseline.json（忽略）。范围登记：D01 限于 renderer Bootstrap 阶段诊断、attempt 资源 owner/迟到结果隔离、恢复与关闭保护成功后发布 runtime；mock 生命周期测试，不改迁移/v1 MCP。验证 CORE、LIFECYCLE、Full。 D00 验收：2026-11-04；仅合成检查，未启动桌面 runner。"
+    },
+    {
+      "id": "D01",
+      "stage": "R0",
+      "title": "启动阶段诊断与重试清理",
+      "guideAnchor": "d01",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE"
+      ],
+      "status": "verified",
+      "assignee": "Codex",
+      "reviewer": "维护者",
+      "evidence": [
+        "docs/audit/D01-20261104-01/baseline.json",
+        "docs/audit/checks-20261104-163557-0c37990c/results.json"
+      ],
+      "actualDays": 0.5,
+      "notes": "2026-11-04 已完成：Bootstrap 分阶段诊断、attempt owner、取消/迟到完成隔离与幂等清理；恢复检查及关闭保护完成前不发布 runtime。合成生命周期测试 3/3；Full checks 结果目录中前 7 项通过，Rust lib 102/102 通过；Tauri release 未在本轮重复启动。未改迁移/v1 MCP，未验证真实桌面启动。"
+    },
+    {
+      "id": "D02",
+      "stage": "R0",
+      "title": "历史隔离 SQL 启动失败调查（已取消）",
+      "guideAnchor": "d02",
+      "dependsOn": [
+        "D01"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 3
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "NATIVE",
+        "DESKTOP"
+      ],
+      "status": "cancelled",
+      "assignee": "Codex",
+      "reviewer": null,
+      "evidence": [
+        "docs/verification/d02-startup.md",
+        "docs/audit/D02-20261105-guestlocal-1428/INDEX.md",
+        "docs/audit/D02-20261105-140847/INDEX.md",
+        "docs/audit/D02-20261104-202740-4a033957/INDEX.md",
+        "docs/audit/D02-20261104-202740-4a033957/checks-full/results.json",
+        "docs/audit/D02-20261104-envcheck/INDEX.md",
+        "docs/audit/D02-20261104-envcheck-210246-7f9c2a/INDEX.md",
+        "docs/audit/D02-20261104-envcheck-211138-b4c17d/INDEX.md",
+        "docs/audit/D02-20261104-envcheck-211603-6c2f11/INDEX.md",
+        "docs/audit/D02-20261104-env-discovery-212131-a8e4d1/INDEX.md",
+        "docs/audit/D02-20261104-hyperhand-214614-9ca3e7/INDEX.md",
+        "docs/audit/D02-20261104-01/assessment.md"
+      ],
+      "actualDays": null,
+      "notes": "2026-11-05 按用户决定取消历史启动失败调查及 D02 专项后续工作，并移除其作为后续任务的依赖；历史根因未确认，不能视为已修复或已验收。保留既有实验记录；其他桌面、人工和发布门槛不变。"
+    },
+    {
+      "id": "D03",
+      "stage": "R0",
+      "title": "修复原生测试环境与资源释放",
+      "guideAnchor": "d03",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "NATIVE"
+      ],
+      "status": "in_progress",
+      "assignee": "Codex",
+      "reviewer": null,
+      "evidence": [
+        "docs/verification/d03-native.md",
+        "docs/audit/D03-20261105-144906-5897b406/INDEX.md",
+        "docs/audit/checks-20261105-145015-fe7eb31b/results.json"
+      ],
+      "actualDays": null,
+      "notes": "2026-11-05 独立 TEMP 下两个原失败用例各单跑通过，Rust lib 默认并发 102/102，Full 11 项命令退出码均为 0；历史 TEMP 拒绝、备份占用和导出权限错误未重现，根因未确认。按用户决定暂缓 D03，先进行 D04；不视为已验收。Cargo 检查临时设置并恢复本轮独立 TEMP/TMP。"
+    },
+    {
+      "id": "D04",
+      "stage": "R0",
+      "title": "关闭 flush 独立尝试与阻断汇总",
+      "guideAnchor": "d04",
+      "dependsOn": [
+        "D01"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 3
+      },
+      "implementerRole": "前端开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "LIFECYCLE",
+        "DESKTOP"
+      ],
+      "status": "in_progress",
+      "assignee": "Codex",
+      "reviewer": null,
+      "evidence": [
+        "docs/verification/d04-close.md"
+      ],
+      "actualDays": null,
+      "notes": "2026-11-05 开始 D04：独立启动关闭保护，保留检查点与授权释放依赖，汇总阻断；针对性测试通过。隔离桌面验收及完整任务卡验证待完成。"
+    },
+    {
+      "id": "D05",
+      "stage": "R0",
+      "title": "素材导入失败窗口与跨项目复现",
+      "guideAnchor": "d05",
+      "dependsOn": [
+        "D00"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "MATERIALS"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D06",
+      "stage": "R0",
+      "title": "素材固定意图与原子登记修复",
+      "guideAnchor": "d06",
+      "dependsOn": [
+        "D05"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "NATIVE",
+        "DESKTOP",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D07",
+      "stage": "R0",
+      "title": "跨项目重复素材的最小边界修复",
+      "guideAnchor": "d07",
+      "dependsOn": [
+        "D05"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 1,
+        "max": 2
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "MATERIALS",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D08",
+      "stage": "R0",
+      "title": "MCP 阶段一剩余验收",
+      "guideAnchor": "d08",
+      "dependsOn": [
+        "D03",
+        "D04"
+      ],
+      "entryGates": [
+        "MCP_MODEL"
+      ],
+      "estimateDays": {
+        "min": 2,
+        "max": 4
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "测试操作者",
+      "checks": [
+        "CONTRACT",
+        "MCP",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D09",
+      "stage": "R0",
+      "title": "关闭超时与自然内存性能归因修复",
+      "guideAnchor": "d09",
+      "dependsOn": [
+        "D04"
+      ],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "CORE",
+        "PERFORMANCE",
+        "DESKTOP"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    }
+  ]
+}

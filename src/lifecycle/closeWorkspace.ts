@@ -1,5 +1,6 @@
 import type { WorkspaceStore } from '../state/workspace';
 import { flushResourceAccess } from '../services/resourceResolver';
+import { pendingDocumentEdit } from '../editor/pendingDocumentEdits';
 
 export interface CloseWindow {
   onCloseRequested(handler: (event: { preventDefault(): void }) => Promise<void>): Promise<() => void>;
@@ -62,6 +63,8 @@ export async function listenForWorkspaceClose(store: WorkspaceStore, window: Clo
         viewsSaving, bodySaving, mindmapsSaving, backupsSaving, exportsSaving, resourcesSaving, importsSaving, assetsSaving, copiesSaving, organizationSaving, checkpointSaving, accessSaving,
       ]);
       const errors: string[] = [];
+      const pending = pendingDocumentEdit(store.getState().session);
+      if (pending) errors.push(pending);
       if (!checkpointSaved) errors.push('草稿检查点尚未落盘，已独立尝试保存正文；请重试检查点后再关闭。');
       if (!viewsSaved) errors.push('视图保存失败，已尝试保存正文；窗口保持打开，请重试关闭。');
       if (!organizationSaved) errors.push('整理信息保存失败，已尝试保存正文；窗口保持打开，请先重试整理再关闭。');

@@ -9,15 +9,20 @@ export default defineConfig({
   plugins: [react(), aiValidators(), markdownVisitor(), lezerLinks()],
   worker: { plugins: () => [markdownVisitor()] },
   // The browser export uses document; the portable decoder also works in Workers.
-  resolve: { alias: {
+  resolve: { dedupe: ['react', 'react-dom', 'slate', 'slate-react', 'slate-dom', '@plait/core', '@codemirror/state', '@codemirror/view', '@codemirror/language', '@lezer/common', '@lezer/highlight'], alias: {
     'decode-named-character-reference': fileURLToPath(import.meta.resolve('decode-named-character-reference')),
+    // KaTeX's HTML parser must use its DOM-free entry in preview Workers.
+    'hast-util-from-html-isomorphic': fileURLToPath(import.meta.resolve('hast-util-from-html-isomorphic')),
     'micromark-util-edit-map': fileURLToPath(new URL('./src/services/micromarkEditMap.ts', import.meta.url)),
     'micromark-util-chunked': fileURLToPath(new URL('./src/services/micromarkChunked.ts', import.meta.url)),
   } },
   clearScreen: false,
   server: { port: 1420, strictPort: true },
-  test: { environment: 'node', clearMocks: true, exclude: [...configDefaults.exclude, 'docs/audit/**'] },
+  // Bound concurrent jsdom/SQLite/parser workers; preserve individual test deadlines.
+  test: { environment: 'node', maxWorkers: 4, clearMocks: true, exclude: [...configDefaults.exclude, 'docs/audit/**'] },
   build: {
+    // Desktop CSP permits local fonts; keep small KaTeX fonts out of data URLs.
+    assetsInlineLimit: file => /\.(?:woff2?|ttf|otf)$/i.test(file) ? false : undefined,
     rolldownOptions: {
       output: {
         codeSplitting: {

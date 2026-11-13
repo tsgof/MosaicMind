@@ -35,6 +35,7 @@ export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
       }
     }
     // Raw blocks have no Markdown children; front matter / fenced # never become headings.
+    if (node.type === 'containerDirective' && !node.data?.hName) return;
     if ('children' in node) node.children.forEach(visit);
   }
   visit(ast);

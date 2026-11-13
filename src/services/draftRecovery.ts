@@ -6,6 +6,8 @@ import type { NoteRepository } from '../repositories/noteRepository';
 import type { DocumentSession } from '../editor/documentSession';
 import { prepareNote } from './prepareNote';
 import { createMarkdownAnalyzer } from './markdownPreviewClient';
+import { assertSaveReceipt, fixedSaveIntent, sameDocumentBody } from '../domain/documentSnapshot';
+import { resourceId } from '../domain/resourceReferences';
 
 export const nativeDraftPort: DraftPort = {
   list: () => invoke('list_draft_checkpoints'),
@@ -24,7 +26,7 @@ interface RecoveryStateStore {
   ignore(sessionId: string): Promise<void>;
   clear(sessionId: string): Promise<void>;
 }
-const sameDraft = (record: DraftRecord, note: Note) => record.draft.title === note.title && JSON.stringify(record.draft.content) === JSON.stringify(note.content);
+const sameDraft = (record: DraftRecord, note: Note) => sameDocumentBody(record.draft, note);
 const identity = (record: DraftRecord, note: Note) => record.noteId === note.id && record.createdAt === note.createdAt && record.projectId === (note.projectId ?? null);
 const failure = '草稿检查点尚未落盘。最近输入可能只能保留在窗口中；请重试检查点。';
 
@@ -60,7 +62,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
             const receipt = record.pending ? await repository.inspectSave(record.pending) : null;
             const current = await repository.find(record.noteId);
             if (receipt) {
-              if (!identity(record, receipt) || receipt.revision !== record.pending!.revision + 1) throw new Error('Receipt identity mismatch');
+              assertSaveReceipt(record.pending!, receipt, { noteId: record.noteId, createdAt: record.createdAt, projectId: record.projectId });
               record = { ...record, generation: record.generation + 1, pending: null, baseRevision: receipt.revision, committedVersion: record.pending!.version };
               await port.write(record);
             }
@@ -90,8 +92,8 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
       if (!entry || entry.state !== 'retry' || !entry.record.pending) return;
       set({ busy: true, error: null });
       try {
-        const p = entry.record.pending;
-        await port.write(entry.record); // Re-establish the exact durable intent before any write.
+        const p = fixedSaveIntent(entry.record.pending);
+        await port.write({ ...entry.record, pending: p }); // Re-establish the exact durable intent before any write.
         if (!canSubmit()) return;
         if (p.historyRestore) await repository.save(p.id, p.draft, p.revision, p.operationId, p.historyRestore);
         else await repository.save(p.id, p.draft, p.revision, p.operationId);
@@ -164,7 +166,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
      * A later checkpoint is retained verbatim; it is never replaced by the older request. */
     async retryExternal(intent: SaveIntent, sessionId: string, createdAt: string, canSubmit: () => boolean) {
       const receipt = await repository.inspectSave(intent);
-      if (receipt) return;
+      if (receipt) { assertSaveReceipt(intent, receipt, { noteId: intent.id, createdAt, projectId: intent.draft.projectId ?? null }); return; }
       const current = await repository.find(intent.id);
       if (!current || current.deletedAt || current.createdAt !== createdAt || current.revision !== intent.revision ||
         (current.projectId ?? null) !== (intent.draft.projectId ?? null) || attached?.session.sessionId === sessionId || !canSubmit()) return;
@@ -204,24 +206,26 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
     async beforeSubmit(session: DocumentSession, pending: SaveIntent) {
       if (!attached || attached.session !== session) return;
       snapshot(session);
-      attached.record = { ...attached.record, pending: structuredClone(pending) };
+      attached.record = { ...attached.record, pending: fixedSaveIntent(pending) };
       store.setState({ pendingIntent: true });
       await persist(); // Repository must not be called until this completes.
     },
     async confirmed(session: DocumentSession, pending: SaveIntent, note: Note) {
       if (!attached || attached.session !== session) return;
+      const owner = attached;
+      assertSaveReceipt(pending, note, session.identity);
       await port.afterBodyWrite?.();
+      if (attached !== owner) return;
       snapshot(session);
       attached.record = { ...attached.record, pending: null, baseRevision: note.revision, committedVersion: pending.version };
       store.setState({ pendingIntent: false });
       // The DB result is confirmed even if checkpoint acknowledgement fails. A remaining durable
       // intent will be reconciled by its original receipt on restart. Never repeat with a new ID.
       const published = await persist().then(() => true, () => false);
-      const owner = attached;
-      if (published && owner) await port.acknowledge?.(owner.record, pending).catch(() => {
+      if (published) await port.acknowledge?.(owner.record, pending).catch(() => {
         store.setState({ diagnostics: [...new Set([...store.getState().diagnostics, '历史收据确认未完成；原精确收据保守保留。'])] });
       });
-      if (published && owner && owner.record.localVersion === owner.record.committedVersion && session.localVersion === pending.version) {
+      if (published && attached === owner && owner.record.localVersion === owner.record.committedVersion && session.localVersion === pending.version) {
         const generation = owner.record.generation;
         await enqueue(() => port.discard(owner.record.sessionId, generation)).catch(() => {
           store.setState({ diagnostics: [...new Set([...store.getState().diagnostics, '已确认检查点清理未完成，记录仍保留。'])] });
@@ -251,6 +255,6 @@ export async function recoveryResources(record: Pick<DraftRecord, 'draft' | 'not
   try {
     const result = await worker.analyze({ source: record.draft.content.source, noteId: record.noteId, localVersion: record.localVersion, purpose: 'references' });
     if (result.noteId !== record.noteId || result.localVersion !== record.localVersion || !result.analysis.exportTargets || result.analysis.exportTargets.rejected) throw new Error('无法完整核实草稿资源引用');
-    return [...new Set(result.analysis.exportTargets.targets.map(t => /^mosaicmind-resource:([0-9a-f-]{36})$/.exec(t.url)?.[1]).filter((id): id is string => !!id))].sort();
+    return [...new Set(result.analysis.exportTargets.targets.map(t => resourceId(t.url)).filter((id): id is string => id !== null))].sort();
   } finally { worker.dispose(); }
 }

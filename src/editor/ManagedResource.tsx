@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { managedImageLease, saveManagedAttachment } from '../services/resourceResolver';
+import { defaultImagePresentation, imagePresentationStyle, type ImagePresentation } from '../domain/markdownImagePresentation';
 
-export function ManagedImage({ noteId, id, label }: { noteId: string; id: string; label: string }) {
+export function ManagedImage({ noteId, id, label, presentation = defaultImagePresentation }: { noteId: string; id: string; label: string; presentation?: ImagePresentation }) {
   const host = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
@@ -21,8 +22,8 @@ export function ManagedImage({ noteId, id, label }: { noteId: string; id: string
     release.current = dispose;
     return () => { dispose(); if (release.current === dispose) release.current = undefined; };
   }, [noteId, id, visible, attempt]);
-  return <span className="managed-resource-image" ref={host} data-resource-id={id}>
-    {url && !error ? <img src={url} alt={label} decoding="async" onError={() => { release.current?.(); setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。'); }} /> : <span role="status">{error ? `图片不可用：${error}` : '受管图片等待显示 / 读取中…'} · {label} · mosaicmind-resource:{id}</span>}
+  return <span className="managed-resource-image" ref={host} data-resource-id={id} style={imagePresentationStyle(presentation)}>
+    {url && !error ? <img src={url} alt={label} decoding="async" style={{ width: presentation.width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }} onError={() => { release.current?.(); setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。'); }} /> : <span role="status">{error ? `图片不可用：${error}` : '受管图片等待显示 / 读取中…'} · {label} · mosaicmind-resource:{id}</span>}
     {error && <button type="button" onClick={() => setAttempt(value => value + 1)}>重试读取图片</button>}
   </span>;
 }

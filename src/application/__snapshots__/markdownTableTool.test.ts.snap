@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes the bounded table query descriptor independently of legacy envelopes 1`] = `
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+  },
+  "input": "bd6c191f134e5e939d3e255bf3b00865701a776d3b759054d75edb157850ae4a",
+  "name": "markdown_tables_v1",
+  "output": "e650730ed87d084786b670b9ac970f754f416af72437c90da5bfbafd534fda14",
+}
+`;
+
+exports[`freezes the independent table descriptor and rejects injected authority or actions 1`] = `
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "input": "4cb4f338758259cf3cbd7298bbfadbc74a68739fee324631332e9d2e98b3bb13",
+  "name": "markdown_table_v1",
+  "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+}
+`;

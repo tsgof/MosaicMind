@@ -2,7 +2,7 @@
 import sys,os,json,sqlite3,hashlib,pathlib,shutil
 out,app,stage=sys.argv[1:4]
 expected_migration=int(sys.argv[4]) if len(sys.argv)>4 else 14
-assert expected_migration in (14,15)
+assert expected_migration in (14,15,20)
 assert app.startswith('com.mosaicmind.releasesmoke.markdown20261018.t11.run')
 root=pathlib.Path(os.environ['APPDATA'])/app
 expected=json.loads((pathlib.Path(out)/'expected.json').read_text(encoding='utf-8-sig'))

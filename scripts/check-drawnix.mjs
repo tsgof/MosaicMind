@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+const root = 'vendor/drawnix', manifest = JSON.parse(fs.readFileSync(root + '/provenance.json', 'utf8'));
+assert.equal(manifest.version, '0.4.0-0');
+assert.equal(manifest.gitHead, '63584f894de296929280df70405a6d14ba066795');
+for (const [name, hash] of Object.entries(manifest.files)) assert.equal(createHash('sha256').update(fs.readFileSync(root + '/' + name)).digest('hex'), hash, 'Drawnix pinned adapter changed: ' + name);
+const code = fs.readFileSync(root + '/index.mjs', 'utf8');
+for (const hook of ['hostPlugins', 'hostOptions', 'hostManaged', 'hostSelectImage']) assert.ok(code.includes(hook), hook);
+assert.ok(!/from ["'](?:localforage|idb|@plait-board\/(?:markdown|mermaid)-to-drawnix)/.test(code));
+console.log('Pinned Drawnix component, adapter hooks and license hashes verified');

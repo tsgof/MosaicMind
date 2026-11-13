@@ -1,12 +1,13 @@
-import { StateEffect, Transaction, type EditorState, type Extension, type Range } from '@codemirror/state';
-import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
-import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { StateEffect,type EditorState,type Extension,type Range } from '@codemirror/state';
+import type {WidgetType} from '@codemirror/view';
+import { Decoration,EditorView,ViewPlugin,keymap,type DecorationSet,type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
-import { resourceId } from '../domain/resourceReferences';
-import { managedImageLease } from '../services/resourceResolver';
-import { focusMarkdownInput } from './markdownInputFocus';
+import { validCherryColor } from '../services/cherryInlineSyntax';
+import { externalMarkdownUrl,openMarkdownLink } from '../services/markdownLinks';
+import { BulletWidget,ImageWidget,type LiveMarkdownContext,TaskWidget } from './markdownLiveWidgets';
+export type { LiveMarkdownContext,LiveTaskTarget } from './markdownLiveWidgets';
+export { toggleLiveTask } from './markdownLiveWidgets';
 
 type Span = { from: number; to: number };
 export const refreshLiveMarkdown = StateEffect.define<null>();
@@ -48,92 +49,9 @@ export function liveInputRange(state: EditorState): Span {
     to: state.doc.lineAt(Math.max(...ranges.map(range => range.to))).to };
 }
 
-export interface LiveMarkdownContext {
-  noteId: string;
-  /** Session identity, readonly and host composition guards are checked at action time. */
-  current(): boolean;
-  composing(): boolean;
-  nativeInput?(): boolean;
-  notice(message: string): void;
-}
-export interface LiveTaskTarget extends Span { doc: EditorState['doc']; token: string }
-export function toggleLiveTask(view: EditorView, target: LiveTaskTarget, context: LiveMarkdownContext): boolean {
-  if (!context.current() || context.composing() || view.compositionStarted || view.state.readOnly || view.state.doc !== target.doc) return false;
-  const { from, to, token } = target;
-  if (!/^\[[ xX]\]$/.test(token) || view.state.sliceDoc(from, to) !== token) return false;
-  const node = syntaxTree(view.state).resolveInner(from + 1);
-  if (node.name !== 'TaskMarker' || node.from !== from || node.to !== to) return false;
-  view.dispatch({ changes: { from: from + 1, to: from + 2, insert: token[1] === ' ' ? 'x' : ' ' },
-    annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.task')] });
-  return true;
-}
-
-class TaskWidget extends WidgetType {
-  constructor(readonly token: string, readonly context: LiveMarkdownContext, readonly readOnly: boolean) { super(); }
-  override eq(other: TaskWidget) { return this.token === other.token && this.context === other.context && this.readOnly === other.readOnly; }
-  toDOM(view: EditorView) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'cm-live-task';
-    button.setAttribute('role', 'checkbox'); button.setAttribute('aria-checked', String(this.token[1] !== ' '));
-    button.setAttribute('aria-label', '切换任务状态'); button.title = '切换任务状态；方向键可进入源码';
-    button.textContent = this.token[1] === ' ' ? '☐' : '☑';
-    button.disabled = view.state.readOnly;
-    // Resolve the current DOM position, then validate against the current tree.
-    // A detached/retained widget must never act on a coincidentally matching task.
-    const target = () => {
-      if (!view.dom.contains(button)) return null;
-      const from = view.posAtDOM(button);
-      return { from, to: from + 3, token: this.token, doc: view.state.doc };
-    };
-    button.addEventListener('mousedown', event => event.preventDefault());
-    button.addEventListener('click', event => {
-      event.preventDefault(); const value = target(), focused = button.ownerDocument.activeElement === button;
-      if (value && toggleLiveTask(view, value, this.context) && focused) focusMarkdownInput(view);
-    });
-    return button;
-  }
-  override ignoreEvent(event: Event) { return ['mousedown', 'click'].includes(event.type) || event.type === 'keydown' && ['Enter', ' '].includes((event as KeyboardEvent).key); }
-}
-
-/** Fixed, one-line thumbnail: no block widget or async height change from a
- * viewport plugin. Full size reading remains in the independent preview. */
-class ImageWidget extends WidgetType {
-  private leases = new WeakMap<HTMLElement, () => void>();
-  constructor(readonly reference: string, readonly label: string, readonly context: LiveMarkdownContext) { super(); }
-  override eq(other: ImageWidget) { return this.reference === other.reference && this.label === other.label && this.context === other.context; }
-  toDOM(view: EditorView) {
-    const dom = document.createElement('span'); dom.className = 'cm-live-image';
-    const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = `图片：${this.label || '未命名'} · 编辑源码`;
-    edit.title = this.reference; dom.append(edit);
-    const enter = () => {
-      if (!this.context.current() || this.context.composing() || view.compositionStarted || !view.dom.contains(dom)) return;
-      const from = view.posAtDOM(dom);
-      view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from) }); focusMarkdownInput(view);
-    };
-    edit.addEventListener('mousedown', event => event.preventDefault()); edit.addEventListener('click', enter);
-    const id = resourceId(this.reference);
-    if (id && this.context.current()) {
-      const img = document.createElement('img'); img.alt = this.label; img.decoding = 'async'; dom.prepend(img);
-      const release = managedImageLease(this.context.noteId, id, url => {
-        if (this.context.current()) { img.src = url; view.requestMeasure(); }
-      }, message => { edit.title = message; edit.textContent = '图片不可用 · 编辑源码 / 重新进入以重试'; });
-      img.addEventListener('error', () => { release(); img.remove(); edit.title = '图片解码失败；重新进入可重试'; });
-      this.leases.set(dom, release);
-    } else edit.title = `${this.reference}（未启用远程或相邻文件读取）`;
-    return dom;
-  }
-  override destroy(dom: HTMLElement) { this.leases.get(dom)?.(); this.leases.delete(dom); }
-  override ignoreEvent(event: Event) { return ['mousedown', 'click'].includes(event.type) || event.type === 'keydown' && ['Enter', ' '].includes((event as KeyboardEvent).key); }
-}
-
-class BulletWidget extends WidgetType {
-  override eq(other: WidgetType) { return other instanceof BulletWidget; }
-  toDOM() { const span = document.createElement('span'); span.className = 'cm-live-bullet'; span.textContent = '•'; span.setAttribute('aria-hidden', 'true'); return span; }
-  override ignoreEvent() { return false; }
-}
-
 const styled: Record<string, string> = {
   StrongEmphasis: 'cm-live-strong', Emphasis: 'cm-live-em', Strikethrough: 'cm-live-strike', InlineCode: 'cm-live-code',
+  CherrySup: 'cm-live-sup', CherrySub: 'cm-live-sub', CherryHighlight: 'cm-live-highlight', CherryUnderline: 'cm-live-underline',
 };
 
 function opaquePrefix(state: EditorState): number {
@@ -155,6 +73,7 @@ function opaquePrefix(state: EditorState): number {
 export function liveMarkdown(context: LiveMarkdownContext): Extension {
   return [EditorView.editorAttributes.of({ class: 'cm-live-markdown' }), ViewPlugin.fromClass(class {
     decorations: DecorationSet = Decoration.none;
+    cells: DecorationSet = Decoration.none;
     private active: Span[] = [];
     private tree: ReturnType<typeof syntaxTree>;
     private timer: ReturnType<typeof setTimeout> | undefined;
@@ -172,6 +91,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
         return from <= to ? [{ from: this.view.state.doc.lineAt(from).from, to: this.view.state.doc.lineAt(to).to }] : [];
       })));
       const additions: Range<Decoration>[] = [], lines = new Set<string>();
+      const cells: Range<Decoration>[] = [];
       const nativeRange = context.nativeInput?.() ? liveInputRange(state) : null;
       let nodes = 0, characters = 0;
       const active = (span: Span) => this.active.some(range => intersects(range, span));
@@ -207,12 +127,17 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
           if (name === 'Blockquote') lineStyle(node, 'cm-live-quote', clip);
           if (name === 'FencedCode' || name === 'CodeBlock') { lineStyle(node, 'cm-live-fence', clip); }
           if (name === 'Table') lineStyle(node, 'cm-live-table', clip);
-          if (name === 'TableHeader' || name === 'TableRow') {
-            let columns = 0;
-            const header = name === 'TableHeader' ? node : node.parent?.getChild('TableHeader');
-            for (let child = header?.firstChild; child; child = child.nextSibling) if (child.name === 'TableCell') columns++;
-            const grid = columns ? `grid-template-columns: repeat(${columns}, minmax(max-content, 1fr))` : undefined;
-            lineStyle(node, `cm-live-table-row${name === 'TableHeader' ? ' cm-live-table-head' : ''}`, clip, grid);
+          if ((name === 'TableHeader' || name === 'TableRow') && !active(node)) {
+            lineStyle(node, `cm-live-table-row${name === 'TableHeader' ? ' cm-live-table-head' : ''}`, clip);
+            // Highlighted padding can become additional flex items outside the
+            // cells. Hide only the parsed row's gaps, never its source/newline.
+            if (node.from >= clip.from && node.to <= clip.to && node.to <= tree.length) {
+              let position = node.from;
+              for (let child = node.firstChild; child; child = child.nextSibling) {
+                hide(position, child.from); position = child.to;
+              }
+              hide(position, node.to);
+            }
           }
           // An incomplete parse is not a license to infer syntax or hide source.
           if (node.to > tree.length || node.from < clip.from || node.to > clip.to) return;
@@ -222,16 +147,43 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
               if (child && /Mark$/.test(child.name)) hide(child.from, child.to);
             }
           }
+          if (name === 'CherryColor' || name === 'CherrySize') {
+            const header = state.sliceDoc(node.from, node.firstChild?.to ?? node.from);
+            const color = name === 'CherryColor' ? header.slice(2).trim() : '';
+            const style = name === 'CherryColor' && validCherryColor(color) ? `color:${color}` : name === 'CherrySize' ? `font-size:${Number(header.slice(1).trim())}px` : '';
+            if (style) additions.push(Decoration.mark({ attributes: { style } }).range(node.from, node.to));
+            if (!active(node)) for (const child of [node.firstChild, node.lastChild]) if (child?.name === 'CherryMark') hide(child.from, child.to);
+          }
           if (active(node)) return;
-          if (name === 'TableCell') mark(node.from, node.to, 'cm-live-table-cell');
+          if (name === 'TableCell') {
+            const row = node.parent, separator = row?.parent?.getChild('TableDelimiter');
+            const alignments = separator ? state.sliceDoc(separator.from, separator.to).replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|') : [];
+            let column = 0;
+            for (let sibling = row?.firstChild; sibling && sibling.from < node.from; sibling = sibling.nextSibling) {
+              if (sibling.name === 'TableDelimiter' && sibling.from > row!.from) column++;
+            }
+            const alignment = alignments[column]?.trim() ?? '';
+            const textAlign = alignment.endsWith(':') ? alignment.startsWith(':') ? 'center' : 'right' : 'left';
+            // Cell containers must wrap every inline mark (including syntax
+            // highlighting). Ordinary marks may be split at the same bounds.
+            cells.push(Decoration.mark({ class: 'cm-live-table-cell', attributes: { style: `text-align: ${textAlign}` } }).range(node.from, node.to));
+            // GFM unescapes pipes inside cells, including inline code. Keep the
+            // original source and reveal its backslash when the table is active.
+            const value = state.sliceDoc(node.from, node.to);
+            for (const escape of value.matchAll(/\\\|/g)) hide(node.from + escape.index, node.from + escape.index + 1);
+          }
           if (name === 'TableDelimiter') {
             if (node.parent?.name === 'Table') lineStyle(node, 'cm-live-table-separator', clip);
-            else hide(node.from, node.to);
+            else mark(node.from, node.to, 'cm-live-table-delimiter');
           }
           if (name === 'HeaderMark') hide(node.from, Math.min(state.doc.lineAt(node.to).to, node.to + (state.sliceDoc(node.to, node.to + 1) === ' ' ? 1 : 0)));
           if (name === 'QuoteMark') hide(node.from, node.to);
           if (name === 'ListMark') {
-            if (/^[-+*]$/.test(state.sliceDoc(node.from, node.to))) hide(node.from, node.to, new BulletWidget());
+            if (/^[-+*]$/.test(state.sliceDoc(node.from, node.to))) {
+              let depth = 0;
+              for (let ancestor = node.parent; ancestor; ancestor = ancestor.parent) if (ancestor.name === 'BulletList') depth++;
+              hide(node.from, node.to, new BulletWidget(depth > 2 ? '•' : depth > 1 ? '▪' : '◦'));
+            }
             else mark(node.from, node.to, 'cm-live-list-marker');
           }
           if (name === 'HorizontalRule') { lineStyle(node, 'cm-live-rule', clip); hide(node.from, node.to); }
@@ -253,15 +205,27 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
               hide(node.from, node.to, new ImageWidget(state.sliceDoc(url.from, url.to), text.slice(2, end), context)); return false;
             }
           }
+          if (name === 'ImagePresentation') {
+            const image = node.getChild('Image'), url = image?.getChild('URL');
+            if (image && url) {
+              const text = state.sliceDoc(image.from, image.to), label = text.slice(2, text.indexOf(']'));
+              const metadata = state.sliceDoc(image.to + 1, node.to);
+              hide(node.from, node.to, new ImageWidget(state.sliceDoc(url.from, url.to), `${label} · ${metadata} · 缩略图（完整效果见分栏/阅读）`, context)); return false;
+            }
+          }
         } });
         if (characters >= 32_768 || nodes > 3200) break;
       }
       this.decorations = this.decorations.update({
         filter: (from, to) => !ranges.some(range => intersects({ from, to }, range)), add: additions, sort: true,
       });
+      this.cells = this.cells.update({
+        filter: (from, to) => !ranges.some(range => intersects({ from, to }, range)), add: cells, sort: true,
+      });
       this.diagnostics.rebuilds++; this.diagnostics.nodes = nodes;
       let count = 0, widgets = 0;
       this.decorations.between(0, state.doc.length, (_from, _to, value) => { count++; if (value.spec.widget) widgets++; });
+      this.cells.between(0, state.doc.length, () => { count++; });
       this.diagnostics.decorations = count; this.diagnostics.widgets = widgets;
       this.diagnostics.lastMs = performance.now() - started;
       this.diagnostics.maxMs = Math.max(this.diagnostics.maxMs, this.diagnostics.lastMs);
@@ -271,6 +235,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
     update(update: ViewUpdate) {
       const beforeActive = this.active;
       this.decorations = this.decorations.map(update.changes);
+      this.cells = this.cells.map(update.changes);
       if (update.docChanged) {
         let touchesPrefix = false;
         update.changes.iterChangedRanges(from => { if (from <= Math.max(16, this.opaque)) touchesPrefix = true; });
@@ -280,7 +245,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
       this.active = liveActiveRanges(update.state);
       const tree = syntaxTree(update.state);
       if (this.frozen || update.viewportChanged || update.startState.readOnly !== update.state.readOnly || (!update.docChanged && tree !== this.tree)) {
-        this.decorations = Decoration.none; this.rebuild(update.view.visibleRanges); this.frozen = false;
+        this.decorations = Decoration.none; this.cells = Decoration.none; this.rebuild(update.view.visibleRanges); this.frozen = false;
       } else {
         const dirty: Span[] = [];
         if (update.docChanged) update.changes.iterChangedRanges((from, to, fromB, toB) => {
@@ -304,7 +269,9 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
       }, 30);
     }
     destroy() { clearTimeout(this.timer); }
-  }, { decorations: plugin => plugin.decorations }),
+  }, { decorations: plugin => plugin.decorations,
+    provide: plugin => EditorView.outerDecorations.of(view => view.plugin(plugin)?.cells ?? Decoration.none),
+  }),
   keymap.of([{ key: 'Mod-Enter', run: view => !context.composing() && !view.compositionStarted && openLiveLink(view, view.state.selection.main.head, context) }]),
   EditorView.domEventHandlers({
     click(event, view) {

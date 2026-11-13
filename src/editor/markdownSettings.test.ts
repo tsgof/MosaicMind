@@ -2,6 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { appearanceSchema, createMarkdownSettings, defaultAppearance, indentString, markdownSettingsKey } from './markdownSettings';
 
 describe('typed SQLite appearance settings', () => {
+  it('keeps legacy text halos disabled and bounds corrupt halo values', () => {
+    expect(appearanceSchema.parse({ fontSize: 18 }).textHalo).toEqual({ tone: 'off', radius: 6, opacity: 75 });
+    expect(appearanceSchema.parse({ textHalo: { tone: 'url(x)', radius: 99, opacity: -1 } }).textHalo).toEqual({ tone: 'off', radius: 6, opacity: 75 });
+    expect(appearanceSchema.parse({ textHalo: null }).textHalo).toEqual({ tone: 'off', radius: 6, opacity: 75 });
+  });
+  it('keeps older reading settings disabled and bounds malformed plate settings', () => {
+    expect(appearanceSchema.parse({ fontSize: 18 }).readingPlate).toEqual({ tone: 'off', opacity: 80 });
+    expect(appearanceSchema.parse({ readingPlate: { tone: 'url(x)', opacity: -1 } }).readingPlate).toEqual({ tone: 'off', opacity: 80 });
+    expect(appearanceSchema.parse({ readingPlate: null }).readingPlate).toEqual({ tone: 'off', opacity: 80 });
+  });
   it('uses bounded fallback values for corrupt or hostile fields', () => {
     expect(appearanceSchema.parse({ font: 'url(https://evil)', fontSize: 999, wrap: 'yes', width: -1, split: 101, sync: null })).toEqual(defaultAppearance);
   });
@@ -11,6 +21,26 @@ describe('typed SQLite appearance settings', () => {
     const parsed = appearanceSchema.parse({ tabOnList: 'weird', tabAcceptsSuggestion: 'explicit', indentSize: 99, indentSpaces: 'yes', tabMovesFocus: 1 });
     expect(parsed).toMatchObject({ tabOnList: 'demote', indentSize: 2, indentSpaces: true, tabMovesFocus: false });
     expect(parsed).not.toHaveProperty('tabAcceptsSuggestion');
+  });
+  it('rejects remote/path/SVG backgrounds and bounds every effect while loading older settings', () => {
+    for (const image of ['https://example.com/a.png', 'file:///secret.png', 'data:image/svg+xml;base64,AAAA', 'url(javascript:evil)']) {
+      const parsed = appearanceSchema.parse({ backdrop: { image, kind: 'image', blur: 999, tint: -1, saturation: 201, brightness: 0, position: 'url(evil)' }, recentColors: ['var(--evil)'] });
+      expect(parsed.backdrop).toMatchObject({ image: null, blur: 16, tint: 70, saturation: 100, brightness: 100, position: 'center' });
+      expect(parsed.recentColors).toEqual([]);
+    }
+    expect(appearanceSchema.parse({ fontSize: 18 }).backdrop.kind).toBe('none');
+  });
+  it('defaults old settings to hidden code line numbers and persists changes', async () => {
+    let stored: unknown = { fontSize: 18 };
+    const backend = { get: async <T,>() => stored as T, set: async (_key: string, value: unknown) => { stored = structuredClone(value); } };
+    const settings = createMarkdownSettings(async () => backend);
+    await settings.getState().load();
+    expect(settings.getState().value).toMatchObject({ fontSize: 18, codeLineNumbers: false });
+    await settings.getState().change({ codeLineNumbers: true });
+    const reopened = createMarkdownSettings(async () => backend);
+    await reopened.getState().load();
+    expect(reopened.getState().value.codeLineNumbers).toBe(true);
+    expect(appearanceSchema.parse({ codeLineNumbers: 'yes' }).codeLineNumbers).toBe(false);
   });
   it('does not allow asynchronous loading to overwrite an already applied setting', async () => {
     let resolve!: (value: null) => void;

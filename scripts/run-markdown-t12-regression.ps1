@@ -22,6 +22,7 @@ $configPath = Join-Path $evidencePath 'tauri-isolated.json'
 $previousArguments = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 $previousSmokePid = $env:MOSAICMIND_SMOKE_PID
 $previousSmokeExecutable = $env:MOSAICMIND_SMOKE_EXECUTABLE
+$previousSmokeStartedAt = $env:MOSAICMIND_SMOKE_STARTED_AT
 $previousMarkdownFixture = $env:MOSAICMIND_MARKDOWN_PICK_FIXTURE
 $previousResourceFixture = $env:MOSAICMIND_RESOURCE_PICK_FIXTURE
 $previousResourceSaveFixture = $env:MOSAICMIND_RESOURCE_SAVE_FIXTURE
@@ -42,6 +43,7 @@ function Start-SmokeApp {
   $processes.Add([ordered]@{ pid = $process.Id; startedAt = $process.StartTime.ToString('o') })
   $env:MOSAICMIND_SMOKE_PID = "$($process.Id)"
   $env:MOSAICMIND_SMOKE_EXECUTABLE = $smokeExecutable
+  $env:MOSAICMIND_SMOKE_STARTED_AT = $process.StartTime.ToString('o')
   return $process
 }
 function Assert-SmokeIdentity($process) {
@@ -111,6 +113,7 @@ try {
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousArguments
   $env:MOSAICMIND_SMOKE_PID = $previousSmokePid
   $env:MOSAICMIND_SMOKE_EXECUTABLE = $previousSmokeExecutable
+  $env:MOSAICMIND_SMOKE_STARTED_AT = $previousSmokeStartedAt
   $env:MOSAICMIND_MARKDOWN_PICK_FIXTURE = $previousMarkdownFixture
   $env:MOSAICMIND_RESOURCE_PICK_FIXTURE = $previousResourceFixture
   $env:MOSAICMIND_RESOURCE_SAVE_FIXTURE = $previousResourceSaveFixture

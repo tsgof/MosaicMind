@@ -3,9 +3,30 @@ import { describe, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { convertMarkdownExport, markdownExportFormats } from './markdownFormatExport';
 import fixture from '../../docs/verification/fixtures/markdown-format-test.md?raw';
+import fullSuite from '../../markdown-test-suite.md?raw';
 
 describe('permissive-license Markdown export formats', () => {
+  it('exports image presentation as safe placeholders without reading resource bytes', async () => {
+    const source = ':image[![说明](mosaicmind-resource:12345678-1234-1234-1234-123456789abc)]{width="320px" align="center"}';
+    for (const format of ['html', 'html-plain'] as const) {
+      const html = new TextDecoder().decode((await convertMarkdownExport(source, '图片尺寸', format)).data);
+      const document = new DOMParser().parseFromString(html, 'text/html');
+      const placeholder = [...document.querySelectorAll('span')].find(node => node.textContent?.includes('图片未加载'));
+      expect(placeholder?.style.width).toBe('320px'); expect(placeholder?.style.marginLeft).toBe('auto'); expect(placeholder?.style.marginRight).toBe('auto');
+      expect(document.querySelector('img')).toBeNull(); expect(placeholder?.textContent).toContain('mosaicmind-resource:');
+    }
+  });
   const source = fixture;
+  it('exports both hard breaks from the full Markdown test suite', async () => {
+    for (const format of ['html', 'html-plain'] as const) {
+      const html = new TextDecoder().decode((await convertMarkdownExport(fullSuite, '换行验收', format)).data);
+      const document = new DOMParser().parseFromString(html, 'text/html');
+      for (const label of ['硬换行测试（行尾两个空格）：', '反斜杠硬换行：']) {
+        const paragraph = [...document.querySelectorAll('p')].find(node => node.textContent?.startsWith(label));
+        expect(paragraph?.querySelectorAll('br'), format + ': ' + label).toHaveLength(1);
+      }
+    }
+  });
   it('exports sanitized styled and unstyled HTML with GFM tables', async () => {
     const styled = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html')).data);
     const plain = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html-plain')).data);

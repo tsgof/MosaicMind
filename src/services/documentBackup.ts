@@ -18,6 +18,7 @@ const analyzeRecord: Analyze = async (raw, noteId, index) => {
 };
 const message = (error: unknown) => typeof error === 'string' ? error : error instanceof Error ? error.message : '备份任务失败，请核对原任务后重试。';
 interface BackupState {
+  formatVersion: number;
   busy: boolean; id: string | null; mode: 'create' | 'restore' | null; phase: string;
   summary: BackupSummary | null; completed: number; error: string | null; cancelled: boolean;
   restores: RestoreResult[]; pendingConfirmation: boolean; confirmed: boolean;
@@ -65,6 +66,7 @@ export function createDocumentBackup(port: DocumentBackupPort, analyze: Analyze 
       set({ phase: 'restored', restores: [...get().restores.filter(r => r.id !== id), result], pendingConfirmation: false });
     };
     return {
+      formatVersion: port.formatVersion ?? 3,
       busy: false, id: null, mode: null, phase: 'idle', summary: null, completed: 0, error: null, cancelled: false,
       restores: [], pendingConfirmation: false, confirmed: false,
       progress: (id, phase) => { if (id === get().id && get().busy) set({ phase }); },

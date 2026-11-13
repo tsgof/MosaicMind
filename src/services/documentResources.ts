@@ -31,8 +31,8 @@ export const nativeResourceFiles: ResourceFiles = {
   discard: id => invoke('discard_document_resource', { id }),
   release: (ids, tokens) => invoke('release_document_resources', { ids, tokens }),
 };
-export interface ResourceTarget { noteId: string; projectId: string | null; title: string }
-export interface ResourceEditor { noteId: string; insert(resources: ResourceReceipt[]): boolean }
+export interface ResourceTarget { noteId: string; projectId: string | null; title: string; sessionId: string }
+export interface ResourceEditor { noteId: string; sessionId: string; insert(resources: ResourceReceipt[]): boolean }
 export type ResourceStatus = '待确认' | '准备中' | '关联中' | '核实中' | '就绪' | '已插入草稿' | '失败' | '未确认' | '已取消';
 export interface ResourceItem extends SelectedResource {
   id: string; status: ResourceStatus; bytes: number; request?: ResourceRequest | undefined; receipt?: ResourceReceipt;
@@ -67,6 +67,13 @@ export function createResourceTasks(backend: ResourceBackend | undefined, curren
         status: '待确认', ...(item.error || item.size <= 0 || item.size > RESOURCE_LIMITS.fileBytes ? { status: '失败' as const, stage: '策略/授权', problem: item.error ?? '策略拒绝：空文件或单文件超过 8 MiB。' } : {}) })) });
     };
     const verify = async (item: ResourceItem, receipt: ResourceReceipt) => {
+      const request = item.request ?? get().items.find(candidate => candidate.id === item.id)?.request;
+      if (!request || receipt.id !== request.id || receipt.noteId !== request.noteId ||
+        receipt.name !== request.file.name || receipt.image !== (request.file.kind === 'image') ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(receipt.assetId)) {
+        update(item.id, { status: '未确认', stage: '数据库', problem: '资源回执与原固定请求不匹配；保留原任务，请核实重试。' });
+        return;
+      }
       update(item.id, { status: '核实中', receipt });
       try { await files.verify(receipt.noteId, receipt.id); update(item.id, { status: '就绪', receipt, problem: undefined }); }
       catch (error) { update(item.id, { status: '失败', stage: '资源核实', receipt, problem: reason(error) }); }
@@ -146,7 +153,8 @@ export function createResourceTasks(backend: ResourceBackend | undefined, curren
       },
       insert: () => {
         const target = get().target, editor = get().editor, now = current();
-        if (blocked() || !target || !editor || now?.noteId !== target.noteId || editor.noteId !== target.noteId) { set({ error: '目标文档已切换或不可编辑。资源保留在原文档；请打开目标文档后，在当前光标处明确插入。' }); return; }
+        if (blocked() || !target || !editor || now?.noteId !== target.noteId || now.projectId !== target.projectId ||
+          editor.noteId !== target.noteId || editor.sessionId !== now.sessionId) { set({ error: '目标文档或编辑会话已切换或不可编辑。资源保留在原文档；请打开目标文档后，在当前光标处明确插入。' }); return; }
         const ready = get().items.filter(item => item.status === '就绪' && item.receipt);
         if (!ready.length) return;
         if (!editor.insert(ready.map(item => item.receipt!))) { set({ error: '当前编辑器只读、处于预览或组合输入期间。请返回源码并结束输入，再确认插入。' }); return; }

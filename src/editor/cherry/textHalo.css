@@ -1,0 +1,24 @@
+.appearance-text-halo { display: grid; gap: 12px; }
+
+/* Native text-shadow paints a soft glyph-shaped backing without duplicating text,
+   changing layout or filtering foreground text, images, carets and selection. */
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-text-halo] {
+  --halo-bg: var(--plate-bg, var(--reading-theme-bg));
+  --halo-paint: color-mix(in srgb, var(--halo-bg) var(--text-halo-opacity), transparent);
+  --halo-shadow: 0 0 calc(var(--text-halo-radius) / 2) var(--halo-paint),
+    0 0 var(--text-halo-radius) var(--halo-paint), 0 0 var(--text-halo-radius) var(--halo-paint);
+}
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-text-halo="light"] { --halo-bg: #f5f7f6; }
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-text-halo="dark"] { --halo-bg: #182322; }
+.markdown-panes[data-text-halo] :is(.cm-content, .markdown-native-input, .markdown-preview-body),
+.markdown-document[data-text-halo] > .title-input,
+.appearance-backdrop-preview[data-text-halo] > div { text-shadow: var(--halo-shadow); }
+
+/* Explicit background text tone takes precedence over the app theme in auto mode. */
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-text-halo="auto"][data-tone="light"]:not([data-reading-plate]) { --halo-bg: #182322; }
+:is(.markdown-document, .markdown-panes, .appearance-backdrop-preview)[data-text-halo="auto"][data-tone="dark"]:not([data-reading-plate]) { --halo-bg: #f5f7f6; }
+@media (forced-colors: active) {
+  .markdown-panes[data-text-halo] :is(.cm-content, .markdown-native-input, .markdown-preview-body),
+  .markdown-document[data-text-halo] > .title-input,
+  .appearance-backdrop-preview[data-text-halo] > div { text-shadow: none; }
+}

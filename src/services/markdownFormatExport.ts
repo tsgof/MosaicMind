@@ -1,12 +1,12 @@
-import type { Element, Root as HastRoot, RootContent, Text } from 'hast';
-import type { RootContent as MarkdownNode } from 'mdast';
-import type * as Docx from 'docx';
-import type { Paragraph, Table } from 'docx';
-import { analyzeMarkdown } from './markdownPipeline';
-import { renderMermaidDataUrl, renderMermaidSvg } from './mermaidRender';
-import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from './markdownMath';
+import type { Element,Root as HastRoot,RootContent,Text } from 'hast';
 import katexCss from 'katex/dist/katex.min.css?raw';
-
+import type { RootContent as MarkdownNode } from 'mdast';
+import { cherryStyle } from './cherryStyles';
+import { docxBlocks } from './markdownDocxExport';
+import { isMathRoot,mathClass,mathStyle,mathSvgAttributes,mathTags } from './markdownMath';
+import { analyzeMarkdown } from './markdownPipeline';
+import { escapeHtml,latex,markdownText,opml,outline,rtf } from './markdownTextExport';
+import { renderMermaidDataUrl,renderMermaidSvg } from './mermaidRender';
 
 export const markdownExportFormats = [
   { id: 'html', label: 'HTML', extension: 'html' },
@@ -24,11 +24,9 @@ export const markdownExportFormats = [
 ] as const;
 export type MarkdownExportFormat = (typeof markdownExportFormats)[number]['id'];
 type Node = RootContent | Text;
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const escapeXml = (s: string) => escapeHtml(s);
-const tableCss = 'table{width:100%;table-layout:auto;border-collapse:collapse}th,td{padding:.4rem .5rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
+const tableCss = 'table{width:100%;table-layout:auto;border-collapse:collapse}th,td{padding:.35rem .4rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}th:first-child,td:first-child{min-width:3em}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
 const extensionCss = '.markdown-alert{margin:1em 0;padding:8px 12px;border-left:3px solid #376da6;background:#f2f6fa}.markdown-alert-tip{border-color:#26734d}.markdown-alert-important{border-color:#8056a5}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400}.footnotes{border-top:1px solid #9aa;margin-top:2em;font-size:.9em}.katex-display{overflow-x:auto;overflow-y:hidden}.markdown-mermaid img{max-width:100%;height:auto}.markdown-mermaid{margin:1em 0;text-align:center}.markdown-render-error{color:#a12626}';
+const rasterExportCss = 'article>*:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.25em 0 .5em;break-after:avoid}h1{font-size:1.8em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.7em 0}blockquote{margin:1em 0;padding:.1em 0 .1em 12px;border-left:3px solid #587eaa;color:#46515b}ul,ol{padding-left:1.6em}li{margin:.18em 0}hr{border:0;border-top:1px solid #aeb7be;margin:1.5em 0}a{color:#285eaa;text-decoration:underline}code{font-family:Consolas,"Microsoft YaHei",monospace;font-size:.9em;background:#f0f2f4;padding:1px 3px;border-radius:2px}pre{margin:1em 0;padding:9px 10px;background:#f1f3f5;border:1px solid #d9dee3;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{padding:0;background:transparent;border-radius:0;font-size:.92em}.preview-language{padding:3px 10px;background:#e9edf1;color:#53606b;font-size:.8em;border-bottom:1px solid #d9dee3}.preview-code{margin:1em 0;border:1px solid #d9dee3;border-radius:3px;background:#f1f3f5;overflow:hidden}.preview-code pre{margin:0;border:0;border-radius:0}.task-list-item{list-style:none}input[type=checkbox]{margin-right:.45em}th{background:#eef1f3;font-weight:600}.markdown-alert> :first-child{margin-top:0}.markdown-alert> :last-child{margin-bottom:0}.markdown-alert-note{border-color:#376da6;background:#f1f5fa}.markdown-alert-tip{border-color:#26734d;background:#f0f7f2}.markdown-alert-important{border-color:#8056a5;background:#f6f2f9}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400;background:#fbf6eb}.hljs-keyword,.hljs-literal{color:#8056a5}.hljs-string,.hljs-attr{color:#176b45}.hljs-number,.hljs-title{color:#9b6400}.hljs-comment{color:#64717d}.md-image-placeholder{display:inline-block;padding:5px 7px;border:1px dashed #aeb7be;color:#64717d;font-size:.85em}.footnotes{padding-top:.7em}';
 const mathFonts = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
 function mathExportCss(body: string): string {
   if (!body.includes('class="katex')) return '';
@@ -70,20 +68,16 @@ async function staticHtml(body: string): Promise<string> {
   await renderMermaidBlocks(host);
   return host.innerHTML;
 }
-const markdownText = (node: MarkdownNode): string =>
-  'value' in node
-    ? String(node.value)
-    : 'children' in node
-      ? node.children.map((child) => markdownText(child as MarkdownNode)).join('')
-      : '';
 function htmlNode(node: Node, inMath = false): string {
   if (node.type === 'text') return escapeHtml(node.value);
   if (node.type !== 'element') return '';
   const el = node as Element, tag = el.tagName, properties = el.properties;
   inMath ||= isMathRoot(properties);
   const body = el.children.map(child => htmlNode(child as Node, inMath)).join('');
-  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|aside)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
+  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|sub|mark|u|aside|div|nav)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
   const attributes: Record<string, string> = {};
+  const cherryStyles = Object.entries(cherryStyle(properties)).map(([name, value]) => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ':' + value).join(';');
+  if (cherryStyles) attributes.style = cherryStyles;
   if (tag === 'a') attributes.href = String(properties.href ?? '');
   if (typeof properties.id === 'string') attributes.id = properties.id;
   if (typeof properties.ariaLabel === 'string') attributes['aria-label'] = properties.ariaLabel;
@@ -103,117 +97,21 @@ function htmlNode(node: Node, inMath = false): string {
   if (tag === 'hr' || tag === 'br') return '<' + tag + '>';
   return '<' + tag + attrs + '>' + body + '</' + tag + '>';
 }
-function rtf(s: string) {
-  let out = '';
-  for (const c of s) {
-    const n = c.codePointAt(0)!;
-    out +=
-      c === '\\' || c === '{' || c === '}'
-        ? `\\${c}`
-        : c === '\n'
-          ? '\\par\n'
-          : n > 127
-            ? Array.from(c, (unit) => {
-                const value = unit.charCodeAt(0);
-                return `\\u${value > 32767 ? value - 65536 : value}?`;
-              }).join('')
-            : c;
-  }
-  return `{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Segoe UI;}}\\f0\n${out}}`;
-}
-function latex(s: string) {
-  return s.replace(
-    /[\\&%$#_{}~^]/g,
-    (c) =>
-      ({
-        '\\': '\\textbackslash{}',
-        '&': '\\&',
-        '%': '\\%',
-        $: '\\$',
-        '#': '\\#',
-        _: '\\_',
-        '{': '\\{',
-        '}': '\\}',
-        '~': '\\textasciitilde{}',
-        '^': '\\textasciicircum{}',
-      })[c]!,
-  );
-}
-function outline(nodes: readonly MarkdownNode[], depth = 0): string {
-  return nodes
-    .flatMap((node) => {
-      if (node.type === 'heading') {
-        const title = markdownText(node);
-        return [`${title}\n${'='.repeat(Math.max(1, Array.from(title).length))}`];
-      }
-      if (node.type === 'paragraph') return [markdownText(node)];
-      if (node.type === 'code') return [`::\n\n  ${node.value.replace(/\n/g, '\n  ')}`];
-      if (node.type === 'list')
-        return node.children.flatMap((item) => [`${'  '.repeat(depth)}- ${markdownText(item)}`]);
-      if (node.type === 'blockquote')
-        return [
-          markdownText(node)
-            .split('\n')
-            .map((line) => `  ${line}`)
-            .join('\n'),
-        ];
-      return [];
-    })
-    .join('\n');
-}
-function opml(nodes: readonly MarkdownNode[]): string {
-  const rows = nodes
-    .filter((node) => node.type === 'heading' || node.type === 'list' || node.type === 'paragraph')
-    .map((node) => {
-      if (node.type === 'heading') return `<outline text="${escapeXml(markdownText(node))}"/>`;
-      if (node.type === 'paragraph') return `<outline text="${escapeXml(markdownText(node))}"/>`;
-      if (node.type !== 'list') return '';
-      return `<outline>${node.children.map((item) => `<outline text="${escapeXml(markdownText(item))}"/>`).join('')}</outline>`;
-    })
-    .join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0"><head><title>Markdown export</title></head><body>${rows}</body></opml>`;
-}
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
-
-type DocxApi = typeof Docx;
-function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boolean; italics?: boolean; strike?: boolean } = {}): InstanceType<DocxApi['TextRun']>[] {
-  if (node.type === 'text') return [new api.TextRun({ text: node.value, ...style })];
-  if ('children' in node) {
-    const next = { ...style, ...(node.type === 'strong' ? { bold: true } : {}), ...(node.type === 'emphasis' ? { italics: true } : {}), ...(node.type === 'delete' ? { strike: true } : {}) };
-    return node.children.flatMap((child) => docxRuns(child as MarkdownNode, api, next));
-  }
-  return 'value' in node ? [new api.TextRun({ text: String(node.value), ...style })] : [];
-}
-
-function docxBlocks(nodes: readonly MarkdownNode[], api: DocxApi): (Paragraph | Table)[] {
-  return nodes.flatMap((node): (Paragraph | Table)[] => {
-    if (node.type === 'heading') {
-      const heading = [api.HeadingLevel.HEADING_1, api.HeadingLevel.HEADING_2, api.HeadingLevel.HEADING_3, api.HeadingLevel.HEADING_4, api.HeadingLevel.HEADING_5, api.HeadingLevel.HEADING_6][node.depth - 1] ?? api.HeadingLevel.HEADING_1;
-      return [new api.Paragraph({ heading, children: docxRuns(node, api) })];
-    }
-    if (node.type === 'paragraph') return [new api.Paragraph({ children: docxRuns(node, api) })];
-    if (node.type === 'code') return [new api.Paragraph({ style: 'No Spacing', children: [new api.TextRun({ text: node.value, font: 'Consolas' })] })];
-    if (node.type === 'blockquote') return node.children.flatMap((child) => {
-      const item = child as MarkdownNode;
-      return item.type === 'paragraph' ? [new api.Paragraph({ indent: { left: 720 }, children: docxRuns(item, api) })] : docxBlocks([item], api);
-    });
-    if (node.type === 'list') return node.children.flatMap((item, index) => [new api.Paragraph({ ...(node.ordered ? {} : { bullet: { level: 0 } }), children: [...(node.ordered ? [new api.TextRun(`${index + 1}. `)] : []), ...docxRuns(item as MarkdownNode, api)] })]);
-    if (node.type === 'table') return [new api.Table({ width: { size: 100, type: api.WidthType.PERCENTAGE }, rows: node.children.map((row) => new api.TableRow({ children: row.children.map((cell) => new api.TableCell({ children: [new api.Paragraph({ children: docxRuns(cell as MarkdownNode, api) })] })) })) })];
-    if (node.type === 'thematicBreak') return [new api.Paragraph({ children: [new api.TextRun('────────────────')] })];
-    return [];
-  });
-}
 
 async function renderDocument(source: string, title: string, format: 'pdf' | 'png'): Promise<MarkdownExportArtifact> {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
   if (typeof document === 'undefined') throw new Error('图像与 PDF 导出需要桌面文档环境。');
   const analysis = analyzeMarkdown(source);
   const host = document.createElement('article');
+  const hasDocumentHeading = analysis.ast.children.some((node) => node.type === 'heading' && node.depth === 1);
   host.lang = 'zh-CN';
-  host.style.cssText = 'position:fixed;left:-100000px;top:0;width:794px;padding:48px;box-sizing:border-box;background:#fff;color:#202a2a;font:16px/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
-  host.innerHTML = `<h1>${escapeHtml(title)}</h1>${analysis.tree.children.map((node) => htmlNode(node as Node)).join('')}`;
+  host.style.cssText = format === 'png'
+    ? 'position:fixed;left:-100000px;top:0;width:320px;padding:10px;box-sizing:border-box;background:#fff;color:#202a2a;font:12px/1.6 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere'
+    : 'position:fixed;left:-100000px;top:0;width:794px;padding:48px;box-sizing:border-box;background:#fff;color:#202a2a;font:16px/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
+  host.innerHTML = `${!hasDocumentHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${analysis.tree.children.map((node) => htmlNode(node as Node)).join('')}`;
   const tableStyle = document.createElement('style');
-  tableStyle.textContent = tableCss + extensionCss + mathExportCss(host.innerHTML);
+  tableStyle.textContent = rasterExportCss + tableCss + extensionCss + mathExportCss(host.innerHTML);
   host.prepend(tableStyle);
   document.body.append(host);
   try {

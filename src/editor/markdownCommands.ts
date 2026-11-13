@@ -23,7 +23,7 @@ const annotate = (spec: TransactionSpec): TransactionSpec => ({ ...spec, scrollI
   annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.format')] });
 
 /** Local changes only. Source history records the corresponding original line separators. */
-export function markdownCommand(id: MarkdownCommand): StateCommand {
+export function markdownCommand(id: MarkdownCommand, headingLevel?: number): StateCommand {
   return ({ state, dispatch }) => {
     if (state.readOnly) return false;
     if (['heading', 'quote', 'ordered', 'bullet', 'task', 'rule', 'fence'].includes(id)) {
@@ -73,7 +73,7 @@ export function markdownCommand(id: MarkdownCommand): StateCommand {
             continue;
           }
           const marker = id === 'heading' ? /^(#{1,6})[ \t]+/.exec(body) : /^(?:[-+*]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?/.exec(body);
-          const replacement = id === 'heading' ? '#'.repeat(marker ? marker[1]!.length % 6 + 1 : 1) + ' ' : id === 'ordered' ? `${++number}. ` : id === 'task' ? '- [ ] ' : '- ';
+          const replacement = id === 'heading' ? '#'.repeat(headingLevel ?? (marker ? marker[1]!.length % 6 + 1 : 1)) + ' ' : id === 'ordered' ? `${++number}. ` : id === 'task' ? '- [ ] ' : '- ';
           changes.push({ from, to: from + (marker?.[0].length ?? 0), insert: replacement });
         }
       }

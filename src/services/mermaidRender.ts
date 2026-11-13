@@ -36,9 +36,17 @@ export async function renderMermaidSvg(source: string): Promise<string> {
   if (source.length > maxDiagramCharacters) throw new Error('Mermaid 图表超过 32 KiB，已保留源码。');
   mermaidReady ??= loadMermaid();
   const mermaid = await mermaidReady;
-  const { svg } = await mermaid.render(`mosaicmind-diagram-${++nextRenderId}`, source);
-  if (svg.length > 1_500_000) throw new Error('Mermaid 图表输出超过 1.5 MiB，已保留源码。');
-  return sanitizeMermaidSvg(svg);
+  const id = `mosaicmind-diagram-${++nextRenderId}`;
+  try {
+    const { svg } = await mermaid.render(id, source);
+    if (svg.length > 1_500_000) throw new Error('Mermaid 图表输出超过 1.5 MiB，已保留源码。');
+    return sanitizeMermaidSvg(svg);
+  } finally {
+    // Mermaid can leave its temporary error diagram outside the React host.
+    // Remove only the elements belonging to this particular render request.
+    document.getElementById('d' + id)?.remove();
+    document.getElementById(id)?.remove();
+  }
 }
 
 export async function renderMermaidDataUrl(source: string): Promise<string> {

@@ -1,0 +1,15 @@
+.markdown-image-editor { flex: 0 1 auto; min-height: 0; max-height: 55vh; overflow: auto; padding: 12px 16px; background: var(--surface); border-block: 1px solid var(--border); color: var(--text); }
+.image-editor-heading, .image-editor-controls, .image-editor-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.image-editor-heading > select { max-width: min(420px, 100%); min-width: 0; flex: 1; }
+.image-editor-heading > span, .image-editor-hint { color: var(--muted); font-size: 12px; }
+.image-editor-hint { margin: 8px 0; }
+.markdown-image-editor :is(button,select,input) { min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--panel); }
+.markdown-image-editor input { width: 100px; }
+.image-editor-controls label { display: flex; align-items: center; gap: 6px; }
+.markdown-image-editor button:disabled { opacity: .45; cursor: default; }
+.markdown-image-editor button:not(:disabled):hover { background: var(--hover); }
+.markdown-image-editor :is(button,select,input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.image-editor-preview { margin-block: 12px; padding: 8px; max-height: 22vh; overflow: auto; border: 1px solid var(--border); background: var(--panel); }
+.image-editor-footer > button:first-child { border-color: var(--accent); }
+.preview-image-edit { display: inline-block; margin: 4px 8px; min-height: 28px; padding: 3px 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
+@media (max-width:600px) { .markdown-image-editor { padding: 10px; max-height: 60vh; } }

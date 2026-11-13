@@ -4,7 +4,9 @@ MosaicMind 定位为**本地优先、多元化的文档处理瑞士军刀**：�
 
 目标能力包括 **LaTeX 文档、Markdown（MD）文档、架构图、流程图、思维导图、时间线、泳道图和视觉化总结**；能力范围与现有/待开发边界统一见 [PRODUCT](docs/PRODUCT.md#多元文档能力范围)。现有基础包括 Markdown/旧富文本、独立导图、知识时间线与画布，以及可审核且带证据的 AI 分析。
 
-技术栈为 Tauri 2、React、TypeScript、CodeMirror/TipTap、SQLite；当前版本 **0.1.1，暂不可发布**。
+技术栈为 Tauri 2、React、TypeScript、Cherry/CodeMirror、TipTap、SQLite；当前版本 **0.1.1，暂不可发布**。
+
+开发原则：**积极借鉴 GitHub 上开源、商业可用的项目，不重复造轮子，而是借鉴、升级与组合已有轮子**。选型优先复用成熟实现与其许可条款兼容的代码，在既有能力上做适配、增强与组合，仅在没有合适轮子时自研，并说明理由。
 
 开发先读 [当前状态](docs/STATUS.md)，再按[文档目录](docs/README.md)查阅：
 
@@ -25,3 +27,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-checks.ps1 -Full
 ```
 
 开发约定见 [AGENTS.md](AGENTS.md)。以当前代码和可运行测试为事实来源；原始证据与旧稿按需恢复，不进入日常检索。
+
+图示白板已接入固定版本 Drawnix，提供独立文档、宿主保存/资源与 AI/MCP 入口；实现边界、验证和待验项见 [白板专项](docs/verification/whiteboards.md)。旧独立导图和 Markdown 不自动转换。

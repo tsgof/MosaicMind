@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes separate image tool descriptors without extending legacy envelopes 1`] = `
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "input": "8e695388200e566eb6036d265eebbc0e096f5768f95f4393c53a8052d3003540",
+  "name": "markdown_image_v1",
+  "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+}
+`;
+
+exports[`freezes separate image tool descriptors without extending legacy envelopes 2`] = `
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+  },
+  "input": "bd6c191f134e5e939d3e255bf3b00865701a776d3b759054d75edb157850ae4a",
+  "name": "markdown_images_v1",
+  "output": "c05847723b29fbc3d3674279ba59e4c444b1ebc5fd610659ea2513d786847a8f",
+}
+`;

@@ -1,3 +1,4 @@
+export { restartOrganizationChecks } from './markdown-t6-restart.mjs';
 // Extends the same isolated Release harness. SQL fixtures are explicitly preparation,
 // never counted as UI creation, organization, deletion or restoration.
 export async function organizationChecks(ctx) {
@@ -86,7 +87,7 @@ export async function organizationChecks(ctx) {
   await evaluate(`[...document.querySelectorAll('dialog button')].find(n=>n.textContent==='移到回收站').click()`); await until(`!document.querySelector('.title-input')`);
   await button('回收站'); await settled(); await openTitle(uiTitle);
   check('T6 actual trash list opens the UI-created Markdown as read-only', await evaluate(`document.querySelector('.title-input').readOnly && document.querySelector('.cm-content').getAttribute('contenteditable')==='false'`));
-  await button('恢复笔记'); await until(`!document.querySelector('.title-input')`); await button('我的笔记'); await settled(); await openTitle(uiTitle);
+  await button('恢复笔记'); await until(`!document.querySelector('.title-input')`); await button('全部文档'); await settled(); await openTitle(uiTitle);
   check('T6 UI restoration preserves source, format, folder and favorite', JSON.parse((await rows('SELECT content_json FROM notes WHERE id=$1', [ui.id]))[0].content_json).source === 'T6 UI 已保存 English 中文 🧩 %_\\' && (await rows('SELECT folder_id,favorite FROM note_organization WHERE note_id=$1', [ui.id]))[0].folder_id === folderId);
   for (const query of ['中文', '🧩', '%_', '\\', 'english', '   ']) {
     await search(query);
@@ -163,16 +164,4 @@ export async function organizationChecks(ctx) {
   return { mainId, legacyId, uiId: ui.id, uiTitle, folderId, projectId, projectFolderId, projectNoteId: projectNote.id, metadata, folders,
     preparedFixtures: { pagination: sampleIds, damaged: { id: badId, raw: badJson } },
     uiCreated: [ui.id, projectNote.id], uiDeletedAndRestored: ui.id };
-}
-
-export async function restartOrganizationChecks({ evaluate, check, rows, input, until, screenshot, expected }) {
-  check('T6 organization relations survive genuine process restart', JSON.stringify(await rows('SELECT note_id,folder_id,favorite FROM note_organization ORDER BY note_id')) === JSON.stringify(expected.metadata));
-  check('T6 folders, names, project scope and soft deletion survive restart', JSON.stringify(await rows('SELECT id,project_id,parent_id,name,deleted_at FROM folders ORDER BY id')) === JSON.stringify(expected.folders));
-  check('T6 restarted UI actually selects persisted folder for main document', await evaluate(`document.querySelector('select[aria-label="当前文档文件夹"]').value===${JSON.stringify(expected.folderId)} && document.querySelector('.current-organization button').getAttribute('aria-pressed')==='true'`));
-  check('T6 UI-created restored note remains live in SQLite', (await rows('SELECT deleted_at FROM notes WHERE id=$1', [expected.uiId]))[0].deleted_at === null);
-  check('T6 corrupted raw record stays unchanged across restart', (await rows('SELECT content_json FROM notes WHERE id=$1', [expected.preparedFixtures.damaged.id]))[0].content_json === expected.preparedFixtures.damaged.raw);
-  await input('.search-field input', 'T6 UI 中文');
-  await until(`document.querySelector('.note-list')?.getAttribute('aria-busy')==='false' && document.querySelectorAll('.note-list-item').length===1`);
-  check('T6 saved UI-created content is searchable after restart', await evaluate(`document.querySelector('.note-list-item').textContent.includes('Markdown') && document.querySelector('.note-list-item').textContent.includes('已保存 r')`));
-  await screenshot('25-t6-restarted-organization');
 }

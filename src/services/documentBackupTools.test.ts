@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDocumentBackup } from './documentBackup';
-import { createDocumentBackupTools, type BackupAuthorization } from './documentBackupTools';
+import { createDocumentBackupTools, createDocumentBackupToolsV2, type BackupAuthorization } from './documentBackupTools';
 import { backupSummarySchema, type DocumentBackupPort } from '../domain/documentBackup';
 
 function fixture() {
@@ -15,6 +15,18 @@ function fixture() {
   return { port, store, auth, tools: createDocumentBackupTools(store, () => auth) };
 }
 describe('shared backup MCP application adapter', () => {
+  it('keeps the original v1 descriptor free of whiteboard fields and routes v4 through v2 only', async () => {
+    const { store, port, auth, tools } = fixture(); auth.scopes = ['backup:read', 'backup:restore', 'backup:create'];
+    const descriptor = await tools.handle('tools/list');
+    expect(JSON.stringify(descriptor)).not.toContain('"whiteboards"'); expect(JSON.stringify(descriptor)).not.toContain('"whiteboardHistory"');
+    store.setState({ formatVersion: 4 });
+    expect(await tools.run({ action: 'start', mode: 'create' })).toMatchObject({ version: 1, summary: null, error: { code: 'failed' } }); expect(port.begin).not.toHaveBeenCalled();
+    const v2 = createDocumentBackupToolsV2(store, () => auth);
+    await v2.run({ action: 'start', mode: 'restore' }); await vi.waitFor(() => expect(store.getState().phase).toBe('ready'));
+    store.setState({ summary: { ...store.getState().summary!, format: 'v4', whiteboards: 2, whiteboardHistory: 5 } });
+    expect(await v2.run({ action: 'status' })).toMatchObject({ version: 2, summary: { whiteboards: 2, whiteboardHistory: 5 }, error: null });
+    expect(await tools.run({ action: 'status' })).toMatchObject({ version: 1, summary: null, restores: [], error: { code: 'failed' } });
+  });
   it('discovers strict versioned schemas and denies access without leaking active tasks', async () => {
     const { store, tools } = fixture();
     store.setState({ id: crypto.randomUUID(), phase: 'unknown' });

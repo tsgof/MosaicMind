@@ -3,6 +3,9 @@
 - 先读 README.md 与 docs/STATUS.md；按任务查 docs/DEVELOPMENT.md、CONTRACTS.md、PRODUCT.md。以当前代码和可运行测试为事实来源，不扫描历史归档。
 - 在不影响开发效果的前提下尽可能减少 token 消耗：只读任务所需上下文，精简文档与回复，避免重复读取和冗余展开；不因此牺牲正确性、类型/测试质量或功能完整性。
 - 在现有代码上增量修改，保留未提交工作，不擅自删除功能、降低类型或测试质量。仅在用户要求时提交或发布。
+- 写新函数或业务规则前先搜索项目，复用已有实现；不同业务边界不因代码相似而合并。
+- 提交被文件大小钩子拒绝时，按报错按功能拆分、重新暂存后再提交；安装、阈值与豁免见 [开发指南](docs/DEVELOPMENT.md#提交前文件大小检查)。
+- 积极借鉴 GitHub 上开源、商业可用的项目，不重复造轮子，而是借鉴、升级与组合已有轮子：选型优先复用成熟实现，先确认许可证与商业分发兼容并记录来源/版本，在其上做适配、增强与组合；仅在没有合适轮子时自研，并说明理由与替代方案。
 - Markdown 的 content.source 是正文唯一权威；禁止整篇 AST stringify 改写原文。旧 TipTap 文档保持可读写，不静默转换。编辑器实例、选区、滚动与撤销历史应跨模式保持；保护真实 IME composition。
 - 保存使用固定快照、operationId/request/expectedRevision 和原始回执；unknown/conflict/recoveryHold 不丢草稿，不采纳其他写入者的 revision。详见 CONTRACTS。
 - 数据经 Repository/原生事务访问；已应用迁移 0001–0020 不可修改，后续追加并注册。AI 上传须用户明确确认范围，结构输出须 schema 校验、可审阅撤销、来源可追溯；密钥只进系统凭据库。
@@ -10,6 +13,13 @@
 - 功能变更运行适当类型、lint、测试、构建及原生检查。
 - 原始日志、截图、数据库夹具、源码快照写入已忽略的 docs/audit/，只提交精简结论及必要复现材料。不得把可执行 *.test.ts(x) 副本当作审计快照纳入测试搜索。
 - 不创建假按钮/假进度；长任务提供真实状态、错误和重试；支持主题、键盘、焦点及响应布局。AI 不能静默覆盖用户内容。
+
+| 回归规则 | 验证入口 |
+|---|---|
+| 侧边自动目录无需正文标记，须验证右侧纵向面板、当前项随滚动/选区高亮、折叠与真实跳转；不能用正文 `[toc]` 代替 | `scripts/check-cherry-workbench.mjs --outline-only`（`--outline-negative-control` 必须拒绝）+ `src/editor/cherry/markdownToc.test.tsx` |
+| 文字/背景覆盖无选区、兼容输入、阅读实色、真实系统选图和可见像素变化，不能只验证设置值 | `scripts/check-cherry-workbench.mjs` + `scripts/check-appearance-desktop.mjs`（独立身份/合成数据） |
+| 可视表格校验固定快照，保留未应用修改，共用原文撤销；应用后行列/对齐目标须跟随当前单元格 | `src/editor/cherry/markdownTables.test.tsx` + `scripts/check-cherry-workbench.mjs --tables-only` + `scripts/check-markdown-tables-desktop.mjs`（独立身份） |
+| 图片尺寸须验证真实宽高/等比/对齐，包装后仍识别导出资源；未应用/过期修改受保护，不改原图与共享定义 | `src/editor/markdownImages.test.ts` + `scripts/check-cherry-workbench.mjs --images-only`（移除样式负例须失败）+ `scripts/check-markdown-images-desktop.mjs`（独立身份） |
 
 ## AI 可操作性与 MCP
 

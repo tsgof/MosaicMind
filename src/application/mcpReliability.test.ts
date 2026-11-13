@@ -6,7 +6,7 @@ import { resultSchema, type ApplicationResult } from './contracts';
 import { MCP_FRAME_BYTES } from './mcpFrame';
 const base = (): ApplicationResult => ({ version: 1, correlationId: crypto.randomUUID(), operationId: null, state: 'queried', noteId: null, sessionId: null, localVersion: null, revision: null, data: {}, error: null });
 async function connect(run: (name: string, raw: unknown, signal?: AbortSignal) => Promise<ApplicationResult>) {
-  const session = createMcpSession({ run });
+  const session = createMcpSession({ run }, { markdownFormatting: true });
   const rpc = (id: string | number, method: string, params?: unknown) => session.handle({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) });
   await rpc(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'self report', version: '1' } });
   await session.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });

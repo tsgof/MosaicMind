@@ -1,0 +1,123 @@
+{
+  "tasks": [
+    {
+      "id": "D40",
+      "stage": "R2",
+      "title": "声明式写作包与两个真实例包",
+      "guideAnchor": "d40",
+      "dependsOn": [
+        "D20",
+        "D22"
+      ],
+      "entryGates": [
+        "PACKAGE_DEMAND"
+      ],
+      "estimateDays": {
+        "min": 4,
+        "max": 7
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "CONTRACT",
+        "MCP",
+        "TRANSPORT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D41",
+      "stage": "R2",
+      "title": "按需包 KV 与 owner 生命周期",
+      "guideAnchor": "d41",
+      "dependsOn": [
+        "D40"
+      ],
+      "entryGates": [
+        "KV_DEMAND"
+      ],
+      "estimateDays": {
+        "min": 3,
+        "max": 6
+      },
+      "implementerRole": "全栈开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "FULL",
+        "NATIVE",
+        "PERSISTENCE",
+        "CONTRACT"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D42",
+      "stage": "R3",
+      "title": "可执行扩展限时可行性研究",
+      "guideAnchor": "d42",
+      "dependsOn": [
+        "D40"
+      ],
+      "entryGates": [
+        "R2_GAP_AND_RESEARCH_SCOPE"
+      ],
+      "estimateDays": {
+        "min": 5,
+        "max": 10
+      },
+      "implementerRole": "桌面开发",
+      "reviewerRole": "维护者",
+      "checks": [
+        "NATIVE",
+        "SANDBOX_RESEARCH",
+        "DOC"
+      ],
+      "status": "planned",
+      "assignee": null,
+      "reviewer": null,
+      "evidence": [],
+      "actualDays": null,
+      "notes": ""
+    },
+    {
+      "id": "D43",
+      "stage": "R0",
+      "title": "Cherry / Markdown 文档子系统",
+      "guideAnchor": "d43",
+      "dependsOn": [],
+      "entryGates": [],
+      "estimateDays": {
+        "min": 3,
+        "max": 8
+      },
+      "implementerRole": "前端与可靠性开发",
+      "reviewerRole": "维护者与产品负责人",
+      "checks": [
+        "FULL",
+        "SAVE",
+        "CONTRACT",
+        "LIFECYCLE",
+        "DESKTOP"
+      ],
+      "status": "in_progress",
+      "assignee": "Codex",
+      "reviewer": null,
+      "evidence": [
+        "docs/verification/cherry-document-subsystem.md"
+      ],
+      "actualDays": null,
+      "notes": "2026-11-10 用户授权基于 Cherry 整体改造 Markdown 正文、会话、保存、恢复、版本和附件引用。固定 Apache-2.0 上游源码与宿主初始化接缝；没有授权提交、发布或解除原门槛。六条工程链路已实现，Full 11 项通过（前端 1046、集成 129、Rust 105）；独立桌面编辑重开 63、恢复 70、历史 104 项通过；SDK/Codex 52 项通过，Harness 缺环境。真实 IME、性能/系统与人工复核仍待验，保持 in_progress。"
+    }
+  ]
+}

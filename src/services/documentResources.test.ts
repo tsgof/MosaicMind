@@ -4,7 +4,7 @@ import type { PreparedResource, ResourceBackend, ResourceReceipt } from '../doma
 import { resourceId, resourceReference } from '../domain/resourceReferences';
 import { analyzeMarkdown } from './markdownPipeline';
 
-const target: ResourceTarget = { noteId: crypto.randomUUID(), projectId: null, title: '目标' };
+const target: ResourceTarget = { noteId: crypto.randomUUID(), projectId: null, title: '目标', sessionId: crypto.randomUUID() };
 const selected = (name = '中文 🧩 [a] &<>.png'): SelectedResource => ({ token: name, name, size: 12 });
 const prepared = (id: string, name = '中文 🧩 [a] &<>.png'): PreparedResource => ({ storageId: id, source: `mosaicmind-asset://${id}`, name, mime: 'image/png', kind: 'image', sha256: 'a'.repeat(64), size: 12, dimensions: { width: 1, height: 1 } });
 function harness() {
@@ -19,10 +19,34 @@ function harness() {
     inspect: vi.fn(async () => null), verify: vi.fn(async () => undefined), discard: vi.fn(async () => undefined),
   };
   const tasks = createResourceTasks(backend, () => active, () => blocked, files);
-  const insert = vi.fn(() => true); tasks.getState().setEditor({ noteId: target.noteId, insert });
+  const insert = vi.fn(() => true); tasks.getState().setEditor({ noteId: target.noteId, sessionId: target.sessionId, insert });
   return { tasks, backend, files, insert, receipts, switch: (next: ResourceTarget | null) => { active = next; }, block: () => { blocked = true; } };
 }
 describe('managed resource operations', () => {
+  it('rejects a stale editor port after reopening the same document and permits explicit insertion through the current session', async () => {
+    const h = harness(); h.tasks.getState().receive([selected()]); await h.tasks.getState().run();
+    const next = { ...target, sessionId: crypto.randomUUID() }; h.switch(next);
+    h.tasks.getState().insert(); expect(h.insert).not.toHaveBeenCalled();
+    expect(h.tasks.getState().items[0]!.status).toBe('就绪');
+    h.tasks.getState().setEditor({ noteId: next.noteId, sessionId: next.sessionId, insert: h.insert });
+    h.tasks.getState().insert(); expect(h.insert).toHaveBeenCalledOnce();
+  });
+  it.each(['noteId', 'id', 'name', 'image'] as const)('retains an unknown resource task when the %s receipt field mismatches its original request', async field => {
+    const h = harness(), original = h.backend.commitResource;
+    h.backend.commitResource = vi.fn(async request => {
+      const receipt = await original(request);
+      if (field === 'image') return { ...receipt, image: !receipt.image };
+      return { ...receipt, [field]: crypto.randomUUID() };
+    });
+    h.tasks.getState().receive([selected()]); await h.tasks.getState().run();
+    expect(h.tasks.getState().items[0]!.status).toBe('未确认');
+    expect(h.files.verify).not.toHaveBeenCalled(); h.tasks.getState().insert(); expect(h.insert).not.toHaveBeenCalled();
+    const request = h.tasks.getState().items[0]!.request;
+    await h.tasks.getState().run();
+    expect(h.tasks.getState().items[0]!.status).toBe('就绪');
+    expect(h.tasks.getState().items[0]!.request).toBe(request); expect(h.backend.commitResource).toHaveBeenCalledOnce();
+    h.tasks.getState().insert(); expect(h.insert).toHaveBeenCalledOnce();
+  });
   it('deduplicates selections and requires separate preparation and current-cursor insertion', async () => {
     const h = harness(); h.tasks.getState().receive([selected(), selected(), selected('same name.png')]);
     expect(h.backend.commitResource).not.toHaveBeenCalled(); expect(h.tasks.getState().items).toHaveLength(2);

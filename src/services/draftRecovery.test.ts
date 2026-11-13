@@ -16,6 +16,17 @@ function setup() {
   return { note, port, session, repository, recovery, edit };
 }
 describe('T10 checkpoint scheduling and durable record decisions', () => {
+  it('leaves a journal pending when a purported original receipt contains another body or BOM', async () => {
+    const c = setup(); c.edit('exact\r\n');
+    const intent = c.session.capture(); await c.recovery.beforeSubmit(c.session, intent);
+    const before = structuredClone(c.port.records.get(c.session.sessionId)); c.recovery.track(null, null);
+    const wrong = { ...c.note, ...intent.draft, revision: 2, content: { ...markdownContent('exact\r\n'), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } } };
+    vi.mocked(c.repository.inspectSave).mockResolvedValue(wrong);
+    await c.recovery.store.getState().scan();
+    expect(c.recovery.store.getState().entries[0]!.state).toBe('unknown');
+    expect(c.port.records.get(c.session.sessionId)).toEqual(before);
+    expect(c.repository.save).not.toHaveBeenCalled(); c.recovery.dispose();
+  });
   it('keeps periodic slow I/O bounded and publishes the newest draft without delaying the first checkpoint', async () => {
     vi.useFakeTimers(); const c = setup(), native = c.port.write.bind(c.port);
     let unblock!: () => void;

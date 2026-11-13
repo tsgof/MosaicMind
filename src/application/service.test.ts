@@ -1,64 +1,119 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryOperations } from '../test/memoryOperations';
-import { MemoryOrganization } from '../test/memoryOrganization';
-import { type Note, type NoteDraft, RepositoryError } from '../domain/notes';
-import { markdownContent, richTextContent } from '../domain/noteContent';
-import type { SaveIntent } from '../domain/draftRecovery';
-import { createWorkspaceStore } from '../state/workspace';
-import { createApplicationService, type Grant } from './service';
+import { describe,expect,it,vi } from 'vitest';
+import { dispose,setup } from './service.fixtures';
+
+
+
+
+import { markdownContent,richTextContent } from '../domain/noteContent';
+
+
+
+
 import { attachMarkdownEditor } from './editorPort';
+
 import { validateSourcePatches } from './markdownPatch';
+
 import { createMcpSession } from './mcp';
-import { analyzeMarkdown } from '../services/markdownPipeline';
 
-vi.mock('../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: () => ({
-  analyze: async (request: { source: string; noteId: string; localVersion: number }) => ({ ...request, analysis: analyzeMarkdown(request.source) }),
-  dispose() {},
-}) }));
 
-class Repository extends MemoryOrganization {
-  operations = new MemoryOperations();
-  records = new Map<string, Note>();
-  receipts = new Map<string, { request: string; note: Note }>();
-  loseReceipt = false;
-  async list() { return [...this.records.values()]; }
-  async get(id: string) { const n = await this.find(id); if (!n) throw Error('not found'); return n; }
-  async create(draft: NoteDraft, operationId = crypto.randomUUID()) {
-    const previous = this.records.get(operationId); if (previous) return previous;
-    const now = new Date().toISOString();
-    const n: Note = { ...draft, id: operationId, plainText: '', excerpt: '', revision: 1, createdAt: now, updatedAt: now, deletedAt: null };
-    this.records.set(n.id, structuredClone(n)); return n;
-  }
-  async save(id: string, draft: NoteDraft, revision: number, operationId = crypto.randomUUID()) {
-    const request = JSON.stringify({ id, draft, revision }), prior = this.receipts.get(operationId);
-    if (prior) { if (prior.request !== request) throw Error('mismatch'); return prior.note; }
-    const old = await this.get(id);
-    if (old.revision !== revision) throw new RepositoryError('conflict', 'conflict');
-    const note = { ...old, ...structuredClone(draft), revision: revision + 1 };
-    this.records.set(id, note); this.receipts.set(operationId, { request, note });
-    if (this.loseReceipt) { this.loseReceipt = false; throw Error('lost response'); }
-    return note;
-  }
-  override async inspectSave(r: SaveIntent) {
-    const receipt = this.receipts.get(r.operationId);
-    return receipt?.request === JSON.stringify({ id: r.id, draft: r.draft, revision: r.revision }) ? receipt.note : null;
-  }
-  async setDeleted(id: string) { return this.get(id); }
-}
-const dispose: (() => void)[] = [];
-afterEach(() => dispose.splice(0).forEach(f => f()));
-async function setup() {
-  const repository = new Repository(), store = createWorkspaceStore(repository, 60000);
-  dispose.push(() => store.getState().dispose());
-  let grant: Grant | null = { clientId: 'trusted-pipe-id', projectId: null, objects: 'all', actions: ['read', 'draft_read', 'navigate', 'create', 'edit', 'save'] };
-  const service = createApplicationService(repository, store, () => grant);
-  const note = await repository.create({ projectId: null, title: 'synthetic', content: markdownContent('A🧩\r\né  \r\n```x\r\nraw\r\n```\r\n') });
-  await store.getState().openNote(note.id);
-  const session = store.getState().session!;
-  return { repository, store, service, note, session, grant: (g: Grant | null) => { grant = g; },
-    args: () => ({ projectId: null, noteId: note.id, sessionId: session.sessionId, localVersion: session.localVersion, expectedRevision: session.baseRevision, operationId: crypto.randomUUID() }) };
-}
+import { runMarkdownFormatTool } from './markdownFormatTool';
+
+import { runMarkdownColorTool } from './markdownColorTool';
+
+import { runMarkdownTableTool } from './markdownTableTool';
+
+import { runMarkdownTableQueryTool } from './markdownTableQueryTool';
 describe('typed application / MCP boundaries', () => {
+
+
+  it('queries tables through fixed paged reads; conflicts, cancellation and missing scope disclose no tables', async () => {
+    const c = await setup(), table = '| A | B |\n| --- | ---: |\n| x | y |';
+    const source = '前言🧩 '.repeat(4000) + '\n\n' + table;
+    c.store.getState().edit({ ...c.session.draft, content: markdownContent(source) });
+    const { operationId: _operationId, ...args } = c.args(); void _operationId;
+    const result = await runMarkdownTableQueryTool(c.service.run, args);
+    expect(result.result).toMatchObject({ state: 'queried', data: { total: source.length, format: 'markdown' } });
+    expect(result.tables).toEqual([{ id: `${args.sessionId}:${args.localVersion}:${source.indexOf('| A')}`, tableFrom: source.indexOf('| A'), tableTo: source.length,
+      line: 3, rows: 2, columns: 2, align: ['default', 'right'], editable: true }]);
+    expect(JSON.stringify(result)).not.toContain('前言'); expect(JSON.stringify(result)).not.toContain('| x');
+    const controller = new AbortController(); controller.abort();
+    expect((await runMarkdownTableQueryTool(c.service.run, args, controller.signal)).result.state).toBe('cancelled');
+    expect((await runMarkdownTableQueryTool(c.service.run, { ...args, localVersion: args.localVersion + 1 })).result.state).toBe('conflict');
+    let pages = 0;
+    const revoke = await runMarkdownTableQueryTool(async (name, input, signal) => {
+      if (++pages === 2) c.grant(null);
+      return c.service.run(name, input, signal);
+    }, args);
+    expect(revoke.tables).toEqual([]); expect(revoke.result.error?.code).toBe('permission_denied');
+  });
+
+  it('routes table edits through original permissions, cancellation, conflicts, receipts and retry', async () => {
+    const c = await setup(), source = '| A | B |\r\n| --- | --- |\r\n| x | y |\r\n';
+    c.store.getState().edit({ ...c.session.draft, content: { ...markdownContent(source), textFormat: { encoding: 'utf-8', bom: true, eol: 'crlf' } } });
+    const apply = vi.fn(patches => {
+      const draft = c.session.draft;
+      if (draft.content.format !== 'markdown') return false;
+      validateSourcePatches(draft.content.source, patches);
+      let next = draft.content.source;
+      for (const patch of [...patches].reverse()) next = next.slice(0, patch.from) + patch.insert + next.slice(patch.to);
+      c.store.getState().edit({ ...draft, content: { ...draft.content, source: next } }); return true;
+    });
+    dispose.push(attachMarkdownEditor(c.store, { patch: apply }));
+    const plan = { source, tableFrom: 0, actions: [{ kind: 'set_cell', row: 1, column: 0, value: '可视 | 编辑' }] };
+    const args = { ...c.args(), plan };
+    const first = await runMarkdownTableTool(c.service.run, args);
+    expect(first.state).toBe('draft_applied');
+    expect(c.session.draft.content).toMatchObject({ source: source.replace('| x |', '| 可视 \\| 编辑 |'), textFormat: { bom: true, eol: 'crlf' } });
+    expect(await runMarkdownTableTool(c.service.run, args)).toEqual(first);
+    expect((await c.service.run('operations_get', { projectId: null, operationId: args.operationId })).state).toBe('draft_applied');
+    expect((await c.service.run('operations_retry', { projectId: null, operationId: args.operationId })).state).toBe('draft_applied');
+    expect((await runMarkdownTableTool(c.service.run, { ...args, operationId: crypto.randomUUID() })).state).toBe('conflict');
+    const controller = new AbortController(); controller.abort();
+    expect((await runMarkdownTableTool(c.service.run, { ...c.args(), plan }, controller.signal)).state).toBe('cancelled');
+    c.grant(null);
+    expect((await runMarkdownTableTool(c.service.run, { ...c.args(), plan })).error?.code).toBe('permission_denied');
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect((await runMarkdownTableTool(c.service.run, { ...c.args(), plan: { ...plan, tableFrom: 2 } })).error?.code).toBe('invalid_arguments');
+  });
+
+  it.each([{ label: 'format', kind: 'color', color: 'blue', run: runMarkdownFormatTool }, { label: 'custom color', kind: 'customColor', color: '#157b66', run: runMarkdownColorTool }])('routes $label through authorization, original tasks, conflict, cancellation and idempotency', async ({ kind, color, run }) => {
+    const c = await setup();
+    const source = c.session.draft.content.format === 'markdown' ? c.session.draft.content.source : '';
+    const apply = vi.fn((patches: Parameters<typeof validateSourcePatches>[1]) => {
+      const draft = c.session.draft;
+      if (draft.content.format !== 'markdown') return false;
+      let next = draft.content.source; validateSourcePatches(next, patches);
+      for (const patch of [...patches].reverse()) next = next.slice(0, patch.from) + patch.insert + next.slice(patch.to);
+      c.store.getState().edit({ ...draft, content: { ...draft.content, source: next } }); return true;
+    });
+    dispose.push(attachMarkdownEditor(c.store, { patch: apply }));
+    const args = { ...c.args(), plan: { source, selections: [{ anchor: 0, head: 1 }], action: { kind, color }, eol: 'crlf' } };
+    const first = await run(c.service.run, args);
+    expect(first.state).toBe('draft_applied'); expect(apply).toHaveBeenCalledTimes(1);
+    expect(c.session.draft.content).toMatchObject({ source: source.replace('A', `!!${color} A!!`) });
+    expect(await run(c.service.run, args)).toEqual(first); expect(apply).toHaveBeenCalledTimes(1);
+    expect((await c.service.run('operations_get', { projectId: null, operationId: args.operationId })).state).toBe('draft_applied');
+    expect((await run(c.service.run, { ...args, operationId: crypto.randomUUID() })).state).toBe('conflict');
+    const controller = new AbortController(); controller.abort();
+    expect((await run(c.service.run, { ...args, ...c.args() }, controller.signal)).state).toBe('cancelled');
+    c.grant(null);
+    expect((await run(c.service.run, { ...args, ...c.args() })).state).toBe('failed');
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+
+  it('discovers a separate formatting descriptor alongside unchanged legacy commands', async () => {
+    const c = await setup(), mcp = createMcpSession(c.service, { markdownFormatting: true }); dispose.push(mcp.dispose);
+    await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'format', version: '1' } } });
+    await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    const discovered = await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) as { result: { tools: { name: string }[] } };
+    expect(discovered.result.tools).toHaveLength(32); expect(discovered.result.tools.some(tool => tool.name === 'markdown_format_v1')).toBe(true);
+    expect(discovered.result.tools.some(tool => tool.name === 'markdown_table_v1')).toBe(true);
+    expect(discovered.result.tools.some(tool => tool.name === 'markdown_image_v1')).toBe(true);
+    expect(discovered.result.tools.some(tool => tool.name === 'markdown_images_v1')).toBe(true);
+    const invalid = await mcp.handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'markdown_format_v1', arguments: { ...c.args(), plan: {} } } }) as { error: { code: number } };
+    expect(invalid.error.code).toBe(-32602);
+  });
+
   it('continues the original lossy-copy operation only through trusted UI approval, preserving source session', async () => {
     const c = await setup();
     c.store.getState().edit({ title: '旧文档', content: richTextContent({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'legacy', marks: [{ type: 'bold' }] }] }] }) });
@@ -76,6 +131,7 @@ describe('typed application / MCP boundaries', () => {
     c.grant({ clientId: 'same', projectId: null, objects: [c.note.id], actions: ['read'] });
     expect((await c.service.run('operations_get', { projectId: null, operationId: args.operationId })).error?.code).toBe('not_visible');
   });
+
   it.each(['changed', 'expired', 'revoked', 'rejected'])('invalidates or rejects a pending confirmation when %s', async reason => {
     const c = await setup();
     c.store.getState().edit({ title: '旧文档', content: richTextContent({ type: 'doc', content: [{ type: 'paragraph' }] }) });
@@ -88,12 +144,14 @@ describe('typed application / MCP boundaries', () => {
       expect(result?.state).toBe(reason === 'rejected' ? 'cancelled' : 'failed'); expect(c.repository.records.size).toBe(1);
     } finally { clock?.mockRestore(); }
   });
+
   it('denies malformed unauthorised calls without touching repository or disclosing state', async () => {
     const c = await setup(); c.grant(null);
     const read = vi.spyOn(c.repository, 'find');
     const r = await c.service.run('notes_read', { noteId: c.note.id, confirmed: true });
     expect(r.error?.code).toBe('permission_denied'); expect(r.noteId).toBeNull(); expect(r.data).toEqual({}); expect(read).not.toHaveBeenCalled();
   });
+
   it('enforces project/object/draft grants and rejects unknown fields', async () => {
     const c = await setup();
     expect((await c.service.run('notes_read', { projectId: null, noteId: c.note.id, source: 'draft', confirmed: true })).error?.code).toBe('invalid_arguments');
@@ -103,6 +161,7 @@ describe('typed application / MCP boundaries', () => {
     expect((await c.service.run('notes_read', { projectId: null, noteId: crypto.randomUUID(), source: 'saved' })).error?.code).toBe('permission_denied');
     expect((await c.service.run('notes_list', { projectId: null })).error?.code).toBe('permission_denied');
   });
+
   it('rechecks list authorization after an asynchronous read narrows to object-only access', async () => {
     const c = await setup(), original = c.repository.listPage.bind(c.repository);
     vi.spyOn(c.repository, 'listPage').mockImplementationOnce(async (...args) => {
@@ -113,6 +172,7 @@ describe('typed application / MCP boundaries', () => {
     const result = await c.service.run('notes_list', { projectId: null });
     expect(result.error?.code).toBe('permission_denied'); expect(result.data).toEqual({});
   });
+
   it('bounds raw source reads, distinguishes saved/draft, preserves CRLF Unicode and unknown syntax', async () => {
     const c = await setup(), source = c.note.content.format === 'markdown' ? c.note.content.source : '';
     c.store.getState().edit({ title: 'draft', content: markdownContent(source + 'draft') });
@@ -121,6 +181,7 @@ describe('typed application / MCP boundaries', () => {
     expect(saved.data.source).toBe('A🧩'); expect(saved.data.nextOffset).toBe(3); expect(saved.sessionId).toBeNull();
     expect(draft.data.source).toBe('draft'); expect(draft.localVersion).toBe(1);
   });
+
   it('applies through registered editor once, binds operation identity, rejects stale edits and revocation replay', async () => {
     const c = await setup();
     const patch = vi.fn(patches => {
@@ -137,6 +198,7 @@ describe('typed application / MCP boundaries', () => {
     expect((await c.service.run('notes_patch', { ...a, operationId: crypto.randomUUID() })).error?.code).toBe('version_conflict');
     c.grant(null); expect((await c.service.run('notes_patch', a)).error?.code).toBe('permission_denied');
   });
+
   it('continues the same operation after IME and awaiting-user states', async () => {
     const c = await setup(); dispose.push(attachMarkdownEditor(c.store, { patch: () => true }));
     const args = { ...c.args(), patches: [{ from: 0, to: 1, expected: 'A', insert: 'B' }] };
@@ -144,68 +206,5 @@ describe('typed application / MCP boundaries', () => {
     expect((await c.service.run('notes_patch', args)).error?.code).toBe('ime_busy');
     c.store.getState().setComposition(false);
     expect((await c.service.run('notes_patch', args)).state).toBe('draft_applied');
-  });
-  it('uses original save receipt after a lost response and never advances revision twice', async () => {
-    const c = await setup(); c.store.getState().edit({ title: 'changed', content: markdownContent('new') });
-    c.repository.loseReceipt = true;
-    const a = c.args(), first = await c.service.run('notes_save', a);
-    expect(first.state).toBe('committed'); expect(first.data.receipt?.revision).toBe(2);
-    expect(await c.service.run('notes_save', a)).toEqual(first);
-    expect(c.repository.records.get(c.note.id)?.revision).toBe(2);
-    expect(c.store.getState().saveStatus).toBe('error'); // receipt does not clear an unresolved coordinator draft
-  });
-  it('queries and retries the original committed operation after the RPC response is lost', async () => {
-    const c = await setup(), a = { projectId: null, operationId: crypto.randomUUID(), title: 'fixed', source: 'original' };
-    const mcp = createMcpSession({ run: async (...args) => { await c.service.run(...args); throw Error('synthetic transport response loss'); } });
-    await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
-    await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
-    expect(await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'notes_create', arguments: a } })).toMatchObject({ id: 2, error: { code: -32603 } });
-    const original = await c.service.run('operations_get', { projectId: null, operationId: a.operationId });
-    expect(original.state).toBe('committed'); expect(original.revision).toBe(1);
-    expect(await c.service.run('notes_create', a)).toEqual(original); expect(c.repository.records.size).toBe(2);
-  });
-  it('retains an original unknown task and gives an actionable storage message when ledger acknowledgement runs out of disk', async () => {
-    const c = await setup(), a = { projectId: null, operationId: crypto.randomUUID(), title: 'fixed', source: 'committed before disk pressure' };
-    const put = c.repository.operations.put.bind(c.repository.operations);
-    vi.spyOn(c.repository.operations, 'put').mockImplementation(async r => { if (r.result?.state === 'committed') throw Error('SQLITE_FULL: database or disk is full'); await put(r); });
-    const result = await c.service.run('notes_create', a); expect(result.state).toBe('unknown'); expect(result.error?.message).toContain('存储空间不足');
-    expect(c.repository.records.get(a.operationId)?.revision).toBe(1); expect((await c.repository.operations.get(a.operationId))?.recovery).not.toBeNull();
-  });
-  it('retains the UI draft when another writer changes the persistent revision', async () => {
-    const c = await setup(); c.store.getState().edit({ title: 'unsaved', content: markdownContent('user input') });
-    const a = c.args(); c.repository.records.set(c.note.id, { ...c.note, revision: 2 });
-    expect((await c.service.run('notes_save', a)).state).toBe('conflict');
-    expect(c.session.baseRevision).toBe(1); expect(c.session.draft.title).toBe('unsaved');
-  });
-  it('rejects reuse with different arguments across two clients on the same workspace', async () => {
-    const c = await setup(), grant: Grant = { clientId: 'second-native-connection', projectId: null, objects: 'all', actions: ['read', 'create'] };
-    const second = createApplicationService(c.repository, c.store, () => grant);
-    const operationId = crypto.randomUUID();
-    expect((await c.service.run('notes_create', { projectId: null, operationId, title: 'first', source: '' })).state).toBe('committed');
-    expect((await second.run('notes_create', { projectId: null, operationId, title: 'changed by second', source: '' })).error?.code).toBe('not_visible');
-  });
-  it('refuses surrogate, CRLF, overlap and stale-text patches; does not normalise combining characters', () => {
-    const source = 'A🧩\r\né';
-    for (const p of [[{ from: 2, to: 3, expected: '\uddf9', insert: '' }], [{ from: 4, to: 5, expected: '\n', insert: '' }], [{ from: 0, to: 1, expected: 'old', insert: '' }],
-      [{ from: 0, to: 2, expected: 'A\ud83e', insert: '' }, { from: 1, to: 3, expected: '🧩', insert: '' }]]) expect(() => validateSourcePatches(source, p)).toThrow();
-    expect(() => validateSourcePatches(source, [{ from: 5, to: 7, expected: 'é', insert: 'é' }])).not.toThrow();
-  });
-  it('negotiates a pinned protocol, requires initialized, validates calls and emits structured failures', async () => {
-    const c = await setup(), mcp = createMcpSession(c.service);
-    const rpc = (id: number, method: string, params?: unknown) => mcp.handle({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) });
-    expect(await rpc(0, 'server/discover')).toMatchObject({ error: { code: -32601 } });
-    expect(await rpc(1, 'tools/list')).toMatchObject({ error: { code: -32002 } });
-    expect(await rpc(2, 'initialize', { _meta: { 'test/metadata': true }, protocolVersion: 'future', capabilities: {}, clientInfo: { name: 'untrusted label', version: '1' } })).toMatchObject({ result: { protocolVersion: '2025-06-18' } });
-    expect(await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
-    expect(await rpc(3, 'tools/list')).toMatchObject({ result: { tools: expect.arrayContaining([expect.objectContaining({ name: 'notes_patch', outputSchema: expect.any(Object) })]) } });
-    expect(await rpc(4, 'tools/list', { cursor: 'bad' })).toMatchObject({ error: { code: -32602 } });
-    expect(await rpc(40, 'tools/list', { _meta: {} })).toMatchObject({ result: { tools: expect.any(Array) } });
-    expect(await rpc(41, 'ping', { execute: 'arbitrary' })).toMatchObject({ error: { code: -32602 } });
-    expect(await rpc(5, 'tools/call', { name: 'arbitrary_sql', arguments: {} })).toMatchObject({ error: { code: -32602 } });
-    expect(await rpc(42, 'tools/call', { name: 'scope_get' })).toMatchObject({ result: { isError: false } });
-    expect(await rpc(43, 'tools/call', { name: 'notes_save' })).toMatchObject({ result: { structuredContent: { error: { code: 'invalid_arguments' } } } });
-    c.grant(null);
-    expect(await rpc(6, 'tools/call', { name: 'notes_list', arguments: { projectId: null } })).toMatchObject({ result: { isError: true, structuredContent: { error: { code: 'permission_denied' }, data: {} } } });
-    expect(await mcp.handle({ malformed: true })).toMatchObject({ error: { code: -32600 } });
   });
 });

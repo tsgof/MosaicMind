@@ -123,7 +123,7 @@ fn authorize(paths: Vec<PathBuf>, grants: &mut HashMap<String, PathBuf>) -> Resu
 #[tauri::command]
 pub async fn select_document_resources(app: tauri::AppHandle, window: tauri::WebviewWindow, state: tauri::State<'_,ResourceSelections>) -> Result<Vec<Value>,String> {
     main_window(&window)?;
-    let isolated=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||(app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12."))));
+    let isolated=app.config().identifier.starts_with("com.mosaicmind.releasesmoke.whiteboard.")||app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||(app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12."))));
     let paths=tauri::async_runtime::spawn_blocking(move || {
         if isolated {
             if let Ok(manifest)=std::env::var("MOSAICMIND_RESOURCE_PICK_FIXTURE") {
@@ -199,91 +199,9 @@ pub async fn inspect_prepared_resource(app:tauri::AppHandle,window:tauri::Webvie
     }).await.map_err(|_|"资源核实任务失败")?
 }
 
-pub(crate) async fn resolve(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(String,String,String,i64),String> {
-    valid_id(id)?; valid_id(note_id)?;
-    let instances=app.state::<tauri_plugin_sql::DbInstances>(); let dbs=instances.0.read().await;
-    let Some(tauri_plugin_sql::DbPool::Sqlite(pool))=dbs.get("sqlite:mosaicmind.db") else {return Err("数据库：资源连接不可用".into());};
-    resolve_in(pool,note_id,id).await
-}
-pub(crate) async fn resolve_in(pool:&sqlx::SqlitePool,note_id:&str,id:&str)->Result<(String,String,String,i64),String>{
-    valid_id(id)?;valid_id(note_id)?;
-    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size FROM document_resource_bindings b JOIN asset_records a ON a.id=b.asset_id WHERE b.id=? AND b.note_id=?").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源授权")?;
-    row.ok_or("资源缺失或未获此文档关联授权".into())
-}
-pub(crate) async fn resource_bytes(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(Vec<u8>,Value),String> {
-    let (source,name,hash,size)=resolve(app,note_id,id).await?;
-    let storage_id=source.strip_prefix("mosaicmind-asset://").ok_or("资源存储身份无效")?; valid_id(storage_id)?;
-    let path=crate::asset_files::path(app,storage_id)?.with_extension("bin");
-    let bytes=read_bounded(&path,FILE_LIMIT).map_err(|error|format!("资源 {id} 缺失或不可读：{error}"))?;
-    let info=inspect(&bytes,&name)?;
-    if info["sha256"].as_str()!=Some(hash.as_str()) || bytes.len() as i64 != size {return Err("资源校验失败：受管文件内容或长度已变化".into());}
-    Ok((bytes,info))
-}
-#[tauri::command]
-pub async fn read_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<Value,String> {
-    main_window(&window)?; let (bytes,info)=resource_bytes(&app,&note_id,&id).await?;
-    // Attachments have no automatic byte-read path. They are copied only on an explicit action.
-    if info["kind"]!="image" {return Err("附件仅允许用户明确另存副本，不自动读取预览".into());}
-    Ok(json!({"bytes":bytes,"mime":info["mime"],"name":info["name"]}))
-}
-#[tauri::command]
-pub async fn verify_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<(),String>{
-    main_window(&window)?;resource_bytes(&app,&note_id,&id).await?;Ok(())
-}
-
-#[cfg(windows)]
-fn save_copy(bytes:&[u8],name:&str)->Result<bool,String> {
-    use windows::{core::{PCWSTR,PWSTR},Win32::UI::Controls::Dialogs::{GetSaveFileNameW,CommDlgExtendedError,OPENFILENAMEW,OFN_EXPLORER,OFN_NOCHANGEDIR,OFN_PATHMUSTEXIST}};
-    safe_name(name)?;
-    let mut buffer=vec![0u16;32768]; let initial:Vec<u16>=name.encode_utf16().collect(); buffer[..initial.len()].copy_from_slice(&initial);
-    let title:Vec<u16>="另存附件副本（须使用新文件名，不自动打开或执行）\0".encode_utf16().collect();
-    let mut dialog=OPENFILENAMEW{lStructSize:std::mem::size_of::<OPENFILENAMEW>() as u32,lpstrFile:PWSTR(buffer.as_mut_ptr()),nMaxFile:buffer.len() as u32,lpstrTitle:PCWSTR(title.as_ptr()),Flags:OFN_EXPLORER|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST,..Default::default()};
-    if !unsafe{GetSaveFileNameW(&mut dialog)}.as_bool(){return if unsafe{CommDlgExtendedError()}.0==0 {Ok(false)}else{Err("另存：系统对话框失败".into())};}
-    use std::os::windows::ffi::OsStringExt;
-    let length=buffer.iter().position(|c|*c==0).ok_or("另存路径无效")?;
-    let destination=PathBuf::from(std::ffi::OsString::from_wide(&buffer[..length]));
-    write_copy(bytes,&destination)
-}
-#[cfg(windows)]
-fn write_copy(bytes:&[u8],destination:&Path)->Result<bool,String>{
-    safe_name(&destination.file_name().ok_or("另存名称无效")?.to_string_lossy())?;
-    let parent=destination.parent().ok_or("另存目录无效")?;
-    // Validate a directory through each component without requiring it to be a file.
-    let mut current=PathBuf::new();
-    for component in parent.components(){current.push(component);if current.exists(){
-        use std::os::windows::fs::MetadataExt;
-        let meta=fs::symlink_metadata(&current).map_err(|_|"另存目录不可用")?;
-        if meta.file_attributes()&0x400!=0 || meta.file_type().is_symlink(){return Err("另存：拒绝重解析目录".into());}
-    }}
-    let parent_actual=fs::canonicalize(parent).map_err(|_|"另存目录不可用")?;
-    let target=parent_actual.join(destination.file_name().ok_or("另存名称无效")?);
-    let mut file=OpenOptions::new().create_new(true).write(true).open(&target).map_err(|_|"另存：文件已存在或无权创建，请使用新文件名")?;
-    if crate::document_files::handle_path(&file)?!=target{return Err("另存：目标实际路径变化，未写入内容".into());}
-    let result=file.write_all(bytes).and_then(|_|file.sync_all());drop(file);
-    if result.is_err(){let _=fs::remove_file(target);return Err("另存副本失败，已清理本次未完成副本".into());}
-    Ok(true)
-}
-#[tauri::command]
-pub async fn save_document_attachment(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<bool,String>{
-    main_window(&window)?;let(bytes,info)=resource_bytes(&app,&note_id,&id).await?;
-    let name=info["name"].as_str().ok_or("资源名称无效")?.to_owned();
-    tauri::async_runtime::spawn_blocking(move||{
-        #[cfg(windows)]{
-            // OS save-result injection is available only in an independently identified test build.
-            if app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t8.")||(app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t9.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261017.t10.") || (app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t11.") || app.config().identifier.starts_with("com.mosaicmind.releasesmoke.markdown20261018.t12.")))) {
-                if let Ok(manifest)=std::env::var("MOSAICMIND_RESOURCE_SAVE_FIXTURE") {
-                    let data=read_bounded(Path::new(&manifest),65536)?;
-                    let destination:Option<String>=serde_json::from_slice(&data).map_err(|_|"另存测试清单错误")?;
-                    return match destination {Some(path)=>write_copy(&bytes,Path::new(&path)),None=>Ok(false)};
-                }
-            }
-            save_copy(&bytes,&name)
-        }
-        #[cfg(not(windows))]{let _=(bytes,name);Err("此版本另存暂支持 Windows".into())}
-    }).await.map_err(|_|"另存任务失败")?
-}
-
-// Delete only this session's unpublished file after a DB query proves it was never associated.
+#[path = "resource_files_access.rs"]
+mod access;
+pub use access::*;
 #[tauri::command]
 pub async fn discard_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,id:String,state:tauri::State<'_,ResourceSelections>)->Result<(),String>{
     main_window(&window)?;valid_id(&id)?;
@@ -291,7 +209,7 @@ pub async fn discard_document_resource(app:tauri::AppHandle,window:tauri::Webvie
     let instances=app.state::<tauri_plugin_sql::DbInstances>();let dbs=instances.0.read().await;
     let Some(tauri_plugin_sql::DbPool::Sqlite(pool))=dbs.get("sqlite:mosaicmind.db")else{return Err("清理：数据库不可用，保留文件等待核实".into());};
     let source=format!("mosaicmind-asset://{id}");
-    let(count,):(i64,)=sqlx::query_as("SELECT (SELECT count(*) FROM document_resource_operations WHERE id=? OR storage_id=?) + (SELECT count(*) FROM asset_records WHERE source=?)").bind(&id).bind(&id).bind(source).fetch_one(pool).await.map_err(|_|"清理：无法核实关联，已保留文件")?;
+    let(count,):(i64,)=sqlx::query_as("SELECT (SELECT count(*) FROM document_resource_operations WHERE id=? OR storage_id=?) + (SELECT count(*) FROM asset_records WHERE source=?) + (SELECT count(*) FROM whiteboard_resources WHERE storage_id=? OR id=?)").bind(&id).bind(&id).bind(source).bind(&id).bind(&id).fetch_one(pool).await.map_err(|_|"清理：无法核实关联，已保留文件")?;
     if count!=0{return Ok(());}
     let _guard=state.2.lock().map_err(|_|"清理锁不可用")?;
     let part=crate::asset_files::path(&app,&id)?;
@@ -305,18 +223,6 @@ pub fn release_document_resources(window:tauri::WebviewWindow,ids:Vec<String>,to
     let mut grants=state.0.lock().map_err(|_|"资源状态不可用")?;for token in tokens{grants.remove(&token);}Ok(())
 }
 
+#[path = "resource_files_tests.rs"]
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn png(width:u32,height:u32)->Vec<u8>{let mut out=Cursor::new(Vec::new());image::DynamicImage::new_rgb8(width,height).write_to(&mut out,image::ImageFormat::Png).unwrap();out.into_inner()}
-    #[test]fn signatures_and_full_decode(){let bytes=png(2,3);assert_eq!(inspect(&bytes,"中文 🧩 [x].png").unwrap()["dimensions"]["height"],3);assert!(inspect(&bytes,"fake.jpg").is_err());assert!(inspect(&bytes[..bytes.len()/2],"broken.png").is_err());for name in ["x.svg","x.html","x.exe","../x.png"]{assert!(inspect(&bytes,name).is_err());}}
-    #[test]fn dimensions_before_pixel_decode(){assert!(inspect(&png(8193,1),"wide.png").unwrap_err().contains("8192"));assert!(inspect(&png(4001,4000),"pixels.png").unwrap_err().contains("像素"));}
-    #[test]fn passive_attachments(){assert_eq!(inspect("中文 🧩".as_bytes(),"file.txt").unwrap()["kind"],"text");for bytes in [b"MZevil".as_slice(),b"<html>active",b"\xff",b"a\0b",b""]{assert!(inspect(bytes,"fake.txt").is_err());}assert!(inspect(b"fake","a.pdf").is_err());assert!(inspect(b"%PDF-1.7\n","a.pdf").is_ok());assert!(inspect(b"PK\x03\x04data","a.zip").is_ok());}
-    #[test]fn grant_limits_identity_and_read_only(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let path=root.join("中文.txt");fs::write(&path,b"original").unwrap();let mut grants=HashMap::new();assert_eq!(authorize(vec![path.clone(),path.clone(),root.join("missing")],&mut grants).unwrap().len(),2);assert_eq!(read_bounded(&path,FILE_LIMIT).unwrap(),b"original");assert!(read_bounded(&root.join("../secret"),FILE_LIMIT).is_err());assert!(valid_id("../../secret").is_err());assert!(authorize(vec![path.clone();17],&mut grants).is_err());assert_eq!(fs::read(path).unwrap(),b"original");fs::remove_dir_all(root).unwrap();}
-    #[test]fn jpeg_real_type_and_wrong_extension(){let mut out=Cursor::new(Vec::new());image::DynamicImage::new_rgb8(4,3).write_to(&mut out,image::ImageFormat::Jpeg).unwrap();let bytes=out.into_inner();assert_eq!(inspect(&bytes,"照片.jpeg").unwrap()["mime"],"image/jpeg");assert!(inspect(&bytes,"fake.png").is_err());assert!(inspect(&bytes[..30],"broken.jpg").is_err());}
-    #[test]fn animation_png_rejected(){let mut bytes=png(1,1);bytes.splice(33..33,[0,0,0,0,b'a',b'c',b'T',b'L',0,0,0,0]);assert!(inspect(&bytes,"animation.png").unwrap_err().contains("动画"));}
-    #[test]fn prepared_size_matches_native_reservation(){assert!(exact_size(12,12).is_ok());assert!(exact_size(13,12).is_err());assert!(exact_size(11,12).is_err());}
-    #[cfg(windows)]#[test]fn explicit_copy_never_overwrites(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-copy-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let target=root.join("副本 🧩.txt");assert!(write_copy(b"exact bytes",&target).unwrap());assert_eq!(fs::read(&target).unwrap(),b"exact bytes");assert!(write_copy(b"overwrite",&target).is_err());assert_eq!(fs::read(&target).unwrap(),b"exact bytes");fs::remove_dir_all(root).unwrap();}
-    #[test]fn empty_large_files_batch_budget_and_same_names(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-budgets-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let mut paths=vec![];for n in 0..5{let dir=root.join(n.to_string());fs::create_dir_all(&dir).unwrap();let file=dir.join("同名.png");File::create(&file).unwrap().set_len(FILE_LIMIT).unwrap();paths.push(file);}let mut grants=HashMap::new();let results=authorize(paths,&mut grants).unwrap();assert_eq!(results.iter().filter(|r|r["error"].is_null()).count(),4);let empty=root.join("empty.txt");File::create(&empty).unwrap();assert!(authorize(vec![empty],&mut grants).unwrap()[0]["error"].is_string());let huge=root.join("huge.png");File::create(&huge).unwrap().set_len(FILE_LIMIT+1).unwrap();assert!(read_bounded(&huge,FILE_LIMIT).is_err());fs::remove_dir_all(root).unwrap();}
-    #[cfg(windows)]#[test]fn resource_junctions_and_changed_handles_are_refused(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-junction-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let actual=root.join("actual");fs::create_dir(&actual).unwrap();let file=actual.join("a.txt");fs::write(&file,"body").unwrap();let junction=root.join("junction");assert!(std::process::Command::new("cmd").args(["/c","mklink","/J"]).arg(&junction).arg(&actual).output().unwrap().status.success());assert!(read_bounded(&junction.join("a.txt"),FILE_LIMIT).is_err());let held=open_selected(&file).unwrap();assert!(OpenOptions::new().write(true).open(&file).is_err());drop(held);fs::remove_dir(junction).unwrap();fs::remove_dir_all(root).unwrap();}
-}
+mod tests;

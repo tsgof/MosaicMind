@@ -1,6 +1,7 @@
 import type { Nodes, Root } from 'mdast';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import type { MarkdownContent } from '../domain/noteContent';
+import { imageDirective } from '../domain/markdownImagePresentation';
 
 export interface ExportTarget { start: number; end: number; url: string; raw: string; kind: 'image' | 'link' | 'definition' }
 export interface ExportTargets { targets: ExportTarget[]; rejected: number }
@@ -17,6 +18,7 @@ const decode = (value: string) => value.replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\]\
 export function exportTargets(ast: Root, source: string): ExportTargets {
   const targets: ExportTarget[] = []; let rejected = 0;
   function visit(node: Nodes) {
+    if (node.type === 'textDirective' && !imageDirective(node) || node.type === 'leafDirective' || node.type === 'containerDirective' && !node.data?.hName) return;
     if (node.type === 'html' || node.type === 'code' || node.type === 'inlineCode' || node.type === 'frontMatter' || node.type === 'footnoteDefinition') return;
     if (node.type === 'definition' && node.identifier.startsWith('^')) return;
     if (node.type === 'link' || node.type === 'image' || node.type === 'definition') {

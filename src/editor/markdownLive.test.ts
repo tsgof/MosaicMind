@@ -4,7 +4,7 @@ import { EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { history, redo, undo, undoDepth } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { ensureSyntaxTree } from '@codemirror/language';
+import { defaultHighlightStyle, ensureSyntaxTree, syntaxHighlighting } from '@codemirror/language';
 import { markdownContent } from '../domain/noteContent';
 import { sourceHistory } from './sourceHistory';
 import { liveActiveRanges, liveMarkdown, refreshLiveMarkdown, toggleLiveTask, type LiveMarkdownContext } from './markdownLive';
@@ -26,7 +26,7 @@ function fixture(doc: string) {
   const source = sourceHistory(markdownContent(doc));
   const host = document.createElement('div'); document.body.append(host);
   const view = new EditorView({ parent: host, state: EditorState.create({ doc, selection: { anchor: doc.replace(/\r\n/g, '\n').length }, extensions: [
-    markdown({ base: markdownLanguage }), history(), source.extensions, EditorState.allowMultipleSelections.of(true), liveMarkdown(context),
+    markdown({ base: markdownLanguage }), syntaxHighlighting(defaultHighlightStyle), history(), source.extensions, EditorState.allowMultipleSelections.of(true), liveMarkdown(context),
   ] }) }); views.push(view);
   ensureSyntaxTree(view.state, view.state.doc.length, 100);
   view.dispatch({ effects: refreshLiveMarkdown.of(null) });
@@ -49,23 +49,66 @@ describe('live Markdown projection on the original CodeMirror document', () => {
     expect(f.source()).toBe(original.replace('完成', '🧠e\u0301 完成'));
     undo(view); expect(f.source()).toBe(original); redo(view); expect(f.source()).toBe(original.replace('完成', '🧠e\u0301 完成'));
   });
+  it('distinguishes nested bullets across ordered lists without changing source or history', () => {
+    const original = '1. 一级有序\n   - 二级无序\n     1. 三级有序\n        - 四级无序\n          - 五级无序\n\n末尾\n';
+    const f = fixture(original), { view } = f;
+    const markers = () => [...view.dom.querySelectorAll('.cm-live-bullet')].map(node => node.textContent);
+    expect(markers()).toEqual(['◦', '▪', '•']);
+    expect(f.source()).toBe(original);
+    expect(undoDepth(view.state)).toBe(0);
+    view.dispatch({ selection: { anchor: original.indexOf('四级') } });
+    expect(view.contentDOM.textContent).toContain('- 四级无序');
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(markers()).toEqual(['◦', '▪', '•']);
+    expect(f.source()).toBe(original);
+    expect(undoDepth(view.state)).toBe(0);
+  });
   it('renders inactive GFM tables as cells and restores raw table source when selected', () => {
     const original = '| 链接文字 | 列 2 | 奥术大\n| --- | :---: | ---: |\n| 内容 | **内容** | 大 |\n\n';
     const f = fixture(original), { view } = f;
     expect(view.dom.querySelectorAll('.cm-live-table-cell')).toHaveLength(6);
     expect(view.dom.querySelectorAll('.cm-live-table-row')).toHaveLength(2);
     const rows = [...view.dom.querySelectorAll<HTMLElement>('.cm-live-table-row')];
-    expect(rows.map(row => row.style.gridTemplateColumns)).toEqual([
-      'repeat(3, minmax(max-content, 1fr))',
-      'repeat(3, minmax(max-content, 1fr))',
-    ]);
+    expect(rows.every(row => row.querySelectorAll('.cm-live-table-cell').length === 3)).toBe(true);
     expect(view.dom.querySelector('.cm-live-table-separator')).not.toBeNull();
+    expect(view.dom.querySelectorAll('.cm-live-table-delimiter')).toHaveLength(7);
     const cell = view.state.doc.toString().indexOf('内容');
     view.dispatch({ selection: { anchor: cell } });
+    expect(view.dom.querySelector('.cm-live-table-row')).toBeNull();
     expect(view.contentDOM.textContent).toContain('| 链接文字 | 列 2 | 奥术大');
     expect(view.contentDOM.textContent).toContain('| --- | :---: | ---: |');
     expect(view.contentDOM.textContent).toContain('**内容**');
     expect(f.source()).toBe(original);
+  });
+  it('keeps formatted table contents inside one aligned cell per column', () => {
+    const original = '| 左 | 中 | 右 | 默认 |\n| :--- | :---: | ---: | --- |\n| **粗体** | `a\\|b` | [链接](https://example.com) | ~~删除~~ |\n| 前 **粗体** 后 | b | c | d |\n\n';
+    const f = fixture(original), { view } = f;
+    const rows = [...view.dom.querySelectorAll('.cm-live-table-row')];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.querySelectorAll(':scope > .cm-live-table-cell')).toHaveLength(4);
+      expect([...row.querySelectorAll<HTMLElement>(':scope > .cm-live-table-cell')].map(cell => cell.style.textAlign)).toEqual(['left', 'center', 'right', 'left']);
+      expect([...row.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).every(node => !node.textContent)).toBe(true);
+    }
+    const formatted = rows[1]!.querySelectorAll(':scope > .cm-live-table-cell');
+    expect(formatted[0]!.querySelector('.cm-live-strong')?.textContent).toBe('粗体');
+    expect(formatted[1]!.querySelector('.cm-live-code')?.textContent).toBe('a|b');
+    expect(formatted[2]!.querySelector('.cm-live-link')?.textContent).toBe('链接');
+    expect(formatted[3]!.querySelector('.cm-live-strike')?.textContent).toBe('删除');
+    expect(f.source()).toBe(original); expect(undoDepth(view.state)).toBe(0);
+    view.dispatch({ selection: { anchor: original.indexOf('粗体') } });
+    expect(view.dom.querySelector('.cm-live-table-row')).toBeNull();
+    expect(view.contentDOM.textContent).toContain('`a\\|b`');
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(view.dom.querySelectorAll('.cm-live-table-row > .cm-live-table-cell')).toHaveLength(12);
+    expect(f.source()).toBe(original); expect(undoDepth(view.state)).toBe(0);
+    const from = original.indexOf('粗体');
+    view.dispatch({ selection: { anchor: from }, changes: { from, to: from + 2, insert: '修改' }, annotations: Transaction.userEvent.of('input.type') });
+    expect(f.source()).toBe(original.replace('粗体', '修改'));
+    undo(view); expect(f.source()).toBe(original);
+    redo(view); expect(f.source()).toBe(original.replace('粗体', '修改'));
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(view.dom.querySelectorAll('.cm-live-table-row')[1]!.querySelector('.cm-live-strong')?.textContent).toBe('修改');
   });
   it('reveals every selected structure for reverse/multiple/cross-block ranges and leaves blank EOF accessible', () => {
     const f = fixture('# h **b**\n\n> outer\n> - inner *e*\n\n- [ ] one\n\n```\nx\n```\n\n\n');

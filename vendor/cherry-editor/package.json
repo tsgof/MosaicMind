@@ -1,0 +1,22 @@
+{
+  "name": "@mosaicmind/cherry-editor",
+  "version": "0.11.11-mosaicmind.1",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./src/Editor.js" },
+    "./markdown-enter": { "types": "./markdown-enter.d.ts", "default": "./src/utils/markdownEnter.js" }
+  },
+  "dependencies": { "fast-diff": "1.3.0", "@replit/codemirror-vim": "6.3.0" },
+  "peerDependencies": {
+    "@codemirror/autocomplete": "^6.18.6",
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/lang-markdown": "^6.3.2",
+    "@codemirror/language": "^6.12.2",
+    "@codemirror/search": "^6.5.10",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.40.0",
+    "@lezer/highlight": "^1.2.1"
+  }
+}

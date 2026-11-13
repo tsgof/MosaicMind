@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { isTauri } from '@tauri-apps/api/core';
 import Database from '@tauri-apps/plugin-sql';
 import { SettingsStore } from '../infrastructure/settings';
+import { backdropSchema, hexColorSchema } from './markdownBackdrop';
+import { readingPlateSchema } from './markdownReadingPlate';
+import { textHaloSchema } from './markdownTextHalo';
+import { migrateReadingEnhancement, readingEnhancementSchema } from './markdownReadingEnhancement';
 
 export const markdownSettingsKey = 'markdown.editor.appearance.v1';
 export const appearanceSchema = z.object({
@@ -14,19 +18,28 @@ export const appearanceSchema = z.object({
   tabOnList: z.enum(['demote', 'indent']).catch('demote'),
   indentSize: z.number().int().min(1).max(8).catch(2),
   indentSpaces: z.boolean().catch(true),
-});
+  codeLineNumbers: z.boolean().catch(false),
+  backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
+  readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
+  textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),
+  readingEnhancement: readingEnhancementSchema.optional(),
+  recentColors: z.array(hexColorSchema).max(8).catch([]),
+  textColor: hexColorSchema.nullable().catch(null),
+}).transform(value => ({ ...value, readingEnhancement: migrateReadingEnhancement(value) }));
 export type MarkdownAppearance = z.infer<typeof appearanceSchema>;
 
 /** Tab / 缩进使用的缩进串（空格或制表符）。 */
-export function indentString(value: MarkdownAppearance): string {
+export function indentString(value: Pick<MarkdownAppearance, 'indentSpaces' | 'indentSize'>): string {
   return value.indentSpaces ? ' '.repeat(value.indentSize) : '\t';
 }
 export const defaultAppearance = appearanceSchema.parse({});
 export const editorFonts = { mono: 'Consolas, "Microsoft YaHei", monospace', sans: '"Segoe UI", "Microsoft YaHei", sans-serif', serif: 'Georgia, "SimSun", serif' };
 interface Persistence { get<T>(key: string): Promise<T | null>; set(key: string, value: unknown): Promise<void> }
+export interface SettingsReceipt { saved: boolean; error: string | null }
 interface AppearanceState {
   value: MarkdownAppearance; status: 'loading' | 'saved' | 'saving' | 'error'; error: string | null;
-  load(): Promise<void>; change(patch: Partial<MarkdownAppearance>): Promise<void>; retry(): Promise<void>;
+  sessionId: string; version: number;
+  load(): Promise<void>; change(patch: Partial<MarkdownAppearance>): Promise<SettingsReceipt>; retry(): Promise<SettingsReceipt>;
   flush(): Promise<void>;
 }
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -39,13 +52,13 @@ export function createMarkdownSettings(open: () => Promise<Persistence>) {
       const version = revision, value = get().value;
       set({ status: 'saving', error: null });
       const task = queue.then(async () => {
-        try { await (await backend()).set(markdownSettingsKey, value); if (revision === version) set({ status: 'saved', error: null }); }
-        catch (error) { if (revision === version) set({ status: 'error', error: `外观设置保存失败：${message(error)}。当前显示已应用，重启可能丢失；正文保存不受影响。` }); }
+        try { await (await backend()).set(markdownSettingsKey, value); if (revision === version) set({ status: 'saved', error: null }); return { saved: true, error: null }; }
+        catch (error) { const text = `外观设置保存失败：${message(error)}。当前显示已应用，重启可能丢失；正文保存不受影响。`; if (revision === version) set({ status: 'error', error: text }); return { saved: false, error: text }; }
       });
-      queue = task;
+      queue = task.then(() => undefined);
       return task;
     };
-    return { value: defaultAppearance, status: 'loading', error: null, flush: () => queue,
+    return { value: defaultAppearance, status: 'loading', error: null, sessionId: crypto.randomUUID(), version: 0, flush: () => queue,
       load() {
         if (loading) return loading;
         const version = revision;
@@ -58,8 +71,22 @@ export function createMarkdownSettings(open: () => Promise<Persistence>) {
         })();
         return loading;
       },
-      change(patch) { revision++; set({ value: appearanceSchema.parse({ ...get().value, ...patch }) }); return persist(); },
-      retry() { revision++; return persist(); },
+      change(patch) {
+        const previous = get().value;
+        let enhancement = patch.readingEnhancement ?? previous.readingEnhancement;
+        // Legacy tools may explicitly enable/disable their own mode. Scalar edits
+        // only retain parameters; they never activate an inactive effect.
+        if (!patch.readingEnhancement) {
+          for (const [key, mode] of [['readingPlate', 'plate'], ['textHalo', 'halo']] as const) {
+            const next = patch[key];
+            if (next && next.tone !== previous[key].tone) enhancement = { ...enhancement,
+              mode: next.tone !== 'off' ? mode : enhancement.mode === mode ? 'off' : enhancement.mode };
+          }
+        }
+        const value = appearanceSchema.parse({ ...previous, ...patch, readingEnhancement: enhancement });
+        revision++; set({ value, version: revision }); return persist();
+      },
+      retry() { revision++; set({ version: revision }); return persist(); },
     };
   });
 }

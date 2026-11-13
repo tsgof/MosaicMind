@@ -6,7 +6,7 @@ type MarkdownOptions = NonNullable<Parameters<typeof markdown>[0]>;
 // in the section. Autolinks need '.', ':' or '@'; hard breaks need a newline.
 // This applies only to a WHOLE marker-free section, never a parsed substring.
 // Block parsing, references, GFM and source positions remain with Lezer.
-const inlineSyntax = /[\\\r\n`*_&<>[\]!~^:@.]/;
+const inlineSyntax = /[\\\r\n`*_&<>[\]!~^:@.=/]/;
 export const markdownPlainRuns: NonNullable<MarkdownOptions['extensions']> = {
   parseInline: [{
     name: 'WholePlainText', before: 'Escape',

@@ -64,6 +64,9 @@ try{
   $env:MOSAICMIND_RESOURCE_PICK_FIXTURE=Join-Path $evidencePath 'native-resource-selection.json'
   foreach($phase in 1..5){
     $process=Start-Process -FilePath $executable -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden
+    $actual=Get-Process -Id $process.Id -ErrorAction Stop
+    if($actual.Path -ne $executable -or $actual.StartTime -ne $process.StartTime){throw 'Launch PID EXE/StartTime mismatch before driver writes'}
+    @{pid=$process.Id;executable=$actual.Path;startedAt=$actual.StartTime.ToString('o');appId=$appId;database=(Join-Path $databaseDirectory 'mosaicmind.db')}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "phase-$phase-launch.json")
     Node-Check @('scripts/markdown-t11-history.mjs',$evidencePath,$appId,"$phase","$CdpPort","$($process.Id)") (Join-Path $evidencePath "phase-$phase.log")
     if($phase -eq 5){
       Node-Check @('scripts/markdown-maintenance-close-probe.mjs',$evidencePath,$appId,"$CdpPort","$($process.Id)") (Join-Path $evidencePath 'maintenance-close.log')
