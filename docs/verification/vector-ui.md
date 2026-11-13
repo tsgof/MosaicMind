@@ -13,6 +13,7 @@
 - `VectorTextarea` 接入7处项目说明、建议JSON、连接配置、导图文字/备注及节点编辑。复用原生textarea会话；浏览器镜像负责换行，二分查找可见行后由SVG绘制，不逐字符扫描全文。
 - `VectorField` 增加1处密码和3处数字输入；密码的镜像、SVG和测量缓存只含掩码。数字保留原生步进、约束及中间无效值的原生显示。`VectorFileInput` 绘制可见背景选图入口，保留真实file input、原解码/会话守卫和清空处理。
 - 接入文件与项目窗口、导入导出、资源、备份、恢复、历史、AI 连接/审核、Markdown 外观/表格/图片工具、独立导图、白板宿主及知识视图。导图显示节点文字也已迁移，编辑中的textarea也由SVG显示，仍沿原生输入会话。
+- `TopicSurface`用SVG rect/ellipse/polygon绘制独立导图五种节点形状、填充/边框/阴影，以及悬停、选中、拖放目标、关系端点和搜索状态环；颜色/宽度/形状仍取原样式解析器，不新建状态或命令。
 - 超限组件按职责拆分为历史预览、导图布局与工作台、知识视图、画布状态/加载/保存/操作等模块，不压缩功能绕过 20,000 字节限制。
 
 本层沿现有 React、浏览器 SVG、Lucide 组件适配，无新增依赖、复制外部实现或 foreignObject；不是界面截图。HTML 仍负责布局和交互语义。新增能力为显示实现，不新增 AI/MCP 动作或写入路径。
@@ -69,3 +70,13 @@
 新增两项密码掩码与多行会话/选区/表单/composition测试；前端单独全量 **1200/1200、123文件**：`vector-multiline-full-tests.log`。类型/lint/生产构建通过：`vector-multiline-{typecheck,lint,build}-final.log`；两个生产Worker通过：`vector-multiline-{markdown,mindmap}-worker.log`（导图5000节点）。未修改Rust/数据库/协议，本批未重复原生桌面验收，未安装发布；用户AGENTS.md修改保留且不提交。
 
 Markdown完整Edge **349/349、错误0**：`docs/audit/cherry-workbench-1794567746470/`（`vector-multiline-cherry-browser.log`），覆盖图片数字输入对应流程、表格、正文/标题外观与阅读增强回归。
+
+## 第六批：导图节点面板与形状
+
+`TopicSurface`以原节点尺寸和样式解析结果绘制矩形、圆角、椭圆、胶囊和菱形；SVG filter负责原节点阴影，SVG状态环承接悬停、选择、拖放目标、关系端点/候选及搜索激活。移除对应CSS绘制规则；节点布局、文字/原生输入、拖放与领域命令不变。节点CSS按职责拆入`topicSurface.css`，原mindmap.css降至20,000字节以内。
+
+浏览器先通过五形状真实修改、填充/边框及尺寸检查、隐藏SVG像素对照、选择/悬停与主动搜索导航；关闭搜索暴露旧焦点恢复对color input调用setSelectionRange的真实异常（`vector-topic-browser-verified.log`）。现仅对支持且保存了非空选区的输入恢复选区，其他控件继续恢复原焦点和值；新增color/number/text三项用例通过（`vector-topic-search-focus.log`）。早期搜索驱动误用textbox角色/未显式导航及无边框菱形的computed color断言失败，保留`vector-topic-browser-{first,v2,final}.log`；断言现同时核实边框透明或宽度0，仍要求真实SVG填充/边框、尺寸及可见像素。
+
+最终生产Edge **72/72、错误0**：`docs/audit/vector-ui-1794568880127/`（`vector-topic-browser-final-high-contrast.log`）。五形状、真实填充/边框、选择/悬停、主动搜索导航、高对比与原输入流程均通过；节点绘制截图`topic-{rectangle,rounded,ellipse,pill,diamond,search-active,forced-colors}.png`已核对。高对比关闭节点的自动颜色强改并显式使用系统色，避免透明CSS边框被浏览器补画；表单字段同样使用系统色且只显示一层SVG字形，避免textarea原生文字重叠。`--topic-negative-control`隐藏节点底层后，以`topic SVG surface changes pixels without CSS fallback`拒绝（`vector-topic-negative.log`）。
+
+前端独立全量 **1203/1203、124文件**（`vector-topic-full-tests.log`，原超时与断言）；类型与lint通过（`vector-topic-typecheck-final.log`、`vector-topic-lint-verified.log`），最终生产构建通过（`vector-topic-build-verified.log`）。最后仅补高对比CSS与浏览器断言，未新增领域逻辑；浏览器最终完整复验72项。前一批本轮Markdown349项及两个Worker证据仍有效，Worker源码/原生协议未改，不重复无关检查。大导图性能、真实系统IME/读屏、拖放/关系端点状态的完整桌面流程未在本批重复验收，仍保留原专项及待验边界。用户AGENTS.md未纳入提交，无推送、安装或发布。

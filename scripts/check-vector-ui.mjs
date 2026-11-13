@@ -1,3 +1,4 @@
+import { verifyVectorTopics } from './vector-topic-browser.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -188,6 +189,7 @@ try {
   check('SVG swatch changes visible pixels without native fallback', !colorPainted.equals(await colorControl.screenshot()));
   await colorControl.locator('svg').evaluate(node => { node.style.visibility = ''; });
   await verifyVectorMapForms(page, out, check);
+  await verifyVectorTopics(page, out, check);
   await page.screenshot({ path: path.join(out, '06-mindmap.png') });
   await page.getByRole('tab', { name: '文档', exact: true }).click();
   await title.waitFor();

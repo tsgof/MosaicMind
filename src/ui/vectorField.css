@@ -17,8 +17,15 @@
 .vector-field > :is(input, textarea):disabled ~ .vector-field-paint { opacity: .5 !important; }
 .vector-field:has(> :is(input, textarea):disabled) > .vector-field-frame { opacity: .5; }
 @media (forced-colors: active) {
+  .vector-field { forced-color-adjust: none; color: FieldText; }
   .vector-field-frame rect { fill: Field; stroke: FieldText; }
+  .vector-field-frame line { stroke: FieldText; }
   .vector-field-paint { color: FieldText !important; }
+  .vector-field-paint text { fill: FieldText; }
+  .vector-field-paint .vector-field-selected-text { fill: HighlightText; }
+  .vector-field > :is(input, textarea) { color: FieldText !important; caret-color: FieldText !important; }
+  .vector-field:not([data-ready]) > :is(input, textarea), .vector-field[data-composing] > :is(input, textarea) { -webkit-text-fill-color: FieldText !important; }
+  .vector-field:has(> :is(input, textarea):focus-visible) { outline-color: Highlight; }
 }
 
 .vector-textarea { display: grid; }
@@ -27,3 +34,4 @@
 .vector-field-stepper { position: absolute; right: 9px; top: 0; pointer-events: none; color: var(--text); z-index: 2; }
 .vector-field:not([data-ready]) > .vector-field-stepper { visibility: hidden; }
 .vector-field:has(> input:disabled) > .vector-field-stepper { opacity: .5; }
+@media (forced-colors: active) { .vector-field-stepper { color: FieldText; } }

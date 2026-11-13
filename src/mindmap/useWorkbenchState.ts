@@ -42,7 +42,10 @@ export function useWorkbenchState({
     if (target?.isConnected) {
       target.focus({ preventScroll: true });
       const range = searchSelection.current;
-      if (range && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement))
+      if (
+        range && range[0] !== null && range[1] !== null &&
+        (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.selectionStart !== null
+      )
         target.setSelectionRange(range[0], range[1], range[2] ?? undefined);
     }
   }, [mapSearch, workspace]);

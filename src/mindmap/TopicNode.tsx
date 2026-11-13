@@ -1,7 +1,8 @@
 import { VectorTextarea } from '../ui/VectorTextarea';
+import { TopicSurface } from './TopicSurface';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, type CSSProperties } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { FileText, LockKeyhole } from 'lucide-react';
 import type { Topic } from './domain';
@@ -59,21 +60,11 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
           fontSize: t.style.fontSize,
           fontWeight: t.style.bold ? 600 : 400,
           color: t.style.color ?? undefined,
-          background: t.style.fill ?? undefined,
-          borderColor: t.style.border ?? data.branchColor,
-        }}
+          '--topic-fill': t.style.fill ?? undefined,
+          '--topic-stroke': t.style.border ?? data.branchColor,
+        } as CSSProperties}
       >
-        {t.style.shape === 'diamond' && (
-          <svg className="map-topic-diamond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <polygon
-              points="50,1 99,50 50,99 1,50"
-              fill={t.style.fill ?? 'var(--surface)'}
-              stroke={t.style.border ?? data.branchColor}
-              strokeWidth="1.5"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        )}
+        <TopicSurface shape={t.style.shape} />
         {edit !== null ? (
           <VectorTextarea
             ref={ref}
