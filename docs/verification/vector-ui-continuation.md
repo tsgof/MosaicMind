@@ -37,3 +37,17 @@ Markdown完整真实Edge专项 **349项**：`docs/audit/cherry-workbench-1794575
 独立Release/WebView2 **9项/错误0**：`docs/audit/vector-editors-desktop-20261113210729/`，appId `com.mosaicmind.releasesmoke.appearance20261113210729`。写入前核实PID/EXE/StartTime/原生appId及独立SQLite路径，通过真实UI创建/输入/保存，原生SQLite读取确认精确原文；隐藏SVG像素对照、CDP组合事件与撤销、跨模式保持原EditorView通过。`desktop-source-svg.png`、`desktop-reading-svg.png`已看图。复核身份后正常关闭，durable=true、forced=false。未运行现用安装、未推送/安装/发布。此桌面检查不覆盖1MiB性能、旧TipTap、真人IME及读屏。
 
 兼容textarea、原生composition字形、光标/选区/行背景、列表标记/数学/图形和其他台账项目继续待做。用户已明确允许替换日期编辑会话以实现真实文本分段SVG，日期活动态转入下一批，不因本批通过标为已完成。
+
+## 日期活动文本会话
+
+按用户明确授权，以真实ISO文本输入替换4处原生date编辑会话。复用VectorField的短字段SVG字形/选中绘制；原生date作为不可见的规范值、FormData、约束及系统日历适配，原onChange只收到规范日期或空值。未完成的文本只留当前输入会话，不生成无效时间戳。方向键沿年月日分段调整，变年/月时按真实日历截取闰日；普通输入、粘贴和原生文本撤销不拦截。没有新领域handler、接口或依赖；复用既有输入适配与浏览器日历，少量分段导航规则属于本应用窄适配。
+
+生产Edge日期专项 **32项/错误0**：`docs/audit/vector-ui-1794577172701/`、`vector-date-session-layout-final.log`。活动字形/选中范围、未完成值、粘贴/原生撤销、min/max/FormData/reset、创建/保存/撤销/重做/筛选、主题/高对比/150%窄屏通过；活动层隐藏负例以`active date selection has no native glyph or selection fallback`拒绝（`vector-date-active-negative.log`）。自动focus选分段曾干扰完整fill，已删除自动焦点改选；只有明确的分段方向键改变选区。首次专项只读显示外观的断言不再用来代替活动态验证。
+
+前端全量 **1206/1206、125文件**：`vector-date-session-full-tests.log`；新增3例保留不完整文本、非法闰日/边界、单次规范回调、FormData/reset、闰日调整和readonly/disabled。类型/lint/生产构建通过`vector-date-session-{typecheck-final,lint-layout,build-layout}.log`。TimelineView类型按职责拆出，浏览器fixture拆为独立模块，避免突破20,000字节。正文/Worker生产逻辑未改，上一批两个Worker结果不冒充日期专项。
+
+最终独立Release/WebView2 **15项/错误0**：`docs/audit/vector-editors-desktop-20261113214356/`，appId `com.mosaicmind.releasesmoke.appearance20261113214356`。原生身份/路径核实后，真实UI+SQLite日期创建/保存/撤销/重做、活动SVG像素负例、未完成值保护、真实日历打开/取消通过。截图发现筛选日期被桌面主面板压缩，现允许工具栏换行并保留116px日期宽度；最终桌面截图已看图。首次复验只等SQL回执即继续输入，UI历史重载尚未稳定；驱动现同时要求持久值和界面值一致，原断言不变，失败目录`vector-editors-desktop-20261113214130/`保留。最终核身份后正常关闭，durable=true、forced=false。
+
+fixture拆分后再次生产Edge32项通过：`vector-ui-1794577584052/`、`vector-date-fixture-split-final.log`。截图另发现历史后右侧检视器日期仍是旧选择快照，卡片/数据库已更新；本批未改选择通知业务，不能把字段一致称作整个检视器一致，按T1继续记录。
+
+**正文输入性能仍未稳定验收**：日期功能后的完整SVG套件在100k输入门槛多次失败（约57–67ms，最近一次采样运行甚至271.7ms），未修改50ms断言或120秒上限。`vector-date-session-full-profile.log`曾完整138项通过、100k p95 47.7ms，但不能用该次掩盖后续失败。最新原生无新增CM绘制对照`vector-ui-1794576764950/` p9544.1ms。曾尝试局部Range/测量缓存，制表符或性能未获可靠改善，均已撤回，不进入提交。故本批日期专项通过，**当前完整SVG性能检查没有稳定通过**，E1继续登记待解决；不能宣称全项目检查全绿。真人IME/读屏及共享字段光标/焦点CSS仍待验/待迁移。

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fs from 'node:fs';
 
 const migrations = ['0001_notes', '0002_note_operations', '0003_backup_restore', '0004_core_entities', '0005_library', '0006_ai_pipeline', '0007_multi_view_exploration', '0008_view_layout_and_timeline', '0009_explorer_history'];
 
@@ -9,6 +10,7 @@ import wasmUrl from '/node_modules/sql.js/dist/sql-wasm.wasm?url';
 import { CoreRepository } from '/src/repositories/coreRepository';
 import { ExplorerRepository } from '/src/repositories/explorerRepository';
 import { TimelineView } from '/src/views/TimelineView';
+import { VectorDateField } from '/src/ui/VectorDateField';
 ${migrations.map((name, i) => `import dateMigration${i} from '/src-tauri/migrations/${name}.sql?raw';`).join('\n')}
 window.mountVectorTimeline = async () => {
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
@@ -29,7 +31,7 @@ window.mountVectorTimeline = async () => {
   document.body.append(host);
   function Dates() {return <>
     <form aria-label="日期原生约束" style={{marginBottom:12}}>
-      <VectorField type="date" aria-label="边界日期" name="day" required min="2024-01-01" max="2028-12-31" defaultValue="2024-02-29" style={{padding:8,width:180}} />
+      <VectorDateField aria-label="边界日期" name="day" required min="2024-01-01" max="2028-12-31" defaultValue="2024-02-29" style={{padding:8,width:180}} />
       <button type="reset">重置日期</button>
     </form>
     <TimelineView projectId={project.id} repository={repository} onEntitySelect={()=>{}} />
@@ -40,6 +42,7 @@ window.mountVectorTimeline = async () => {
 `;
 
 export async function verifyVectorDates(page, out, check) {
+  await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
   await page.evaluate(() => { document.documentElement.style.zoom = ''; });
   await page.setViewportSize({width:1440,height:950});
   await page.evaluate(() => window.mountVectorTimeline());
@@ -63,31 +66,45 @@ export async function verifyVectorDates(page, out, check) {
   const boundary = page.getByLabel('边界日期', { exact: true });
   await page.waitForFunction(() => document.querySelector('#vector-date-fixture .vector-field')?.dataset.ready === 'true');
   await boundary.blur();
-  check('date SVG displays the actual leap day with a genuine native input', await boundary.inputValue() === '2024-02-29' && await boundary.locator('..').locator('.vector-field-paint text').textContent() === '2024-02-29');
+  check('date SVG displays the actual leap day with a genuine native text session', await boundary.inputValue() === '2024-02-29' && await boundary.locator('..').locator('.vector-field-paint text').textContent() === '2024-02-29');
   if (process.argv.includes('--date-negative-control')) await boundary.locator('..').locator('.vector-field-paint').evaluate(node => { node.style.visibility = 'hidden'; });
   const before = await boundary.locator('..').screenshot();
   await boundary.locator('..').locator('.vector-field-paint').evaluate(node => { node.style.visibility = 'hidden'; });
   check('date SVG changes pixels without native idle glyph fallback', !before.equals(await boundary.locator('..').screenshot()));
   await boundary.locator('..').locator('.vector-field-paint').evaluate(node => { node.style.visibility = ''; });
   await boundary.focus();
-  check('date editing retains native segmented text and hides the SVG copy', await boundary.evaluate(node => getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(node.parentElement.querySelector('.vector-field-paint')).visibility === 'hidden'));
+  check('active date segments and selected glyphs use SVG', await boundary.evaluate(node => getComputedStyle(node).webkitTextFillColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(node.parentElement.querySelector('.vector-field-paint')).visibility !== 'hidden'));
   await boundary.press('ArrowUp');
+  await page.waitForFunction(node=>node.selectionStart!==node.selectionEnd,await boundary.elementHandle());
+  await page.waitForFunction(node=>node.parentElement.querySelector('.vector-field-selection')?.getBBox().width>0,await boundary.elementHandle());
+  check('date arrow selects a real text segment and SVG paints its selection',await boundary.evaluate(node=>node.selectionEnd>node.selectionStart && node.parentElement.querySelector('.vector-field-selected-text')?.textContent.includes(node.value)));
+  const active=await boundary.locator('..').screenshot();
+  if(process.argv.includes('--date-active-negative-control')) await boundary.locator('..').locator('.vector-field-paint').evaluate(node=>{node.style.visibility='hidden';});
+  const activeWitness=process.argv.includes('--date-active-negative-control')?await boundary.locator('..').screenshot():active;
+  await boundary.locator('..').locator('.vector-field-paint').evaluate(node=>{node.style.visibility='hidden';});
+  check('active date selection has no native glyph or selection fallback',!activeWitness.equals(await boundary.locator('..').screenshot()) && await boundary.evaluate(node=>getComputedStyle(node).webkitTextFillColor==='rgba(0, 0, 0, 0)'));
+  await boundary.locator('..').locator('.vector-field-paint').evaluate(node=>{node.style.visibility='';});
   check('native date segment keyboard editing changes the actual date', await boundary.inputValue() !== '2024-02-29');
   await boundary.press('Backspace');
-  await page.waitForFunction(node => node.value === '' && !node.parentElement.dataset.ready, await boundary.elementHandle());
-  if (process.argv.includes('--date-fallback-negative-control')) await boundary.locator('..').locator('.vector-field-frame').evaluate(node => { node.style.visibility = 'visible'; });
-  check('incomplete native date segments remain editable and invalid', await boundary.evaluate(node => !node.validity.valid && node.value === '' && getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(node.parentElement.querySelector('.vector-field-frame')).visibility === 'hidden' && getComputedStyle(node.parentElement).outlineStyle === 'none'));
+  await page.waitForFunction(node => !node.validity.valid && node.parentElement.dataset.ready, await boundary.elementHandle());
+  if (process.argv.includes('--date-fallback-negative-control')) await boundary.evaluate(node => {node.style.setProperty('-webkit-text-fill-color','red','important');});
+  check('incomplete date segments remain visible in SVG and invalid', await boundary.evaluate(node => !node.validity.valid && node.value.includes('-') && getComputedStyle(node).webkitTextFillColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(node.parentElement.querySelector('.vector-field-frame')).visibility !== 'hidden'));
   await page.screenshot({ path: path.join(out, 'date-native-segments.png') });
   await boundary.fill('2029-01-01');
-  check('native date validation enforces bounds and form value', await boundary.evaluate(node => node.validity.rangeOverflow && new FormData(node.form).get('day') === '2029-01-01'));
+  check('date validation enforces native bounds and form value', await boundary.evaluate(node => !node.validity.valid && node.closest('.vector-date-session').querySelector('input[type=date]').validity.rangeOverflow && new FormData(node.form).get('day') === '2029-01-01'));
   await page.getByRole('button', { name: '重置日期', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('#vector-date-fixture .vector-field-paint text')?.textContent === '2024-02-29');
   check('native form reset restores SVG date display', await boundary.inputValue() === '2024-02-29');
-  const box = await boundary.boundingBox();
-  await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+  await boundary.focus();await boundary.press('Control+Home');await boundary.press('Control+a');
+  await page.keyboard.insertText('2027-12-31');
+  check('date text paste retains canonical FormData without replacing input',await boundary.evaluate(node=>node.value==='2027-12-31' && new FormData(node.form).get('day')==='2027-12-31'));
+  await boundary.press('Control+z');
+  await page.waitForFunction(node=>node.value==='2024-02-29',await boundary.elementHandle());
+  check('date text native undo restores the canonical form date',await boundary.evaluate(node=>new FormData(node.form).get('day')==='2024-02-29'));
+  await page.getByRole('button',{name:'边界日期：打开日历',exact:true}).click();
   await page.screenshot({ path: path.join(out, 'date-calendar-popup.png') });
   await page.keyboard.press('Escape');
-  check('calendar affordance preserves the native date input and cancel value', await boundary.inputValue() === '2024-02-29' && await boundary.evaluate(node => document.activeElement === node));
+  check('calendar affordance preserves text date value on cancel', await boundary.inputValue() === '2024-02-29');
   await page.getByRole('button', { name: '创建时间线事件', exact: true }).click();
   await verifyBackdrop('create');
   await page.screenshot({ path: path.join(out, 'timeline-create-surfaces.png') });
@@ -97,6 +114,7 @@ export async function verifyVectorDates(page, out, check) {
   const sources = page.getByLabel('事件关联来源', { exact: true });
   await sources.locator('option').filter({ hasText: '合成日期来源' }).waitFor({ state: 'attached' });
   await sources.selectOption({ index: 1 });
+  fs.writeFileSync(path.join(out,'date-create-validity.json'),JSON.stringify(await host.locator('.timeline-create-form').evaluate(node=>[...node.querySelectorAll('input')].map(input=>({label:input.getAttribute('aria-label'),type:input.type,value:input.value,valid:input.validity.valid,message:input.validationMessage})))));
   await host.locator('.timeline-create-form button[type=submit]').click();
   const eventDate = page.getByLabel('SVG 日期事件日期', { exact: true });
   await eventDate.waitFor();

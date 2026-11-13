@@ -1,5 +1,6 @@
 import { TimelineBackdrop, TimelineCard, TimelineCluster, TimelineStage } from './TimelineSurface';
 import { VectorField } from '../ui/VectorField';
+import { VectorDateField } from '../ui/VectorDateField';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -8,16 +9,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { CalendarClock, ChevronDown, LoaderCircle, Plus, Redo2, Undo2 } from 'lucide-react';
 import type { ExplorerEntity, ExplorerEvidence, ExplorerTimelineEvent } from '../domain/explorer';
 import type { ExplorerRepository } from '../repositories/explorerRepository';
+import type { TimelineViewProps } from './TimelineViewTypes';
 import { useExplorerHistory } from '../state/useExplorerHistory';
-
-interface TimelineViewProps {
-  projectId: string | null | undefined;
-  repository: ExplorerRepository;
-  onEntitySelect(entity: ExplorerEntity): void;
-  onOpenNote?(noteId: string): void;
-  onSelectAsset?(assetId: string): void;
-  onEventSelect?(event: ExplorerTimelineEvent): void;
-}
 
 import { dateBucket, localDate, type Granularity } from './timelineDates';
 
@@ -210,10 +203,10 @@ export function TimelineView({
       <header className="explorer-toolbar timeline-toolbar">
         <TimelineBackdrop kind="toolbar" />
         <VectorCopy as="label">
-          从<VectorField aria-label="开始日期" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          从<VectorDateField aria-label="开始日期" value={from} onChange={(event) => setFrom(event.target.value)} />
         </VectorCopy>
         <VectorCopy as="label">
-          到<VectorField aria-label="结束日期" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          到<VectorDateField aria-label="结束日期" value={to} onChange={(event) => setTo(event.target.value)} />
         </VectorCopy>
         <VectorSelect
           aria-label="事件类型筛选"
@@ -298,10 +291,9 @@ export function TimelineView({
           </VectorCopy>
           <VectorCopy as="label">
             日期
-            <VectorField
+            <VectorDateField
               aria-label="新事件日期"
               required
-              type="date"
               value={newDate}
               onChange={(event) => setNewDate(event.target.value)}
             />
@@ -401,9 +393,8 @@ export function TimelineView({
                 </VectorButton>
                 <VectorCopy as="label" className="timeline-date-label">
                   日期{dateDraft?.event.id === event.id && <VectorCopy as="span">未保存</VectorCopy>}
-                  <VectorField
+                  <VectorDateField
                     aria-label={`${event.title}日期`}
-                    type="date"
                     value={dateDraft?.event.id === event.id ? dateDraft.value : localDate(event.occurredAt)}
                     disabled={!!pendingId}
                     onChange={(change) => setDateDraft({ event, value: change.target.value })}

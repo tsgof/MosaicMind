@@ -85,12 +85,11 @@ export function readFieldStyle(input: NativeField): FieldStyle {
 /** A short, single-line mirror reuses native shaping, alignment and bidi selection rectangles. */
 export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, style: FieldStyle): FieldPaint {
   const placeholder = !input.value;
-  // ISO display keeps the stored date unambiguous; native segments own focused editing.
-  const text = fieldDisplayText(input) || input.placeholder || (input.type === 'date' ? 'yyyy-mm-dd' : '');
+  const text = fieldDisplayText(input) || input.placeholder;
   const clip = {
     x: style.borderLeft + style.paddingLeft,
     y: style.borderTop,
-    width: Math.max(0, input.clientWidth - style.paddingLeft - style.paddingRight - (input.type === 'number' ? 16 : input.type === 'date' ? 24 : 0)),
+    width: Math.max(0, input.clientWidth - style.paddingLeft - style.paddingRight - (input.type === 'number' ? 16 : 0)),
     height: input.clientHeight,
   };
   const empty: FieldPaint = { text, placeholder, ready: false, x: clip.x, y: 0, clip, selection: [] };

@@ -5,9 +5,9 @@
 | ID | 页面/入口 | 分类与剩余内容 | 完成条件/专项 | 状态 |
 |---|---|---|---|---|
 | T1 | TimelineView / TimelineSurface | 应用：工具栏、创建表单、背景纵线、来源分隔和证据底板已用SVG；按钮CSS边框另见S1 | Repository 创建/日期历史/筛选和前四层像素已验，证据底板仍需专门流程 | 部分已验 |
-| D1 | VectorField date | 应用内原生控件：活动年/月/日字形、分段选择、未完成值；用户已允许替换为真实文本分段输入 | 沿原handler/验证/保存；分段方向键、清空单段、约束/reset、选中段SVG及像素负例 | 待实现 |
+| D1 | VectorDateField / TimelineView | 用户授权改为真实ISO文本会话；活动字形/分段选择/未完成值接SVG，隐藏native date只负责规范值/约束/系统日历 | 32项生产浏览器、15项独立Release及活动像素负例通过；共享光标/焦点绘制仍见F1/S1 | 已验（字形/选中） |
 | F1 | VectorField / VectorTextarea | 应用内原生控件：composition 字形/下划线、数字 badInput、光标、滚动条、resize | 原生输入/未完成值可见，真实 IME 不能被模拟事件替代；逐项迁移后验收 | 待实现 |
-| E1 | Cherry / CodeMirror source、split、live | 正文/高亮/行号字形已接SVG；composition原生字形、光标/选区、搜索/当前行、live widgets 的HTML/CSS仍待做 | 134项生产浏览器、100k/1MiB与9项隔离桌面增量通过；250k批量输入原生及SVG均未达标，不能称完整编辑态已验 | 部分实现 |
+| E1 | Cherry / CodeMirror source、split、live | 正文/高亮/行号字形已接SVG；composition原生字形、光标/选区、搜索/当前行、live widgets 的HTML/CSS仍待做 | 100k/1MiB与桌面有通过样本，但最新100k多次超50ms，稳定性能未验收；250k批量输入原生/SVG均未达标 | 部分实现/性能待解决 |
 | E2 | nativeMarkdownInput | 应用适配：兼容 textarea 源码及活动段落绘制 | 同 E1，双通道源/选区同步和 composition 原生路径 | 待实现 |
 | E3 | MarkdownPreviewContent / MermaidDiagram | 段落等原DOM字形已接SVG显示；列表标记、数学/图形完整适配、底板/边框仍待做 | 349项原功能回归通过；新增复杂排版/图形逐项像素验收仍缺，不能登记全绘制已验 | 部分实现 |
 | E4 | RichTextEditor / ProseMirror | 原EditorContent正文接SVG字形；composition原生字形、列表/光标/选择/装饰仍待做 | 原JSON/实例/输入/撤销、CDP组合与像素对照已验；旧格式独立桌面及完整绘制待验 | 部分实现 |
