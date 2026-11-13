@@ -1,11 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { observeVectorLayout } from './vectorLayoutObservers';
-import { measureField, readFieldStyle, type FieldPaint, type FieldStyle } from './vectorFieldGeometry';
+import { fieldDisplayText, measureField, readFieldStyle, type FieldPaint, type FieldStyle, type NativeField } from './vectorFieldGeometry';
+import { measureTextarea } from './vectorTextareaGeometry';
 
 type Snapshot = { style: FieldStyle; paint: FieldPaint };
 
-export function useVectorField(className: string | undefined, inlineStyle: unknown, appearance: string) {
-  const input = useRef<HTMLInputElement>(null);
+export function useVectorField<T extends NativeField = HTMLInputElement>(className: string | undefined, inlineStyle: unknown, appearance: string) {
+  const input = useRef<T>(null);
   const mirror = useRef<HTMLSpanElement>(null);
   const style = useRef<FieldStyle | null>(null);
   const composing = useRef(false);
@@ -14,10 +15,11 @@ export function useVectorField(className: string | undefined, inlineStyle: unkno
   const read = useCallback(() => {
     const node = input.current;
     if (!node || !mirror.current || !style.current || composing.current) return;
-    const key = JSON.stringify([node.value, node.placeholder, node.selectionStart, node.selectionEnd, node.scrollLeft, node.clientWidth, node.clientHeight, document.activeElement === node, composing.current]);
+    const key = JSON.stringify([fieldDisplayText(node), node.placeholder, node.selectionStart, node.selectionEnd, node.scrollLeft, node.scrollTop, node.clientWidth, node.clientHeight, node.validity.badInput, document.activeElement === node, composing.current]);
     if (measured.current?.key === key && measured.current.style === style.current) return;
     measured.current = { key, style: style.current };
-    const next = { style: style.current, paint: measureField(node, mirror.current, style.current) };
+    const paint = node instanceof HTMLTextAreaElement ? measureTextarea(node, mirror.current, style.current) : measureField(node, mirror.current, style.current);
+    const next = { style: style.current, paint };
     setSnapshot(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
   }, []);
   const readStyle = useCallback(() => {

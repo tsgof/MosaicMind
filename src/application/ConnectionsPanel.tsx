@@ -1,3 +1,4 @@
+import { VectorTextarea } from '../ui/VectorTextarea';
 import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorToggle } from '../ui/VectorToggle';
@@ -32,9 +33,9 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
     <VectorButton type="button" onClick={() => void (s.enabled ? connections.disable() : connections.enable())}>{s.enabled ? '停止连接并撤销授权' : '启用本地 MCP 连接'}</VectorButton>
     {!s.enabled && s.config && <VectorButton type="button" onClick={() => void connections.disable()}>重试停止未核实的连接</VectorButton>}
     <VectorCopy as="p">外部客户端取得正文后，可能发送给其模型服务。本应用无法核实其后续处理。显示的 PID 来自本机管道，不证明模型或厂商身份。请先在宿主启动连接，再核对并授权。</VectorCopy>
-    {s.config && <><VectorCopy as="label">通用 stdio 配置（本次实例有效）<textarea readOnly rows={5} value={JSON.stringify({ command: s.config.command, args: s.config.args }, null, 2)} /></VectorCopy>
+    {s.config && <><VectorCopy as="label">通用 stdio 配置（本次实例有效）<VectorTextarea readOnly rows={5} value={JSON.stringify({ command: s.config.command, args: s.config.args }, null, 2)} /></VectorCopy>
       <VectorButton type="button" onClick={() => { void navigator.clipboard.writeText(JSON.stringify({ command: s.config!.command, args: s.config!.args }, null, 2)).then(() => setCopyError('配置已复制'), () => setCopyError('复制失败，可手动选择配置文本')); }}>复制接入配置</VectorButton><VectorCopy as="p" role="status">{copyError}</VectorCopy></>}
-    {s.config && <VectorCopy as="label">Codex config.toml（仅手动复制；本次实例有效）<textarea readOnly rows={5} value={`[mcp_servers.mosaicmind]\ncommand = ${JSON.stringify(s.config.command)}\nargs = ${JSON.stringify(s.config.args)}\n`} /></VectorCopy>}
+    {s.config && <VectorCopy as="label">Codex config.toml（仅手动复制；本次实例有效）<VectorTextarea readOnly rows={5} value={`[mcp_servers.mosaicmind]\ncommand = ${JSON.stringify(s.config.command)}\nargs = ${JSON.stringify(s.config.args)}\n`} /></VectorCopy>}
     <fieldset><VectorCopy as="legend">下一次授权范围：当前项目</VectorCopy>
       <VectorCopy as="p">{projectId === undefined ? '尚未选择明确项目，不能授权' : projectId === null ? '未归属项目的笔记' : `项目 ID：${projectId}`}</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={editable} onChange={e => setEditable(e.target.checked)} />可创建、打开、局部编辑和保存</VectorCopy>

@@ -1,3 +1,4 @@
+import { VectorTextarea } from '../ui/VectorTextarea';
 import { VectorField } from '../ui/VectorField';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorToggle } from '../ui/VectorToggle';
@@ -232,7 +233,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
         <>
           <VectorCopy as="label">
             文字
-            <textarea
+            <VectorTextarea
               value={t.text}
               maxLength={4096}
               {...textProps}
@@ -241,7 +242,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
           </VectorCopy>
           <VectorCopy as="label">
             纯文本备注
-            <textarea
+            <VectorTextarea
               id="map-note"
               rows={5}
               value={t.note}
@@ -255,7 +256,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
       <div className="map-inspector-grid">
         <VectorCopy as="label">
           字号 · {styleState('fontSize')}
-          <input
+          <VectorField
             aria-label="主题字号"
             type="number"
             min={10}
@@ -269,7 +270,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
         </VectorCopy>
         <VectorCopy as="label">
           宽度 · {styleState('width')}
-          <input
+          <VectorField
             aria-label="主题宽度"
             type="number"
             min={100}

@@ -1,3 +1,4 @@
+import { VectorField } from '../../ui/VectorField';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
@@ -213,7 +214,7 @@ export function MarkdownImageEditor({
           <div className="image-editor-controls">
             <VectorCopy as="label">
               显示宽度
-              <input
+              <VectorField
                 type="number"
                 aria-label="图片宽度"
                 min={1}

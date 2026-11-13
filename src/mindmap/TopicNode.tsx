@@ -1,3 +1,4 @@
+import { VectorTextarea } from '../ui/VectorTextarea';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { memo, useEffect, useRef } from 'react';
@@ -74,7 +75,7 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
           </svg>
         )}
         {edit !== null ? (
-          <textarea
+          <VectorTextarea
             ref={ref}
             className="map-topic-input nodrag nopan nowheel"
             aria-label="编辑主题文字"

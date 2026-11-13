@@ -25,10 +25,18 @@ export interface FieldPaint {
   y: number;
   clip: { x: number; y: number; width: number; height: number };
   selection: { x: number; y: number; width: number; height: number }[];
+  lines?: { text: string; x: number; y: number }[];
+}
+
+export type NativeField = HTMLInputElement | HTMLTextAreaElement;
+
+/** Secrets never enter display snapshots, measurement DOM or cached signatures. */
+export function fieldDisplayText(input: NativeField): string {
+  return input instanceof HTMLInputElement && input.type === 'password' ? '•'.repeat(input.value.length) : input.value;
 }
 
 /** Only display properties are read. Never assign value, selection or scroll to the input. */
-export function readFieldStyle(input: HTMLInputElement): FieldStyle {
+export function readFieldStyle(input: NativeField): FieldStyle {
   const host = input.parentElement!;
   const ready = host.getAttribute('data-ready');
   host.removeAttribute('data-ready');
@@ -77,16 +85,16 @@ export function readFieldStyle(input: HTMLInputElement): FieldStyle {
 /** A short, single-line mirror reuses native shaping, alignment and bidi selection rectangles. */
 export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, style: FieldStyle): FieldPaint {
   const placeholder = !input.value;
-  const text = input.value || input.placeholder;
+  const text = fieldDisplayText(input) || input.placeholder;
   const clip = {
     x: style.borderLeft + style.paddingLeft,
     y: style.borderTop,
-    width: Math.max(0, input.clientWidth - style.paddingLeft - style.paddingRight),
+    width: Math.max(0, input.clientWidth - style.paddingLeft - style.paddingRight - (input.type === 'number' ? 16 : 0)),
     height: input.clientHeight,
   };
   const empty: FieldPaint = { text, placeholder, ready: false, x: clip.x, y: 0, clip, selection: [] };
   const bounds = input.getBoundingClientRect();
-  if (!bounds.width || !bounds.height || typeof Range.prototype.getBoundingClientRect !== 'function') return empty;
+  if (!bounds.width || !bounds.height || input.validity.badInput || typeof Range.prototype.getBoundingClientRect !== 'function') return empty;
   const shadow = mirror.shadowRoot ?? mirror.attachShadow({ mode: 'open' });
   let line = shadow.firstElementChild as HTMLDivElement | null;
   if (!line) {

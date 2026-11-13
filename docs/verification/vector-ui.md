@@ -1,6 +1,6 @@
 # SVG 界面迁移（2026-11-13，进行中）
 
-目标是面板、文字、按钮均由 SVG 绘制；当前已接入宿主显示控件、范围/颜色和单行文本输入绘制，尚未达到全产品、全部绘制层迁移。不改变正文权威、保存、权限或 AI/MCP 领域接口。
+目标是面板、文字、按钮均由 SVG 绘制；当前已接入宿主显示控件、范围/颜色、单行与表单多行输入绘制，尚未达到全产品、全部绘制层迁移。不改变正文权威、保存、权限或 AI/MCP 领域接口。
 
 ## 当前实现
 
@@ -10,19 +10,21 @@
 - `VectorSelect` 用 SVG 绘制底板、当前值与箭头，保留真实 select 的键盘、选项、表单值与焦点。`VectorToggle` 用 SVG 绘制复选/单选的框、选中和混合状态，真实 input 管理状态、标签及事件。下拉展开列表由浏览器/系统绘制。
 - `VectorPaintInput` 用 SVG 绘制滑轨、填充、滑块与色块，接入 15 处范围/颜色输入。透明真实 input 保留原事件、范围约束、ref、表单值、焦点和系统选色入口；主题及禁用/高对比状态沿宿主变量。受控拒绝、属性更新和表单重置与原生值同步。
 - `VectorField` 接入27处单行标题、搜索、命名、连接范围及表格单元格输入。SVG绘制背景/边框、字形、占位和选区；真实input继续管理值、ref、表单、焦点、光标、滚动和原生撤销。短行镜像借用Range的排版/选区矩形，不写输入值或选区。
-- 接入文件与项目窗口、导入导出、资源、备份、恢复、历史、AI 连接/审核、Markdown 外观/表格/图片工具、独立导图、白板宿主及知识视图。导图显示节点文字也已迁移，编辑中的 textarea 保留原生输入。
+- `VectorTextarea` 接入7处项目说明、建议JSON、连接配置、导图文字/备注及节点编辑。复用原生textarea会话；浏览器镜像负责换行，二分查找可见行后由SVG绘制，不逐字符扫描全文。
+- `VectorField` 增加1处密码和3处数字输入；密码的镜像、SVG和测量缓存只含掩码。数字保留原生步进、约束及中间无效值的原生显示。`VectorFileInput` 绘制可见背景选图入口，保留真实file input、原解码/会话守卫和清空处理。
+- 接入文件与项目窗口、导入导出、资源、备份、恢复、历史、AI 连接/审核、Markdown 外观/表格/图片工具、独立导图、白板宿主及知识视图。导图显示节点文字也已迁移，编辑中的textarea也由SVG显示，仍沿原生输入会话。
 - 超限组件按职责拆分为历史预览、导图布局与工作台、知识视图、画布状态/加载/保存/操作等模块，不压缩功能绕过 20,000 字节限制。
 
 本层沿现有 React、浏览器 SVG、Lucide 组件适配，无新增依赖、复制外部实现或 foreignObject；不是界面截图。HTML 仍负责布局和交互语义。新增能力为显示实现，不新增 AI/MCP 动作或写入路径。
 
 ## 尚未迁移与限制
 
-- 多行textarea、密码、数字、日期和文件输入。单行字段的IME组合期间保留原生字形/组合标记，结束后恢复SVG；光标与输入辅助通道仍由真实input负责。颜色选择器展开面板继续由浏览器/系统绘制。
+- 日期输入仍待迁移。表单字段IME组合期间保留原生字形/组合标记，结束后恢复SVG；光标、滚动条、textarea调整手柄、数字无效中间值和系统输入辅助仍由真实控件绘制。隐藏文件input无显示绘制，系统文件/颜色选择器展开面板继续由浏览器/系统绘制。
 - Markdown/旧 TipTap 正文、预览、可复制源码及历史差异，保留原文和原编辑会话；不将整篇正文改成不可编辑图片。
 - Drawnix/ReactFlow/Sigma 等第三方内部控件与绘制后端，含 WebGL 图谱、部分 HTML 节点标签。
 - 宿主其他 CSS 背景、边框、阴影和列表标记尚有保留；SVG 状态层并不等于所有 CSS 绘制已替换。
 - 系统窗口、输入候选和文件选择器由操作系统绘制；用户图片和导出栅格页属于文档内容。
-- Range 多行测量面向宿主显示标签，未完成复杂双向排版、真实读屏及全产品性能验收，不能直接推广到整篇正文。
+- Range 多行测量面向宿主标签和表单，未完成复杂双向排版、真实读屏及全产品性能验收，不能直接推广到整篇正文。
 
 ## 验证与复现
 
@@ -55,3 +57,15 @@
 新增两项原生控件身份/选区/表单、重置/受控拒绝/隐藏测试通过；既有组织、导图、表格50项通过。未修改原生事务或协议，未进行安装发布或真人输入法验收。
 
 最终前端 **1198/1198、122文件通过**：`vector-field-full-tests-final.log`，保留原超时与断言。类型/lint/生产构建通过：`vector-field-typecheck-verified.log`、`vector-field-lint-last.log`、`vector-field-build-verified.log`；两个生产Worker通过：`vector-field-{markdown,mindmap}-worker.log`（导图5000节点）。工作区保留用户AGENTS.md修改，不纳入本批提交。
+
+## 第五批：多行、密码、数字与文件入口
+
+新增7处表单textarea、1处密码、3处数字及1处可见文件入口的SVG显示；共用原生事件、ref、约束、撤销及既有领域handler，不新增AI/MCP动作、依赖、正文权威或写入路径。多行镜像利用浏览器换行与Range，二分定位可见行，只有可见行进入SVG；65,536字符备注保留全文，未直接推广到Markdown正文。密码显示快照、测量缓存及shadow DOM只保留掩码，真实值仍由原生password管理。
+
+生产Edge专项 **61/61、错误0**：`docs/audit/vector-ui-1794567583067/`。覆盖多行选择/原生撤销/滚动、长备注、150%缩放、真实鼠标调整textarea尺寸、CDP组合/提交和字体刷新；数字键盘及原生步进命中实际更新导图，未完成负号保留原生显示、表单reset恢复默认。真实主题编辑Enter提交，选图入口由键盘触发原生filechooser，再输入合成PNG，实际解码并应用背景及清空input。截图`11-vector-map-form.png`、`12-vector-multiline-150-percent.png`、`13-vector-topic-form.png`已核对；系统文件窗口人工交互、真人IME候选窗与读屏仍未验。
+
+`--textarea-negative-control`隐藏多行SVG后，以`multiline SVG changes pixels without native fallback`预期拒绝：`vector-multiline-negative.log`。首轮合成表单标签被SVG子树文字影响定位，改为显式aria-label；后续导图断言改为读取真实styleOverrides，损坏PNG夹具改为浏览器生成有效PNG。失败日志`vector-multiline-browser-{first,v2,v3}.log`保留，最终结果不冒充首次通过。
+
+新增两项密码掩码与多行会话/选区/表单/composition测试；前端单独全量 **1200/1200、123文件**：`vector-multiline-full-tests.log`。类型/lint/生产构建通过：`vector-multiline-{typecheck,lint,build}-final.log`；两个生产Worker通过：`vector-multiline-{markdown,mindmap}-worker.log`（导图5000节点）。未修改Rust/数据库/协议，本批未重复原生桌面验收，未安装发布；用户AGENTS.md修改保留且不提交。
+
+Markdown完整Edge **349/349、错误0**：`docs/audit/cherry-workbench-1794567746470/`（`vector-multiline-cherry-browser.log`），覆盖图片数字输入对应流程、表格、正文/标题外观与阅读增强回归。

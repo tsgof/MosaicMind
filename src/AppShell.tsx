@@ -1,3 +1,4 @@
+import { VectorTextarea } from './ui/VectorTextarea';
 import { VectorField } from './ui/VectorField';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorText } from './ui/VectorText';
@@ -51,7 +52,7 @@ return (
       {projectFormOpen && <WorkspaceDialog title="新建项目" close={() => setProjectFormOpen(false)}>
         <form onCompositionStart={() => { projectComposing.current = true; }} onCompositionEnd={() => { projectComposing.current = false; }} onKeyDown={event => { if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229 || projectComposing.current)) event.preventDefault(); }} onSubmit={event => void submitProject(event)}>
           <VectorCopy as="label">项目名称<VectorField autoFocus required maxLength={200} value={projectName} onChange={event => setProjectName(event.target.value)} /></VectorCopy>
-          <VectorCopy as="label">说明（可选）<textarea maxLength={2000} value={projectDescription} onChange={event => setProjectDescription(event.target.value)} /></VectorCopy>
+          <VectorCopy as="label">说明（可选）<VectorTextarea maxLength={2000} value={projectDescription} onChange={event => setProjectDescription(event.target.value)} /></VectorCopy>
           {projectError && <VectorCopy as="p" role="alert">{projectError}</VectorCopy>}
           <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
         </form>

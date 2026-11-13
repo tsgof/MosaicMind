@@ -1,7 +1,7 @@
 .search-field > .vector-field, .explorer-search > .vector-field { flex: 1; width: 100%; }
 .workspace-dialog label > .vector-field, .project-dialog label > .vector-field, .folder-dialog label > .vector-field, .analysis-config label > .vector-field { width: 100%; }
 .map-inspector label > .vector-field { width: 100%; }
-.map-inspector label > .vector-field > input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px; color: var(--text); background: var(--surface); font: inherit; }
+.map-inspector label > .vector-field > :is(input, textarea) { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px; color: var(--text); background: var(--surface); font: inherit; }
 .map-search-controls > .vector-field { flex: 1 1 160px; min-width: 100px; }
 .map-search-controls > .vector-field > input { width: 100%; }
 .appearance-hex > .vector-field { flex: 1; min-width: 0; }
@@ -20,3 +20,6 @@
   .markdown-document[data-text-halo] > .vector-field > .title-input { text-shadow: none; }
 }
 .app-shell { grid-template-columns: minmax(0, 1fr); }
+
+.analysis-editor > .vector-textarea, .workspace-dialog label > .vector-textarea { width: 100%; }
+.vector-field:has(> .map-topic-input) { width: 100%; }

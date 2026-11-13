@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { spawn, execFileSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
+import { formFixtureSource, verifyVectorForms, verifyVectorMapForms } from './vector-form-browser.mjs';
 import { verifyVectorField, verifyScaledVectorField } from './vector-field-browser.mjs';
 
 const out = process.env.MOSAICMIND_VECTOR_AUDIT ?? path.resolve('docs/audit/vector-ui-' + Date.now());
@@ -21,6 +22,7 @@ import { MemoryOrganization } from '/src/test/memoryOrganization';
 import { markdownSettings } from '/src/editor/markdownSettings';
 import { MindmapWorkspace } from '/src/mindmap/workspace';
 import { MemoryMindmaps } from '/src/test/memoryMindmaps';
+${formFixtureSource}
 class Repository extends MemoryOrganization {
  records = new Map();
  async list() { return [...this.records.values()]; }
@@ -74,6 +76,7 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
+  await verifyVectorForms(page, out, check);
   check('five SVG panel surfaces', await page.locator('.vector-surface').count() === 5);
   check('navigation label uses SVG text', await page.getByRole('button', { name: '全部文档', exact: true }).locator('svg text').textContent() === '全部文档');
   check('SVG text has a real measurable glyph box', await page.locator('.nav-list .vector-text-paint text').first().evaluate(node => node.getBBox().width > 20));
@@ -184,6 +187,7 @@ try {
   await colorControl.locator('svg').evaluate(node => { node.style.visibility = 'hidden'; });
   check('SVG swatch changes visible pixels without native fallback', !colorPainted.equals(await colorControl.screenshot()));
   await colorControl.locator('svg').evaluate(node => { node.style.visibility = ''; });
+  await verifyVectorMapForms(page, out, check);
   await page.screenshot({ path: path.join(out, '06-mindmap.png') });
   await page.getByRole('tab', { name: '文档', exact: true }).click();
   await title.waitFor();

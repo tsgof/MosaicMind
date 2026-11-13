@@ -1,3 +1,4 @@
+import { VectorFileInput } from '../ui/VectorFileInput';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
@@ -111,8 +112,8 @@ export function InspectorBackground({
       </VectorCopy>
       <VectorCopy as="label">
         自定义背景图片
-        <input
-          type="file"
+        <VectorFileInput
+          aria-label="自定义背景图片"
           accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif"
           disabled={imageBusy}
           onChange={(e) => {
