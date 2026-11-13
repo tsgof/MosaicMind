@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { spawn, execFileSync, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
+import { verifyVectorField, verifyScaledVectorField } from './vector-field-browser.mjs';
 
 const out = process.env.MOSAICMIND_VECTOR_AUDIT ?? path.resolve('docs/audit/vector-ui-' + Date.now());
 fs.mkdirSync(out, { recursive: true });
@@ -124,6 +125,7 @@ try {
   await page.getByRole('button', { name: '新建笔记', exact: true }).last().click();
   const title = page.getByRole('textbox', { name: '笔记标题', exact: true });
   await title.fill('SVG 验收文档');
+  await verifyVectorField(page, out, check);
   const editor = page.locator('.cm-content');
   await editor.focus();
   await page.keyboard.insertText('SVG 回归正文');
@@ -197,6 +199,7 @@ try {
   check('scaled dialog stays inside viewport', await page.locator('.workspace-dialog').evaluate(node => { const rect=node.getBoundingClientRect(); return rect.top >= -1 && rect.left >= -1 && rect.bottom <= innerHeight + 1 && rect.right <= innerWidth + 1; }));
   await page.screenshot({ path: path.join(out, '04-wrapped-settings-150-percent.png') });
   await page.getByRole('button', { name: '关闭设置', exact: true }).click();
+  await verifyScaledVectorField(page, out, check);
   check('no browser errors', errors.length === 0);
 } finally {
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));

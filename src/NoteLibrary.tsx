@@ -1,3 +1,4 @@
+import { VectorField } from './ui/VectorField';
 import { VectorToggle } from './ui/VectorToggle';
 import { VectorSelect } from './ui/VectorSelect';
 import { VectorCopy } from './ui/VectorCopy';
@@ -90,7 +91,7 @@ export function FolderDialog({
         ) : (
           <VectorCopy as="label">
             文件夹名称
-            <input
+            <VectorField
               aria-label="文件夹名称"
               maxLength={200}
               value={value}

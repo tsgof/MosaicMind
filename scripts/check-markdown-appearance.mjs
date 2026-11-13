@@ -57,7 +57,7 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
   check('tile mode repeats the image', await page.locator('.markdown-panes').evaluate(node => getComputedStyle(node.closest('.markdown-document'), '::before').backgroundRepeat === 'repeat'));
   await page.getByRole('combobox', { name: '图片铺放', exact: true }).selectOption('cover');
   await page.getByRole('combobox', { name: '图片位置', exact: true }).selectOption('center');
-  await page.getByText('更多调节', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: '更多调节' }).click();
   await page.getByRole('slider', { name: '饱和度', exact: true }).focus(); await page.keyboard.press('ArrowLeft');
   await page.getByRole('slider', { name: '亮度', exact: true }).focus(); await page.keyboard.press('ArrowRight');
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');
@@ -85,7 +85,7 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
   await page.getByRole('tab', { name: '背景', exact: true }).click();
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off');
   await screenshot('appearance-preview-light');
-  await page.getByText('更多调节', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: '更多调节' }).click();
   for (const theme of ['dark', 'light']) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('auto');

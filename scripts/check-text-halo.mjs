@@ -42,7 +42,7 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
   });
   await open();
   const advanced = page.locator('.appearance-advanced').filter({ has: page.getByText('更多调节', { exact: true }) });
-  if (!await advanced.evaluate(n => n.open)) await page.getByText('更多调节', { exact: true }).click();
+  if (!await advanced.evaluate(n => n.open)) await page.locator('summary').filter({ hasText: '更多调节' }).click();
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');
   await page.keyboard.press('Escape');
   for (const input of ['standard', 'compatible']) {
@@ -101,7 +101,7 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
     }
   }
   await open();
-  if (!await page.getByRole('combobox', { name: '正文色调', exact: true }).isVisible()) await page.getByText('更多调节', { exact: true }).click();
+  if (!await page.getByRole('combobox', { name: '正文色调', exact: true }).isVisible()) await page.locator('summary').filter({ hasText: '更多调节' }).click();
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('auto');
   await tone('auto'); await slider('柔光浓度', 75); await slider('柔光范围', 6, 1);
   await page.keyboard.press('Escape');

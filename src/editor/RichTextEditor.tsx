@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -171,7 +172,7 @@ export function RichTextEditor({
         </VectorButton>
       </VectorCopy>
       <div className="editor-scroll">
-        <input
+        <VectorField
           className="title-input"
           aria-label="笔记标题"
           placeholder="未命名文档"

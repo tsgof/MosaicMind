@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import '@xyflow/react/dist/style.css';
@@ -40,7 +41,7 @@ export function MindMapNode({ data }: { data: MindMapNodeData }) {
       }}
     >
       {data.editing ? (
-        <input
+        <VectorField
           autoFocus
           aria-label="编辑实体名称"
           value={name}

@@ -24,6 +24,16 @@ export async function checkMarkdownTables(page, check, screenshot) {
   await cell(0, 3).fill('进度');
   await cell(2, 3).fill('完成'); await cell(2, 3).focus();
   await page.getByRole('combobox', { name: '当前列对齐' }).selectOption('center');
+  await page.waitForFunction(() => {
+    const input = document.querySelector('input[aria-label="第2行 第3列"]');
+    const paint = input?.parentElement.querySelector('.vector-field-paint');
+    const text = paint?.querySelector('text');
+    const clip = paint?.querySelector('clipPath rect');
+    if (!text || !clip) return false;
+    const bounds = text.getBBox();
+    return Math.abs(bounds.x + bounds.width / 2 - (Number(clip.getAttribute('x')) + Number(clip.getAttribute('width')) / 2)) < 2;
+  });
+  check('centered table input paints SVG glyphs at the native content center', true);
   check('staged changes do not write authoritative source', await source() === initial);
   await screenshot('tables-staged-dark');
   await cell(2, 3).press('Control+Enter');

@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -67,7 +68,7 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
       }}
     >
       <div className="map-search-controls">
-        <input
+        <VectorField
           ref={input}
           aria-label="图内搜索主题文字"
           role="combobox"

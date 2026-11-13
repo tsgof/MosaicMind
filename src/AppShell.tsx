@@ -1,3 +1,4 @@
+import { VectorField } from './ui/VectorField';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorText } from './ui/VectorText';
 import { VectorSurface } from './ui/VectorSurface';
@@ -49,7 +50,7 @@ return (
       {library && <NoteHistoryControl hidden controlRef={historyRef} store={store} backend={library}/>}
       {projectFormOpen && <WorkspaceDialog title="新建项目" close={() => setProjectFormOpen(false)}>
         <form onCompositionStart={() => { projectComposing.current = true; }} onCompositionEnd={() => { projectComposing.current = false; }} onKeyDown={event => { if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.keyCode === 229 || projectComposing.current)) event.preventDefault(); }} onSubmit={event => void submitProject(event)}>
-          <VectorCopy as="label">项目名称<input autoFocus required maxLength={200} value={projectName} onChange={event => setProjectName(event.target.value)} /></VectorCopy>
+          <VectorCopy as="label">项目名称<VectorField autoFocus required maxLength={200} value={projectName} onChange={event => setProjectName(event.target.value)} /></VectorCopy>
           <VectorCopy as="label">说明（可选）<textarea maxLength={2000} value={projectDescription} onChange={event => setProjectDescription(event.target.value)} /></VectorCopy>
           {projectError && <VectorCopy as="p" role="alert">{projectError}</VectorCopy>}
           <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
@@ -58,7 +59,7 @@ return (
       <VectorCopy as="div" className="workspace-grid" data-collapsed={collapsed} data-inspector={inspectorOpen} data-mindmap={mapVisible || boardVisible}>
         <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
           <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
-          <label className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><input ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></label>
+          <label className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></label>
           <nav className="nav-list" aria-label="内容范围">
             <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
             {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></VectorButton>}

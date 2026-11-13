@@ -1,3 +1,4 @@
+import { VectorField } from '../../ui/VectorField';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
@@ -329,7 +330,7 @@ export function MarkdownTableEditor({
                 <tr>
                   {table.rows[0]!.map((value, column) => (
                     <th key={column} scope="col">
-                      <input
+                      <VectorField
                         aria-label={`表头 第${column + 1}列`}
                         maxLength={8192}
                         value={value}
@@ -347,7 +348,7 @@ export function MarkdownTableEditor({
                   <tr key={index}>
                     {row.map((value, column) => (
                       <td key={column}>
-                        <input
+                        <VectorField
                           aria-label={`第${index + 1}行 第${column + 1}列`}
                           maxLength={8192}
                           value={value}

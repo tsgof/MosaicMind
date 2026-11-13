@@ -1,6 +1,6 @@
 # SVG 界面迁移（2026-11-13，进行中）
 
-目标是面板、文字、按钮均由 SVG 绘制；当前完成宿主外壳、显示控件及范围/颜色输入绘制，尚未达到全产品、全部绘制层迁移。不改变正文权威、保存、权限或 AI/MCP 领域接口。
+目标是面板、文字、按钮均由 SVG 绘制；当前已接入宿主显示控件、范围/颜色和单行文本输入绘制，尚未达到全产品、全部绘制层迁移。不改变正文权威、保存、权限或 AI/MCP 领域接口。
 
 ## 当前实现
 
@@ -9,6 +9,7 @@
 - `VectorText` / `VectorCopy` 绘制按钮、标题、说明、表单标签与状态文字。多行文字借用浏览器透明排版和 Range 测量，再用 SVG text 绘制各行；占位位于 aria-hidden shadow DOM，不显示第二份文字。字体、主题和尺寸变化会重新测量，共用一个主题/字体观察器。
 - `VectorSelect` 用 SVG 绘制底板、当前值与箭头，保留真实 select 的键盘、选项、表单值与焦点。`VectorToggle` 用 SVG 绘制复选/单选的框、选中和混合状态，真实 input 管理状态、标签及事件。下拉展开列表由浏览器/系统绘制。
 - `VectorPaintInput` 用 SVG 绘制滑轨、填充、滑块与色块，接入 15 处范围/颜色输入。透明真实 input 保留原事件、范围约束、ref、表单值、焦点和系统选色入口；主题及禁用/高对比状态沿宿主变量。受控拒绝、属性更新和表单重置与原生值同步。
+- `VectorField` 接入27处单行标题、搜索、命名、连接范围及表格单元格输入。SVG绘制背景/边框、字形、占位和选区；真实input继续管理值、ref、表单、焦点、光标、滚动和原生撤销。短行镜像借用Range的排版/选区矩形，不写输入值或选区。
 - 接入文件与项目窗口、导入导出、资源、备份、恢复、历史、AI 连接/审核、Markdown 外观/表格/图片工具、独立导图、白板宿主及知识视图。导图显示节点文字也已迁移，编辑中的 textarea 保留原生输入。
 - 超限组件按职责拆分为历史预览、导图布局与工作台、知识视图、画布状态/加载/保存/操作等模块，不压缩功能绕过 20,000 字节限制。
 
@@ -16,7 +17,7 @@
 
 ## 尚未迁移与限制
 
-- 文本/数字/文件输入，以及原生文本输入的 IME、选区、光标和输入辅助通道。颜色选择器展开面板继续由浏览器/系统绘制。
+- 多行textarea、密码、数字、日期和文件输入。单行字段的IME组合期间保留原生字形/组合标记，结束后恢复SVG；光标与输入辅助通道仍由真实input负责。颜色选择器展开面板继续由浏览器/系统绘制。
 - Markdown/旧 TipTap 正文、预览、可复制源码及历史差异，保留原文和原编辑会话；不将整篇正文改成不可编辑图片。
 - Drawnix/ReactFlow/Sigma 等第三方内部控件与绘制后端，含 WebGL 图谱、部分 HTML 节点标签。
 - 宿主其他 CSS 背景、边框、阴影和列表标记尚有保留；SVG 状态层并不等于所有 CSS 绘制已替换。
@@ -42,3 +43,15 @@
 新增两项测试覆盖原生表单值/ref、非受控颜色重置、受控拒绝及属性/禁用更新；与导图工作台共36项通过。首轮全量1195通过/1失败，仍是组织分页5秒超时（`vector-ui-input-full-tests.log`）；稳定 `VectorText` 加入 React.memo 减少未变化标签的重复渲染后，原默认并发、原超时全量 **1196/1196、121文件**通过：`vector-ui-input-full-tests-memo.log`。未删改旧测试断言。
 
 最终类型/lint/生产构建通过，日志 `vector-ui-input-{typecheck,lint,build}-final.log`；两个生产Worker检查通过（`vector-ui-input-markdown-worker.log`、`vector-ui-input-mindmap-worker.log`，导图5000节点）；本批未改原生协议与数据库，不重复原生验收。全产品性能、真人IME/读屏与尚未迁移边界仍保留。
+
+## 第四批：单行文本输入
+
+沿原生React/input/SVG/Range补显示适配，无新依赖、第二编辑器或AI/MCP动作。静态VectorText不管理原生选区，因此单行字段使用独立短行测量；值/焦点/滚动/样式未变时复用结果。IME组合期间主动保留原生绘制，浏览器CDP原生组合输入验证回退/恢复和字体刷新期间的内容保持，不能替代真人IME、系统候选窗或读屏验收。
+
+生产Edge SVG专项 **40/40、错误0**：`docs/audit/vector-ui-1794566497822/`。新增真实标题输入/选区、原生撤销、长标题横向滚动、CDP原生组合输入/提交及150%缩放；`08-vector-title.png`、`09-vector-field-150-percent.png`已看图。组合期间暂停派生绘制状态更新，字体刷新不额外重渲染受控input；`08-composing-title.png`记录浏览器组合文本。隐藏SVG标题后以 `editable SVG title changes pixels without native glyph fallback` 拒绝：`vector-field-negative.log`。Markdown完整浏览器 **349/349、错误0**：`docs/audit/cherry-workbench-1794566055194/`，增加居中单元格实际SVG坐标检查，并覆盖原表格应用/撤销、标题图片背景与阅读增强。既有更多调节测试改为点击真实summary，不再定位不接收指针的SVG text；未使用force点击。
+
+初轮浏览器发现native目标事件中的microtask可能先于React委托事件执行，引发受控标题回退；现合并到下一帧读值，保留真实事件默认行为。后续移除font简写与长写混用的React警告；窄屏缩放捕获根grid自动列的min-content溢出，改为minmax(0,1fr)，标题继续遵守原容器字号断点。SVG BBox允许1px子像素取整误差，视口宽度断言未放宽。早期Vite依赖优化重载导致正文等待超时，原日志保留：`vector-field-{browser-first,browser-v2,cherry-browser,cherry-browser-v2,browser-final,browser-v6,browser-v7}.log`。
+
+新增两项原生控件身份/选区/表单、重置/受控拒绝/隐藏测试通过；既有组织、导图、表格50项通过。未修改原生事务或协议，未进行安装发布或真人输入法验收。
+
+最终前端 **1198/1198、122文件通过**：`vector-field-full-tests-final.log`，保留原超时与断言。类型/lint/生产构建通过：`vector-field-typecheck-verified.log`、`vector-field-lint-last.log`、`vector-field-build-verified.log`；两个生产Worker通过：`vector-field-{markdown,mindmap}-worker.log`（导图5000节点）。工作区保留用户AGENTS.md修改，不纳入本批提交。

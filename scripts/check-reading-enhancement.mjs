@@ -72,7 +72,7 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   await page.getByLabel('上传背景图片', { exact: true }).setInputFiles({ name: '阅读增强合成细节.png', mimeType: 'image/png', buffer: Buffer.from(bitmap, 'base64') });
   await page.locator('.appearance-image-name').filter({ hasText: '阅读增强合成细节.png' }).waitFor();
   await range('模糊强度', 12); await range('扩散范围', 14);
-  await page.getByText('更多调节', { exact: true }).click();
+  await page.locator('summary').filter({ hasText: '更多调节' }).click();
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');
   await range('饱和度', 100); await range('亮度', 100); await close();
   await page.getByRole('button', { name: '阅读预览', exact: true }).click();

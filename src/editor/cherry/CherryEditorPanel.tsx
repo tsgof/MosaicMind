@@ -1,3 +1,4 @@
+import { VectorField } from '../../ui/VectorField';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorToggle } from '../../ui/VectorToggle';
 import { VectorSelect } from '../../ui/VectorSelect';
@@ -104,7 +105,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       style={{ ...backdropStyle(appearance.backdrop), ...readingPlateStyle(appearance.readingPlate), ...textHaloStyle(appearance.textHalo), ...(appearance.textColor ? { '--text': appearance.textColor } : {}) } as CSSProperties}>
       <LocalBackgroundBlur enabled={appearance.readingEnhancement.mode === 'blur' && appearance.backdrop.kind === 'image' && !!appearance.backdrop.image}
         strength={appearance.readingEnhancement.blur.strength} spread={appearance.readingEnhancement.blur.spread} view={view} />
-      <input className="title-input" aria-label="笔记标题" placeholder="未命名文档" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
+      <VectorField className="title-input" aria-label="笔记标题" placeholder="未命名文档" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
       <div className="markdown-editor-layout">
       <div className="markdown-panes" data-mode={mode} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
         data-tone={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.tone}

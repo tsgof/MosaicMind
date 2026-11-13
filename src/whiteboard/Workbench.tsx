@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -97,7 +98,7 @@ export function WhiteboardWorkbench({ workspace, projectId, visible }: { workspa
       <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.create(projectId))}>新建白板</VectorButton>
       <VectorButton type="button" disabled={busy} onClick={() => { if (!isTauri()) { input.current?.click(); return; } void act(async () => { const value = await invoke<{ name: string; exchange: unknown } | null>('whiteboard_pick_import'); if (value) setImportPlan(planBoardImport(value.exchange, projectId, value.name.replace(/\.drawnix$/i, '').slice(0, 200))); }); }}>导入 .drawnix</VectorButton>
       <input ref={input} type="file" accept=".drawnix" hidden onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; void act(async () => { if (file.size > 48 * 1024 * 1024) throw Error('文件超过 48 MiB'); setImportPlan(planBoardImport(JSON.parse(await file.text()), projectId, file.name.replace(/\.drawnix$/i, '').slice(0, 200))); }); }} />
-      {active && <><input aria-label="白板名称" value={active.document.title} maxLength={200} disabled={blocked} onCompositionStart={() => { composing.current = true; workspace.update(active.document.id, { composing: true }); }} onCompositionEnd={() => { composing.current = false; workspace.update(active.document.id, { composing: false }); }} onChange={e => { if (e.target.value.trim()) try { handlers.titleInput(active.document.id, e.target.value); } catch (err) { setError(String(err)); } }} />
+      {active && <><VectorField aria-label="白板名称" value={active.document.title} maxLength={200} disabled={blocked} onCompositionStart={() => { composing.current = true; workspace.update(active.document.id, { composing: true }); }} onCompositionEnd={() => { composing.current = false; workspace.update(active.document.id, { composing: false }); }} onChange={e => { if (e.target.value.trim()) try { handlers.titleInput(active.document.id, e.target.value); } catch (err) { setError(String(err)); } }} />
         <VectorButton type="button" disabled={busy || active.composing} onClick={() => void act(() => workspace.save())}>保存 / 核实</VectorButton>
         <VectorButton type="button" disabled={blocked || !active.history.length} onClick={() => workspace.undo()}>撤销</VectorButton>
         <VectorButton type="button" disabled={blocked || !active.future.length} onClick={() => workspace.undo(undefined, true)}>重做</VectorButton>

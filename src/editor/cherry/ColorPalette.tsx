@@ -1,3 +1,4 @@
+import { VectorField } from '../../ui/VectorField';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useId, useState } from 'react';
@@ -71,7 +72,7 @@ export function ColorPalette({
         <VectorCopy as="label" htmlFor={inputId}>
           HEX
         </VectorCopy>
-        <input
+        <VectorField
           id={inputId}
           aria-label="文字颜色 HEX"
           spellCheck={false}

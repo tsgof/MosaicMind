@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -12,7 +13,7 @@ return <section className="explorer-view canvas-view" aria-label="知识画布�
     <header className="explorer-toolbar canvas-toolbar">
       <VectorCopy as="strong" className="canvas-view-label">知识画布</VectorCopy>
       {canvases.length > 0 && <VectorSelect aria-label="切换知识画布" value={canvas?.id ?? ''} disabled={creatingCanvas || addingSource || connecting || !!createIntent.current || !!addIntent.current || !!connectIntent.current} onChange={event => void selectCanvas(canvases.find(item => item.id === event.target.value))}><option value="">选择画布</option>{canvases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</VectorSelect>}
-      <input className="canvas-name-input" aria-label="新知识画布名称" disabled={!!createIntent.current && !creatingCanvas} value={canvasName} maxLength={200} onChange={event => setCanvasName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void createNamedCanvas(); } }} placeholder="画布名称" />
+      <VectorField className="canvas-name-input" aria-label="新知识画布名称" disabled={!!createIntent.current && !creatingCanvas} value={canvasName} maxLength={200} onChange={event => setCanvasName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void createNamedCanvas(); } }} placeholder="画布名称" />
       <VectorButton type="button" className="icon-button" aria-label="新建知识画布" title="新建知识画布" disabled={projectId === undefined || !projectLoaded || loading || !canvasName.trim() || creatingCanvas || (failedWrites.current.size > 0 && !failedWrites.current.has('create'))} onClick={() => void createNamedCanvas()}><Plus size={15}/></VectorButton>
       {canvas && <><VectorSelect aria-label="添加知识来源" value={selectedSource} disabled={addingSource || !!addIntent.current} onChange={event => setSelectedSource(event.target.value)}><option value="">选择项目来源</option>{sources.map(source => <option key={`${source.sourceType}:${source.sourceId}`} value={`${source.sourceType}:${source.sourceId}`}>{source.title} · {source.subtitle}</option>)}</VectorSelect>
       <VectorButton type="button" className="icon-button" aria-label="添加来源节点" title="添加来源节点" disabled={!selectedSource || addingSource || (failedWrites.current.size > 0 && !failedWrites.current.has('source'))} onClick={() => void addSelectedSource()}><Plus size={16}/></VectorButton></>}

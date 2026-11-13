@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -76,7 +77,7 @@ export function WorkbenchBody({ model }: { model: WorkbenchModel }) {
             </VectorCopy>
             <label className="search-field">
               <Search size={14} />
-              <input
+              <VectorField
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -317,7 +318,7 @@ export function WorkbenchBody({ model }: { model: WorkbenchModel }) {
                     <div className="map-outline-editor">
                       <VectorCopy as="label">
                         编辑主题文字
-                        <input
+                        <VectorField
                           autoFocus
                           aria-label="编辑主题文字"
                           key={s.edit.topicId}

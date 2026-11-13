@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -177,7 +178,7 @@ export function GraphView({ repository, store, projectId, onEntitySelect, onRela
 
   return <section className="explorer-view graph-view" aria-label="知识图谱视图">
     <header className="explorer-toolbar">
-      <label className="explorer-search"><Search size={15}/><span className="sr-only">搜索实体</span><input value={search} onChange={event => void runSearch(event.target.value)} placeholder="搜索实体"/></label>
+      <label className="explorer-search"><Search size={15}/><span className="sr-only">搜索实体</span><VectorField value={search} onChange={event => void runSearch(event.target.value)} placeholder="搜索实体"/></label>
       <VectorSelect aria-label="实体类型筛选" value={entityKind} onChange={event => setEntityKind(event.target.value)}><option value="">所有实体类型</option>{[...new Set(entities.map(item => item.kind))].map(kind => <option key={kind}>{kind}</option>)}</VectorSelect>
       <VectorSelect aria-label="关系类型筛选" value={relationKind} onChange={event => setRelationKind(event.target.value)}><option value="">所有关系类型</option>{[...new Set(relations.map(item => item.kind))].map(kind => <option key={kind}>{kind}</option>)}</VectorSelect>
       <VectorSelect aria-label="最低置信度" value={minConfidence} onChange={event => setMinConfidence(event.target.value)}><option value="">任意置信度</option><option value="0.5">50% 以上</option><option value="0.8">80% 以上</option><option value="0.95">95% 以上</option></VectorSelect>

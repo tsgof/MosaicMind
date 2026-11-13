@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -60,7 +61,7 @@ export function CopyDialog({
       </VectorCopy>
       <VectorCopy as="label">
         副本名称
-        <input
+        <VectorField
           aria-label="副本名称"
           maxLength={200}
           disabled={started}

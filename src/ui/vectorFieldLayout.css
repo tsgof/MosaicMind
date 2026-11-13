@@ -1,0 +1,22 @@
+.search-field > .vector-field, .explorer-search > .vector-field { flex: 1; width: 100%; }
+.workspace-dialog label > .vector-field, .project-dialog label > .vector-field, .folder-dialog label > .vector-field, .analysis-config label > .vector-field { width: 100%; }
+.map-inspector label > .vector-field { width: 100%; }
+.map-inspector label > .vector-field > input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px; color: var(--text); background: var(--surface); font: inherit; }
+.map-search-controls > .vector-field { flex: 1 1 160px; min-width: 100px; }
+.map-search-controls > .vector-field > input { width: 100%; }
+.appearance-hex > .vector-field { flex: 1; min-width: 0; }
+.appearance-hex > .vector-field > input { width: 100%; }
+.table-editor-grid td > .vector-field, .table-editor-grid th > .vector-field { width: 100%; }
+.vector-field:has(> .title-input) { display: grid; width: 100%; }
+.markdown-document > .vector-field:has(> .title-input) { width: calc(100% - 48px); max-width: 860px; align-self: center; margin: 16px 0 12px; flex-shrink: 0; }
+.markdown-document > .vector-field > .title-input { width: 100%; max-width: none; margin: 0; padding-inline: 0; font-size: 25px; }
+.markdown-document[data-reading-plate] > .vector-field > .title-input { background: var(--plate-paint); }
+.markdown-document[data-text-halo] > .vector-field > .title-input { text-shadow: var(--halo-shadow); }
+@container (max-width: 680px) {
+  .markdown-document > .vector-field:has(> .title-input) { margin-top: 5px; }
+  .markdown-document > .vector-field > .title-input { font-size: 21px; padding-bottom: 6px; }
+}
+@media (forced-colors: active) {
+  .markdown-document[data-text-halo] > .vector-field > .title-input { text-shadow: none; }
+}
+.app-shell { grid-template-columns: minmax(0, 1fr); }

@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -88,7 +89,7 @@ export function DocumentPicker({
     >
       <VectorCopy as="label">
         搜索文档
-        <input
+        <VectorField
           aria-label="选择器搜索文档"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

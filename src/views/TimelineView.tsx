@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -292,7 +293,7 @@ export function TimelineView({
         <form className="timeline-create-form" onSubmit={(event) => void createEvent(event)}>
           <VectorCopy as="label">
             事件
-            <input
+            <VectorField
               aria-label="事件名称"
               required
               maxLength={200}
@@ -313,7 +314,7 @@ export function TimelineView({
           </VectorCopy>
           <VectorCopy as="label">
             类型
-            <input
+            <VectorField
               aria-label="新事件类型"
               required
               maxLength={100}

@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { isTauri } from '@tauri-apps/api/core';
@@ -482,7 +483,7 @@ export function FileWorkbench({
           >
             <VectorCopy as="label">
               文档名称
-              <input
+              <VectorField
                 aria-label="新文档名称"
                 maxLength={200}
                 value={rename.value}

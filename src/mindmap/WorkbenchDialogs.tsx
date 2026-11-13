@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { invoke } from '@tauri-apps/api/core';
@@ -304,7 +305,7 @@ export function WorkbenchDialogs({ model }: { model: WorkbenchModel }) {
           >
             <VectorCopy as="label">
               导图名称
-              <input
+              <VectorField
                 ref={nameRef}
                 required
                 maxLength={200}

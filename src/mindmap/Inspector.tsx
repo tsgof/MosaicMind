@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
@@ -61,7 +62,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
         <RelationshipEditor workspace={workspace} relationship={relation} />
         <VectorCopy as="label">
           标签
-          <input
+          <VectorField
             value={relation.label}
             maxLength={4096}
             {...textProps}

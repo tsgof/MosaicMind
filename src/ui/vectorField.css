@@ -1,0 +1,22 @@
+.vector-field { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; vertical-align: middle; isolation: isolate; }
+.vector-field[hidden] { display: none; }
+.vector-field > input { grid-area: 1 / 1; min-width: 0; max-width: 100%; }
+.vector-field-frame, .vector-field-paint { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vector-field-frame { z-index: -1; }
+.vector-field-paint { z-index: 1; white-space: pre; }
+.vector-field-mirror { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
+.vector-field[data-ready] > input { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.vector-field[data-ready]:not([data-composing]) > input { -webkit-text-fill-color: transparent !important; caret-color: var(--text); text-shadow: none !important; }
+.vector-field[data-ready]:not([data-composing]) > input::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+.vector-field[data-ready]:not([data-composing]) > input::selection { color: transparent; background: transparent; }
+.vector-field:not([data-ready]) > .vector-field-paint, .vector-field[data-composing] > .vector-field-paint { visibility: hidden; }
+.vector-field-selection { fill: Highlight; }
+.vector-field-selected-text { fill: HighlightText; }
+.vector-field:has(> input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 4px; }
+.vector-field[data-ready] > input:focus-visible { outline: none !important; }
+.vector-field > input:disabled ~ .vector-field-paint { opacity: .5 !important; }
+.vector-field:has(> input:disabled) > .vector-field-frame { opacity: .5; }
+@media (forced-colors: active) {
+  .vector-field-frame rect { fill: Field; stroke: FieldText; }
+  .vector-field-paint { color: FieldText !important; }
+}

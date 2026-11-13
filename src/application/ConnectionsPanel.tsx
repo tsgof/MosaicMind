@@ -1,3 +1,4 @@
+import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -41,16 +42,16 @@ export function ConnectionsPanel({ connections, projectId, close }: { connection
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={mapAccess} onChange={e => setMapAccess(e.target.checked)} />独立授权思维导图（使用上方读写、草稿及动作选择）</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={boardAccess} onChange={e => setBoardAccess(e.target.checked)} />独立授权图示白板（不继承笔记或导图许可）</VectorCopy>
       {boardAccess && <><VectorCopy as="label"><VectorToggle type="checkbox" checked={boardDelete} onChange={e => setBoardDelete(e.target.checked)} />允许请求白板删除（每次仍须确认）</VectorCopy><VectorCopy as="label"><VectorToggle type="checkbox" checked={boardFiles} onChange={e => setBoardFiles(e.target.checked)} />允许请求白板导入导出（每次仍须确认并选择文件）</VectorCopy></>}
-      {boardAccess && restricted && <VectorCopy as="label">白板 ID（逗号分隔）<input value={boardObjects} onChange={e => setBoardObjects(e.target.value)} /></VectorCopy>}
-      {mapAccess && restricted && <VectorCopy as="label">导图 ID（逗号分隔；留空不授权任何导图）<input value={mapObjects} onChange={e => setMapObjects(e.target.value)} /></VectorCopy>}
+      {boardAccess && restricted && <VectorCopy as="label">白板 ID（逗号分隔）<VectorField value={boardObjects} onChange={e => setBoardObjects(e.target.value)} /></VectorCopy>}
+      {mapAccess && restricted && <VectorCopy as="label">导图 ID（逗号分隔；留空不授权任何导图）<VectorField value={mapObjects} onChange={e => setMapObjects(e.target.value)} /></VectorCopy>}
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={fileAccess} onChange={e => setFileAccess(e.target.checked)} />独立允许请求源文件导出（每个任务仍须在本窗口确认并选择新目标）</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={backdropAccess} onChange={e => setBackdropAccess(e.target.checked)} />独立允许读取和修改本窗口 Markdown 背景与阅读增强模式、参数（局部背景模糊／底板／字形柔光；不含图片数据、名称或文件读取）</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={textAppearanceAccess} onChange={e => setTextAppearanceAccess(e.target.checked)} />独立允许读取和修改 Markdown 默认正文颜色</VectorCopy>
-      <VectorCopy as="label">新主体显示名称<input maxLength={100} value={principalLabel} onChange={e => setPrincipalLabel(e.target.value)} /></VectorCopy>
+      <VectorCopy as="label">新主体显示名称<VectorField maxLength={100} value={principalLabel} onChange={e => setPrincipalLabel(e.target.value)} /></VectorCopy>
       <VectorCopy as="label">恢复主体<VectorSelect value={principalId} onChange={e => setPrincipal(e.target.value)}><option value="">新主体（不继承原任务）</option>{s.principals.map(p => { const profile = s.profiles.find(v => v.principalId === p); return <option key={p} value={p}>{profile?.label ?? '恢复主体'} · 建立 {profile?.createdAt ? new Date(profile.createdAt).toLocaleString() : '旧记录未知'} · 最近授权 {profile?.lastUsedAt ? new Date(profile.lastUsedAt).toLocaleString() : '未知'} · {p}</option>; })}</VectorSelect></VectorCopy>
       <VectorCopy as="p">选择原主体只允许在本次明确范围内核实或继续原任务；不恢复旧批准。连接名称、PID 和 operationId 均不能继承授权。</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={restricted} onChange={e => setRestricted(e.target.checked)} />按对象和动作收窄</VectorCopy>
-      {restricted && <><VectorCopy as="label">笔记 ID（逗号分隔；留空不授权任何对象）<input value={objects} onChange={e => setObjects(e.target.value)} /></VectorCopy>
+      {restricted && <><VectorCopy as="label">笔记 ID（逗号分隔；留空不授权任何对象）<VectorField value={objects} onChange={e => setObjects(e.target.value)} /></VectorCopy>
         {(['read', 'draft_read', 'navigate', 'edit', 'save', 'export'] as const).map(a => <VectorCopy as="label" key={a}><VectorToggle type="checkbox" checked={selectedActions.includes(a)} onChange={e => setSelectedActions(v => e.target.checked ? [...v, a] : v.filter(x => x !== a))} />{({ read: '读取已保存内容和任务', draft_read: '读取未保存草稿', navigate: '打开', edit: '局部编辑与取消原任务', save: '持久保存', export: '请求源文件导出（仍须逐任务确认）' })[a]}</VectorCopy>)}
       </>}
     </fieldset>
