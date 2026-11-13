@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useState } from 'react';
@@ -54,7 +55,7 @@ function HistoryImage({ document: snapshot }: { document: MindmapDocument }) {
         <>
           <VectorCopy as="label">
             预览缩放{' '}
-            <input
+            <VectorPaintInput
               aria-label="历史预览缩放"
               type="range"
               min="25"

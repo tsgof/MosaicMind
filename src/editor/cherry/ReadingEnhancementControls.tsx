@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import type { MarkdownAppearance } from '../markdownSettings';
@@ -23,7 +24,7 @@ export function ReadingEnhancementControls({
           {unit}
         </output>
       </VectorCopy>
-      <input
+      <VectorPaintInput
         type="range"
         aria-label={label}
         min={min}

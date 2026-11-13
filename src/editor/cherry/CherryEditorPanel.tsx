@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorToggle } from '../../ui/VectorToggle';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
@@ -87,8 +88,8 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       <VectorCopy as="label">字号<VectorSelect aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</VectorSelect></VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.codeLineNumbers} onChange={event => { void settings.getState().change({ codeLineNumbers: event.target.checked }); }} />代码块行号</VectorCopy>
-      <VectorCopy as="label">编辑宽度<input aria-label="编辑宽度" type="range" min="480" max="1200" step="10" value={appearance.width} onChange={event => { void settings.getState().change({ width: Number(event.target.value) }); }} />{appearance.width}px</VectorCopy>
-      <VectorCopy as="label">源码比例<input aria-label="分栏比例" type="range" min="30" max="70" value={appearance.split} onChange={event => { void settings.getState().change({ split: Number(event.target.value) }); }} />{appearance.split}%</VectorCopy>
+      <VectorCopy as="label">编辑宽度<VectorPaintInput aria-label="编辑宽度" type="range" min="480" max="1200" step="10" value={appearance.width} onChange={event => { void settings.getState().change({ width: Number(event.target.value) }); }} />{appearance.width}px</VectorCopy>
+      <VectorCopy as="label">源码比例<VectorPaintInput aria-label="分栏比例" type="range" min="30" max="70" value={appearance.split} onChange={event => { void settings.getState().change({ split: Number(event.target.value) }); }} />{appearance.split}%</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.sync} onChange={event => { void settings.getState().change({ sync: event.target.checked }); }} />双向滚动同步（仅分栏）</VectorCopy>
       <VectorCopy as="span" role="status">{settingsStatus === 'saved' ? '外观已保存' : settingsStatus === 'saving' ? '外观保存中…' : settingsStatus === 'loading' ? '正在读取外观…' : ''}</VectorCopy>
     </VectorCopy>}

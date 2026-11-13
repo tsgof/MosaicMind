@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import type { MarkdownReadingPlate } from '../markdownReadingPlate';
@@ -27,7 +28,7 @@ export function ReadingPlateControls({
         <VectorCopy as="span">
           底板不透明度<output>{value.opacity}%</output>
         </VectorCopy>
-        <input
+        <VectorPaintInput
           type="range"
           aria-label="底板不透明度"
           min={0}

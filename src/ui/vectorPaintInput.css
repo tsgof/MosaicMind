@@ -1,0 +1,24 @@
+.vector-paint-input { position: relative; display: inline-grid; min-width: 0; max-width: 100%; vertical-align: middle; }
+.vector-paint-input > input { grid-area: 1 / 1; opacity: 0; margin: 0; min-width: 0; max-width: 100%; cursor: pointer; }
+.vector-paint-input[data-kind='range'] { min-height: 24px; }
+.vector-paint-input[data-kind='range'] > input { min-height: 24px; }
+.vector-input-paint { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.vector-color-swatch { stroke: var(--border); stroke-width: 1; }
+.vector-range-track { fill: var(--border); }
+.vector-range-fill { fill: var(--accent); }
+.vector-range-thumb { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.vector-paint-input:dir(rtl)[data-kind='range'] > svg { transform: scaleX(-1); }
+.vector-paint-input > input:focus-visible + svg { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.vector-paint-input > input:disabled { cursor: default; }
+.vector-paint-input > input:disabled + svg { opacity: .5; }
+.map-inspector label > .vector-paint-input[data-kind='range'], .appearance-range > .vector-paint-input { display: grid; width: 100%; }
+.map-inspector label > .vector-paint-input[data-kind='range'] > input, .appearance-range > .vector-paint-input > input { width: 100%; }
+.appearance-color-field > .vector-paint-input { margin-left: auto; flex: none; }
+.appearance-color-field > .vector-paint-input > input { margin-left: 0; }
+@media (forced-colors: active) {
+  .vector-range-track { fill: GrayText; }
+  .vector-range-fill, .vector-range-thumb { fill: Highlight; }
+  .vector-range-thumb { stroke: Canvas; }
+  .vector-color-swatch { forced-color-adjust: none; }
+  .vector-paint-input > input:focus-visible + svg { outline-color: Highlight; }
+}

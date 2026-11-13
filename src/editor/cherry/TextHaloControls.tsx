@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import type { MarkdownTextHalo } from '../markdownTextHalo';
@@ -27,7 +28,7 @@ export function TextHaloControls({
         <VectorCopy as="span">
           柔光范围<output>{value.radius}px</output>
         </VectorCopy>
-        <input
+        <VectorPaintInput
           type="range"
           aria-label="柔光范围"
           min={1}
@@ -40,7 +41,7 @@ export function TextHaloControls({
         <VectorCopy as="span">
           柔光浓度<output>{value.opacity}%</output>
         </VectorCopy>
-        <input
+        <VectorPaintInput
           type="range"
           aria-label="柔光浓度"
           min={0}

@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -76,7 +77,7 @@ export function InspectorBackground({
       </VectorCopy>
       <VectorCopy as="label">
         分支间距 <VectorCopy as="span">{d.gap}px</VectorCopy>
-        <input
+        <VectorPaintInput
           type="range"
           min={16}
           max={160}
@@ -168,7 +169,7 @@ export function InspectorBackground({
           </VectorCopy>
           <VectorCopy as="label">
             背景不透明度 {d.backgroundImage.opacity}%
-            <input
+            <VectorPaintInput
               type="range"
               min={0}
               max={100}

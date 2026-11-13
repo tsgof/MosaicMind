@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
@@ -91,7 +92,7 @@ export function RelationshipEditor({
       {routing.kind !== 'straight' && (
         <VectorCopy as="label">
           {routing.kind === 'curve' ? '曲率偏移' : '中间走线偏移'} {routing.bend}px
-          <input
+          <VectorPaintInput
             aria-label="关系走线偏移"
             type="range"
             min={-400}

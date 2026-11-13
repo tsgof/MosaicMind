@@ -1,9 +1,9 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { useVectorLines } from './useVectorLines';
 import './vector.css';
 
 /** HTML reserves intrinsic space and semantics; only SVG paints the label. */
-export function VectorText({
+export const VectorText = memo(function VectorText({
   children,
   className = '',
   style,
@@ -35,4 +35,4 @@ export function VectorText({
       </svg>
     </span>
   );
-}
+});

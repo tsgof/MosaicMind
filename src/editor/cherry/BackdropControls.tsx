@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
@@ -79,7 +80,7 @@ export function BackdropControls({
           {suffix}
         </output>
       </VectorCopy>
-      <input
+      <VectorPaintInput
         type="range"
         aria-label={label}
         min={min}
@@ -150,7 +151,7 @@ export function BackdropControls({
               </VectorCopy>
               <VectorCopy as="label" className="appearance-color-field">
                 自定义底色
-                <input
+                <VectorPaintInput
                   type="color"
                   aria-label="背景颜色"
                   value={value.color}

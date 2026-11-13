@@ -1,3 +1,4 @@
+import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -106,7 +107,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
         </VectorCopy>
         <VectorCopy as="label">
           线条颜色
-          <input
+          <VectorPaintInput
             type="color"
             value={relation.color}
             onChange={(e) =>
@@ -299,7 +300,7 @@ export function Inspector({ workspace, document: d }: { workspace: MindmapWorksp
                 ? ' · 自动'
                 : ''}
           </VectorCopy>
-          <input type="color" value={mixed(key) ?? '#66899a'} onChange={(e) => style({ [key]: e.target.value }, key)} />
+          <VectorPaintInput type="color" value={mixed(key) ?? '#66899a'} onChange={(e) => style({ [key]: e.target.value }, key)} />
           <VectorButton type="button" onClick={() => inherit(key)}>
             自动/继承
           </VectorButton>
