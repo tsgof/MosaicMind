@@ -1,4 +1,7 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { VectorToggle } from '../ui/VectorToggle';
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { protectedKey } from './keyboard';
 import type { MindmapWorkspace } from './workspace';
@@ -95,23 +98,37 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
             }, 0);
           }}
         />
-        <button type="button" disabled={!total || blocked} onClick={() => search.next(-1)} aria-label="上一个搜索结果">
+        <VectorButton
+          type="button"
+          disabled={!total || blocked}
+          onClick={() => search.next(-1)}
+          aria-label="上一个搜索结果"
+        >
           ↑
-        </button>
-        <button type="button" disabled={!total || blocked} onClick={() => search.next(1)} aria-label="下一个搜索结果">
+        </VectorButton>
+        <VectorButton
+          type="button"
+          disabled={!total || blocked}
+          onClick={() => search.next(1)}
+          aria-label="下一个搜索结果"
+        >
           ↓
-        </button>
-        <button type="button" onClick={() => search.cancel()} disabled={s.phase !== 'searching' || composing.current}>
+        </VectorButton>
+        <VectorButton
+          type="button"
+          onClick={() => search.cancel()}
+          disabled={s.phase !== 'searching' || composing.current}
+        >
           取消查询
-        </button>
-        <button
+        </VectorButton>
+        <VectorButton
           type="button"
           onClick={() => search.query(text)}
           disabled={s.phase !== 'cancelled' && s.phase !== 'error'}
         >
           重试查询
-        </button>
-        <button
+        </VectorButton>
+        <VectorButton
           type="button"
           aria-label="关闭图内搜索"
           onClick={() => {
@@ -119,33 +136,33 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
           }}
         >
           ×
-        </button>
+        </VectorButton>
       </div>
       <div className="map-search-options">
-        <label>
-          <input
+        <VectorCopy as="label">
+          <VectorToggle
             type="checkbox"
             checked={s.notes}
             disabled={composing.current}
             onChange={(e) => search.query(text, { notes: e.target.checked })}
           />
           包含备注
-        </label>
-        <label>
-          <input
+        </VectorCopy>
+        <VectorCopy as="label">
+          <VectorToggle
             type="checkbox"
             checked={s.caseSensitive}
             disabled={composing.current}
             onChange={(e) => search.query(text, { caseSensitive: e.target.checked })}
           />
           区分大小写
-        </label>
+        </VectorCopy>
       </div>
-      <p id="map-search-rules">
+      <VectorCopy as="p" id="map-search-rules">
         主题文字字面子串匹配，默认忽略大小写；不分词、不用正则、不归一化。每主题计一项，包含折叠后代和自由主题；不搜索关系标签、导图名称。Enter
         / ↑↓ 切换，Esc 退出。
-      </p>
-      <p role="status" aria-live="polite" aria-atomic="true">
+      </VectorCopy>
+      <VectorCopy as="p" role="status" aria-live="polite" aria-atomic="true">
         {s.phase === 'searching'
           ? `搜索中 ${s.processed}/${s.total}`
           : s.phase === 'cancelled'
@@ -153,7 +170,7 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
             : (s.error ??
               `${total} 个主题结果${s.active >= 0 ? `，当前第 ${s.active + 1} 项：${byId.get(s.ids[s.active]!)?.text || '空主题'}` : ''}`)}
         {blocked ? '；请先完成主题编辑，再定位结果（草稿已保留）' : ''}
-      </p>
+      </VectorCopy>
       <div
         ref={list}
         id={`map-search-results-${s.sessionId}`}
@@ -164,12 +181,13 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
         aria-activedescendant={s.active >= 0 ? `map-search-result-${s.requestId}-${s.active}` : undefined}
         onScroll={(e) => setTop(e.currentTarget.scrollTop)}
       >
-        <div role="presentation" style={{ height: total * 40, position: 'relative' }}>
+        <VectorCopy as="div" role="presentation" style={{ height: total * 40, position: 'relative' }}>
           {indices.map((index) => {
             const t = byId.get(s.ids[index]!);
             if (!t) return null;
             return (
-              <div
+              <VectorCopy
+                as="div"
                 key={t.id}
                 id={`map-search-result-${s.requestId}-${index}`}
                 role="option"
@@ -184,11 +202,11 @@ export function MapSearch({ workspace }: { workspace: MindmapWorkspace }) {
                 onClick={() => search.activate(index, s.requestId)}
               >
                 {index + 1}. {t.text || '空主题'}
-                {s.notes && t.note && <span> · 备注：{t.note}</span>}
-              </div>
+                {s.notes && t.note && <VectorCopy as="span"> · 备注：{t.note}</VectorCopy>}
+              </VectorCopy>
             );
           })}
-        </div>
+        </VectorCopy>
       </div>
     </section>
   );

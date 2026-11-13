@@ -1,3 +1,5 @@
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import { memo, useEffect, useRef } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { FileText, LockKeyhole } from 'lucide-react';
@@ -48,7 +50,8 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
           isConnectable={false}
         />
       )}
-      <div
+      <VectorCopy
+        as="div"
         className={`map-topic ${t.role === 'main' ? 'map-topic-root' : ''} ${selected ? 'is-selected' : ''} ${data.searchActive ? 'is-search-active' : ''} ${data.drop ? 'is-drop-target' : ''} ${data.relationEndpoint ? 'is-relation-endpoint' : ''} ${data.endpointCandidate ? 'is-endpoint-candidate' : ''}`}
         data-shape={t.style.shape ?? 'rounded'}
         style={{
@@ -126,15 +129,22 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
               }
             }}
             onBlur={() => {
-              if (ownsInput() && !workspace.get()?.composing && !workspace.search.store.getState().open && !workspace.versions.store.getState().open)
+              if (
+                ownsInput() &&
+                !workspace.get()?.composing &&
+                !workspace.search.store.getState().open &&
+                !workspace.versions.store.getState().open
+              )
                 workspace.finishEdit(true);
             }}
           />
         ) : (
-          <span className="map-topic-text">{t.text || '空主题'}</span>
+          <VectorCopy as="span" className="map-topic-text">
+            {t.text || '空主题'}
+          </VectorCopy>
         )}
         {data.hiddenRelations && (
-          <button
+          <VectorButton
             type="button"
             className="map-hidden-relations nodrag nopan"
             aria-label={`查看隐藏关系 ${data.hiddenRelations.total} 条，其中内部 ${data.hiddenRelations.internal} 条`}
@@ -147,16 +157,16 @@ function TopicNodeView({ data, selected }: NodeProps<TopicFlowNode>) {
             }}
           >
             关系 {data.hiddenRelations.total} · 内部 {data.hiddenRelations.internal}
-          </button>
+          </VectorButton>
         )}
         {(t.note || t.locked || t.collapsed) && (
-          <span className="map-topic-badges">
+          <VectorCopy as="span" className="map-topic-badges">
             {t.note && <FileText size={12} aria-label="有备注" />}
             {t.locked && <LockKeyhole size={12} aria-label="位置已锁定" />}
             {t.collapsed && <span title="隐藏的后代主题数量">+{data.descendantCount}</span>}
-          </span>
+          </VectorCopy>
         )}
-      </div>
+      </VectorCopy>
     </>
   );
 }

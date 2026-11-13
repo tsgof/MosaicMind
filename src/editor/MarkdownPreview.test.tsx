@@ -133,12 +133,13 @@ describe('actual CommonMark and GFM preview rendering', () => {
   it('keeps backtick/tilde fences literal and renders Mermaid with a readable loading fallback', () => {
     const { container } = show('```unknown-lang\n# literal\n- [x] not task\n<table>\n```\n\n~~~js\nconst value = "<img onerror=evil()>";\n~~~\n\n```mermaid\ngraph TD; A-->B\n```\n');
     expect(container.querySelectorAll('pre')).toHaveLength(3);
-    expect(container.querySelectorAll('h1, table, img, input, svg')).toHaveLength(0);
+    expect(container.querySelectorAll('h1, table, img, input, svg:not(.vector-button-paint):not(.vector-text-paint)')).toHaveLength(0);
+    expect(container.querySelectorAll('pre svg')).toHaveLength(0);
     expect(container.querySelector('pre code')?.textContent).toBe('# literal\n- [x] not task\n<table>');
     expect(screen.getByText('unknown-lang')).toBeInTheDocument();
     expect(container.querySelector('pre code span.hljs-keyword')).toHaveTextContent('const');
     expect(container.querySelector('.markdown-mermaid')).toHaveTextContent('graph TD; A-->B');
-    expect(container.querySelectorAll('.markdown-mermaid svg')).toHaveLength(0);
+    expect(container.querySelectorAll('.markdown-mermaid svg:not(.vector-button-paint):not(.vector-text-paint)')).toHaveLength(0);
   });
 
   it('renders formulas and bidirectional footnotes while preserving unsafe HTML and unknown extensions inertly', () => {

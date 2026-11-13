@@ -1,3 +1,6 @@
+import { VectorSelect } from '../ui/VectorSelect';
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import type { Relationship } from './domain';
 import type { MindmapWorkspace } from './workspace';
 export function RelationshipEditor({
@@ -26,22 +29,22 @@ export function RelationshipEditor({
       }}
     >
       <div className="map-inspector-grid">
-        <button type="button" onClick={() => workspace.startEndpoint(r.id, 'sourceId')}>
+        <VectorButton type="button" onClick={() => workspace.startEndpoint(r.id, 'sourceId')}>
           调整起点
-        </button>
-        <button type="button" onClick={() => workspace.startEndpoint(r.id, 'targetId')}>
+        </VectorButton>
+        <VectorButton type="button" onClick={() => workspace.startEndpoint(r.id, 'targetId')}>
           调整终点
-        </button>
-        <button type="button" onClick={() => workspace.revealRelationship(r.id)}>
+        </VectorButton>
+        <VectorButton type="button" onClick={() => workspace.revealRelationship(r.id)}>
           定位两个端点
-        </button>
+        </VectorButton>
       </div>
       {draft && (
         <fieldset>
-          <legend>{draft.end === 'sourceId' ? '起点' : '终点'}调整预览</legend>
-          <label>
+          <VectorCopy as="legend">{draft.end === 'sourceId' ? '起点' : '终点'}调整预览</VectorCopy>
+          <VectorCopy as="label">
             候选端点
-            <select
+            <VectorSelect
               aria-label="候选端点"
               value={draft.candidateId}
               onChange={(e) => workspace.previewEndpoint(e.target.value, draft)}
@@ -51,26 +54,26 @@ export function RelationshipEditor({
                   {t.text || '空主题'}
                 </option>
               ))}
-            </select>
-          </label>
-          <p role={preview?.error ? 'alert' : 'status'}>
+            </VectorSelect>
+          </VectorCopy>
+          <VectorCopy as="p" role={preview?.error ? 'alert' : 'status'}>
             {preview?.error ?? '预览尚未提交。可点击画布节点选择目标；确认后生效。'}
-          </p>
-          <button
+          </VectorCopy>
+          <VectorButton
             type="button"
             disabled={!preview || !!preview.error || s.composing}
             onClick={() => workspace.commitEndpoint(draft)}
           >
             确认端点调整
-          </button>
-          <button type="button" onClick={() => workspace.cancelEndpoint()}>
+          </VectorButton>
+          <VectorButton type="button" onClick={() => workspace.cancelEndpoint()}>
             取消端点调整
-          </button>
+          </VectorButton>
         </fieldset>
       )}
-      <label>
+      <VectorCopy as="label">
         走线
-        <select
+        <VectorSelect
           aria-label="关系走线"
           value={routing.kind}
           onChange={(e) =>
@@ -83,10 +86,10 @@ export function RelationshipEditor({
           <option value="straight">直线</option>
           <option value="curve">曲线</option>
           <option value="elbow">折线</option>
-        </select>
-      </label>
+        </VectorSelect>
+      </VectorCopy>
       {routing.kind !== 'straight' && (
-        <label>
+        <VectorCopy as="label">
           {routing.kind === 'curve' ? '曲率偏移' : '中间走线偏移'} {routing.bend}px
           <input
             aria-label="关系走线偏移"
@@ -97,11 +100,11 @@ export function RelationshipEditor({
             value={routing.bend}
             onChange={(e) => update({ bend: +e.target.value }, `relation-bend:${r.id}`)}
           />
-        </label>
+        </VectorCopy>
       )}
-      <p className="muted-copy">
+      <VectorCopy as="p" className="muted-copy">
         曲线偏移沿起点→终点的法线方向；折线偏移相对两端中点的横坐标。单位为画布像素，随布局重算，缩放不改变值。
-      </p>
+      </VectorCopy>
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import { useStore } from 'zustand';
 import { relationVisibility } from './relationships';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -251,9 +253,10 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
             workspace.moveFromSnapshot(d, command);
         }}
       >
-        <div role="presentation" style={{ height: rows.length * 38, position: 'relative' }}>
+        <VectorCopy as="div" role="presentation" style={{ height: rows.length * 38, position: 'relative' }}>
           {slice.map(({ topic: t, depth, children: count, position, size, index }) => (
-            <div
+            <VectorCopy
+              as="div"
               key={t.id}
               role="treeitem"
               id={`map-outline-${t.id}`}
@@ -290,7 +293,7 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
               }}
               onDoubleClick={() => workspace.beginEdit(t.id)}
             >
-              <button
+              <VectorButton
                 type="button"
                 className="map-outline-fold icon-button"
                 tabIndex={-1}
@@ -302,24 +305,24 @@ export function Outline({ document: d, workspace }: { document: MindmapDocument;
                 }}
               >
                 {collapsed(t) && !expanded.has(t.id) ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-              </button>
-              <span>{t.text || '空主题'}</span>
+              </VectorButton>
+              <VectorCopy as="span">{t.text || '空主题'}</VectorCopy>
               {relationCounts.has(t.id) && (
-                <small title="隐藏后代相关关系，按 ID 去重；内部关系仅计一次">
+                <VectorCopy as="small" title="隐藏后代相关关系，按 ID 去重；内部关系仅计一次">
                   关系 {relationCounts.get(t.id)!.total} · 内部 {relationCounts.get(t.id)!.internal}
-                </small>
+                </VectorCopy>
               )}
-              {expanded.has(t.id) && <small>临时展开</small>}
-            </div>
+              {expanded.has(t.id) && <VectorCopy as="small">临时展开</VectorCopy>}
+            </VectorCopy>
           ))}
-        </div>
+        </VectorCopy>
       </div>
-      <div id={`map-outline-help-${d.id}`} className="map-outline-hint" role="status">
+      <VectorCopy as="div" id={`map-outline-help-${d.id}`} className="map-outline-hint" role="status">
         {drop?.label ??
           (drag.current
             ? '拖到行上/下沿排序，中部换父；停留可临时展开'
             : '拖动排序或换父；也可使用属性面板的父主题与同级排序控件')}
-      </div>
+      </VectorCopy>
     </div>
   );
 }

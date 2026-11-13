@@ -1,3 +1,7 @@
+import { VectorCopy } from './ui/VectorCopy';
+import { VectorDialog } from './ui/VectorDialog';
+import { VectorButton } from './ui/VectorButton';
+import { SourceDiff, HistoricalPreview } from './NoteHistoryPreview';
 import { useEffect, useMemo, useRef, useState, useImperativeHandle, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
@@ -5,14 +9,10 @@ import type { WorkspaceStore } from './state/workspace';
 import type { HistoryBackend, HistoryDetail, HistoryMaintenance } from './domain/noteHistory';
 import {
   createHistoryBrowser,
-  sourceDifference,
   sourceNotation,
   type ComparisonSnapshot,
   type MaintainHistory,
 } from './services/noteHistory';
-import { createMarkdownAnalyzer } from './services/markdownPreviewClient';
-import type { MarkdownAnalysis } from './services/markdownPipeline';
-import { MarkdownPreviewContent } from './editor/MarkdownPreview';
 
 const nativeMaintain: MaintainHistory = (noteId) => invoke('maintain_note_history', { noteId });
 const date = (value: string) =>
@@ -20,11 +20,15 @@ const date = (value: string) =>
 export function NoteHistoryControl({
   store,
   backend,
-  maintain = nativeMaintain, controlRef, hidden = false,
+  maintain = nativeMaintain,
+  controlRef,
+  hidden = false,
 }: {
   store: WorkspaceStore;
   backend: HistoryBackend;
-  maintain?: MaintainHistory; controlRef?: Ref<{ open(): void }>; hidden?: boolean;
+  maintain?: MaintainHistory;
+  controlRef?: Ref<{ open(): void }>;
+  hidden?: boolean;
 }) {
   const active = useStore(store, (s) => s.active),
     closing = useStore(store, (s) => s.closing);
@@ -70,14 +74,14 @@ export function NoteHistoryControl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, maintain]);
   useEffect(() => {
-    void browser.getState().reset(open ? active?.id ?? null : null);
+    void browser.getState().reset(open ? (active?.id ?? null) : null);
   }, [open, active?.id, browser]);
   useImperativeHandle(controlRef, () => ({ open: () => setOpen(true) }));
   return (
-    <div className="note-history-control">
-      <button hidden={hidden} type="button" disabled={!active || closing} onClick={() => setOpen(true)}>
+    <VectorCopy as="div" className="note-history-control">
+      <VectorButton hidden={hidden} type="button" disabled={!active || closing} onClick={() => setOpen(true)}>
         历史版本
-      </button>
+      </VectorButton>
       {open && (
         <HistoryDialog
           store={store}
@@ -91,7 +95,7 @@ export function NoteHistoryControl({
           }}
         />
       )}
-    </div>
+    </VectorCopy>
   );
 }
 function HistoryDialog({
@@ -166,7 +170,7 @@ function HistoryDialog({
       detail?.content?.format === 'markdown' &&
       !detail.issue;
   return (
-    <dialog
+    <VectorDialog
       ref={ref}
       className="dialog note-history-dialog"
       aria-label="文档历史版本"
@@ -193,41 +197,47 @@ function HistoryDialog({
       }}
     >
       <div className="history-heading">
-        <h2>历史版本 · {active?.title || '未命名笔记'}</h2>
-        <button type="button" onClick={close}>
+        <VectorCopy as="h2">历史版本 · {active?.title || '未命名笔记'}</VectorCopy>
+        <VectorButton type="button" onClick={close}>
           返回编辑
-        </button>
+        </VectorButton>
       </div>
-      <p>持久化修订与编辑器撤销独立。查看、比较和预览不保存正文；只有明确确认才恢复为新修订。</p>
+      <VectorCopy as="p">
+        持久化修订与编辑器撤销独立。查看、比较和预览不保存正文；只有明确确认才恢复为新修订。
+      </VectorCopy>
       <div className="history-actions">
-        <button type="button" disabled={history.loading} onClick={() => void history.reset(active?.id ?? null)}>
+        <VectorButton type="button" disabled={history.loading} onClick={() => void history.reset(active?.id ?? null)}>
           刷新历史
-        </button>
-        <button type="button" disabled={maintaining || busy} onClick={maintain}>
+        </VectorButton>
+        <VectorButton type="button" disabled={maintaining || busy} onClick={maintain}>
           {maintaining ? '维护中…' : '执行一批维护'}
-        </button>
+        </VectorButton>
       </div>
       {history.range && (
-        <p role="status">
+        <VectorCopy as="p" role="status">
           实际保留 {history.range.count} 条 · {history.range.bytes.toLocaleString()} 字节 · r
           {history.range.oldest ?? '—'}—r{history.range.newest ?? '—'} · 累计清理 {history.range.removed}{' '}
           条（范围内可能有缺口）
-        </p>
+        </VectorCopy>
       )}
       <details>
-        <summary>分组、预算与收据规则</summary>
-        <p>
+        <VectorCopy as="summary">分组、预算与收据规则</VectorCopy>
+        <VectorCopy as="p">
           列表按小时分组，修订降序。新修订、外部写入或清理使分页失效，需刷新。默认每篇最多 200 条 / 32 MiB / 90
           天；至少保留最新 20 条及最近 24 小时，1—30 天每小时保留最新，30—90 天每天保留最新；当前、恢复前/目标/结果 30
           天及草稿依赖优先保护，可能超预算。每 60 秒或手动执行一批，最多回填、删除、压缩各 50 条。只压缩持久确认超过 30
           天的 save 收据，永久保留
           ID/请求哈希，过期重试明确拒绝；其他操作和无法核实的日志/收据保守保留。原生仅清理校验通过的 Markdown 历史，旧
           TipTap/未知内容保守保留。不删资源文件，不执行数据库物理压缩。
-        </p>
+        </VectorCopy>
       </details>
-      {maintenanceError && <p role="alert">{maintenanceError}</p>}
+      {maintenanceError && (
+        <VectorCopy as="p" role="alert">
+          {maintenanceError}
+        </VectorCopy>
+      )}
       {maintenance && (
-        <p role="status">
+        <VectorCopy as="p" role="status">
           本批删除历史 {maintenance.deleted} 条，压缩收据 {maintenance.compacted} 条；
           {maintenance.blocked
             ? `暂停：${maintenance.blocked}`
@@ -240,25 +250,27 @@ function HistoryDialog({
           {maintenance.receiptBytes} 字节（未确认 {maintenance.unacknowledged}，其他类型 {maintenance.otherReceipts}
           ），永久拒绝记录 {maintenance.tombstones} 条。数据库文件 {maintenance.databaseBytes ?? '不可读取'} 字节，WAL{' '}
           {maintenance.walBytes ?? '不可读取'} 字节；删除行不代表文件缩小。
-        </p>
+        </VectorCopy>
       )}
       {history.error && (
-        <p role="alert">
+        <VectorCopy as="p" role="alert">
           {history.error}
-          <button type="button" onClick={() => void history.reset(active?.id ?? null)}>
+          <VectorButton type="button" onClick={() => void history.reset(active?.id ?? null)}>
             重试历史
-          </button>
-        </p>
+          </VectorButton>
+        </VectorCopy>
       )}
       <div className="history-columns">
         <section aria-label="历史修订列表" className="history-list" aria-busy={history.loading}>
-          {!history.items.length && !history.loading && !history.error && <p>没有可用历史记录。</p>}
+          {!history.items.length && !history.loading && !history.error && (
+            <VectorCopy as="p">没有可用历史记录。</VectorCopy>
+          )}
           {history.items.map((item, i) => (
-            <div key={item.id}>
+            <VectorCopy as="div" key={item.id}>
               {(i === 0 || history.items[i - 1]?.group !== item.group) && (
-                <h3>{item.group.replace('T', ' ')} 时 UTC</h3>
+                <VectorCopy as="h3">{item.group.replace('T', ' ')} 时 UTC</VectorCopy>
               )}
-              <button
+              <VectorButton
                 type="button"
                 aria-pressed={detail?.id === item.id}
                 data-history-revision={item.revision}
@@ -277,48 +289,66 @@ function HistoryDialog({
                   {item.bytes} 字节 · {item.hashState}
                   {item.protectedUntil ? ` · 保护至 ${date(item.protectedUntil)}` : ''}
                 </small>
-              </button>
-            </div>
+              </VectorButton>
+            </VectorCopy>
           ))}
-          {history.loading && <p role="status">正在加载历史…</p>}
-          {history.next && (
-            <button type="button" disabled={history.loading} onClick={() => void history.more()}>
-              加载下一页历史
-            </button>
+          {history.loading && (
+            <VectorCopy as="p" role="status">
+              正在加载历史…
+            </VectorCopy>
           )}
-          {!history.next && !!history.items.length && !history.loading && <p>已到实际保留范围末尾。</p>}
+          {history.next && (
+            <VectorButton type="button" disabled={history.loading} onClick={() => void history.more()}>
+              加载下一页历史
+            </VectorButton>
+          )}
+          {!history.next && !!history.items.length && !history.loading && (
+            <VectorCopy as="p">已到实际保留范围末尾。</VectorCopy>
+          )}
         </section>
         <section aria-label="历史详情" className="history-detail" aria-busy={history.detailLoading}>
-          {history.detailLoading && <p role="status">正在读取选定正文…</p>}
-          {history.detailError && <p role="alert">{history.detailError}请重新选择版本重试。</p>}
+          {history.detailLoading && (
+            <VectorCopy as="p" role="status">
+              正在读取选定正文…
+            </VectorCopy>
+          )}
+          {history.detailError && (
+            <VectorCopy as="p" role="alert">
+              {history.detailError}请重新选择版本重试。
+            </VectorCopy>
+          )}
           {detail && (
             <>
-              <h3>
+              <VectorCopy as="h3">
                 选定 r{detail.revision} · {detail.format}
-              </h3>
-              <p>
+              </VectorCopy>
+              <VectorCopy as="p">
                 内容哈希 v1：<code>{detail.contentHash ?? '不可用'}</code>
                 <br />
                 含标题快照哈希 v1：<code>{detail.snapshotHash ?? '不可用'}</code>
-              </p>
-              {detail.issue && <p role="alert">{detail.issue}</p>}
+              </VectorCopy>
+              {detail.issue && (
+                <VectorCopy as="p" role="alert">
+                  {detail.issue}
+                </VectorCopy>
+              )}
               <div className="history-actions">
-                <button type="button" onClick={() => setTab('source')}>
+                <VectorButton type="button" onClick={() => setTab('source')}>
                   历史源码
-                </button>
-                <button
+                </VectorButton>
+                <VectorButton
                   type="button"
                   disabled={!detail.content || detail.content.format !== 'markdown'}
                   onClick={() => setTab('preview')}
                 >
                   安全预览
-                </button>
-                <button type="button" disabled={!!composing} onClick={() => capture(false)}>
+                </VectorButton>
+                <VectorButton type="button" disabled={!!composing} onClick={() => capture(false)}>
                   与当前已保存比较
-                </button>
-                <button type="button" disabled={!!composing} onClick={() => capture(true)}>
+                </VectorButton>
+                <VectorButton type="button" disabled={!!composing} onClick={() => capture(true)}>
                   与可见草稿比较
-                </button>
+                </VectorButton>
               </div>
               {tab === 'source' && (
                 <>
@@ -326,34 +356,34 @@ function HistoryDialog({
                     {detail.content?.format === 'markdown' ? detail.content.source : detail.raw}
                   </pre>
                   <details>
-                    <summary>精确字符表示（JSON 转义）</summary>
+                    <VectorCopy as="summary">精确字符表示（JSON 转义）</VectorCopy>
                     <pre tabIndex={0}>
                       {sourceNotation(detail.content?.format === 'markdown' ? detail.content.source : detail.raw)}
                     </pre>
                   </details>
                   {detail.content?.format === 'markdown' && (
-                    <p>
+                    <VectorCopy as="p">
                       UTF-8 · BOM {String(detail.content.textFormat.bom)} · EOL {detail.content.textFormat.eol} · 正文首
                       FEFF {String(detail.content.source.startsWith('\ufeff'))}
-                    </p>
+                    </VectorCopy>
                   )}
                 </>
               )}
               {tab === 'preview' && detail.content?.format === 'markdown' && <HistoricalPreview detail={detail} />}
               {tab === 'diff' && comparison && (
                 <>
-                  <p>
+                  <VectorCopy as="p">
                     比较对象：{comparison.label}（点击时快照）
                     {comparison.sessionId !== session?.sessionId ||
                     comparison.version !== version ||
                     comparison.revision !== active?.revision
                       ? ' · 当前已变化，可重新捕获比较对象'
                       : ''}
-                  </p>
+                  </VectorCopy>
                   <SourceDiff detail={detail} comparison={comparison} />
                 </>
               )}
-              <button
+              <VectorButton
                 type="button"
                 disabled={!canRestore || maintaining}
                 onClick={() => {
@@ -369,9 +399,9 @@ function HistoryDialog({
                 }}
               >
                 恢复此版本为新修订…
-              </button>
+              </VectorButton>
               {!canRestore && (
-                <p>
+                <VectorCopy as="p">
                   当前为{' '}
                   {hold
                     ? '恢复草稿暂停'
@@ -382,19 +412,19 @@ function HistoryDialog({
                         : '未保存、失败或冲突状态'}
                   。历史仍可查看。返回编辑后可明确保存/重试、处理冲突或另存副本；旧 TipTap/跨格式历史仅查看原
                   JSON，不转换恢复。
-                </p>
+                </VectorCopy>
               )}
             </>
           )}
           {confirmation && (
             <section className="history-confirm" aria-label="确认历史恢复">
-              <h3>确认恢复 r{confirmation.detail.revision}</h3>
-              <p>
+              <VectorCopy as="h3">确认恢复 r{confirmation.detail.revision}</VectorCopy>
+              <VectorCopy as="p">
                 当前已保存 r{confirmation.expected.revision}，将恢复所选标题和精确正文为 r
                 {confirmation.expected.revision + 1}；原修订不改写。当前、目标和恢复结果保护 30
                 天。确认后开始提交，期间的新输入仍保留；失败按原操作重试。
-              </p>
-              <button
+              </VectorCopy>
+              <VectorButton
                 type="button"
                 disabled={!canRestore || maintaining}
                 onClick={() => {
@@ -405,94 +435,14 @@ function HistoryDialog({
                 }}
               >
                 确认恢复为新修订
-              </button>
-              <button type="button" onClick={() => setConfirmation(null)}>
+              </VectorButton>
+              <VectorButton type="button" onClick={() => setConfirmation(null)}>
                 取消恢复
-              </button>
+              </VectorButton>
             </section>
           )}
         </section>
       </div>
-    </dialog>
-  );
-}
-function SourceDiff({ detail, comparison }: { detail: HistoryDetail; comparison: ComparisonSnapshot }) {
-  const left = detail.content,
-    right = comparison.draft.content;
-  if (left?.format !== 'markdown' || right.format !== 'markdown')
-    return <p>跨格式、旧 TipTap 或损坏记录不做 Markdown 差异；可在源码页核对原始 JSON，不静默转换。</p>;
-  const diff = sourceDifference(left.source, right.source);
-  return (
-    <div aria-label="精确源码差异">
-      <p>
-        方向：选定历史 → {comparison.label}。按共同首尾定位中间变化，未作行重排。偏移为 UTF-16；\r\n、\n、空格和 \uFEFF
-        可逐字核对。
-      </p>
-      <p>
-        标题：{sourceNotation(detail.title)} → {sourceNotation(comparison.draft.title)}
-        <br />
-        格式：{JSON.stringify(left.textFormat)} → {JSON.stringify(right.textFormat)}
-      </p>
-      {diff.equal ? (
-        <p>正文源码完全相同（格式和标题另行比较）。</p>
-      ) : (
-        <>
-          <p>
-            历史 [{diff.start},{diff.endA}) 删除：
-          </p>
-          <pre tabIndex={0}>{sourceNotation(diff.removed)}</pre>
-          <p>
-            比较对象 [{diff.start},{diff.endB}) 新增：
-          </p>
-          <pre tabIndex={0}>{sourceNotation(diff.added)}</pre>
-        </>
-      )}
-    </div>
-  );
-}
-function HistoricalPreview({ detail }: { detail: HistoryDetail }) {
-  const [analysis, setAnalysis] = useState<MarkdownAnalysis | null>(null),
-    [error, setError] = useState<string | null>(null),
-    [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    setAnalysis(null);
-    setError(null);
-    let worker: ReturnType<typeof createMarkdownAnalyzer>;
-    try {
-      worker = createMarkdownAnalyzer();
-    } catch {
-      setError('历史预览解析器不可用；原文保留，可重试。');
-      return;
-    }
-    if (detail.content?.format === 'markdown')
-      void worker
-        .analyze({ noteId: detail.noteId, localVersion: detail.revision, source: detail.content.source })
-        .then((r) => {
-          if (!cancelled && r.noteId === detail.noteId && r.localVersion === detail.revision) setAnalysis(r.analysis);
-        })
-        .catch(() => {
-          if (!cancelled) setError('选定历史预览失败；原文保留，可重试。');
-        });
-    return () => {
-      cancelled = true;
-      worker.dispose();
-    };
-  }, [detail, attempt]);
-  return (
-    <section className="history-preview" aria-label="历史安全预览">
-      {error ? (
-        <p role="alert">
-          {error}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            重试历史预览
-          </button>
-        </p>
-      ) : analysis ? (
-        <MarkdownPreviewContent analysis={analysis} noteId={detail.noteId} />
-      ) : (
-        <p role="status">正在解析选定历史…</p>
-      )}
-    </section>
+    </VectorDialog>
   );
 }

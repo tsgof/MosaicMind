@@ -1,3 +1,5 @@
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { WorkspaceDialog } from '../workbench/WorkspaceDialog';
@@ -44,13 +46,13 @@ function HistoryImage({ document: snapshot }: { document: MindmapDocument }) {
   }, [snapshot, theme]);
   return (
     <>
-      <p role="status">
+      <VectorCopy as="p" role="status">
         {error || (url ? '只读图形预览已生成，保持历史折叠；完整文字和备注见下方。' : '正在生成只读图形预览…')}
-      </p>
-      {error && <button onClick={() => setTheme((n) => n + 1)}>重试图形预览</button>}
+      </VectorCopy>
+      {error && <VectorButton onClick={() => setTheme((n) => n + 1)}>重试图形预览</VectorButton>}
       {url && (
         <>
-          <label>
+          <VectorCopy as="label">
             预览缩放{' '}
             <input
               aria-label="历史预览缩放"
@@ -62,7 +64,7 @@ function HistoryImage({ document: snapshot }: { document: MindmapDocument }) {
               onChange={(e) => setZoom(+e.target.value)}
             />{' '}
             {zoom}%
-          </label>
+          </VectorCopy>
           <div className="map-history-image" tabIndex={0} aria-label="可滚动的只读历史导图">
             <img
               src={url}
@@ -91,95 +93,99 @@ export function VersionHistoryPanel({ workspace }: { workspace: MindmapWorkspace
       close={() => history.close()}
       description="浏览已提交的完整版本。普通保存仅保留最近 20 版，已淘汰版本无法读取。预览不修改当前草稿、选区或撤销历史。"
     >
-      <div className="map-version-history">
-        <div className="dialog-actions">
-          <button onClick={() => history.close()}>关闭版本历史</button>
-          <button disabled={h.phase === 'restoring'} onClick={() => void history.open()}>
+      <VectorCopy as="div" className="map-version-history">
+        <VectorCopy as="div" className="dialog-actions">
+          <VectorButton onClick={() => history.close()}>关闭版本历史</VectorButton>
+          <VectorButton disabled={h.phase === 'restoring'} onClick={() => void history.open()}>
             刷新版本列表
-          </button>
-          {h.phase === 'loading' && <button onClick={() => history.cancel()}>取消读取</button>}
-        </div>
-        <p role="status" aria-live="polite">
+          </VectorButton>
+          {h.phase === 'loading' && <VectorButton onClick={() => history.cancel()}>取消读取</VectorButton>}
+        </VectorCopy>
+        <VectorCopy as="p" role="status" aria-live="polite">
           {h.phase === 'loading'
             ? '正在读取历史版本…'
             : h.phase === 'restoring'
               ? '正在提交恢复；可关闭浏览，原保存任务仍会继续。'
               : h.notice || `当前数据库版本 r${h.list?.currentRevision ?? '—'}`}
-        </p>
+        </VectorCopy>
         {h.error && (
-          <p role="alert">
-            {h.error} <button onClick={() => void history.open()}>重试读取</button>
-          </p>
+          <VectorCopy as="p" role="alert">
+            {h.error} <VectorButton onClick={() => void history.open()}>重试读取</VectorButton>
+          </VectorCopy>
         )}
         <ol aria-label="已保存版本">
           {h.list?.items.map((v) => (
             <li key={v.revision}>
-              <button
+              <VectorButton
                 aria-pressed={p?.revision === v.revision}
                 disabled={h.phase === 'restoring'}
                 onClick={() => void history.preview(v.revision)}
               >
                 预览 r{v.revision} · {v.title} · {v.createdAt}
-              </button>
+              </VectorButton>
             </li>
           ))}
         </ol>
-        {h.list && !h.list.items.length && <p>尚无保留版本。</p>}
+        {h.list && !h.list.items.length && <VectorCopy as="p">尚无保留版本。</VectorCopy>}
         {p && (
           <section aria-label={`历史版本 r${p.revision} 只读预览`}>
-            <h3>
+            <VectorCopy as="h3">
               {p.document.title} · r{p.revision}
-            </h3>
+            </VectorCopy>
             <HistoryImage key={p.token} document={p.document} />
             <details>
-              <summary>完整主题、备注与关系（只读）</summary>
+              <VectorCopy as="summary">完整主题、备注与关系（只读）</VectorCopy>
               <ul>
                 {p.document.topics.slice(page * 50, page * 50 + 50).map((t) => (
-                  <li key={t.id}>
-                    <strong>{t.text || '空主题'}</strong>
-                    <p className="map-history-note">{t.note}</p>
-                    {t.collapsed && <span>已折叠</span>}
-                  </li>
+                  <VectorCopy as="li" key={t.id}>
+                    <VectorCopy as="strong">{t.text || '空主题'}</VectorCopy>
+                    <VectorCopy as="p" className="map-history-note">
+                      {t.note}
+                    </VectorCopy>
+                    {t.collapsed && <VectorCopy as="span">已折叠</VectorCopy>}
+                  </VectorCopy>
                 ))}
               </ul>
               <ul>
                 {p.document.relationships.slice(page * 50, page * 50 + 50).map((r) => (
-                  <li key={r.id}>
+                  <VectorCopy as="li" key={r.id}>
                     {names.get(r.sourceId)} → {names.get(r.targetId)}：{r.label}
-                  </li>
+                  </VectorCopy>
                 ))}
               </ul>
-              <p>
+              <VectorCopy as="p">
                 第 {page + 1} 页 · {p.document.topics.length} 个主题 / {p.document.relationships.length} 条关系，每页各
                 50 条
-              </p>
-              <button disabled={page === 0} onClick={() => setPage((n) => n - 1)}>
+              </VectorCopy>
+              <VectorButton disabled={page === 0} onClick={() => setPage((n) => n - 1)}>
                 上一页历史内容
-              </button>
-              <button
+              </VectorButton>
+              <VectorButton
                 disabled={(page + 1) * 50 >= Math.max(p.document.topics.length, p.document.relationships.length)}
                 onClick={() => setPage((n) => n + 1)}
               >
                 下一页历史内容
-              </button>
+              </VectorButton>
             </details>
-            <p role="status">{block ?? '恢复会将本版本完整内容提交为新 revision，可通过撤销恢复前内容。'}</p>
-            <button disabled={!!block} onClick={() => history.requestRestore(p.token)}>
+            <VectorCopy as="p" role="status">
+              {block ?? '恢复会将本版本完整内容提交为新 revision，可通过撤销恢复前内容。'}
+            </VectorCopy>
+            <VectorButton disabled={!!block} onClick={() => history.requestRestore(p.token)}>
               恢复此版本…
-            </button>
+            </VectorButton>
             {h.confirmation && (
               <section role="group" aria-label="确认恢复历史版本">
-                <p>
+                <VectorCopy as="p">
                   确认将「{p.document.title}」r{p.revision} 恢复到当前导图？将基于 r{p.currentRevision}{' '}
                   生成新版本，恢复主题、背景、关系和样式，不回滚 revision，不清空原历史。
-                </p>
-                <button onClick={() => void history.confirm(h.confirmation!)}>确认恢复为新版本</button>
-                <button onClick={() => history.dismissConfirmation()}>取消恢复</button>
+                </VectorCopy>
+                <VectorButton onClick={() => void history.confirm(h.confirmation!)}>确认恢复为新版本</VectorButton>
+                <VectorButton onClick={() => history.dismissConfirmation()}>取消恢复</VectorButton>
               </section>
             )}
           </section>
         )}
-      </div>
+      </VectorCopy>
     </WorkspaceDialog>
   );
 }

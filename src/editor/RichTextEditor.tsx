@@ -1,3 +1,5 @@
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -53,12 +55,10 @@ export function RichTextEditor({
         }
         const current = store.getState().draft;
         if (!current) return;
-        store
-          .getState()
-          .acceptEditorUpdate({
-            ...current,
-            content: { format: 'tiptap', schemaVersion: 1, document: parsed.data },
-          });
+        store.getState().acceptEditorUpdate({
+          ...current,
+          content: { format: 'tiptap', schemaVersion: 1, document: parsed.data },
+        });
       },
     },
     [note.id],
@@ -69,10 +69,14 @@ export function RichTextEditor({
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
   useEffect(() => {
-    const element = panel.current, session = store.getState().session;
+    const element = panel.current,
+      session = store.getState().session;
     if (!element || !session) return;
     let pendingEnd: ReturnType<typeof setTimeout> | undefined;
-    const start = () => { clearTimeout(pendingEnd); store.getState().setComposition(true); };
+    const start = () => {
+      clearTimeout(pendingEnd);
+      store.getState().setComposition(true);
+    };
     const end = () => {
       clearTimeout(pendingEnd);
       // Let ProseMirror's DOM observer capture the final native commit before
@@ -103,9 +107,9 @@ export function RichTextEditor({
 
   return (
     <section ref={panel} className="editor-panel" aria-label="笔记编辑器">
-      <div className="editor-toolbar" role="toolbar" aria-label="文字格式">
+      <VectorCopy as="div" className="editor-toolbar" role="toolbar" aria-label="文字格式">
         {context}
-        <button
+        <VectorButton
           type="button"
           title="粗体 Ctrl+B"
           aria-label="粗体"
@@ -114,8 +118,8 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().toggleBold().run()}
         >
           <Bold size={16} />
-        </button>
-        <button
+        </VectorButton>
+        <VectorButton
           type="button"
           title="斜体 Ctrl+I"
           aria-label="斜体"
@@ -124,9 +128,9 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().toggleItalic().run()}
         >
           <Italic size={16} />
-        </button>
+        </VectorButton>
         <span className="toolbar-separator" aria-hidden="true" />
-        <button
+        <VectorButton
           type="button"
           title="项目符号列表"
           aria-label="项目符号列表"
@@ -135,8 +139,8 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         >
           <List size={16} />
-        </button>
-        <button
+        </VectorButton>
+        <VectorButton
           type="button"
           title="编号列表"
           aria-label="编号列表"
@@ -145,9 +149,9 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         >
           <ListOrdered size={16} />
-        </button>
+        </VectorButton>
         <span className="toolbar-separator" aria-hidden="true" />
-        <button
+        <VectorButton
           type="button"
           title="撤销 Ctrl+Z"
           aria-label="撤销编辑"
@@ -155,8 +159,8 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().undo().run()}
         >
           <Undo2 size={16} />
-        </button>
-        <button
+        </VectorButton>
+        <VectorButton
           type="button"
           title="重做 Ctrl+Shift+Z"
           aria-label="重做编辑"
@@ -164,8 +168,8 @@ export function RichTextEditor({
           onClick={() => editor?.chain().focus().redo().run()}
         >
           <Redo2 size={16} />
-        </button>
-      </div>
+        </VectorButton>
+      </VectorCopy>
       <div className="editor-scroll">
         <input
           className="title-input"
@@ -181,4 +185,3 @@ export function RichTextEditor({
     </section>
   );
 }
-

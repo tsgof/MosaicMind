@@ -1,3 +1,6 @@
+import { VectorToggle } from '../ui/VectorToggle';
+import { VectorCopy } from '../ui/VectorCopy';
+import { VectorButton } from '../ui/VectorButton';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
@@ -89,57 +92,57 @@ export function WhiteboardWorkbench({ workspace, projectId, visible }: { workspa
   }, [workspace]);
   const blocked = busy || !active || !workspace.canEdit(active.document.id);
   return <section className="whiteboard-host" hidden={!visible} aria-label="图示白板工作台">
-    <div className="whiteboard-toolbar">
-      <button type="button" aria-label="显示白板列表" aria-expanded={listVisible} onClick={() => showList(v => !v)}>白板列表</button>
-      <button type="button" disabled={busy} onClick={() => void act(() => workspace.create(projectId))}>新建白板</button>
-      <button type="button" disabled={busy} onClick={() => { if (!isTauri()) { input.current?.click(); return; } void act(async () => { const value = await invoke<{ name: string; exchange: unknown } | null>('whiteboard_pick_import'); if (value) setImportPlan(planBoardImport(value.exchange, projectId, value.name.replace(/\.drawnix$/i, '').slice(0, 200))); }); }}>导入 .drawnix</button>
+    <VectorCopy as="div" className="whiteboard-toolbar">
+      <VectorButton type="button" aria-label="显示白板列表" aria-expanded={listVisible} onClick={() => showList(v => !v)}>白板列表</VectorButton>
+      <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.create(projectId))}>新建白板</VectorButton>
+      <VectorButton type="button" disabled={busy} onClick={() => { if (!isTauri()) { input.current?.click(); return; } void act(async () => { const value = await invoke<{ name: string; exchange: unknown } | null>('whiteboard_pick_import'); if (value) setImportPlan(planBoardImport(value.exchange, projectId, value.name.replace(/\.drawnix$/i, '').slice(0, 200))); }); }}>导入 .drawnix</VectorButton>
       <input ref={input} type="file" accept=".drawnix" hidden onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; void act(async () => { if (file.size > 48 * 1024 * 1024) throw Error('文件超过 48 MiB'); setImportPlan(planBoardImport(JSON.parse(await file.text()), projectId, file.name.replace(/\.drawnix$/i, '').slice(0, 200))); }); }} />
       {active && <><input aria-label="白板名称" value={active.document.title} maxLength={200} disabled={blocked} onCompositionStart={() => { composing.current = true; workspace.update(active.document.id, { composing: true }); }} onCompositionEnd={() => { composing.current = false; workspace.update(active.document.id, { composing: false }); }} onChange={e => { if (e.target.value.trim()) try { handlers.titleInput(active.document.id, e.target.value); } catch (err) { setError(String(err)); } }} />
-        <button type="button" disabled={busy || active.composing} onClick={() => void act(() => workspace.save())}>保存 / 核实</button>
-        <button type="button" disabled={blocked || !active.history.length} onClick={() => workspace.undo()}>撤销</button>
-        <button type="button" disabled={blocked || !active.future.length} onClick={() => workspace.undo(undefined, true)}>重做</button>
-        <button type="button" disabled={blocked} onClick={() => void act(async () => { imageTarget.current = handlers.binding(active.document.id); const selected = await nativeResourceFiles.select(); if (selected.length > 16 || selected.reduce((n, x) => n + x.size, 0) > 32 * 1024 * 1024) throw Error('每批最多 16 项 / 32 MiB'); setImages(selected); })}>添加图片</button>
-        <button type="button" disabled={busy} onClick={() => void act(() => prepareExport('drawnix'))}>导出 .drawnix</button>
-        <button type="button" disabled={busy} onClick={() => void act(() => prepareExport('png'))}>导出 PNG</button>
-        <button type="button" disabled={busy || !!active.deletedAt} onClick={() => void act(async () => { if (!await workspace.save(active.document.id)) throw Error('请先核实原保存；草稿保留'); deleteTarget.current = handlers.binding(active.document.id); setDeleting(true); })}>移到回收站</button>
-        {active.deletedAt && <button type="button" disabled={busy} onClick={() => void act(() => workspace.save(active.document.id, 'restore'))}>恢复白板</button>}
-        <button type="button" disabled={busy} onClick={() => void act(() => workspace.close())}>关闭白板</button></>}
-    </div>
-    <div className="whiteboard-body">
-      {listVisible && <aside className="whiteboard-list" aria-label="项目白板"><label><input type="checkbox" checked={trash} onChange={e => setTrash(e.target.checked)} />回收站</label>
-        {Object.values(state.sessions).filter(s => s.phase === 'recoveryHold' && s.document.projectId === projectId).map(s => <button type="button" key={s.sessionId} onClick={() => void act(() => workspace.open(s.document.id))}>恢复草稿 · {s.document.title}</button>)}
-        {items.map(item => <button type="button" aria-current={item.id === state.activeId} key={item.id} onClick={() => void act(() => workspace.open(item.id))}>{item.title}{item.deletedAt ? '（只读）' : ''}</button>)}
-        {offset > 0 && <button type="button" onClick={() => setOffset(n => Math.max(0, n - 40))}>上一页</button>}{more && <button type="button" onClick={() => setOffset(n => n + 40)}>下一页</button>}
-        {!items.length && <p>此项目暂无{trash ? '已删除' : ''}白板</p>}
+        <VectorButton type="button" disabled={busy || active.composing} onClick={() => void act(() => workspace.save())}>保存 / 核实</VectorButton>
+        <VectorButton type="button" disabled={blocked || !active.history.length} onClick={() => workspace.undo()}>撤销</VectorButton>
+        <VectorButton type="button" disabled={blocked || !active.future.length} onClick={() => workspace.undo(undefined, true)}>重做</VectorButton>
+        <VectorButton type="button" disabled={blocked} onClick={() => void act(async () => { imageTarget.current = handlers.binding(active.document.id); const selected = await nativeResourceFiles.select(); if (selected.length > 16 || selected.reduce((n, x) => n + x.size, 0) > 32 * 1024 * 1024) throw Error('每批最多 16 项 / 32 MiB'); setImages(selected); })}>添加图片</VectorButton>
+        <VectorButton type="button" disabled={busy} onClick={() => void act(() => prepareExport('drawnix'))}>导出 .drawnix</VectorButton>
+        <VectorButton type="button" disabled={busy} onClick={() => void act(() => prepareExport('png'))}>导出 PNG</VectorButton>
+        <VectorButton type="button" disabled={busy || !!active.deletedAt} onClick={() => void act(async () => { if (!await workspace.save(active.document.id)) throw Error('请先核实原保存；草稿保留'); deleteTarget.current = handlers.binding(active.document.id); setDeleting(true); })}>移到回收站</VectorButton>
+        {active.deletedAt && <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.save(active.document.id, 'restore'))}>恢复白板</VectorButton>}
+        <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.close())}>关闭白板</VectorButton></>}
+    </VectorCopy>
+    <VectorCopy as="div" className="whiteboard-body">
+      {listVisible && <aside className="whiteboard-list" aria-label="项目白板"><VectorCopy as="label"><VectorToggle type="checkbox" checked={trash} onChange={e => setTrash(e.target.checked)} />回收站</VectorCopy>
+        {Object.values(state.sessions).filter(s => s.phase === 'recoveryHold' && s.document.projectId === projectId).map(s => <VectorButton type="button" key={s.sessionId} onClick={() => void act(() => workspace.open(s.document.id))}>恢复草稿 · {s.document.title}</VectorButton>)}
+        {items.map(item => <VectorButton type="button" aria-current={item.id === state.activeId} key={item.id} onClick={() => void act(() => workspace.open(item.id))}>{item.title}{item.deletedAt ? '（只读）' : ''}</VectorButton>)}
+        {offset > 0 && <VectorButton type="button" onClick={() => setOffset(n => Math.max(0, n - 40))}>上一页</VectorButton>}{more && <VectorButton type="button" onClick={() => setOffset(n => n + 40)}>下一页</VectorButton>}
+        {!items.length && <VectorCopy as="p">此项目暂无{trash ? '已删除' : ''}白板</VectorCopy>}
       </aside>}
-      <div className="whiteboard-scene">
-        {!active && <div className="whiteboard-empty"><h2>图示白板</h2><p>在同一画布组织思维导图、流程图和自由绘制。新建白板或打开项目中的白板。</p></div>}
+      <VectorCopy as="div" className="whiteboard-scene">
+        {!active && <div className="whiteboard-empty"><VectorCopy as="h2">图示白板</VectorCopy><VectorCopy as="p">在同一画布组织思维导图、流程图和自由绘制。新建白板或打开项目中的白板。</VectorCopy></div>}
         {Object.values(state.sessions).filter(s => visited.current.has(s.document.id)).map(s => <BoardSessionEditor key={s.sessionId} workspace={workspace} id={s.document.id} visible={visible && s.document.id === state.activeId} error={setError} ready={ready} />)}
-      </div>
-    </div>
-    {(error || active?.error || state.error) && <div className="whiteboard-error" role="alert">{error || active?.error || state.error}</div>}
-    {active && ['conflict', 'recoveryHold'].includes(active.phase) && <div className="whiteboard-toolbar">
-      {active.phase === 'recoveryHold' && <button type="button" disabled={busy} onClick={() => void act(() => workspace.recover(active.document.id))}>核实并恢复原草稿</button>}
-      <button type="button" disabled={busy} onClick={() => void act(() => workspace.recoveryCopy(active.document.id))}>保存为恢复副本</button></div>}
-    <div className="whiteboard-status" role="status">{busy ? '正在处理真实任务…' : active ? `${phases[active.phase]} · revision ${active.revision} · 本地版本 ${active.localVersion} · ${active.document.elements.length} 个顶层对象` : '本机白板 · 未提交草稿不在备份内'} · Tab 切换焦点；Enter 编辑主题</div>
-    {deleting && active && <WorkspaceDialog title="移到回收站？" description={`“${active.document.title}”仍保存在本机，可在白板回收站恢复。`} close={() => setDeleting(false)}><div className="dialog-actions"><button type="button" onClick={() => setDeleting(false)}>取消</button><button type="button" onClick={() => void act(async () => { if (!deleteTarget.current) throw Error('stale_snapshot'); handlers.assertBinding(deleteTarget.current); if (!await workspace.save(deleteTarget.current.documentId, 'trash')) throw Error('删除回执尚未核实'); setDeleting(false); })}>确认移到回收站</button></div></WorkspaceDialog>}
-    {!!images.length && active && <WorkspaceDialog title="确认添加图片" description="仅准备并关联本次明确选择的 PNG/JPEG；不会读取远程或相邻文件。" close={() => { void nativeResourceFiles.release?.([], images.map(i => i.token)); setImages([]); }}><ul>{images.map(i => <li key={i.token}>{i.name} · {i.size} 字节</li>)}</ul><button type="button" disabled={busy} onClick={() => void act(async () => {
+      </VectorCopy>
+    </VectorCopy>
+    {(error || active?.error || state.error) && <VectorCopy as="div" className="whiteboard-error" role="alert">{error || active?.error || state.error}</VectorCopy>}
+    {active && ['conflict', 'recoveryHold'].includes(active.phase) && <VectorCopy as="div" className="whiteboard-toolbar">
+      {active.phase === 'recoveryHold' && <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.recover(active.document.id))}>核实并恢复原草稿</VectorButton>}
+      <VectorButton type="button" disabled={busy} onClick={() => void act(() => workspace.recoveryCopy(active.document.id))}>保存为恢复副本</VectorButton></VectorCopy>}
+    <VectorCopy as="div" className="whiteboard-status" role="status">{busy ? '正在处理真实任务…' : active ? `${phases[active.phase]} · revision ${active.revision} · 本地版本 ${active.localVersion} · ${active.document.elements.length} 个顶层对象` : '本机白板 · 未提交草稿不在备份内'} · Tab 切换焦点；Enter 编辑主题</VectorCopy>
+    {deleting && active && <WorkspaceDialog title="移到回收站？" description={`“${active.document.title}”仍保存在本机，可在白板回收站恢复。`} close={() => setDeleting(false)}><div className="dialog-actions"><VectorButton type="button" onClick={() => setDeleting(false)}>取消</VectorButton><VectorButton type="button" onClick={() => void act(async () => { if (!deleteTarget.current) throw Error('stale_snapshot'); handlers.assertBinding(deleteTarget.current); if (!await workspace.save(deleteTarget.current.documentId, 'trash')) throw Error('删除回执尚未核实'); setDeleting(false); })}>确认移到回收站</VectorButton></div></WorkspaceDialog>}
+    {!!images.length && active && <WorkspaceDialog title="确认添加图片" description="仅准备并关联本次明确选择的 PNG/JPEG；不会读取远程或相邻文件。" close={() => { void nativeResourceFiles.release?.([], images.map(i => i.token)); setImages([]); }}><ul>{images.map(i => <VectorCopy as="li" key={i.token}>{i.name} · {i.size} 字节</VectorCopy>)}</ul><VectorButton type="button" disabled={busy} onClick={() => void act(async () => {
       const binding = imageTarget.current; if (!binding) throw Error('stale_snapshot'); handlers.assertBinding(binding);
       const prepared = [];
       for (const item of images) { const resourceId = crypto.randomUUID(); const file = await nativeResourceFiles.prepare(item, resourceId, () => undefined, () => false); handlers.assertBinding(binding); prepared.push({ file, elementId: crypto.randomUUID() }); }
       await insertPreparedImages(workspace, binding, prepared);
       await nativeResourceFiles.release?.([], images.map(i => i.token)); setImages([]);
-    })}>确认处理并插入</button></WorkspaceDialog>}
-    {importPlan && <WorkspaceDialog title="导入为新白板" description={`${importPlan.document.elements.length} 个顶层对象，${importPlan.images.length} 张嵌入图片。导入不会覆盖已有白板或 Markdown。`} close={() => setImportPlan(null)}><button type="button" disabled={busy} onClick={() => void act(async () => { const id = await applyBoardImport(workspace, importPlan); setImportPlan(null); await workspace.open(id); })}>确认导入副本</button></WorkspaceDialog>}
+    })}>确认处理并插入</VectorButton></WorkspaceDialog>}
+    {importPlan && <WorkspaceDialog title="导入为新白板" description={`${importPlan.document.elements.length} 个顶层对象，${importPlan.images.length} 张嵌入图片。导入不会覆盖已有白板或 Markdown。`} close={() => setImportPlan(null)}><VectorButton type="button" disabled={busy} onClick={() => void act(async () => { const id = await applyBoardImport(workspace, importPlan); setImportPlan(null); await workspace.open(id); })}>确认导入副本</VectorButton></WorkspaceDialog>}
     {exportTask && <WorkspaceDialog title="确认导出固定快照" description={`${exportTask.format} · ${exportTask.bytes.length} 字节 · 本地版本 ${exportTask.version}。选择新文件，原生发布不覆盖已有文件。`} close={() => { if (exportTask.phase === 'ready' || exportTask.phase === 'published' || exportTask.phase === 'cancelled') { exportTasks.current.delete(exportTask.id); setExportTask(null); } }}>
-      <p role="status">{exportResult || exportTask.phase}</p><button type="button" disabled={busy || ['published', 'cancelled'].includes(exportTask.phase)} onClick={() => void act(async () => {
+      <VectorCopy as="p" role="status">{exportResult || exportTask.phase}</VectorCopy><VectorButton type="button" disabled={busy || ['published', 'cancelled'].includes(exportTask.phase)} onClick={() => void act(async () => {
         if (exportTask.phase === 'ready' && !await stageBoardExport(exportTask)) { setExportResult('已取消选择'); return; }
         try { const receipt = await finishBoardExport(exportTask, true); setExportResult(JSON.stringify(receipt)); } catch (e) { exportTask.phase = 'unknown'; throw e; }
-      })}>确认选择并发布 / 重试原任务</button><button type="button" disabled={busy || exportTask.phase === 'published'} onClick={() => void act(async () => { if (exportTask.phase !== 'ready') await finishBoardExport(exportTask, false); setExportTask(null); })}>取消原导出</button>
+      })}>确认选择并发布 / 重试原任务</VectorButton><VectorButton type="button" disabled={busy || exportTask.phase === 'published'} onClick={() => void act(async () => { if (exportTask.phase !== 'ready') await finishBoardExport(exportTask, false); setExportTask(null); })}>取消原导出</VectorButton>
     </WorkspaceDialog>}
   </section>;
 }
 function BoardSessionEditor({ workspace, id, visible, error, ready }: { workspace: WhiteboardWorkspace; id: string; visible: boolean; error(message: string): void; ready(id: string, board: PlaitBoard | null): void }) {
   const setBoard = useCallback((board: PlaitBoard | null) => ready(id, board), [id, ready]);
-  return <div className="whiteboard-session" hidden={!visible}><Suspense fallback={<p role="status">加载本地图示编辑器…</p>}><Editor workspace={workspace} id={id} visible={visible} error={error} ready={setBoard} /></Suspense></div>;
+  return <div className="whiteboard-session" hidden={!visible}><Suspense fallback={<VectorCopy as="p" role="status">加载本地图示编辑器…</VectorCopy>}><Editor workspace={workspace} id={id} visible={visible} error={error} ready={setBoard} /></Suspense></div>;
 }

@@ -1,10 +1,22 @@
-import { useEffect,useRef } from 'react';
-import { Archive,Paperclip,Star } from 'lucide-react';
+import { VectorToggle } from './ui/VectorToggle';
+import { VectorCopy } from './ui/VectorCopy';
+import { VectorDialog } from './ui/VectorDialog';
+import { VectorButton } from './ui/VectorButton';
+import { useEffect, useRef } from 'react';
+import { Archive, Paperclip, Star } from 'lucide-react';
 import './styles.css';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 import type { Asset } from './domain/library';
 
-export function ConfirmDelete({ title, onCancel, onConfirm }: { title: string; onCancel: () => void; onConfirm: () => void }) {
+export function ConfirmDelete({
+  title,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -18,7 +30,7 @@ export function ConfirmDelete({ title, onCancel, onConfirm }: { title: string; o
     };
   }, []);
   return (
-    <dialog
+    <VectorDialog
       ref={dialogRef}
       className="dialog"
       aria-labelledby="delete-title"
@@ -29,17 +41,21 @@ export function ConfirmDelete({ title, onCancel, onConfirm }: { title: string; o
         onCancel();
       }}
     >
-      <h2 id="delete-title">移到回收站？</h2>
-      <p id="delete-description">将“{title}”移到回收站。笔记仍保存在本机，可随时恢复。</p>
+      <VectorCopy as="h2" id="delete-title">
+        移到回收站？
+      </VectorCopy>
+      <VectorCopy as="p" id="delete-description">
+        将“{title}”移到回收站。笔记仍保存在本机，可随时恢复。
+      </VectorCopy>
       <div className="dialog-actions">
-        <button ref={cancelRef} type="button" onClick={onCancel}>
+        <VectorButton ref={cancelRef} type="button" onClick={onCancel}>
           取消
-        </button>
-        <button className="danger" type="button" onClick={onConfirm}>
+        </VectorButton>
+        <VectorButton className="danger" type="button" onClick={onConfirm}>
           移到回收站
-        </button>
+        </VectorButton>
       </div>
-    </dialog>
+    </VectorDialog>
   );
 }
 
@@ -63,27 +79,33 @@ export function AssetTray({
   if (!assets.length) return null;
   return (
     <section className="asset-tray" aria-label="素材收件箱">
-      <div className="asset-tray-head">
-        <strong>素材收件箱</strong>
-        <span>{assets.length} 项</span>
-        <button type="button" onClick={onFavorite} title="收藏所选">
+      <VectorCopy as="div" className="asset-tray-head">
+        <VectorCopy as="strong">素材收件箱</VectorCopy>
+        <VectorCopy as="span">{assets.length} 项</VectorCopy>
+        <VectorButton type="button" onClick={onFavorite} title="收藏所选">
           <Star size={14} />
-        </button>
-        <button type="button" onClick={onDismiss} title="忽略所选">
+        </VectorButton>
+        <VectorButton type="button" onClick={onDismiss} title="忽略所选">
           <Archive size={14} />
-        </button>
+        </VectorButton>
         {currentNoteId && (
-          <button type="button" onClick={onAttach} title="附加到当前笔记">
+          <VectorButton type="button" onClick={onAttach} title="附加到当前笔记">
             <Paperclip size={14} />
-          </button>
+          </VectorButton>
         )}
-      </div>
+      </VectorCopy>
       {assets.map((asset) => (
         <label key={asset.id} className="asset-row">
-          <input type="checkbox" checked={selected.includes(asset.id)} onChange={() => onToggle(asset.id)} />
-          <span className="asset-kind">{asset.kind}</span>
-          <strong title={asset.originalFileName}>{asset.originalFileName}</strong>
-          <small>{asset.processingStatus === 'failed' ? '失败，可重试' : asset.processingStatus}</small>
+          <VectorToggle type="checkbox" checked={selected.includes(asset.id)} onChange={() => onToggle(asset.id)} />
+          <VectorCopy as="span" className="asset-kind">
+            {asset.kind}
+          </VectorCopy>
+          <VectorCopy as="strong" title={asset.originalFileName}>
+            {asset.originalFileName}
+          </VectorCopy>
+          <VectorCopy as="small">
+            {asset.processingStatus === 'failed' ? '失败，可重试' : asset.processingStatus}
+          </VectorCopy>
         </label>
       ))}
     </section>

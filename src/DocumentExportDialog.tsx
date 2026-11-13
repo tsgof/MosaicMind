@@ -1,3 +1,7 @@
+import { VectorSelect } from './ui/VectorSelect';
+import { VectorCopy } from './ui/VectorCopy';
+import { VectorDialog } from './ui/VectorDialog';
+import { VectorButton } from './ui/VectorButton';
 import { useEffect, useRef, useImperativeHandle, useState, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { invoke, isTauri } from '@tauri-apps/api/core';
@@ -44,7 +48,7 @@ export function DocumentExportControl({
   useImperativeHandle(controlRef, () => ({ open: () => tasks.getState().open() }));
   return (
     <>
-      <button
+      <VectorButton
         hidden={hidden}
         type="button"
         className="icon-button export-control"
@@ -54,7 +58,7 @@ export function DocumentExportControl({
         onClick={() => tasks.getState().open()}
       >
         导出
-      </button>
+      </VectorButton>
       {visible && <DocumentExportDialog store={store} />}
     </>
   );
@@ -147,7 +151,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
     }
   };
   return (
-    <dialog
+    <VectorDialog
       ref={ref}
       className="dialog markdown-import-dialog export-dialog"
       aria-label="导出 Markdown 文档"
@@ -157,41 +161,53 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
         state.hide();
       }}
     >
-      <h2>导出 Markdown 文档</h2>
-      <p>导出点击模式时的当前可见草稿快照。后续编辑、切换或重试不会改变它；不会触发正文保存。</p>
-      <p className="import-policy">
+      <VectorCopy as="h2">导出 Markdown 文档</VectorCopy>
+      <VectorCopy as="p">
+        导出点击模式时的当前可见草稿快照。后续编辑、切换或重试不会改变它；不会触发正文保存。
+      </VectorCopy>
+      <VectorCopy as="p" className="import-policy">
         原始 Markdown 保留受管 URI；需要带走图片和附件时选择文档及资源。文档包为新目录，含 document.md、资源及
         issues.json。默认不覆盖。
-      </p>
+      </VectorCopy>
       {state.snapshot && (
-        <p data-export-snapshot data-export-id={state.snapshot.id}>
+        <VectorCopy as="p" data-export-snapshot data-export-id={state.snapshot.id}>
           固定对象：{state.snapshot.title || '未命名笔记'} · 会话 v{state.snapshot.version} / 基线 r
           {state.snapshot.revision} · 捕获时{state.snapshot.status} ·{' '}
           {state.snapshot.mode === 'bundle' ? '携带已绑定资源' : '仅原始 Markdown'}
-        </p>
+        </VectorCopy>
       )}
-      <p role="status" aria-live="polite" data-export-phase={state.phase} data-export-busy={state.busy}>
+      <VectorCopy as="p" role="status" aria-live="polite" data-export-phase={state.phase} data-export-busy={state.busy}>
         {outcome ?? state.phase}{' '}
         {state.busy ? `· 已完成 ${state.completed}${state.total ? ` / ${state.total}` : ''} 项` : ''}
         {state.cancelRequested && state.busy ? ' · 正在停止后续工作并等待核实' : ''}
-      </p>
+      </VectorCopy>
       {state.result && (
-        <p>
+        <VectorCopy as="p">
           目标名称：{state.result.name} · 已校验 {state.result.files.length} 个文件。
           {state.result.issues.length > 0 ? '含未携带项，不能作为完整离线资源包。' : ''}
-        </p>
+        </VectorCopy>
       )}
       {state.result?.location && (
-        <p className="import-policy" style={{ overflowWrap: 'anywhere' }}>
+        <VectorCopy as="p" className="import-policy" style={{ overflowWrap: 'anywhere' }}>
           目标位置：{state.result.location}
-        </p>
+        </VectorCopy>
       )}
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && (
+        <VectorCopy as="p" role="alert">
+          {state.error}
+        </VectorCopy>
+      )}
       {!state.snapshot && (
         <div className="markdown-format-export">
-          <p>转换会按格式取舍内容。PDF 为系统字体栅格页面，中文可见但文本不能搜索或复制；受管及远程图片不会自动读取。需要完整保留内容时，请导出原始 Markdown 或文档及资源。</p>
-          <label htmlFor="markdown-export-format">转换格式</label>
-          <select
+          <VectorCopy as="p">
+            转换会按格式取舍内容。PDF
+            为系统字体栅格页面，中文可见但文本不能搜索或复制；受管及远程图片不会自动读取。需要完整保留内容时，请导出原始
+            Markdown 或文档及资源。
+          </VectorCopy>
+          <VectorCopy as="label" htmlFor="markdown-export-format">
+            转换格式
+          </VectorCopy>
+          <VectorSelect
             id="markdown-export-format"
             value={format}
             disabled={formatBusy || closing}
@@ -202,74 +218,78 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
                 {item.label}
               </option>
             ))}
-          </select>
-          <button type="button" disabled={formatBusy || closing || !isTauri()} onClick={() => void exportConverted()}>
+          </VectorSelect>
+          <VectorButton
+            type="button"
+            disabled={formatBusy || closing || !isTauri()}
+            onClick={() => void exportConverted()}
+          >
             {formatBusy ? '正在导出…' : '转换并导出'}
-          </button>
+          </VectorButton>
         </div>
       )}
       {formatStatus && (
-        <p role="status" aria-live="polite">
+        <VectorCopy as="p" role="status" aria-live="polite">
           {formatStatus}
-        </p>
+        </VectorCopy>
       )}
       {state.result && state.result.issues.length > 0 && (
         <ol className="markdown-import-results" aria-label="导出问题清单">
           {state.result.issues.map((issue, i) => (
-            <li key={i}>
+            <VectorCopy as="li" key={i}>
               引用 {issue.reference ?? '—'}：{issue.reason}
-            </li>
+            </VectorCopy>
           ))}
         </ol>
       )}
       {(state.phase === 'published' || state.phase === 'partial') && (
-        <p>导出结果已核实。正文保存状态请看编辑区；导出成功不代表正文已保存。</p>
+        <VectorCopy as="p">导出结果已核实。正文保存状态请看编辑区；导出成功不代表正文已保存。</VectorCopy>
       )}
-      <div className="dialog-actions">
-        <button type="button" onClick={state.hide}>
+      <VectorCopy as="div" className="dialog-actions">
+        <VectorButton type="button" onClick={state.hide}>
           返回编辑{state.busy ? '（后台继续）' : ''}
-        </button>
+        </VectorButton>
         {!state.snapshot && (
           <>
-            <button type="button" disabled={closing || state.busy} onClick={() => void state.start('markdown')}>
+            <VectorButton type="button" disabled={closing || state.busy} onClick={() => void state.start('markdown')}>
               导出 Markdown
-            </button>
-            <button type="button" disabled={closing || state.busy} onClick={() => void state.start('bundle')}>
+            </VectorButton>
+            <VectorButton type="button" disabled={closing || state.busy} onClick={() => void state.start('bundle')}>
               导出文档及资源
-            </button>
+            </VectorButton>
           </>
         )}
         {state.snapshot && !['published', 'partial', 'cancelled'].includes(state.phase) && (
-          <button type="button" disabled={state.cancelRequested || closing} onClick={() => void state.cancel()}>
+          <VectorButton type="button" disabled={state.cancelRequested || closing} onClick={() => void state.cancel()}>
             取消导出
-          </button>
+          </VectorButton>
         )}
         {state.phase === 'ready' && (
-          <button
+          <VectorButton
             className="primary-button"
             type="button"
             disabled={state.busy || closing}
             onClick={() => void state.publish(!!state.result?.issues.length)}
           >
             {state.result?.issues.length ? '确认部分导出（附问题清单）' : '确认发布导出'}
-          </button>
+          </VectorButton>
         )}
         {state.phase === 'ready' && !!state.result?.issues.length && (
-          <button type="button" disabled={state.busy || closing} onClick={() => void state.retry()}>
+          <VectorButton type="button" disabled={state.busy || closing} onClick={() => void state.retry()}>
             重新核实缺失资源（固定快照）
-          </button>
+          </VectorButton>
         )}
         {state.error && (
-          <button type="button" disabled={state.busy || closing} onClick={() => void state.retry()}>
+          <VectorButton type="button" disabled={state.busy || closing} onClick={() => void state.retry()}>
             核实并重试原导出
-          </button>
+          </VectorButton>
         )}
         {!state.busy && (
-          <button type="button" disabled={state.phase === 'unknown'} onClick={() => void state.dismiss()}>
+          <VectorButton type="button" disabled={state.phase === 'unknown'} onClick={() => void state.dismiss()}>
             关闭导出结果
-          </button>
+          </VectorButton>
         )}
-      </div>
-    </dialog>
+      </VectorCopy>
+    </VectorDialog>
   );
 }
