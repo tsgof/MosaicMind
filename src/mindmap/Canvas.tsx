@@ -1,3 +1,5 @@
+import { useVectorFlowChrome } from '../ui/useVectorFlowChrome';
+import { VectorBox } from '../ui/VectorBox';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useCanvasLayout } from './useCanvasLayout';
@@ -64,6 +66,7 @@ export function Canvas({
     setLayoutBusy,
     setLayoutError,
   } = useCanvasLayout(workspace, s, onLayout);
+  useVectorFlowChrome(canvasRef);
   const styles = useMemo(() => styleResolver(d), [d]);
   const topicById = useMemo(() => new Map(d.topics.map((t) => [t.id, t])), [d.topics]);
   const branchColors = useMemo(() => new Map(d.topics.map((t) => [t.id, styles.branchColor(t)])), [d, styles]);
@@ -342,7 +345,7 @@ export function Canvas({
   );
   const hiddenRelations = visibility.hidden.length;
   return (
-    <VectorCopy
+    <VectorBox copy
       as="div"
       ref={canvasRef}
       className="map-canvas"
@@ -485,6 +488,6 @@ export function Canvas({
           </VectorButton>
         </VectorCopy>
       )}
-    </VectorCopy>
+    </VectorBox>
   );
 }

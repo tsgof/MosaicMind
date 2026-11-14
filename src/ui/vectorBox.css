@@ -39,3 +39,7 @@
     stroke: CanvasText;
   }
 }
+
+@media (forced-colors: active) {
+  .vector-box-css-surface > rect { fill: Canvas; forced-color-adjust: none; }
+}

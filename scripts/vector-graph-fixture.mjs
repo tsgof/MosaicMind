@@ -6,6 +6,7 @@ import {CoreRepository as GraphCore} from '/src/repositories/coreRepository';
 import {ExplorerRepository as GraphRepository} from '/src/repositories/explorerRepository';
 import {createViewWorkspaceStore as createGraphStore} from '/src/state/viewWorkspace';
 import {GraphView} from '/src/views/KnowledgeGraphView';
+import {CanvasView} from '/src/views/CanvasView';
 ${migrations.map((name,i)=>`import graphMigration${i} from '/src-tauri/migrations/${name}.sql?raw';`).join('\n')}
 window.mountVectorGraph=async()=>{
   const SQL=await graphInitSql({locateFile:()=>graphWasm}),db=new SQL.Database();db.run('PRAGMA foreign_keys=ON');
@@ -30,6 +31,7 @@ window.mountVectorGraph=async()=>{
     await store.getState().focus(root.id,1);
   };
   const host=createRoot(fixture);host.render(<GraphView repository={repository} store={store} projectId={project.id} onEntitySelect={entity=>{window.vectorGraph.selectedEntity=entity.id;}} onRelationSelect={relation=>{window.vectorGraph.selectedRelation=relation.id;}}/>);
+  window.showVectorCanvas=()=>host.render(<CanvasView repository={repository} store={store} projectId={project.id} onEntitySelect={entity=>{window.vectorGraph.selectedEntity=entity.id;}}/>);
   window.unmountVectorGraph=()=>{host.unmount();fixture.remove();db.close();delete window.vectorGraph;};
 };
 `;

@@ -84,14 +84,19 @@ export async function verifyVectorFieldChromeFixture(page,out,check) {
     if(!caret)return false;
     const box=caret.getBoundingClientRect(),bounds=input.getBoundingClientRect();
     return input.selectionStart===1 && box.width>=1.4 && box.height>10 && box.right<=innerWidth && box.top>=bounds.top && box.bottom<=bounds.bottom;
-  }); } catch(error) {
+  });
+  // Caret geometry changes replace its keyed SVG rect. Resolve from the stable
+  // native textarea inside one browser evaluation, rather than measuring a
+  // detached rect retained between locator resolution and evaluate.
+  check('SVG caret remains visible in dark theme at 150 percent on a narrow viewport',await text.evaluate(input=>{
+    const caret=input.parentElement.querySelector('.vector-field-caret');if(!caret)return false;
+    const box=caret.getBoundingClientRect(),bounds=input.getBoundingClientRect();return input.selectionStart===1 && box.width>=1.4 && box.height>10 && box.right<=innerWidth && box.top>=bounds.top && box.bottom<=bounds.bottom;
+  }));
+  } catch(error) {
     await page.screenshot({path:path.join(out,'field-chrome-failure.png')});
     fs.writeFileSync(path.join(out,'field-chrome-failure.json'),JSON.stringify(await text.evaluate(input=>({input:input.getBoundingClientRect().toJSON(),scroll:input.scrollTop,selection:input.selectionStart,paint:input.parentElement.querySelector('.vector-field-paint').outerHTML,caret:input.parentElement.querySelector('.vector-field-caret')?.getBoundingClientRect().toJSON()})),null,2));
     throw error;
   }
-  check('SVG caret remains visible in dark theme at 150 percent on a narrow viewport',await text.locator('..').locator('.vector-field-caret').evaluate(node=>{
-    const box=node.getBoundingClientRect();return box.width>=1.4 && box.height>10 && box.right<=innerWidth;
-  }));
   await page.screenshot({path:path.join(out,'field-chrome-dark-narrow.png')});
   await page.evaluate(({theme,zoom})=>{document.documentElement.style.zoom=zoom;if(theme===undefined)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;},{theme:oldTheme,zoom:originalZoom});
   if(originalViewport)await page.setViewportSize(originalViewport);

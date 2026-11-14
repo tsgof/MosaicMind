@@ -1,15 +1,23 @@
+import { useCallback, useState } from 'react';
+import { useVectorFlowChrome } from '../ui/useVectorFlowChrome';
 import { VectorBox } from '../ui/VectorBox';
 import { VectorField } from '../ui/VectorField';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
-import { Background,Controls,ReactFlow } from '@xyflow/react';
+import { Background,Controls,ReactFlow,type OnSelectionChangeFunc } from '@xyflow/react';
 import { ChevronsDownUp,ExternalLink,Group,LoaderCircle,Plus,Redo2,RefreshCw,Undo2,WandSparkles,X } from 'lucide-react';
 import { initialViewport,type CanvasViewProps } from './CanvasViewTypes';
 import { useCanvasController } from './useCanvasController';
 export function CanvasView(props: CanvasViewProps) {
+const chrome = useVectorFlowChrome<HTMLDivElement>();
+const [interactive, setInteractive] = useState(true);
 const { canvases, setCanvases, canvas, sources, setSources, nodes, onNodesChange, edges, onEdgesChange, selectedNodeIds, setSelectedNodeIds, connectionSourceId, setConnectionSourceId, connectionTargetId, setConnectionTargetId, selectedSource, setSelectedSource, canvasName, setCanvasName, creatingCanvas, projectLoaded, setProjectLoaded, addingSource, connecting, saveState, createKind, setCreateKind, error, setError, dirty, preview, setPreview, undoEntries, redoEntries, taskProgress, layoutTask, loading, setLoading, smallScreen, selectedEdgeIds, setSelectedEdgeIds, flow, nodesRef, viewportRef, dirtyRef, failedWrites, loadTarget, createIntent, addIntent, connectIntent, sourceMap, reloadSources, loadCanvas, savePending, scheduleSave, makeSourceNode, addSelectedSource, createNamedCanvas, onConnect, onNodeClick, openSelectedSource, selectCanvas, connectSelectedNodes, removeSelected, updateSelectedNodes, computePreview, applyPreview, undoLayout, redoLayout, removeSelectedEdges, onKeyDown, selectedNode, selectedSourceInfo, projectId, repository, onEntitySelect, onCreateNote } = useCanvasController(props);
+const onSelectionChange = useCallback<OnSelectionChangeFunc>(({ nodes, edges }) => {
+  setSelectedNodeIds(nodes.map(node => node.id));
+  setSelectedEdgeIds(edges.map(edge => edge.id));
+}, [setSelectedNodeIds, setSelectedEdgeIds]);
 return <section className="explorer-view canvas-view" aria-label="知识画布视图">
     <VectorBox as="header" className="explorer-toolbar canvas-toolbar">
       <VectorCopy as="strong" className="canvas-view-label">知识画布</VectorCopy>
@@ -60,7 +68,7 @@ return <section className="explorer-view canvas-view" aria-label="知识画布�
       <VectorCopy as="label" className="canvas-link-control">连接终点<VectorSelect aria-label="连接终点" disabled={!!connectIntent.current} value={connectionTargetId} onChange={event => setConnectionTargetId(event.target.value)}><option value="">选择来源</option>{nodes.map(node => <option key={node.id} value={node.id}>{node.data.title}</option>)}</VectorSelect></VectorCopy>
       <VectorButton type="button" onClick={connectSelectedNodes} disabled={!connectionSourceId || !connectionTargetId || connectionSourceId === connectionTargetId || connecting || !!connectIntent.current || (failedWrites.current.size > 0 && !failedWrites.current.has('connection'))}>创建连接</VectorButton>
     </VectorBox>}
-    <VectorCopy as="div" className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onDoubleClick={async event => {
+    <VectorBox copy ref={chrome} as="div" className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onDoubleClick={async event => {
       if (!(event.target as HTMLElement).closest('.react-flow__pane') || !canvas || failedWrites.current.size) return;
       const bounds = event.currentTarget.getBoundingClientRect();
       const position = flow.current?.screenToFlowPosition({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }) ?? { x: 0, y: 0 };
@@ -75,12 +83,12 @@ return <section className="explorer-view canvas-view" aria-label="知识画布�
       }
     }}>
       {loading && <VectorBox copy as="span" className="view-loading"><LoaderCircle size={15}/>正在打开画布</VectorBox>}
-      {canvas ? <><ReactFlow nodes={nodes} edges={edges} nodesDraggable={!smallScreen} selectionOnDrag={!smallScreen} onInit={instance => { flow.current = instance; void instance.setViewport(viewportRef.current); }} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connection => void onConnect(connection)} onNodeClick={onNodeClick} onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => { setSelectedNodeIds(selectedNodes.map(node => node.id)); setSelectedEdgeIds(selectedEdges.map(edge => edge.id)); }} onNodeDragStop={(_event, dragged) => {
+      {canvas ? <><ReactFlow nodes={nodes} edges={edges} nodesDraggable={!smallScreen && interactive} nodesConnectable={interactive} elementsSelectable={interactive} selectionOnDrag={!smallScreen && interactive} onInit={instance => { flow.current = instance; void instance.setViewport(viewportRef.current); }} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connection => void onConnect(connection)} onNodeClick={onNodeClick} onSelectionChange={onSelectionChange} onNodeDragStop={(_event, dragged) => {
         const next = nodesRef.current.map(node => node.id === dragged.id ? { ...node, data: { ...node.data, layoutState: 'manual' as const } } : node);
         scheduleSave(next, undefined, [dragged.id]);
       }} onMoveEnd={(_event, nextViewport) => scheduleSave(undefined, nextViewport)} onPaneClick={() => setSelectedNodeIds([])} panOnDrag={[1]} panActivationKeyCode="Space" zoomOnScroll proOptions={{ hideAttribution: true }} defaultViewport={canvas?.viewport ?? initialViewport}>
-        <Background color="var(--border)" gap={24}/><Controls/>
-      </ReactFlow><VectorCopy as="div" className="canvas-node-list" aria-label="画布来源列表"><VectorCopy as="span">来源 · {nodes.length}</VectorCopy>{nodes.map(node => <VectorButton type="button" key={node.id} aria-pressed={selectedNodeIds.includes(node.id)} onClick={() => { setSelectedNodeIds([node.id]); void flow.current?.setCenter(node.position.x + node.data.width / 2, node.position.y + node.data.height / 2, { duration: 160 }); }}>{node.data.title} · {sourceMap.has(`${node.data.source.sourceType}:${node.data.source.sourceId}`) ? node.data.source.sourceType : '来源不可用'}</VectorButton>)}</VectorCopy></> : <VectorCopy as="div" className="canvas-empty"><VectorCopy as="h2">{loading ? '正在读取知识画布…' : canvases.length ? '选择或新建知识画布' : '此项目还没有知识画布'}</VectorCopy><VectorCopy as="p">知识画布只整理项目中的实体、笔记、素材、事件及其来源关系；布局不会改写来源正文。</VectorCopy>{projectId === undefined ? <VectorCopy as="span">先选择项目，再创建知识画布。</VectorCopy> : null}</VectorCopy>}
-    </VectorCopy>
+        <Background color="var(--border)" gap={24}/><Controls onInteractiveChange={setInteractive}/>
+      </ReactFlow><VectorBox copy as="div" className="canvas-node-list" aria-label="画布来源列表"><VectorCopy as="span">来源 · {nodes.length}</VectorCopy>{nodes.map(node => <VectorButton type="button" key={node.id} aria-pressed={selectedNodeIds.includes(node.id)} onClick={() => { setSelectedNodeIds([node.id]); void flow.current?.setCenter(node.position.x + node.data.width / 2, node.position.y + node.data.height / 2, { duration: 160 }); }}>{node.data.title} · {sourceMap.has(`${node.data.source.sourceType}:${node.data.source.sourceId}`) ? node.data.source.sourceType : '来源不可用'}</VectorButton>)}</VectorBox></> : <VectorCopy as="div" className="canvas-empty"><VectorCopy as="h2">{loading ? '正在读取知识画布…' : canvases.length ? '选择或新建知识画布' : '此项目还没有知识画布'}</VectorCopy><VectorCopy as="p">知识画布只整理项目中的实体、笔记、素材、事件及其来源关系；布局不会改写来源正文。</VectorCopy>{projectId === undefined ? <VectorCopy as="span">先选择项目，再创建知识画布。</VectorCopy> : null}</VectorCopy>}
+    </VectorBox>
   </section>;
 }

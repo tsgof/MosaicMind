@@ -81,3 +81,7 @@
     stroke: Highlight;
   }
 }
+
+@media (forced-colors: active) {
+  .vector-button-css-surface > rect { fill: ButtonFace; forced-color-adjust: none; }
+}

@@ -62,3 +62,8 @@
   .vector-toggle > input:checked + svg .vector-toggle-box, .vector-toggle > input:indeterminate + svg .vector-toggle-box { fill: Highlight; stroke: Highlight; }
   .vector-toggle-mark, .vector-toggle-mixed { stroke: HighlightText; }
 }
+
+@media (forced-colors: active) {
+  .vector-select-surface rect { fill: Field; stroke: FieldText; forced-color-adjust: none; }
+  .vector-select-arrow { color: FieldText; forced-color-adjust: none; }
+}

@@ -15,3 +15,5 @@
 最终完整生产Edge **180项、错误0**：`docs/audit/vector-ui-1794649623819/`（`vector-field-chrome-full-browser-v5.log`）。保留原正文50ms性能门槛。日期主题检查的旧选择器匹配了新增焦点rect，现明确定位背景rect，不删除主题断言。
 
 光标、焦点层分别预先隐藏的破坏负例被各自原像素断言拒绝：`vector-field-caret-negative.log`、`vector-field-focus-negative.log`。桌面标题及最终窄屏/高对比截图已看图。100k p95为33ms；1MiB首开176ms、16个CM行/41个SVG字形节点。未以本批结果替代F1其他绘制或全产品验收。
+
+后续完整流程的间歇几何断言、同一原生input内原子查找和原门槛保留见[ReactFlow续验](vector-ui-flow.md)。

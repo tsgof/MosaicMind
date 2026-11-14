@@ -1,0 +1,37 @@
+/* Preserve library hit areas and absolute positioning. Added SVG never hits. */
+.vector-flow-chrome { isolation: isolate; }
+.react-flow__controls-button.vector-flow-chrome { position: relative; }
+.react-flow__node-default.vector-flow-chrome::after { content: none; }
+.vector-flow-chrome > .vector-document-paint { z-index: 2; }
+/* ReactFlow's button svg rule is intended for its icons only. */
+.react-flow__controls-button > :is(.vector-button-frame,.vector-button-css-surface) {
+  max-width: none; max-height: none; width: auto; height: auto;
+}
+@media (forced-colors: active) {
+  .react-flow__node-default.vector-flow-chrome > .vector-box-css-surface rect { fill: Canvas; }
+  .react-flow__handle.vector-flow-chrome > .vector-box-css-surface rect { fill: Highlight; }
+}
+
+.canvas-view .canvas-toolbar { flex-wrap: wrap; }
+.canvas-stage .react-flow {
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-background-color-hover: var(--hover);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--border);
+}
+
+/* This attribute survives a library className rewrite, including the interval
+   before its MutationObserver restores adapter classes. No native flash. */
+[data-vector-flow-chrome] { isolation: isolate; }
+[data-vector-flow-chrome][data-vector-frame] { border-color: transparent !important; outline: none !important; }
+[data-vector-flow-chrome][data-vector-color-surface] { background-color: transparent !important; }
+[data-vector-flow-chrome][data-vector-shadow] { box-shadow: none !important; }
+
+@media (forced-colors: active) {
+  .canvas-stage :is(.react-flow__edge-path,.react-flow__connection-path) { stroke: CanvasText !important; forced-color-adjust: none; }
+}
+
+@media (forced-colors: active) {
+  :is(.react-flow__selection,.react-flow__nodesselection-rect) > .vector-box-css-surface > rect { fill: none; }
+}

@@ -1,3 +1,4 @@
+import { verifyVectorFlowDesktop } from './vector-flow-desktop.mjs';
 // Fresh, independently identified desktop app only. All writes use the real UI.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -61,6 +62,7 @@ try {
   await page.screenshot({path:path.join(m.out,'desktop-source-svg.png')});
   if(process.argv.includes('--dates')) await verifyVectorDatesDesktop(page,m.out,check);
   await verifyVectorGraphDesktop(page,m.out,check);
+  await verifyVectorFlowDesktop(page,m.out,check);
   check('desktop browser console has no errors',errors.length===0);
 } finally {
   fs.writeFileSync(path.join(m.out,'vector-desktop-results.json'),JSON.stringify({checks,errors,realSystemIME:'pending',screenReader:'pending'},null,2));
