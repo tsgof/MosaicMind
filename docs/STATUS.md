@@ -15,7 +15,7 @@
 
 ## 最新验证与限制
 
-- 2026-11-14 SVG迁移：按钮及72处容器、正文视口缓存增量接入。前端 **1213/1213**，完整生产Edge **164项/错误0**；100k输入p95 **33.2ms**，1MiB虚拟化/滚动通过，独立Release **18项**通过，类型/lint/构建与两个Worker通过。250k批量输入仍未达标。**全产品迁移未完成**，兼容输入/composition、第三方及CSS绘制待做。[性能/桌面证据](verification/vector-ui-editor-performance.md)、[容器证据](verification/vector-ui-surfaces.md)及[剩余台账](verification/vector-ui-remaining.md)记录失败和人工待验。
+- 2026-11-14 SVG迁移：图谱改SVG后端，复用固定Sigma相机/Graphology；200实体/199关系p95 **17.6ms**。前端 **1213/1213**、完整生产Edge **203项/错误0**、独立Release **28项**通过；类型/lint/构建/两个Worker通过，正文100k p9532.5ms。修复日期历史重载期间输入节点替换竞态。**全产品迁移未完成**，兼容正文/composition、画布/白板及CSS仍待做。[图谱证据](verification/vector-ui-graph.md)、[性能证据](verification/vector-ui-editor-performance.md)及[剩余台账](verification/vector-ui-remaining.md)记录范围/失败与人工待验。
 
 - 2026-11-13 提交前按职责拆分超限文件，保留原编辑/保存/恢复及协议边界；前端 **1194/1194**、集成 **129/129**、原生 **110/110**，完整工程 **11 项**与钩子 **16 项**通过。真实 Edge Markdown **348 项**、白板 **21 项**，错误 0；首轮 Vite 504 及未覆盖范围见[维护记录](verification/maintenance.md#2026-11-13-提交前职责拆分)。既有发布阻断保留。
 

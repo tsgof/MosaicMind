@@ -7,7 +7,9 @@ import '@xyflow/react/dist/style.css';
 import Graph from 'graphology';
 import { Circle,Focus,Group,LoaderCircle,Maximize2,Plus,Redo2,RotateCcw,Search,Trash2,Undo2,ZoomIn,ZoomOut } from 'lucide-react';
 import { useCallback,useEffect,useMemo,useRef,useState } from 'react';
-import type Sigma from 'sigma';
+import type { SvgGraphRenderer } from './SvgGraphRenderer';
+import { GraphBackground } from './GraphBackground';
+import { rememberGraphFocus, type GraphFocus } from './svgGraphFocus';
 import { useStore } from 'zustand';
 import type { ExplorerEntity } from '../domain/explorer';
 import { useExplorerHistory } from '../state/useExplorerHistory';
@@ -15,8 +17,9 @@ import { type KnowledgeViewsProps } from './KnowledgeViewTypes';
 export function GraphView({ repository, store, projectId, onEntitySelect, onRelationSelect }: Omit<KnowledgeViewsProps, 'view'>) {
   const state = useStore(store);
   const container = useRef<HTMLDivElement>(null);
-  const sigma = useRef<Sigma | null>(null);
-  const [engine, setEngine] = useState<'webgl' | 'list'>('webgl');
+  const sigma = useRef<SvgGraphRenderer | null>(null);
+  const graphFocus = useRef<GraphFocus>(null);
+  const [engine, setEngine] = useState<'svg' | 'list'>('svg');
   const [search, setSearch] = useState('');
   const [entityKind, setEntityKind] = useState('');
   const [relationKind, setRelationKind] = useState('');
@@ -99,33 +102,31 @@ export function GraphView({ repository, store, projectId, onEntitySelect, onRela
       if (graph.hasNode(relation.sourceEntityId) && graph.hasNode(relation.targetEntityId)) graph.addEdgeWithKey(relation.id, relation.sourceEntityId, relation.targetEntityId, { label: relation.kind, color: relation.hierarchy ? '#5bc0a5' : '#657179', size: 1.5, relationId: relation.id });
     });
     let cancelled = false;
-    let renderer: Sigma | null = null;
+    let renderer: SvgGraphRenderer | null = null;
     graphRef.current = graph;
     sigma.current?.kill();
-    void import('sigma').then(({ default: SigmaRenderer }) => {
+    void import('./SvgGraphRenderer').then(({ SvgGraphRenderer }) => {
       if (cancelled) return;
       try {
-        renderer = new SigmaRenderer(graph, root, { settings: { renderEdgeLabels: true, enableEdgeEvents: true, labelRenderedSizeThreshold: 8 }, nodeReducer: (key, data) => {
+        renderer = new SvgGraphRenderer(graph, root, { restoreFocus: graphFocus.current, nodeReducer: (key, data) => {
           if (selectedGraphIdsRef.current.includes(key)) return { ...data, color: '#f0b35b', size: Math.max(data.size, 10) };
           if (!clusteredRef.current) return {};
           const kind = graph.getNodeAttribute(key, 'entityKind') as string;
           const colors: Record<string, string> = { 人物: '#5bc0a5', 地点: '#78a6db', 组织: '#d17ad8', 概念: '#e5a84b', 物品: '#e47b69' };
           return { ...data, color: colors[kind] ?? '#a6b2b8' };
-        } });
-        renderer.on('clickNode', ({ node }) => {
+        }, onNode: (node) => {
           const entity = nodeMap.get(node);
           if (entity) { onEntitySelect(entity); void store.getState().focus(entity.id, 1); }
-        });
-        renderer.on('clickEdge', ({ edge }) => {
+        }, onEdge: (edge) => {
           const id = graph.getEdgeAttribute(edge, 'relationId') as string | undefined;
           const relation = relations.find(item => item.id === id);
           if (relation) { setSelectedRelationId(relation.id); onRelationSelect(relation); }
-        });
+        } });
         sigma.current = renderer;
-        setEngine('webgl');
+        setEngine('svg');
       } catch { setEngine('list'); }
     }).catch(() => { if (!cancelled) setEngine('list'); });
-    return () => { cancelled = true; renderer?.kill(); if (sigma.current === renderer) sigma.current = null; };
+    return () => { graphFocus.current = rememberGraphFocus(root, graphFocus.current); cancelled = true; renderer?.kill(); if (sigma.current === renderer) sigma.current = null; };
   }, [entities, relations, nodeMap, onEntitySelect, onRelationSelect, positionGraphNodes, state.focusEntityId, store]);
 
   useEffect(() => {
@@ -201,8 +202,9 @@ export function GraphView({ repository, store, projectId, onEntitySelect, onRela
     </VectorBox>
     {state.error && <VectorBox copy as="p" className="explorer-error" role="alert">{state.error}</VectorBox>}
     <VectorCopy as="div" className="graph-stage">
-      <div ref={container} className="sigma-stage" aria-label="WebGL 知识图谱" data-renderer={engine} onPointerDownCapture={event => { if (!selectionMode || event.button !== 0) return; event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); dragStart.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }; setBox({ x: dragStart.current.x, y: dragStart.current.y, width: 0, height: 0 }); }} onPointerMove={event => { if (!selectionMode || !dragStart.current) return; const rect = event.currentTarget.getBoundingClientRect(); const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }; setBox({ x: Math.min(dragStart.current.x, point.x), y: Math.min(dragStart.current.y, point.y), width: Math.abs(point.x - dragStart.current.x), height: Math.abs(point.y - dragStart.current.y) }); }} onPointerUpCapture={event => { if (!selectionMode || !dragStart.current) return; event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }; selectBox(point); dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={event => { dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} />
-      {box && <div className="graph-selection-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} aria-hidden="true"/>}
+      <GraphBackground/>
+      <div ref={container} className="sigma-stage" aria-label="SVG 知识图谱" data-renderer={engine} onPointerDownCapture={event => { if (!selectionMode || event.button !== 0) return; event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); dragStart.current = { x: (event.clientX - rect.left) * event.currentTarget.clientWidth / rect.width, y: (event.clientY - rect.top) * event.currentTarget.clientHeight / rect.height }; setBox({ x: dragStart.current.x, y: dragStart.current.y, width: 0, height: 0 }); }} onPointerMove={event => { if (!selectionMode || !dragStart.current) return; const rect = event.currentTarget.getBoundingClientRect(); const point = { x: (event.clientX - rect.left) * event.currentTarget.clientWidth / rect.width, y: (event.clientY - rect.top) * event.currentTarget.clientHeight / rect.height }; setBox({ x: Math.min(dragStart.current.x, point.x), y: Math.min(dragStart.current.y, point.y), width: Math.abs(point.x - dragStart.current.x), height: Math.abs(point.y - dragStart.current.y) }); }} onPointerUpCapture={event => { if (!selectionMode || !dragStart.current) return; event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const point = { x: (event.clientX - rect.left) * event.currentTarget.clientWidth / rect.width, y: (event.clientY - rect.top) * event.currentTarget.clientHeight / rect.height }; selectBox(point); dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={event => { dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} />
+      {box && <svg className="graph-selection-paint" aria-hidden="true"><rect x={box.x} y={box.y} width={box.width} height={box.height}/></svg>}
       {engine === 'list' && <VectorCopy as="div" className="graph-accessible-list" aria-label="图谱节点列表">{entities.map(entity => <VectorButton key={entity.id} type="button" onClick={() => { onEntitySelect(entity); void store.getState().focus(entity.id, 1); }}>{entity.name} · {entity.kind}</VectorButton>)}</VectorCopy>}
       {!entities.length && !state.loading && <div className="graph-empty"><Circle size={18}/><VectorCopy as="h2">知识图谱等待关系</VectorCopy><VectorCopy as="p">当前项目还没有已确认的关系。</VectorCopy><VectorButton type="button" className="primary-button" disabled={projectId === undefined} onClick={() => void repository.createEntity({ projectId: projectId ?? null, name: '新实体', kind: '概念' }).then(entity => { onEntitySelect(entity); return store.getState().focus(entity.id, 1); })}><Plus size={15}/>创建根实体</VectorButton></div>}
       {state.loading && <VectorBox copy as="span" className="view-loading"><LoaderCircle size={15}/>正在加载邻域</VectorBox>}

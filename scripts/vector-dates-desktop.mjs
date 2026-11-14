@@ -25,7 +25,8 @@ export async function verifyVectorDatesDesktop(page,out,check) {
   const persisted=async expected=>{
     await page.waitForFunction(async day=>{
       const rows=await window.__TAURI_INTERNALS__.invoke('plugin:sql|select',{db:'sqlite:mosaicmind.db',query:'SELECT occurred_at FROM timeline_events WHERE title=? AND deleted_at IS NULL',values:['隔离 SVG 日期事件']});
-      return rows.length===1 && rows[0].occurred_at.startsWith(day) && document.querySelector('[aria-label="隔离 SVG 日期事件日期"]')?.value===day;
+      return rows.length===1 && rows[0].occurred_at.startsWith(day) && document.querySelector('[aria-label="隔离 SVG 日期事件日期"]')?.value===day
+        && !document.querySelector('[aria-label="隔离 SVG 日期事件日期"]').disabled;
     },expected);
   };
   await persisted('2026-11-13');
@@ -39,7 +40,10 @@ export async function verifyVectorDatesDesktop(page,out,check) {
     const save=[...document.querySelectorAll('button')].find(node=>node.textContent.trim()==='保存日期');
     return input?.value==='2026--14' && !input.validity.valid && save?.disabled;
   });
-  check('desktop partial date remains visible and cannot submit',await savedDate.inputValue()==='2026--14' && await page.getByRole('button',{name:'保存日期',exact:true}).isDisabled());
+  const partial=await savedDate.evaluate(input=>({value:input.value,valid:input.validity.valid,disabled:input.disabled,save:[...document.querySelectorAll('button')].find(node=>node.textContent.trim()==='保存日期')?.disabled,loading:!!document.querySelector('.timeline-view .view-loading')}));
+  console.log('partial-date-state',JSON.stringify(partial));
+  await page.screenshot({path:path.join(out,'desktop-date-partial.png')});
+  check('desktop partial date remains visible and cannot submit',partial.value==='2026--14' && !partial.valid && partial.save);
   await page.getByRole('button',{name:'取消',exact:true}).click();
   await page.screenshot({path:path.join(out,'desktop-timeline-svg.png')});
   await page.getByRole('button',{name:'隔离 SVG 日期事件日期：打开日历',exact:true}).click();

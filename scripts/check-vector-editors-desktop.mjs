@@ -8,6 +8,7 @@ import { verifyVectorComposition } from './vector-composition-browser.mjs';
 import { verifyVectorDatesDesktop } from './vector-dates-desktop.mjs';
 import { verifyVectorEditorGeometry } from './vector-editor-geometry-browser.mjs';
 import { verifyVectorFieldChrome } from './vector-field-chrome-browser.mjs';
+import { verifyVectorGraphDesktop } from './vector-graph-desktop.mjs';
 const m=JSON.parse(fs.readFileSync(process.argv[2],'utf8').replace(/^\uFEFF/,''));
 assert.match(m.appId,/^com\.mosaicmind\.releasesmoke\.appearance\d+$/);
 const require=createRequire(path.resolve('docs/audit/browser-runtime/node_modules/runtime.cjs'));
@@ -59,6 +60,7 @@ try {
   check('desktop mode switch retains original EditorView',await editor.evaluate(node=>node===window.vectorDesktopWitness));
   await page.screenshot({path:path.join(m.out,'desktop-source-svg.png')});
   if(process.argv.includes('--dates')) await verifyVectorDatesDesktop(page,m.out,check);
+  await verifyVectorGraphDesktop(page,m.out,check);
   check('desktop browser console has no errors',errors.length===0);
 } finally {
   fs.writeFileSync(path.join(m.out,'vector-desktop-results.json'),JSON.stringify({checks,errors,realSystemIME:'pending',screenReader:'pending'},null,2));

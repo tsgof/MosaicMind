@@ -6,10 +6,10 @@ import { VectorDocument } from '../ui/VectorDocument';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, ChevronDown, LoaderCircle, Plus, Redo2, Undo2 } from 'lucide-react';
-import type { ExplorerEntity, ExplorerEvidence, ExplorerTimelineEvent } from '../domain/explorer';
-import type { ExplorerRepository } from '../repositories/explorerRepository';
+import type { ExplorerEvidence, ExplorerTimelineEvent } from '../domain/explorer';
+import { useTimelineData } from './useTimelineData';
 import type { TimelineViewProps } from './TimelineViewTypes';
 import { useExplorerHistory } from '../state/useExplorerHistory';
 
@@ -23,15 +23,12 @@ export function TimelineView({
   onSelectAsset,
   onEventSelect,
 }: TimelineViewProps) {
-  const [events, setEvents] = useState<ExplorerTimelineEvent[]>([]);
-  const [entities, setEntities] = useState<ExplorerEntity[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [eventType, setEventType] = useState('');
   const [entityId, setEntityId] = useState('');
   const [sourceType, setSourceType] = useState('');
+  const { events, setEvents, entities, sources, loading, error, setError, selected, setSelected, reload } = useTimelineData(repository, projectId, from, to, entityId);
   const [granularity, setGranularity] = useState<Granularity>('day');
   const [pendingId, setPendingId] = useState<string | null>(null);
   const {
@@ -40,60 +37,13 @@ export function TimelineView({
     refresh: refreshHistory,
     apply: applyHistory,
   } = useExplorerHistory(repository, projectId, 'timeline', projectId ?? null);
-  const [selected, setSelected] = useState<ExplorerTimelineEvent | null>(null);
   const [selectedEvidence, setSelectedEvidence] = useState<ExplorerEvidence | null>(null);
   const [dateDraft, setDateDraft] = useState<{ event: ExplorerTimelineEvent; value: string } | null>(null);
-  const [sources, setSources] = useState<Awaited<ReturnType<ExplorerRepository['listCanvasSources']>>>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState(localDate(new Date().toISOString()));
   const [newType, setNewType] = useState('event');
   const [newSource, setNewSource] = useState('');
-
-  const reload = useCallback(async () => {
-    if (projectId === undefined) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [page, entityRows, sourceRows] = await Promise.all([
-        repository.listTimelineEvents(projectId, {
-          ...(from ? { from: new Date(`${from}T00:00:00.000Z`).toISOString() } : {}),
-          ...(to ? { to: new Date(`${to}T23:59:59.999Z`).toISOString() } : {}),
-          ...(entityId ? { entityId } : {}),
-          limit: 500,
-        }),
-        repository.listEntities(projectId, '', 500),
-        repository.listCanvasSources(projectId, 1000),
-      ]);
-      setEvents(page.events);
-      setEntities(entityRows);
-      setSources(
-        sourceRows.filter(
-          (item) =>
-            item.sourceType === 'entity' ||
-            item.sourceType === 'note' ||
-            item.sourceType === 'asset' ||
-            item.sourceType === 'evidence',
-        ),
-      );
-      if (selected) setSelected(page.events.find((event) => event.id === selected.id) ?? null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '无法加载时间线事件。');
-    } finally {
-      setLoading(false);
-    }
-  }, [projectId, repository, from, to, entityId, selected]);
-
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(() => {
-      if (active) void reload();
-    }, 2000);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [reload]);
 
   const filtered = useMemo(
     () =>
@@ -132,22 +82,16 @@ export function TimelineView({
     }
   };
 
-  const undo = async () => {
-    if (!undoEntries.length) return;
+  const changeHistory = async (direction: 'undo' | 'redo') => {
+    if (pendingId || !(direction === 'undo' ? undoEntries : redoEntries).length) return;
+    setPendingId('history');
     try {
-      await applyHistory('undo');
+      await applyHistory(direction);
       await reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '日期历史操作失败。');
-    }
-  };
-  const redoDate = async () => {
-    if (!redoEntries.length) return;
-    try {
-      await applyHistory('redo');
-      await reload();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '日期历史操作失败。');
+    } finally {
+      setPendingId(null);
     }
   };
 
@@ -261,7 +205,7 @@ export function TimelineView({
           aria-label="撤销日期调整"
           title="撤销日期调整"
           disabled={!undoEntries.length || !!pendingId}
-          onClick={() => void undo()}
+          onClick={() => void changeHistory('undo')}
         >
           <Undo2 size={15} />
         </VectorButton>
@@ -271,7 +215,7 @@ export function TimelineView({
           aria-label="重做日期调整"
           title="重做日期调整"
           disabled={!redoEntries.length || !!pendingId}
-          onClick={() => void redoDate()}
+          onClick={() => void changeHistory('redo')}
         >
           <Redo2 size={15} />
         </VectorButton>

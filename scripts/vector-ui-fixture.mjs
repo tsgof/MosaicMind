@@ -4,6 +4,7 @@ import {formFixtureSource} from './vector-form-browser.mjs';
 import {dateFixtureSource} from './vector-date-browser.mjs';
 import {documentFixtureSource} from './vector-document-browser.mjs';
 import {persistentEditorFixtureSource} from './vector-editor-fixture.mjs';
+import {graphFixtureSource} from './vector-graph-fixture.mjs';
 
 export function writeVectorUIFixture(out) {
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body><div id="root"></div><script type="module" src="./entry.tsx"></script></body></html>');
@@ -20,6 +21,7 @@ ${formFixtureSource}
 ${dateFixtureSource}
 ${documentFixtureSource}
 ${persistentEditorFixtureSource}
+${graphFixtureSource}
 class Repository extends MemoryOrganization {
  records = new Map();
  async list() { return [...this.records.values()]; }

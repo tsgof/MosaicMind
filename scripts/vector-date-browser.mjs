@@ -139,12 +139,26 @@ export async function verifyVectorDates(page, out, check) {
     const {repository,projectId}=window.vectorTimeline;
     return (await repository.listTimelineEvents(projectId)).events[0].occurredAt.startsWith('2026-11-14');
   });
+  await page.evaluate(() => {
+    const repository = window.vectorTimeline.repository;
+    const apply = repository.applyHistory.bind(repository);
+    repository.applyHistory = async (...args) => {
+      window.vectorTimeline.historyEntered = true;
+      await new Promise(resolve => { window.vectorTimeline.releaseHistory = resolve; });
+      repository.applyHistory = apply;
+      return apply(...args);
+    };
+  });
   await page.getByRole('button', { name: '撤销日期调整', exact: true }).click();
+  await page.waitForFunction(() => window.vectorTimeline.historyEntered);
+  check('pending native timeline history protects date sessions and repeated history actions', await eventDate.isDisabled() && await page.getByRole('button', { name: '撤销日期调整', exact: true }).isDisabled() && await page.getByRole('button', { name: '重做日期调整', exact: true }).isDisabled());
+  await page.evaluate(() => window.vectorTimeline.releaseHistory());
   await page.waitForFunction(() => document.querySelector('.timeline-date-label input')?.value === '2026-11-13');
   await page.getByRole('button', { name: '重做日期调整', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.timeline-date-label input')?.value === '2026-11-14');
   check('SVG timeline date save undo and redo retain shared repository history', true);
-  await eventDate.fill('');
+  await eventDate.fill('2026--14');
+  check('partial date text survives the completed history reload', await eventDate.inputValue() === '2026--14' && await eventDate.evaluate(node => !node.validity.valid));
   check('incomplete event date cannot submit an invalid timestamp', await page.getByRole('button', {name:'保存日期',exact:true}).isDisabled());
   await page.getByRole('button', {name:'取消',exact:true}).click();
   check('cancelling an incomplete date preserves the persisted event', await eventDate.inputValue() === '2026-11-14' && await page.evaluate(async () => {

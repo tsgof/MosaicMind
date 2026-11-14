@@ -1,0 +1,117 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import {verifyVectorGraphPerformance} from './vector-graph-performance.mjs';
+
+export async function verifyVectorGraph(page,out,check) {
+  await page.evaluate(()=>window.mountVectorGraph());
+  const host=page.locator('#vector-graph-fixture'),graph=host.locator('.svg-knowledge-graph');
+  try {
+  await graph.waitFor();await graph.locator('.svg-graph-node').nth(3).waitFor();
+  check('knowledge graph uses SVG without canvas WebGL or foreignObject',await host.locator('canvas,foreignObject').count()===0 && await graph.locator('circle').count()===4 && await host.locator('.svg-graph-backdrop circle').count()===1);
+  const backdrop=host.locator('.svg-graph-backdrop');
+  if(process.argv.includes('--graph-background-negative-control'))await backdrop.evaluate(node=>{node.style.visibility='hidden';});
+  const background=await host.locator('.graph-stage').screenshot();
+  await backdrop.evaluate(node=>{node.style.visibility='hidden';});
+  check('SVG graph background and grid have no CSS fallback',!background.equals(await host.locator('.graph-stage').screenshot()) && await host.locator('.graph-stage').evaluate(node=>getComputedStyle(node).backgroundImage==='none' && getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)'));
+  await backdrop.evaluate(node=>{node.style.visibility='';});
+  const visible=await graph.screenshot();
+  if(process.argv.includes('--graph-negative-control'))await graph.locator('.svg-graph-nodes,.svg-graph-edges,.svg-graph-labels').evaluateAll(nodes=>nodes.forEach(node=>{node.style.visibility='hidden';}));
+  const painted=process.argv.includes('--graph-negative-control')?await graph.screenshot():visible;
+  await graph.locator('.svg-graph-nodes,.svg-graph-edges,.svg-graph-labels').evaluateAll(nodes=>nodes.forEach(node=>{node.style.visibility='hidden';}));
+  check('hiding SVG graph nodes edges and labels removes pixels without WebGL fallback',!painted.equals(await graph.screenshot()));
+  await graph.locator('.svg-graph-nodes,.svg-graph-edges,.svg-graph-labels').evaluateAll(nodes=>nodes.forEach(node=>{node.style.visibility='';}));
+  const nodeId=await graph.evaluate(root=>{
+    const center=root.getBoundingClientRect().top+root.getBoundingClientRect().height/2;
+    return [...root.querySelectorAll('.svg-graph-node')].sort((a,b)=>Math.abs(a.querySelector('circle').getBoundingClientRect().top-center)-Math.abs(b.querySelector('circle').getBoundingClientRect().top-center))[0].dataset.nodeId;
+  });
+  const node=graph.locator(`[data-node-id="${nodeId}"]`);
+  const waitAt=expected=>page.waitForFunction(({id,expected})=>document.querySelector(`#vector-graph-fixture [data-node-id="${id}"]`)?.getAttribute('transform')===expected,{id:nodeId,expected});
+  const waitMoved=previous=>page.waitForFunction(({id,previous})=>document.querySelector(`#vector-graph-fixture [data-node-id="${id}"]`)?.getAttribute('transform')!==previous,{id:nodeId,previous});
+  const transform=await node.getAttribute('transform');
+  await host.getByRole('button',{name:'放大图谱',exact:true}).click();
+  await waitMoved(transform);
+  check('original graph zoom button changes the SVG camera coordinates',await node.count()===0 || await node.getAttribute('transform')!==transform);
+  await host.getByRole('button',{name:'适应画布',exact:true}).click();
+  await waitAt(transform);
+  const bounds=await graph.boundingBox();
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.wheel(0,-300);
+  await waitMoved(transform);
+  check('native wheel zoom updates the SVG graph',await node.count()===0 || await node.getAttribute('transform')!==transform);
+  await host.getByRole('button',{name:'适应画布',exact:true}).click();
+  await waitAt(transform);
+  const touch=await page.context().newCDPSession(page),cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx-50,y:cy,id:1},{x:cx+50,y:cy,id:2}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx-90,y:cy-20,id:1},{x:cx+90,y:cy+20,id:2}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await touch.detach();
+  await waitMoved(transform);
+  check('native two pointer pinch and rotation update the Sigma camera SVG projection',await node.count()===0 || await node.getAttribute('transform')!==transform);
+  await host.getByRole('button',{name:'适应画布',exact:true}).click();await waitAt(transform);
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await page.mouse.down();await page.mouse.move(bounds.x+bounds.width/2+60,bounds.y+bounds.height/2+30,{steps:5});await page.mouse.up();
+  check('pointer panning moves the same SVG scene',await node.count()===0 || await node.getAttribute('transform')!==transform);
+  await host.getByRole('button',{name:'适应画布',exact:true}).click();
+  await waitAt(transform);
+  const relationId=await page.evaluate(()=>window.vectorGraph.relations[0].id);
+  await graph.locator(`[data-edge-id="${relationId}"]`).focus();await page.keyboard.press('Enter');
+  check('SVG relationship keyboard action reaches the original domain selection callback',await page.evaluate(id=>window.vectorGraph.selectedRelation===id,relationId));
+  const rootId=await page.evaluate(()=>window.vectorGraph.root.id);
+  await graph.locator(`[data-node-id="${rootId}"]`).click();
+  await page.waitForFunction(id=>window.vectorGraph.selectedEntity===id && window.vectorGraph.store.getState().focusEntityId===id,rootId);
+  check('SVG node pointer action retains actual entity focus and selection',true);
+  await page.waitForFunction(()=>!window.vectorGraph.store.getState().loading);
+  await graph.locator(`[data-node-id="${rootId}"]`).focus();await page.keyboard.press('Enter');
+  await page.waitForFunction(id=>document.activeElement?.getAttribute('data-node-id')===id && !window.vectorGraph.store.getState().loading,rootId);
+  check('graph entity reload restores keyboard focus to the same stable SVG node',true);
+  const pair=await page.evaluate(()=>[window.vectorGraph.children[0].id,window.vectorGraph.children[2].id]);
+  const centers=await Promise.all(pair.map(id=>graph.locator(`[data-node-id="${id}"] circle`).evaluate(node=>{
+    const box=node.getBoundingClientRect();return{x:box.left+box.width/2,y:box.top+box.height/2};
+  })));
+  const area={left:Math.min(...centers.map(p=>p.x))-15,top:Math.min(...centers.map(p=>p.y))-15,right:Math.max(...centers.map(p=>p.x))+15,bottom:Math.max(...centers.map(p=>p.y))+15};
+  await host.getByRole('button',{name:'开始框选',exact:true}).click();
+  await page.mouse.move(area.left,area.top);await page.mouse.down();await page.mouse.move(area.right,area.bottom,{steps:6});
+  check('active graph selection rectangle is SVG',await host.locator('.graph-selection-paint rect').count()===1 && await host.locator('.graph-selection-box').count()===0);
+  await page.screenshot({path:path.join(out,'graph-svg-selection.png')});
+  await page.mouse.up();
+  await host.getByRole('button',{name:'创建关系',exact:true}).click();
+  await page.waitForFunction(async()=>{
+    const s=window.vectorGraph;return(await s.repository.listNeighborhood(s.project.id,s.root.id,2)).relations.some(r=>r.kind==='关联');
+  });
+  check('SVG box selection creates the actual relationship through the original Repository transaction',true);
+  await host.getByRole('button',{name:'退出框选',exact:true}).click();
+  await host.getByRole('button',{name:'撤销知识操作',exact:true}).click();
+  await page.waitForFunction(async()=>{
+    const s=window.vectorGraph;return!(await s.repository.listNeighborhood(s.project.id,s.root.id,2)).relations.some(r=>r.kind==='关联');
+  });
+  check('graph SVG relationship creation retains original domain undo history',true);
+  await graph.locator(`[data-node-id="${rootId}"]`).click();
+  await page.waitForFunction(id=>{const s=window.vectorGraph.store.getState();return s.focusEntityId===id && !s.loading && s.neighborhood.entities.length===4;},rootId);
+  await host.getByRole('button',{name:'按实体类型聚类',exact:true}).click();
+  await waitMoved(transform);
+  await page.screenshot({path:path.join(out,'graph-svg-clustered.png')});
+  await page.emulateMedia({forcedColors:'active'});await page.screenshot({path:path.join(out,'graph-svg-contrast.png')});await page.emulateMedia({forcedColors:'none'});
+  await page.setViewportSize({width:700,height:700});await page.evaluate(()=>{document.documentElement.style.zoom='1.5';});
+  await graph.locator('.svg-graph-node').first().waitFor();
+  check('SVG graph remains inside the narrow scaled stage',await graph.evaluate(node=>{const box=node.getBoundingClientRect();return box.right<=innerWidth+1 && box.bottom<=innerHeight+1;}));
+  await page.screenshot({path:path.join(out,'graph-svg-narrow.png')});
+  await host.getByRole('button',{name:'开始框选',exact:true}).click();
+  const scaled=await Promise.all(pair.map(id=>graph.locator(`[data-node-id="${id}"] circle`).evaluate(node=>{const box=node.getBoundingClientRect();return{x:box.left+box.width/2,y:box.top+box.height/2};})));
+  await page.mouse.move(Math.min(...scaled.map(p=>p.x))-15,Math.min(...scaled.map(p=>p.y))-15);await page.mouse.down();await page.mouse.move(Math.max(...scaled.map(p=>p.x))+15,Math.max(...scaled.map(p=>p.y))+15,{steps:5});await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('#vector-graph-fixture [aria-label="创建关系"]')?.disabled===false);
+  check('graph box selection keeps CSS and native pointer coordinates aligned at 150 percent',await host.getByRole('button',{name:'创建关系',exact:true}).isEnabled());
+  await host.getByRole('button',{name:'退出框选',exact:true}).click();
+  fs.writeFileSync(path.join(out,'graph-results.json'),JSON.stringify(await page.evaluate(()=>({entities:window.vectorGraph.store.getState().neighborhood.entities.length,relations:window.vectorGraph.store.getState().neighborhood.relations.length,selectedEntity:window.vectorGraph.selectedEntity,selectedRelation:window.vectorGraph.selectedRelation})),null,2));
+  const search=host.getByRole('textbox',{name:'搜索实体',exact:true});await search.fill('SVG 0');
+  await page.waitForFunction(id=>window.vectorGraph.store.getState().focusEntityId===id && !window.vectorGraph.store.getState().loading,rootId);
+  check('graph reload preserves focus on the real search input when the user leaves SVG',await search.evaluate(node=>document.activeElement===node));
+  await page.evaluate(()=>{document.documentElement.style.zoom='';});await page.setViewportSize({width:1440,height:950});
+  await verifyVectorGraphPerformance(page,out,check);
+  await page.evaluate(()=>window.vectorGraph.store.getState().focus(null));
+  await host.getByRole('button',{name:'创建根实体',exact:true}).waitFor();
+  check('empty graph retains its SVG background without a canvas renderer',await host.locator('.svg-graph-backdrop').count()===1 && await host.locator('canvas').count()===0);
+  await page.evaluate(()=>{document.documentElement.style.zoom='';window.unmountVectorGraph();});
+  await page.setViewportSize({width:1440,height:950});
+  } catch(error) {
+    await page.screenshot({path:path.join(out,'graph-failure.png')});
+    fs.writeFileSync(path.join(out,'graph-failure.html'),await host.evaluate(node=>node.outerHTML));
+    throw error;
+  }
+}

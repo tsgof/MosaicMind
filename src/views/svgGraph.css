@@ -1,0 +1,25 @@
+.svg-knowledge-graph { display: block; position: absolute; inset: 0; touch-action: none; user-select: none; }
+.svg-graph-backdrop { display: block; position: absolute; inset: 0; pointer-events: none; }
+.svg-graph-background { fill: var(--bg); }
+.svg-graph-dot { fill: var(--border); opacity: .75; }
+.svg-knowledge-graph text { font-family: inherit; fill: var(--text); pointer-events: none; }
+.svg-graph-node, .svg-graph-edge { cursor: pointer; outline: none; }
+.svg-graph-node { pointer-events: bounding-box; }
+.svg-graph-node circle { stroke: transparent; stroke-width: 2; }
+.svg-graph-node:is(:hover, :focus-visible) circle { stroke: var(--focus); }
+.svg-graph-edge:is(:hover, :focus-visible) .svg-graph-edge-line { stroke: var(--focus); stroke-width: 3; }
+.graph-view .graph-stage { background: transparent; min-height: 0; }
+.graph-view .explorer-toolbar { flex-wrap: wrap; }
+.graph-selection-paint { position: absolute; inset: 0; pointer-events: none; width: 100%; height: 100%; z-index: 3; }
+.graph-selection-paint rect { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: var(--accent); stroke-dasharray: 4 3; }
+@media (forced-colors: active) {
+  .svg-knowledge-graph, .svg-graph-backdrop { forced-color-adjust: none; }
+  .svg-graph-background { fill: Canvas; }
+  .svg-graph-dot { fill: GrayText; }
+  .svg-knowledge-graph text { fill: CanvasText; }
+  .svg-graph-node circle { fill: Highlight; stroke: CanvasText; }
+  .svg-graph-edge-line { stroke: CanvasText; }
+  .svg-graph-node:is(:hover, :focus-visible) circle { stroke: HighlightText; }
+  .svg-graph-edge:is(:hover, :focus-visible) .svg-graph-edge-line { stroke: Highlight; }
+  .graph-selection-paint rect { fill: transparent; stroke: Highlight; }
+}
