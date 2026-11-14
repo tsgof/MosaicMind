@@ -1,0 +1,79 @@
+.vector-button {
+  /* The old CSS color transitions otherwise interpolate toward transparent
+     while SVG samples the style source. Animate paint on SVG instead. */
+  transition-property: color, transform !important;
+}
+.vector-button-css-surface rect,
+.vector-button-frame :is(rect, line) {
+  transition: fill .16s ease, stroke .16s ease;
+}
+.vector-button-frame {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.vector-button-css-surface {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.vector-button[data-vector-frame] {
+  border-color: transparent !important;
+  outline: none !important;
+}
+.vector-button[data-vector-color-surface] {
+  background-color: transparent !important;
+}
+@media (forced-colors: active) {
+  .vector-button[data-vector-frame] {
+    forced-color-adjust: none;
+  }
+  .vector-button[data-vector-frame] {
+    color: ButtonText;
+  }
+  .vector-button:disabled[data-vector-frame] {
+    color: GrayText;
+  }
+  .vector-button[data-vector-frame]:is(.active, .selected, [aria-selected='true'], [aria-pressed='true'], .primary-button) {
+    color: HighlightText;
+  }
+  .vector-button[data-vector-frame] > .vector-button-paint .vector-button-fill {
+    fill: ButtonFace;
+  }
+  .vector-button[data-vector-frame]:is(
+      .active,
+      .selected,
+      [aria-selected='true'],
+      [aria-pressed='true'],
+      .primary-button
+    )
+    > .vector-button-paint
+    .vector-button-fill {
+    fill: Highlight;
+  }
+  .vector-button[data-vector-frame]:is(
+      .active,
+      .selected,
+      [aria-selected='true'],
+      [aria-pressed='true'],
+      .primary-button
+    )
+    .vector-text-paint
+    text {
+    fill: HighlightText;
+  }
+  .vector-button-frame :is(rect, line) {
+    stroke: ButtonText;
+    forced-color-adjust: none;
+  }
+  .vector-button-css-surface rect {
+    forced-color-adjust: none;
+  }
+  .vector-button:focus-visible > .vector-button-frame rect:last-child {
+    stroke: Highlight;
+  }
+}

@@ -1,4 +1,5 @@
 import { writeVectorUIFixture } from './vector-ui-fixture.mjs';
+import { verifyVectorButtonFrames } from './vector-button-frame-browser.mjs';
 import { verifyVectorDates } from './vector-date-browser.mjs';
 import { verifyVectorDocuments } from './vector-document-browser.mjs';
 import { setupVectorEditor, verifyVectorEditor } from './vector-editor-browser.mjs';
@@ -57,7 +58,9 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
-  if (process.argv.includes('--persistent-editors-only')) {
+  if(process.argv.includes('--button-frames-only')) {
+    await verifyVectorButtonFrames(page,out,check);
+  } else if (process.argv.includes('--persistent-editors-only')) {
     await verifyPersistentVectorEditors(page,out,check,{baseline:process.argv.includes('--editor-baseline')});
   } else if (process.argv.includes('--dates-only')) {
     await verifyVectorDates(page,out,check);
@@ -66,6 +69,7 @@ try {
   } else if (process.argv.includes('--editor-only')) {
     await setupVectorEditor(page, out, check);
   } else {
+  await verifyVectorButtonFrames(page,out,check);
   await verifyVectorForms(page, out, check);
   check('five SVG panel surfaces', await page.locator('.vector-surface').count() === 5);
   check('navigation label uses SVG text', await page.getByRole('button', { name: '全部文档', exact: true }).locator('svg text').textContent() === '全部文档');

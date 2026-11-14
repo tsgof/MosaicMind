@@ -14,7 +14,7 @@
 | L1 | NoteHistoryPanel / NoteHistoryPreview | 精确源码、删除/新增差异和历史预览接VectorDocument | 共用显示层1MiB/原文复制/滚动/负例通过；原恢复/CAS专项和复杂排版仍待验 | 部分实现 |
 | L2 | AnalysisReviewPanel / Timeline evidence | 证据pre/blockquote接VectorDocument，原mark保留 | 共用显示层精确选择/原mark焦点已验；各证据实际来源流程及标记底板SVG仍待验 | 部分实现 |
 | L3 | DraftRecoveryPanel / BackupPanel / FileDialogs / ConnectionsPanel / mindmap dialogs | 恢复、JSON、固定导出快照和剪贴板pre接VectorDocument | 共用显示层已验；各实际恢复/导出流程与复杂排版仍待验，不截断原文 | 部分实现 |
-| S1 | styles/*.css / ui/vector*.css | 应用：导航、文档列表、元数据、菜单/弹窗/历史/工具栏的 CSS 背景/边框/阴影/焦点/分隔/summary 标记 | 按选择器建立清单；各状态 SVG 绘制，不能用透明覆盖隐藏漏项 | 待实现 |
+| S1 | styles/*.css / ui/vector*.css | 应用：按钮边框/焦点/纯色底板已接SVG；导航、列表、元数据、菜单/弹窗/历史/工具栏容器与阴影/分隔/summary 标记仍待做 | [CSS选择器索引与按钮像素证据](vector-ui-surfaces.md)；复杂边框/渐变/阴影仍待适配 | 部分实现 |
 | S2 | editor/cherry/*.css / markdown*.css | 应用：背景图片/模糊蒙版、阅读底板/halo、编辑器和预览结构装饰 | 图片是文档内容；底板/蒙版/装饰使用 SVG，保护统一阅读增强规则与标题连续背景 | 待实现 |
 | M1 | mindmap/*.css / ReactFlow | 应用+第三方：画布背景、controls/minimap、handles、outline/inspector/status/对话框、关系控件 | 原布局/拖放/关系/历史和大图性能；SVG 后端已有项逐项核验 | 待实现 |
 | K1 | KnowledgeGraphView / Sigma | 第三方+应用：WebGL 图谱、标签/工具栏/面板 | 真 SVG 图谱后端；布局、选择、来源和相机/性能不变；WebGL 不是系统豁免 | 待实现 |

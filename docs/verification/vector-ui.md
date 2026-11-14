@@ -2,9 +2,7 @@
 
 目标是面板、文字、按钮均由 SVG 绘制；当前已接入宿主显示控件、范围/颜色、单行与表单多行输入绘制，尚未达到全产品、全部绘制层迁移。不改变正文权威、保存、权限或 AI/MCP 领域接口。
 
-剩余项见[可核验台账](vector-ui-remaining.md)，新批次证据见[后续实施](vector-ui-continuation.md)。
-
-剩余项见[可核验台账](vector-ui-remaining.md)，新批次证据见[后续实施](vector-ui-continuation.md)。
+剩余项见[可核验台账](vector-ui-remaining.md)，正文/日期证据见[后续实施](vector-ui-continuation.md)，按钮/容器证据见[绘制续迁移](vector-ui-surfaces.md)。以下批次记录按当时范围阅读；当前正文已部分接SVG但性能未稳定，日期已改为用户授权的真实文本会话。
 
 ## 当前实现
 
