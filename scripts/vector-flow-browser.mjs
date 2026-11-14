@@ -1,3 +1,4 @@
+import { visibleNativeText } from './render-native-session.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -24,22 +25,13 @@ async function verifyFlow(page,out,check) {
     await page.waitForFunction(count=>document.querySelectorAll('#vector-graph-fixture .react-flow__node-default').length===count,index);
   }
   const nodes=host.locator('.react-flow__node-default');
-  await page.waitForFunction(()=>[...document.querySelectorAll('#vector-graph-fixture .react-flow__node-default')].every(node=>node.dataset.vectorDocument==='true' && node.dataset.vectorFrame==='true' && node.querySelector('.vector-document-paint text')));
-  check('ReactFlow uses SVG glyphs and frames on the original source nodes',await nodes.evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).webkitTextFillColor==='rgba(0, 0, 0, 0)' && getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)' && getComputedStyle(node).borderTopColor==='rgba(0, 0, 0, 0)')));
-  check('ReactFlow handles and original controls have SVG chrome',await host.locator('.react-flow__handle[data-vector-frame]').count()===6 && await host.locator('.react-flow__controls-button[data-vector-frame]').count()===4);
-  check('every adapted library surface disables its original CSS paint',await host.locator('.vector-flow-chrome').evaluateAll(nodes=>nodes.every(node=>{const css=getComputedStyle(node);return css.backgroundColor==='rgba(0, 0, 0, 0)' && css.borderTopColor==='rgba(0, 0, 0, 0)' && css.boxShadow==='none';})));
-
+  check('ReactFlow nodes retain native visible text and CSS surfaces',await nodes.evaluateAll(items=>items.length===3 && items.every(n=>getComputedStyle(n).webkitTextFillColor!=='rgba(0, 0, 0, 0)' && n.textContent.length>0 && getComputedStyle(n).backgroundColor!=='rgba(0, 0, 0, 0)')));
+  check('ReactFlow retains real handles and controls',await host.locator('.react-flow__handle').count()===6 && await host.locator('.react-flow__controls-button').count()===4);
   const canvas=await page.evaluate(async()=>{
     const {repository,project}=window.vectorGraph;const canvas=(await repository.listCanvases(project.id))[0];
     const nodes=await repository.listCanvasNodes(canvas.id);return{...canvas,nodes};
   });
   check('source nodes persist through the original Canvas Repository transactions',canvas.name==='SVG canvas synthetic' && canvas.nodes.length===3);
-  check('a native library class rewrite cannot flash HTML CSS paint',await nodes.first().evaluate((node,negative)=>{
-    node.classList.remove('vector-box','vector-flow-chrome');
-    if(negative)node.removeAttribute('data-vector-flow-chrome');
-    const css=getComputedStyle(node);return css.backgroundColor==='rgba(0, 0, 0, 0)' && css.borderTopColor==='rgba(0, 0, 0, 0)' && css.boxShadow==='none';
-  },process.argv.includes('--flow-native-fallback-negative-control')));
-
   await page.getByLabel('连接起点',{exact:true}).selectOption(canvas.nodes[0].id);
   await page.getByLabel('连接终点',{exact:true}).selectOption(canvas.nodes[1].id);
   await page.getByRole('button',{name:'创建连接',exact:true}).click();
@@ -50,15 +42,15 @@ async function verifyFlow(page,out,check) {
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.down();
   await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});await page.mouse.up();
   await page.waitForFunction(async id=>(await window.vectorGraph.repository.listCanvasEdges(id)).length===2,canvas.id);
-  check('native SVG handle drag invokes the original connection transaction',true);
+  check('native handle drag invokes the original connection transaction',true);
   const node=nodes.first();await node.focus();
   const id=await node.getAttribute('data-id');
-  check('original SVG source node remains keyboard focusable',await node.evaluate(node=>document.activeElement===node));
+  check('original source node remains keyboard focusable',await node.evaluate(node=>document.activeElement===node));
   await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#vector-graph-fixture .react-flow__node.selected'));
   await page.getByRole('button',{name:'打开选中来源',exact:true}).click();
   await page.waitForFunction(()=>!!window.vectorGraph.selectedEntity);
-  check('SVG source node opens the real domain selection callback',await page.evaluate(()=>!!window.vectorGraph.selectedEntity));
+  check('source node opens the real domain selection callback',await page.evaluate(()=>!!window.vectorGraph.selectedEntity));
   await node.blur();
   const dragged=nodes.last(),dragId=await dragged.getAttribute('data-id');
   const original=canvas.nodes.find(node=>node.id===dragId),bounds=await dragged.boundingBox();
@@ -71,7 +63,7 @@ async function verifyFlow(page,out,check) {
   check('native pointer drag persists the original node and manual layout state',true);
   await host.locator('.react-flow__controls-interactive').click();
   await page.waitForFunction(()=>!document.querySelector('#vector-graph-fixture .react-flow__node.draggable'));
-  check('original SVG library lock control disables node dragging',await nodes.evaluateAll(nodes=>nodes.every(node=>!node.classList.contains('draggable'))));
+  check('original library lock control disables node dragging',await nodes.evaluateAll(nodes=>nodes.every(node=>!node.classList.contains('draggable'))));
   await host.locator('.react-flow__controls-interactive').click();
 
   await host.locator('.react-flow__controls-zoomin').click();
@@ -85,43 +77,34 @@ async function verifyFlow(page,out,check) {
     check(label,!before.equals(await stage.screenshot()));
     await layers.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility=''));
   };
-  await page.waitForFunction(()=>[...document.querySelectorAll('#vector-graph-fixture .react-flow__node-default')].every(node=>node.classList.contains('vector-flow-chrome') && getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)'));
-  check('selection drag and lock updates cannot restore native node surfaces',await nodes.evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)' && getComputedStyle(node).borderTopColor==='rgba(0, 0, 0, 0)' && getComputedStyle(node).boxShadow==='none')));
-  await negative('.react-flow__node-default > .vector-document-paint','hidden SVG source glyphs have no HTML fallback','--flow-glyph-negative-control');
-  await negative('.vector-flow-chrome > :is(.vector-box-frame,.vector-box-css-surface,.vector-button-frame,.vector-button-css-surface)','hidden ReactFlow SVG surfaces have no CSS fallback','--flow-frame-negative-control');
+  await visibleNativeText(page,nodes.first(),check,'ReactFlow node');
+  await negative('.react-flow__edge-path','hidden SVG connection removes actual pixels','--flow-edge-negative-control');
   const box=await nodes.evaluateAll(nodes=>{const boxes=nodes.map(node=>node.getBoundingClientRect());return{left:Math.min(...boxes.map(box=>box.left))-10,top:Math.min(...boxes.map(box=>box.top))-10,right:Math.max(...boxes.map(box=>box.right))+10,bottom:Math.max(...boxes.map(box=>box.bottom))+10};});
   await page.mouse.move(box.left,box.top);await page.mouse.down();await page.mouse.move(box.right,box.bottom,{steps:8});
   const selection=stage.locator('.react-flow__selection');await selection.waitFor();
-  await page.waitForFunction(()=>document.querySelector('#vector-graph-fixture .react-flow__selection[data-vector-frame]'));
-  check('native marquee draws its selection border and fill with SVG',await selection.evaluate(node=>getComputedStyle(node).borderTopColor==='rgba(0, 0, 0, 0)' && getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)'));
-  const selectionBefore=await selection.screenshot();await selection.locator('svg').evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility='hidden'));
-  check('marquee SVG paint has no visible CSS fallback',!selectionBefore.equals(await selection.screenshot()));
-  await selection.locator('svg').evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility=''));await page.mouse.up();
+  check('native marquee has visible border and fill',await selection.evaluate(n=>getComputedStyle(n).borderTopStyle!=='none' && parseFloat(getComputedStyle(n).borderTopWidth)>0 && getComputedStyle(n).backgroundColor!=='rgba(0, 0, 0, 0)'));
+  const selectionBefore=await selection.screenshot(),selectionStyle=await selection.getAttribute('style');
+  await selection.evaluate(n=>{n.style.borderColor='transparent';n.style.backgroundColor='transparent';});
+  check('native marquee changes actual pixels',!selectionBefore.equals(await selection.screenshot()));
+  await selection.evaluate((n,style)=>{if(style===null)n.removeAttribute('style');else n.setAttribute('style',style);},selectionStyle);await page.mouse.up();
   await page.waitForFunction(()=>document.querySelectorAll('#vector-graph-fixture .react-flow__node.selected').length===3);
   check('original native box selection retains all three stable source IDs',true);
   await page.screenshot({path:path.join(out,'flow-svg-canvas.png')});
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   await page.emulateMedia({forcedColors:'active'});
   await page.waitForFunction(()=>{
-    const probe=document.createElement('span');document.body.append(probe);probe.style.color='CanvasText';const text=getComputedStyle(probe).color;probe.style.color='ButtonFace';const button=getComputedStyle(probe).color;probe.style.color='Field';const field=getComputedStyle(probe).color;probe.remove();
+    const probe=document.createElement('span');document.body.append(probe);probe.style.color='CanvasText';const text=getComputedStyle(probe).color;probe.style.color='ButtonText';const button=getComputedStyle(probe).color;probe.style.color='FieldText';const field=getComputedStyle(probe).color;probe.remove();
     return [...document.querySelectorAll('#vector-graph-fixture .react-flow__edge-path')].every(node=>getComputedStyle(node).stroke===text)
-      && [...document.querySelectorAll('#vector-graph-fixture .react-flow__controls-button .vector-button-css-surface > rect')].every(node=>getComputedStyle(node).fill===button)
-      && [...document.querySelectorAll('#vector-graph-fixture .vector-select-surface rect')].every(node=>getComputedStyle(node).fill===field);
+      && [...document.querySelectorAll('#vector-graph-fixture .react-flow__controls-button')].every(node=>getComputedStyle(node).color===button)
+      && [...document.querySelectorAll('#vector-graph-fixture select')].every(node=>getComputedStyle(node).color===field);
   });
-  check('dark theme plus forced colors draws edges controls and select surfaces with system colors',true);
-  const contrastBefore=await stage.screenshot(),contrastGlyphs=nodes.locator(':scope > .vector-document-paint');
-  await contrastGlyphs.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility='hidden'));
-  check('high contrast selection overlay preserves visible SVG source glyphs',!contrastBefore.equals(await stage.screenshot()));
-  await contrastGlyphs.evaluateAll(nodes=>nodes.forEach(node=>node.style.visibility=''));
-
+  check('dark theme plus forced colors draws edges and native controls with system colors',true);
+  await visibleNativeText(page,nodes.first(),check,'ReactFlow high contrast label');
   await page.screenshot({path:path.join(out,'flow-svg-contrast.png')});await page.emulateMedia({forcedColors:'none'});
   await page.evaluate(()=>document.documentElement.dataset.theme='dark');
   await page.setViewportSize({width:800,height:900});await page.evaluate(()=>document.documentElement.style.zoom='1.5');
   await host.locator('.react-flow__controls-fitview').click();
-  await page.waitForFunction(()=>document.querySelector('#vector-graph-fixture .react-flow__node-default .vector-document-paint text'));
-  check('SVG node labels remain scaled within their native node bounds',await nodes.evaluateAll(nodes=>nodes.every(node=>{
-    const box=node.getBoundingClientRect();return [...node.querySelectorAll('.vector-document-paint text')].every(text=>{const glyph=text.getBoundingClientRect();return glyph.left>=box.left-1 && glyph.right<=box.right+1;});
-  })));
+  check('native node labels stay within scaled node bounds',await nodes.evaluateAll(items=>items.every(n=>{const range=document.createRange();range.selectNodeContents(n);const glyph=range.getBoundingClientRect(),box=n.getBoundingClientRect();return glyph.left>=box.left-1 && glyph.right<=box.right+1;})));
   check('narrow zoomed canvas toolbar retains all its controls',await host.locator('.canvas-toolbar button').evaluateAll(nodes=>nodes.every(node=>{const box=node.getBoundingClientRect(),toolbar=node.closest('.canvas-toolbar').getBoundingClientRect();return box.left>=toolbar.left && box.right<=toolbar.right && box.bottom<=toolbar.bottom;})));
   await page.screenshot({path:path.join(out,'flow-svg-narrow.png')});
   assert.ok(id);

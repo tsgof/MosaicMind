@@ -81,3 +81,7 @@ MCP 输出按最终完整 NDJSON（含双份 text/structuredContent 与换行）
 ## 图示白板独立格式
 
 `mosaicmind-whiteboard/1` 使用独立表和 0021 迁移，不能写入 MosaicMap schema。元素 ID 稳定；只接受固定引擎词汇和受管 PNG/JPEG。保存使用固定快照、原 request/hash、operationId、session/localVersion 和 expectedRevision 的 CAS 原回执；unknown/conflict/recoveryHold 保留草稿，先核原回执，不能采纳其他写者 revision 重放。Plait 同步事务预检与宿主唯一撤销、恢复检查点、AI 效果回执原子落盘及文件边界详见 [白板专项](verification/whiteboards.md)。v4 备份仅含已保存白板/历史/资源，不含草稿或任务。
+
+## 界面绘制边界
+
+正式采用混合绘制：成熟编辑器与真实原生会话负责正文、字形、光标、选区、IME、复制粘贴、撤销和滚动；HTML/CSS负责布局、面板、表单和普通文字，SVG用于有明确收益的图标、图形、连线和状态。不设置全量SVG覆盖率，不把原生绘制登记为欠账。绘制层不新建正文状态、保存/撤销链或业务接口；必要的兼容输入桥接仍沿原协调器。当前范围与证据见[绘制收敛](verification/rendering-convergence.md)。

@@ -1,26 +1,9 @@
 .vector-text { display: inline-block; position: relative; vertical-align: baseline; min-width: 0; max-width: 100%; }
-.vector-text > .vector-text-metrics { opacity: 0; white-space: pre; font: inherit; color: inherit; }
-.vector-text-metrics::before { content: attr(data-vector-label); }
 .vector-text[data-vector-wrap] { white-space: inherit; overflow-wrap: inherit; }
-.vector-text[data-vector-wrap] > .vector-text-metrics { display: block; white-space: inherit; }
-.vector-text[data-vector-wrap] > .vector-text-metrics::before { content: none; }
-.vector-text-paint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font: inherit; letter-spacing: inherit; }
-.vector-text-paint text { font: inherit; letter-spacing: inherit; }
 .vector-button { position: relative; isolation: isolate; }
-.vector-button-paint { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: visible; }
-.vector-button-fill { fill: transparent; }
-.vector-button:hover:not(:disabled) > .vector-button-paint .vector-button-fill { fill: var(--hover); }
-.vector-button:active:not(:disabled) > .vector-button-paint .vector-button-fill { fill: color-mix(in srgb, var(--accent) 18%, var(--hover)); }
 .vector-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .vector-button:disabled { cursor: default; }
-.vector-button.primary-button > .vector-button-paint .vector-button-fill { fill: var(--accent); }
-.vector-button.primary-button { background: transparent; }
 .vector-button > .vector-text { vertical-align: middle; }
-.note-list-item .vector-text, .note-list-item .vector-text-metrics { font: inherit; color: inherit; }
-.vector-button.active > .vector-button-paint .vector-button-fill,
-.vector-button.selected > .vector-button-paint .vector-button-fill,
-.vector-button[aria-selected="true"] > .vector-button-paint .vector-button-fill,
-.vector-button[aria-pressed="true"] > .vector-button-paint .vector-button-fill { fill: var(--hover); }
 .vector-panel { position: relative; isolation: isolate; }
 .vector-panel > .vector-surface { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .vector-dialog { background: transparent; }
@@ -28,22 +11,10 @@
 .vector-dialog > .vector-surface { border-radius: inherit; }
 .vector-panel.topbar, .vector-panel.sidebar, .vector-panel.inspector, .vector-panel.main-panel, .vector-panel.statusbar { background: transparent; border-color: transparent; }
 @media (forced-colors: active) {
-  .vector-text-paint text { fill: CanvasText; }
-  .vector-button:disabled .vector-text-paint text { fill: GrayText; }
-  .vector-button-paint .vector-button-fill { fill: ButtonFace; stroke: ButtonText; }
   .vector-surface rect { fill: Canvas; }
 }
 
 .vector-select { display: inline-grid; position: relative; min-width: 0; max-width: 100%; vertical-align: middle; }
-.vector-select > select { width: 100%; min-width: 0; appearance: none; -webkit-text-fill-color: transparent; padding-right: max(28px, 1.8em); background: transparent !important; border-color: transparent !important; }
-.vector-select-surface { position: absolute; inset: 0; pointer-events: none; }
-.vector-select-surface rect { fill: var(--bg); stroke: var(--border); }
-.vector-select:focus-within .vector-select-surface rect { stroke: var(--focus); }
-.vector-select > select option, .vector-select > select optgroup { -webkit-text-fill-color: var(--text); color: var(--text); background: var(--surface); }
-.vector-select-value { position: absolute; inset: 0; display: flex; align-items: center; min-width: 0; overflow: hidden; pointer-events: none; color: var(--text); }
-.vector-select-value > .vector-text { max-width: 100%; overflow: hidden; white-space: nowrap; }
-.vector-select > .vector-select-arrow { position: absolute; right: 8px; top: calc(50% - 7px); pointer-events: none; color: var(--muted); }
-.vector-select[data-disabled] > .vector-select-value, .vector-select[data-disabled] > .vector-select-arrow { opacity: .5; }
 .vector-toggle { display: inline-grid; flex: 0 0 auto; position: relative; width: 20px; height: 20px; vertical-align: middle; }
 .vector-toggle > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; background: transparent !important; border: 0 !important; padding: 0 !important; cursor: inherit; }
 .vector-toggle > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -57,13 +28,15 @@
 .vector-toggle > input:focus-visible + svg { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
 .vector-toggle > input:disabled + svg { opacity: .5; }
 @media (forced-colors: active) {
-  .vector-select-value { color: CanvasText; }
   .vector-toggle-box { fill: Canvas; stroke: ButtonText; }
   .vector-toggle > input:checked + svg .vector-toggle-box, .vector-toggle > input:indeterminate + svg .vector-toggle-box { fill: Highlight; stroke: Highlight; }
   .vector-toggle-mark, .vector-toggle-mixed { stroke: HighlightText; }
 }
 
-@media (forced-colors: active) {
-  .vector-select-surface rect { fill: Field; stroke: FieldText; forced-color-adjust: none; }
-  .vector-select-arrow { color: FieldText; forced-color-adjust: none; }
-}
+
+.vector-select[hidden] { display: none; }
+.vector-select > select { width: 100%; min-width: 0; }
+
+.topbar.vector-panel { z-index: 40; }
+.topbar .global-views { overflow-x: auto; justify-content: safe center; }
+.vector-button.active, .vector-button.selected, .vector-button[aria-selected="true"], .vector-button[aria-pressed="true"] { background: var(--hover); }

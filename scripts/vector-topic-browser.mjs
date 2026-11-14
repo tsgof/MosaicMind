@@ -50,9 +50,8 @@ export async function verifyVectorTopics(page, out, check) {
     const css = getComputedStyle(node), host = getComputedStyle(node.closest('.map-topic'));
     return css.fill !== css.stroke && css.stroke !== 'rgba(0, 0, 0, 0)' && host.borderTopColor === 'rgba(0, 0, 0, 0)' && host.backgroundColor === 'rgba(0, 0, 0, 0)';
   }));
-  check('forced colors keep multiline input glyphs exclusively in SVG', await page.getByRole('textbox', { name: '纯文本备注', exact: true }).evaluate(node => {
-    const paint = node.parentElement.querySelector('.vector-field-paint text');
-    return getComputedStyle(node).webkitTextFillColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(paint).fill !== 'rgba(0, 0, 0, 0)';
+  check('forced colors keep native multiline input visible', await page.getByRole('textbox', { name: '纯文本备注', exact: true }).evaluate(node => {
+    return getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)' && getComputedStyle(node).opacity !== '0';
   }));
   await page.screenshot({ path: path.join(out, 'topic-forced-colors.png') });
   await page.emulateMedia({ forcedColors: 'none' });

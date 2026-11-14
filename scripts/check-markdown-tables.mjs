@@ -24,16 +24,20 @@ export async function checkMarkdownTables(page, check, screenshot) {
   await cell(0, 3).fill('进度');
   await cell(2, 3).fill('完成'); await cell(2, 3).focus();
   await page.getByRole('combobox', { name: '当前列对齐' }).selectOption('center');
-  await page.waitForFunction(() => {
-    const input = document.querySelector('input[aria-label="第2行 第3列"]');
-    const paint = input?.parentElement.querySelector('.vector-field-paint');
-    const text = paint?.querySelector('text');
-    const clip = paint?.querySelector('clipPath rect');
-    if (!text || !clip) return false;
-    const bounds = text.getBBox();
-    return Math.abs(bounds.x + bounds.width / 2 - (Number(clip.getAttribute('x')) + Number(clip.getAttribute('width')) / 2)) < 2;
-  });
-  check('centered table input paints SVG glyphs at the native content center', true);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('input[aria-label="第2行 第3列"]')).textAlign === 'center');
+  await cell(2, 3).blur();
+  const painted = await cell(2, 3).screenshot();
+  await cell(2, 3).evaluate(node => { node.style.webkitTextFillColor = 'transparent'; });
+  const blank = await cell(2, 3).screenshot();
+  await cell(2, 3).evaluate(node => { node.style.webkitTextFillColor = ''; });
+  const center = await page.evaluate(async ({ painted, blank }) => {
+    const decode = async bytes => { const img = new Image(); img.src = 'data:image/png;base64,' + bytes; await img.decode(); const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0); return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width }; };
+    const a = await decode(painted), b = await decode(blank);
+    let left = a.width, right = -1;
+    for (let i = 0; i < a.data.length; i += 4) if (Math.max(...[0, 1, 2].map(c => Math.abs(a.data[i + c] - b.data[i + c]))) > 10) { const x = (i / 4) % a.width; left = Math.min(left, x); right = Math.max(right, x); }
+    return { left, right, width: a.width };
+  }, { painted: painted.toString('base64'), blank: blank.toString('base64') });
+  check('centered table input has real glyph pixels at the native content center', center.right > center.left && Math.abs((center.left + center.right + 1) / 2 - center.width / 2) < 2);
   check('staged changes do not write authoritative source', await source() === initial);
   await screenshot('tables-staged-dark');
   await cell(2, 3).press('Control+Enter');

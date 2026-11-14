@@ -17,7 +17,15 @@ window.mountPersistentVectorEditors=async()=>{
   const notes={
     small:await repository.create({title:'SVG 100k',content:markdownContent(source100k)}),
     large:await repository.create({title:'SVG 1MiB',content:markdownContent(source1m)}),
-    legacy:await repository.create({title:'SVG Legacy',content:{format:'tiptap',schemaVersion:1,document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'旧 TipTap 原始正文'}]}]}}})
+    legacy:await repository.create({title:'SVG Legacy',content:{format:'tiptap',schemaVersion:1,document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'旧 TipTap 原始正文'}]}]}}}),
+    decorated:await repository.create({title:'SVG Decorated legacy',content:{format:'tiptap',schemaVersion:1,document:{type:'doc',content:[
+      {type:'paragraph',content:[{type:'text',text:'真实旧格式装饰'}]},
+      {type:'orderedList',attrs:{start:7},content:[{type:'listItem',content:[{type:'paragraph',content:[{type:'text',text:'第七项'}]}]},{type:'listItem',content:[{type:'paragraph',content:[{type:'text',text:'第八项'}]}]}]},
+      {type:'bulletList',content:[{type:'listItem',content:[{type:'paragraph',content:[{type:'text',text:'项目符号'}]}]}]},
+      {type:'blockquote',content:[{type:'paragraph',content:[{type:'text',text:'引用边线'}]}]},
+      {type:'codeBlock',content:[{type:'text',text:'exact source <html>  '+String.fromCharCode(10)+'second line'}]},
+      {type:'horizontalRule'}, {type:'paragraph',content:[{type:'text',text:'原生编辑末尾'}]}
+    ]}}})
   };
   const store=createWorkspaceStore(repository,60000);await store.getState().setProjectId(null);
   const host=document.createElement('div');host.id='vector-editor-fixture';host.style.cssText='position:fixed;inset:0;z-index:10002;background:var(--bg)';document.body.append(host);

@@ -1,41 +1,8 @@
-import { createElement, useLayoutEffect, type HTMLAttributes, type Ref } from 'react';
-import { useVectorFrame } from './useVectorFrame';
-import { paintVectorLabels } from './paintVectorLabels';
-
+import { createElement, type HTMLAttributes, type Ref } from 'react';
+import './vector.css';
 type BoxTag = 'div' | 'section' | 'header' | 'footer' | 'nav' | 'aside' | 'span' | 'article' | 'label' | 'p';
-
-/** Preserve the original layout/semantic element; SVG paints its CSS frame. */
-export function VectorBox({
-  as = 'div',
-  children,
-  className = '',
-  ref,
-  copy = false,
-  ...props
-}: HTMLAttributes<HTMLElement> & {
-  as?: BoxTag;
-  ref?: Ref<HTMLElement>;
-  copy?: boolean;
-}) {
-  const box = useVectorFrame<HTMLElement>('box');
-  useLayoutEffect(() => {
-    if (typeof ref === 'function') {
-      const cleanup = ref(box.current);
-      return () => {
-        if (typeof cleanup === 'function') cleanup();
-        else ref(null);
-      };
-    }
-    if (ref) {
-      ref.current = box.current;
-      return () => {
-        ref.current = null;
-      };
-    }
-  }, [ref, box]);
-  return createElement(
-    as,
-    { ...props, ref: box, className: `vector-box ${className}` },
-    copy ? paintVectorLabels(children, true) : children,
-  );
+/** Retain call-site semantics and CSS without a measured drawing adapter. */
+export function VectorBox({as='div',children,className='',ref,copy,...props}:HTMLAttributes<HTMLElement> & {as?:BoxTag;ref?:Ref<HTMLElement>;copy?:boolean}) {
+  void copy;
+  return createElement(as,{...props,ref,className: `vector-box ${className}`},children);
 }

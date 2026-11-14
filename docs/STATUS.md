@@ -15,7 +15,7 @@
 
 ## 最新验证与限制
 
-- 2026-11-14 SVG迁移：知识图谱/画布、同一兼容textarea正文及短字段组合态接SVG。前端 **1215/1215**、完整生产Edge **252项/错误0**、正文专项 **350项**、最新隔离Release **43项**通过；类型/lint/构建/两个Worker通过。修复长预览造成输入测量跨窗格布局、目录SVG标记未跟随当前项，以及composition期间回执导致的状态误报。**全产品迁移未完成**，标准/旧正文composition、白板及CSS仍待做。[字段](verification/vector-ui-field-chrome.md)、[兼容正文](verification/vector-ui-native-body.md)、[图谱](verification/vector-ui-graph.md)、[画布](verification/vector-ui-flow.md)及[剩余台账](verification/vector-ui-remaining.md)记录范围/失败/性能限制与人工待验。
+- 2026-11-14 绘制收敛：取消全量SVG目标，按实际收益选择技术。正文/预览/源码/历史证据/表单/日期恢复原生绘制，移除字形镜像、选区/组合态投影、通用frame观察及滚轮接管；保留图标、导图形状/连线、知识图谱和有价值的图形状态。起始38项实验逐项处置，受控A/B与实际验证见[收敛清单](verification/rendering-convergence.md)、[性能数据](verification/rendering-performance.md)。1MiB多段输入仍明显延迟，1000实体图谱遇既有分页schema限制；真人IME/读屏和发布阻断保留。
 
 较早轮次的原始结论、失败与验证入口见[2026-11验证明细](verification/status-validation-2026-11.md)。
 
@@ -26,7 +26,7 @@
 - 2026-11-06 Markdown 格式转换样本经独立 Edge 检查 12 种格式全部生成；PDF 两页与 PNG 长图实际渲染均有可见内容，修复 DOCX/EPUB 浏览器路径及 PDF 标题孤行。桌面原生选址/发布及 Word/EPUB 阅读器人工打开仍待验，详见 [格式转换验收](verification/markdown-conversion-export.md)。
 - 2026-11-06 Markdown 扩展渲染：即时预览与 HTML/EPUB/PDF/PNG 支持 KaTeX、五类 GFM Alerts、双向脚注和 Mermaid；导出宽表格改为内容自适应。安全约束、限制与 Edge 实渲染证据见 [格式转换验收](verification/markdown-conversion-export.md)。DOCX/其他纯文本格式不宣称支持图表/数学结构。
 - 导图性能最终 4800 节点确认文字 156 ms、新增 p95 231 ms、拖动 287 ms；多关系拖动 248 ms 仍超 200 ms。同一隔离 Release 自然长稳 30 分 9 秒/87 次开关，JS 178→186 MiB、renderer 私有内存 506→510 MiB，正常关闭 1.59 秒。Tauri 自然私有内存增长约 63 MiB 尚未归因，原长稳关闭超时根因仍未定，不能宣称无泄漏。见[性能续测](verification/mindmap-performance.md#mindmap-desktop-performance-continuation)。
-- Markdown 旧宿主已有 100k 输入/预览及 1 MiB 首开/热切门槛通过证据，但 1 MiB 编辑、完整预览仍明显延迟；Cherry 候选尚待同口径性能复测。旧轮次数字不作本轮结果。
+- Markdown 当前 Cherry/CM 标准与兼容路径已做同机生产 A/B：100k 输入 P95 均低于原50ms门槛，1MiB热打开均低于2000ms；1MiB多段输入仍明显延迟。样本与全部操作见[本轮性能](verification/rendering-performance.md)，旧轮次数字不作本轮结果。
 
 ## 发布阻断与下一步
 

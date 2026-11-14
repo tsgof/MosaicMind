@@ -34,3 +34,5 @@
 冻结记录的旧 docs/audit 路径按 maintenance 中恢复说明提取；不能为补齐链接改写旧失败结论。后续只更新对应专题和当前结论，不继续叠加重复阶段报告。
 
 - 新增 [Drawnix 图示白板](whiteboards.md)：独立格式/资源/保存恢复、v4 备份、whiteboards_v1、真实浏览器和隔离桌面；未通过项保留待验。
+
+绘制架构现状：[按收益收敛](vector-ui.md)、[逐项处置/证据](rendering-convergence.md)、[受控A/B数据](rendering-performance.md)。全量SVG实验记录仅保留为历史。

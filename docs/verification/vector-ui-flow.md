@@ -1,4 +1,6 @@
-# ReactFlow 绘制适配（2026-11-14）
+# 历史记录：ReactFlow 绘制适配（2026-11-14）
+
+> 本页保留当时实验结果与失败；其中全量SVG目标、待迁移/纯度条件已于2026-11-14取消。当前实现与验收以[绘制收敛](rendering-convergence.md)、[技术边界](vector-ui.md)为准，不以历史实现冒充当前通过。
 
 复用已安装锁定 **@xyflow/react 12.12.0/MIT**，版本/许可证已核对package.json与lockfile。节点、连接手柄、控件、相机、布局和键盘仍是原ReactFlow；没有替换编辑器、复制业务、升级依赖或修改vendor。背景网格/边线原本就是SVG，继续复用。
 

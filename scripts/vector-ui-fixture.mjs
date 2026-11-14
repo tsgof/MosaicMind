@@ -39,5 +39,10 @@ window.vectorAcceptance = {store, mindmaps};
 const shell=createRoot(document.getElementById('root'));shell.render(<App store={store} mindmaps={mindmaps}/>);
 let shellUnmounted=false;
 window.unmountVectorShell=()=>{if(shellUnmounted)return;shellUnmounted=true;store.getState().dispose();shell.unmount();};
+window.remountVectorShell=async()=>{
+  const nextStore=createWorkspaceStore(new Repository());await nextStore.getState().setProjectId(null);
+  const nextMaps=new MindmapWorkspace(new MemoryMindmaps());window.vectorAcceptance={store:nextStore,mindmaps:nextMaps};
+  createRoot(document.getElementById('root')).render(<App store={nextStore} mindmaps={nextMaps}/>);
+};
 `);
 }

@@ -5,7 +5,7 @@ import '@testing-library/jest-dom/vitest';
 
 import { act,fireEvent,screen,waitFor } from '@testing-library/react';
 
-import { describe,expect,it } from 'vitest';
+import { describe,expect,it,vi } from 'vitest';
 
 import { EditorView } from '@codemirror/view';
 
@@ -69,6 +69,32 @@ describe('native Markdown input compatibility', () => {
     expect(input.value).toBe('前文\n你好'); expect(store.getState().draft!.content).toMatchObject({ source: '前文\r\n你好' });
     await act(async () => { expect(await store.getState().save()).toBe(true); });
     expect(save.mock.calls[0]![1].content).toMatchObject({ source: '前文\r\n你好' });
+  });
+
+  it('undoes a complete native composition without removing an earlier typing group', async () => {
+    const { input, editor, store } = await compatible('原文\r\n');
+    act(() => {
+      input.focus(); input.value = '原文\na'; input.setSelectionRange(4, 4);
+      fireEvent.input(input, { inputType: 'insertText', data: 'a' });
+    });
+    // Advance the history clock beyond its normal grouping interval, without
+    // replacing the editor, its history or real composition flush timers.
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    try {
+      act(() => {
+        fireEvent.compositionStart(input);
+        input.value = '原文\na你好'; input.setSelectionRange(6, 6);
+        fireEvent.input(input, { inputType: 'insertCompositionText', isComposing: true });
+        fireEvent.compositionEnd(input, { data: '你好' });
+      });
+      await waitFor(() => expect(store.getState().session!.composing).toBe(false));
+      expect(store.getState().draft!.content).toMatchObject({ source: '原文\r\na你好' });
+      fireEvent.keyDown(input, { key: 'z', code: 'KeyZ', ctrlKey: true });
+      expect(input.value).toBe('原文\na');
+      expect(store.getState().draft!.content).toMatchObject({ source: '原文\r\na' });
+      act(() => { redo(editor); });
+      expect(input.value).toBe('原文\na你好');
+    } finally { clock.mockRestore(); }
   });
 
   it('preserves native reverse selections, format commands, unified keyboard/context history and emoji replacement', async () => {

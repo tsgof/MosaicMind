@@ -1,5 +1,5 @@
 import { createElement, type ComponentPropsWithRef } from 'react';
-import { paintVectorLabels } from './paintVectorLabels';
+
 
 type CopyTag =
   | 'p'
@@ -30,5 +30,5 @@ type CopyTag =
 
 /** Display copy only. Editors, source/code, inputs and selection logic stay native. */
 export function VectorCopy<T extends CopyTag = 'p'>({ as, children, ...props }: { as?: T } & ComponentPropsWithRef<T>) {
-  return createElement(as ?? 'p', props, paintVectorLabels(children, true));
+  return createElement(as ?? 'p', props, children);
 }

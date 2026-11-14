@@ -1,9 +1,0 @@
-[data-vector-document] { position: relative; isolation: isolate; -webkit-text-fill-color: transparent; }
-[data-vector-document] :not(svg, svg *) { -webkit-text-fill-color: transparent; }
-[data-vector-document]::selection, [data-vector-document] *::selection { -webkit-text-fill-color: transparent; }
-.vector-document-paint { position: absolute; z-index: 1; pointer-events: none; overflow: hidden; user-select: none; }
-[data-vector-document] :is(input, textarea, select),
-[data-vector-document][data-vector-composing], [data-vector-document][data-vector-composing] :not(svg, svg *) { -webkit-text-fill-color: currentColor; }
-.vector-document-paint text { white-space: pre; }
-.markdown-preview-body > .vector-document-paint { content-visibility: visible; contain-intrinsic-size: none; }
-@media (forced-colors: active) { .vector-document-paint text { fill: CanvasText; forced-color-adjust: none; } }

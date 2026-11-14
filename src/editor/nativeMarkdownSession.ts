@@ -3,11 +3,9 @@ import { EditorSelection, Transaction } from '@codemirror/state';
 import { runScopeHandlers, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { liveInputRange } from './markdownLive';
 import { revealSourceSelection, revealLiveSelection, moveNativePage } from './nativeMarkdownNavigation';
-import { NativeMarkdownPaint } from './nativeMarkdownPaint';
 
 export class NativeMarkdownSession {
   readonly input: HTMLTextAreaElement;
-  private paint: NativeMarkdownPaint;
   private composing = false;
   private ending: ReturnType<typeof setTimeout> | undefined;
   private applying = false;
@@ -61,7 +59,6 @@ export class NativeMarkdownSession {
     view.scrollDOM.addEventListener('mousedown', this.projectedMouseDown, true);
     view.scrollDOM.addEventListener('scroll', this.outerScroll);
     view.dom.append(input);
-    this.paint = new NativeMarkdownPaint(input);
     this.writeState();
   }
 
@@ -105,7 +102,7 @@ export class NativeMarkdownSession {
       this.view.dispatch({ changes: { from: from + offset, to: end + offset, insert: after.slice(from, endAfter) }, selection,
         annotations: Transaction.userEvent.of(userEvent) });
     } finally { this.applying = false; }
-    if (this.live && userEvent === 'input.type.compose') this.reveal = true;
+    if (this.live && userEvent.startsWith('input.type.compose')) this.reveal = true;
     this.writeState();
   };
 
@@ -205,7 +202,7 @@ export class NativeMarkdownSession {
     clearTimeout(this.ending);
     this.ending = undefined;
     if (pendingCommit) this.composing = false;
-    this.readInput(pendingCommit ? 'input.type.compose' : 'input.type');
+    this.readInput(pendingCommit ? 'input.type.compose.start' : 'input.type');
     this.inputRange = { from: this.input.selectionStart, to: this.input.selectionEnd };
     this.composing = true;
   };
@@ -213,7 +210,9 @@ export class NativeMarkdownSession {
   private endComposition = () => {
     // Final input can follow compositionend. Flush before the panel resumes saving.
     clearTimeout(this.ending);
-    this.ending = setTimeout(() => { this.ending = undefined; this.composing = false; this.readInput('input.type.compose'); }, 0);
+    // The bridge buffers the entire composition and publishes one transaction.
+    // A bare compose event always joins CM's previous event, even after minutes.
+    this.ending = setTimeout(() => { this.ending = undefined; this.composing = false; this.readInput('input.type.compose.start'); }, 0);
   };
 
   private beforeInput = (event: InputEvent) => {
@@ -247,7 +246,6 @@ export class NativeMarkdownSession {
   };
 
   private writeState() {
-    this.paint.refresh();
     const { input, view } = this;
     if (input.readOnly !== view.state.readOnly) input.readOnly = view.state.readOnly;
     const wrap = this.wrap() ? 'soft' : 'off';
@@ -308,7 +306,6 @@ export class NativeMarkdownSession {
           width: box ? box.width - 4 : this.input.clientWidth };
       },
       write: value => {
-        this.paint.refresh();
         if (!this.live || this.composing) return;
         if (!value.box) return;
         const resized = parseFloat(this.input.style.width) !== value.width;
@@ -336,7 +333,6 @@ export class NativeMarkdownSession {
   }
 
   destroy() {
-    this.paint.destroy();
     clearTimeout(this.ending);
     clearTimeout(this.focusAfterMouse);
     this.input.ownerDocument.removeEventListener('selectionchange', this.selectionChanged, true);

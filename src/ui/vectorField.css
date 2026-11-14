@@ -1,45 +1,7 @@
-.vector-field { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; vertical-align: middle; isolation: isolate; }
+.vector-field { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; vertical-align: middle; }
 .vector-field[hidden] { display: none; }
 .vector-field > :is(input, textarea) { grid-area: 1 / 1; min-width: 0; max-width: 100%; }
-.vector-field-frame, .vector-field-paint { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.vector-field-frame { z-index: -1; overflow: visible; }
-.vector-field-paint { z-index: 1; white-space: pre; }
-.vector-field-mirror { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; visibility: hidden; pointer-events: none; overflow: hidden; }
-.vector-field[data-ready] > :is(input, textarea) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
-.vector-field[data-ready] > :is(input, textarea) { -webkit-text-fill-color: transparent !important; caret-color: var(--text); text-shadow: none !important; }
-.vector-field[data-ready] > :is(input, textarea)::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
-.vector-field[data-ready] > :is(input, textarea)::selection { color: transparent; background: transparent; }
-.vector-field:not([data-ready]) > .vector-field-paint { visibility: hidden; }
-.vector-field:not([data-ready]) > .vector-field-frame { visibility: hidden; }
-.vector-field-selection { fill: Highlight; }
-.vector-field-selected-text { fill: HighlightText; }
-.vector-field-focus { display: none; fill: none; stroke: var(--focus); stroke-width: 2px; }
-.vector-field[data-ready]:has(> :is(input, textarea):focus-visible) .vector-field-focus { display: block; }
-.vector-field[data-ready] > :is(input:not([type='number'], [type='email']), textarea) { caret-color: transparent !important; }
-.vector-field-caret { fill: currentColor; animation: vector-field-caret-blink 1s step-end infinite; }
-.vector-field-composition { stroke: currentColor; stroke-width: 1; fill: none; }
-@keyframes vector-field-caret-blink { 50% { opacity: 0; } }
-.vector-field[data-ready] > :is(input, textarea):focus-visible { outline: none !important; }
-.vector-field > :is(input, textarea):disabled ~ .vector-field-paint { opacity: .5 !important; }
-.vector-field:has(> :is(input, textarea):disabled) > .vector-field-frame { opacity: .5; }
-@media (forced-colors: active) {
-  .vector-field { forced-color-adjust: none; color: FieldText; }
-  .vector-field-frame rect { fill: Field; stroke: FieldText; }
-  .vector-field-frame line { stroke: FieldText; }
-  .vector-field-paint { color: FieldText !important; }
-  .vector-field-paint text { fill: FieldText; }
-  .vector-field-paint .vector-field-selected-text { fill: HighlightText; }
-  .vector-field > :is(input, textarea) { color: FieldText !important; caret-color: FieldText !important; }
-  .vector-field:not([data-ready]) > :is(input, textarea) { -webkit-text-fill-color: FieldText !important; }
-  .vector-field-frame .vector-field-focus { fill: none; stroke: Highlight; }
-  .vector-field-caret { fill: FieldText; }
-  .vector-field-composition { stroke: FieldText; }
-}
-
+.vector-field > :is(input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .vector-textarea { display: grid; }
 .vector-textarea > textarea { width: 100%; }
-.vector-field[data-ready][data-kind='number'] > input::-webkit-inner-spin-button { width: 16px; opacity: 0; margin: 0; }
-.vector-field-stepper { position: absolute; right: 9px; top: 0; pointer-events: none; color: var(--text); z-index: 2; }
-.vector-field:not([data-ready]) > .vector-field-stepper { visibility: hidden; }
-.vector-field:has(> input:disabled) > .vector-field-stepper { opacity: .5; }
-@media (forced-colors: active) { .vector-field-stepper { color: FieldText; } }
+@media (forced-colors: active) { .vector-field > :is(input, textarea):focus-visible { outline-color: Highlight; } }

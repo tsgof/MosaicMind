@@ -8,16 +8,16 @@ import { VectorTextarea } from './VectorTextarea';
 
 afterEach(cleanup);
 
-it('keeps passwords native and copies only masks into the display channel', () => {
+it('keeps passwords in the native control without a second display channel', () => {
   const secret = 'synthetic-secret-中文🙂';
   const { container, rerender } = render(<VectorField aria-label="密钥" type="password" value={secret} readOnly />);
   const native = screen.getByLabelText('密钥') as HTMLInputElement;
   expect(native.type).toBe('password');
   expect(native.value).toBe(secret);
-  expect(container.querySelector('.vector-field-paint')?.textContent).toBe('•'.repeat(secret.length));
-  expect(container.querySelector('.vector-field-mirror')?.textContent).not.toContain(secret);
+  expect(container.textContent).not.toContain(secret);
   rerender(<VectorField aria-label="密钥" type="password" value="different-same-length" readOnly />);
-  expect(container.querySelector('.vector-field-paint')?.textContent).toBe('•'.repeat(21));
+  expect(native.value).toBe('different-same-length');
+  expect(container.textContent).not.toContain('different-same-length');
 });
 
 it('preserves multiline input identity, selection, form value and composition handlers', () => {

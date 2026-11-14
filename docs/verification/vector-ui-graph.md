@@ -1,4 +1,6 @@
-# 知识图谱 SVG 后端（2026-11-14）
+# 历史记录：知识图谱 SVG 后端（2026-11-14）
+
+> 本页保留当时实验结果与失败；其中全量SVG目标、待迁移/纯度条件已于2026-11-14取消。当前实现与验收以[绘制收敛](rendering-convergence.md)、[技术边界](vector-ui.md)为准，不以历史实现冒充当前通过。
 
 `KnowledgeGraphView`沿同一Graphology图、节点布局、筛选、领域选择回调、Repository关系事务及知识历史。`SvgGraphRenderer`仅替换绘制与屏幕命中层，使用真实SVG circle/path/text；独立SVG背景在空图/加载/列表状态仍绘制网格，框选也是SVG rect。没有Canvas/WebGL上下文、位图、foreignObject或第二份领域模型。
 

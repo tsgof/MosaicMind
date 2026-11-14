@@ -1,0 +1,71 @@
+import path from 'node:path';
+import { nativeComposition, nativeSelectionAndCopy, visibleNativeText } from './render-native-session.mjs';
+
+export async function verifyNativeForms(page, out, check) {
+  await page.locator('#vector-form-fixture').evaluate(n => { n.hidden = false; });
+  const password = page.getByLabel('测试密码', { exact: true });
+  await password.fill('synthetic-password-中文');
+  check('password is confined to native value', await password.evaluate(n => n.type === 'password' && !n.parentElement.textContent.includes(n.value)));
+  const number = page.getByLabel('测试数字', { exact: true });
+  await number.focus(); await number.press('ArrowUp');
+  check('native number step changes form value', await number.inputValue() === '5');
+  await number.fill('20'); check('native number preserves range validation', await number.evaluate(n => n.validity.rangeOverflow));
+  await page.getByRole('button', { name: '重置测试数字', exact: true }).click();
+  check('native form reset restores numeric default', await number.inputValue() === '4');
+  const textarea = page.getByLabel('测试多行', { exact: true });
+  await textarea.fill('第一行\n第二行 native text');
+  await nativeComposition(page, textarea, out, check, 'form-textarea');
+  await nativeSelectionAndCopy(page, textarea, check, 'form-textarea');
+  await visibleNativeText(page, textarea, check, 'form textarea');
+  check('textarea retains native resize and scrolling', await textarea.evaluate(n => getComputedStyle(n).resize === 'both' && getComputedStyle(n).overflowY !== 'hidden'));
+  await page.screenshot({ path: path.join(out, 'forms-native.png') });
+  await page.locator('#vector-form-fixture').evaluate(n => { n.hidden = true; });
+
+  await page.evaluate(() => window.mountVectorDocuments());
+  const text = page.getByLabel('长源码验证', { exact: true });
+  await text.waitFor();
+  check('long source/evidence retains complete literal DOM text', await text.evaluate(n => n.textContent === window.vectorDocumentSource && n.textContent.length > 1000000));
+  await visibleNativeText(page, text, check, 'long source');
+  const mark = page.getByLabel('证据标记验证', { exact: true }).locator('mark');
+  await mark.focus(); check('evidence mark remains focusable and visible', await mark.evaluate(n => document.activeElement === n && n.getBoundingClientRect().width > 40));
+  await text.evaluate(n => { const range = document.createRange(); range.selectNodeContents(n); getSelection().removeAllRanges(); getSelection().addRange(range); });
+  check('long exact source is selectable without a second text authority', await page.evaluate(() => getSelection().toString() === window.vectorDocumentSource));
+  await page.screenshot({ path: path.join(out, 'source-evidence-native.png') });
+  await page.evaluate(() => { getSelection().removeAllRanges(); window.unmountVectorDocuments(); });
+
+  await page.evaluate(() => window.mountVectorTimeline());
+  const boundary = page.getByLabel('边界日期', { exact: true });
+  check('date uses one visible native session', await boundary.evaluate(n => n.type === 'date' && n.value === '2024-02-29' && n.parentElement.querySelectorAll('input').length === 1));
+  await boundary.fill('2029-01-01'); check('date keeps real min/max validation', await boundary.evaluate(n => n.validity.rangeOverflow));
+  await page.getByRole('button', { name: '重置日期', exact: true }).click();
+  check('native date reset returns leap day', await boundary.inputValue() === '2024-02-29');
+  await boundary.focus(); await boundary.press('ArrowUp');
+  check('native date segment keyboard changes value', await boundary.inputValue() !== '2024-02-29');
+  await boundary.fill('2024-02-29');
+  await page.getByRole('button', { name: '创建时间线事件', exact: true }).click();
+  await page.getByLabel('事件名称', { exact: true }).fill('原生日期事件');
+  await page.getByLabel('新事件日期', { exact: true }).fill('2026-11-13');
+  await page.getByLabel('事件关联来源', { exact: true }).selectOption({ index: 1 });
+  await page.locator('.timeline-create-form button[type=submit]').click();
+  const eventDate = page.getByLabel('原生日期事件日期', { exact: true }); await eventDate.waitFor();
+  check('timeline creation uses production Repository and source link', await page.evaluate(async () => {
+    const s = window.vectorTimeline, { events } = await s.repository.listTimelineEvents(s.projectId);
+    return events.length === 1 && events[0].occurredAt.startsWith('2026-11-13') && events[0].sourceLinks.length === 1;
+  }));
+  await eventDate.fill('2026-11-14'); await page.getByRole('button', { name: '保存日期', exact: true }).click();
+  await page.waitForFunction(async () => { const s = window.vectorTimeline; return (await s.repository.listTimelineEvents(s.projectId)).events[0].occurredAt.startsWith('2026-11-14'); });
+  await page.getByRole('button', { name: '撤销日期调整', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.timeline-date-label input')?.value === '2026-11-13');
+  await page.getByRole('button', { name: '重做日期调整', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.timeline-date-label input')?.value === '2026-11-14');
+  await eventDate.fill('');
+  check('cleared date cannot save an invalid timestamp', await page.getByRole('button', { name: '保存日期', exact: true }).isDisabled());
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  check('cancel preserves the persisted date', await eventDate.inputValue() === '2026-11-14');
+  const card = page.locator('.timeline-event').first(), paint = card.locator('.timeline-card-paint');
+  const before = await card.screenshot(); await paint.evaluate(n => { n.style.visibility = 'hidden'; });
+  check('retained SVG timeline graphic changes actual pixels', !before.equals(await card.screenshot()));
+  await paint.evaluate(n => { n.style.visibility = ''; });
+  await page.screenshot({ path: path.join(out, 'timeline-native-date.png') });
+  await page.evaluate(() => window.unmountVectorTimeline());
+}
