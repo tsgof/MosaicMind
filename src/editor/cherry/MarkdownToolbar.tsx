@@ -1,3 +1,4 @@
+import { VectorBox } from '../../ui/VectorBox';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -176,7 +177,7 @@ export function MarkdownToolbar({
       )}
       {button('增加缩进', <IndentIncrease size={16} />, () => run({ kind: 'indent', outdent: false, unit: '  ' }))}
       {button('减少缩进', <IndentDecrease size={16} />, () => run({ kind: 'indent', outdent: true, unit: '  ' }))}
-      <span className="toolbar-separator" aria-hidden="true" />
+      <VectorBox as="span" className="toolbar-separator" aria-hidden="true" />
       {group(
         '插入',
         <>

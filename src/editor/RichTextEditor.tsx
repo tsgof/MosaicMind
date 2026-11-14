@@ -1,6 +1,6 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorField } from '../ui/VectorField';
 import { VectorDocument } from '../ui/VectorDocument';
-import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -109,7 +109,7 @@ export function RichTextEditor({
 
   return (
     <section ref={panel} className="editor-panel" aria-label="笔记编辑器">
-      <VectorCopy as="div" className="editor-toolbar" role="toolbar" aria-label="文字格式">
+      <VectorBox copy as="div" className="editor-toolbar" role="toolbar" aria-label="文字格式">
         {context}
         <VectorButton
           type="button"
@@ -131,7 +131,7 @@ export function RichTextEditor({
         >
           <Italic size={16} />
         </VectorButton>
-        <span className="toolbar-separator" aria-hidden="true" />
+        <VectorBox as="span" className="toolbar-separator" aria-hidden="true" />
         <VectorButton
           type="button"
           title="项目符号列表"
@@ -152,7 +152,7 @@ export function RichTextEditor({
         >
           <ListOrdered size={16} />
         </VectorButton>
-        <span className="toolbar-separator" aria-hidden="true" />
+        <VectorBox as="span" className="toolbar-separator" aria-hidden="true" />
         <VectorButton
           type="button"
           title="撤销 Ctrl+Z"
@@ -171,7 +171,7 @@ export function RichTextEditor({
         >
           <Redo2 size={16} />
         </VectorButton>
-      </VectorCopy>
+      </VectorBox>
       <div className="editor-scroll">
         <VectorField
           className="title-input"

@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorField } from './ui/VectorField';
 import { VectorToggle } from './ui/VectorToggle';
 import { VectorSelect } from './ui/VectorSelect';
@@ -154,7 +155,7 @@ export function NoteLibrary({
   const disabled = state.organizationBusy || state.closing;
   return (
     <VectorCopy as="div" className="note-library">
-      <section className="organization-filters" aria-label="整理筛选">
+      <VectorBox as="section" className="organization-filters" aria-label="整理筛选">
         <VectorCopy as="label">
           文件夹
           <VectorSelect
@@ -233,7 +234,7 @@ export function NoteLibrary({
             </VectorButton>
           </VectorCopy>
         )}
-      </section>
+      </VectorBox>
       <section className="note-list" aria-label="笔记列表" aria-busy={state.loading || state.loadingMore}>
         <VectorCopy as="p" className="search-source">
           {state.view === 'trash' ? '回收站' : '笔记'} · 搜索已保存的标题与正文，忽略首尾空白；不含未保存草稿。
@@ -293,13 +294,13 @@ export function NoteLibrary({
               </small>
             </VectorButton>
             {(note.issue || state.rowErrors[note.id]) && (
-              <VectorCopy as="div" className="note-record-error" role="status">
+              <VectorBox copy as="div" className="note-record-error" role="status">
                 {note.issue || state.rowErrors[note.id]}
                 <VectorCopy as="small">记录 ID：{note.id}</VectorCopy>
                 <VectorButton type="button" onClick={() => void store.getState().openNote(note.id)}>
                   重试打开记录
                 </VectorButton>
-              </VectorCopy>
+              </VectorBox>
             )}
           </VectorCopy>
         ))}
@@ -376,7 +377,7 @@ export function CurrentNoteOrganization({ store, targetId }: { store: WorkspaceS
   const organization = organizations[active.id];
   const sameScope = projectId !== undefined && (active.projectId ?? null) === projectId;
   return (
-    <section className="current-organization" aria-label="当前文档整理">
+    <VectorBox as="section" className="current-organization" aria-label="当前文档整理">
       <VectorButton
         type="button"
         disabled={organizationBusy || closing || !organization}
@@ -431,6 +432,6 @@ export function CurrentNoteOrganization({ store, targetId }: { store: WorkspaceS
           </VectorButton>
         </VectorCopy>
       )}
-    </section>
+    </VectorBox>
   );
 }

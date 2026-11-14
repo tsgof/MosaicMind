@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useState } from 'react';
@@ -38,16 +39,16 @@ export function NoteInspector({
     new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
   return (
     <>
-      <div className="inspector-entity">
-        <div className="entity-icon">
+      <VectorBox className="inspector-entity">
+        <VectorBox className="entity-icon">
           <FilePlus2 size={16} />
-        </div>
+        </VectorBox>
         <div>
           <VectorCopy as="strong">{displayTitle(title)}</VectorCopy>
           <VectorCopy as="span">笔记 · 本地内容</VectorCopy>
         </div>
-      </div>
-      <section className="inspector-section">
+      </VectorBox>
+      <VectorBox as="section" className="inspector-section">
         <VectorCopy as="h3">属性</VectorCopy>
         <dl className="metadata">
           <div>
@@ -79,8 +80,8 @@ export function NoteInspector({
             <VectorCopy as="dd">{active.revision}</VectorCopy>
           </div>
         </dl>
-      </section>
-      <section className="inspector-section">
+      </VectorBox>
+      <VectorBox as="section" className="inspector-section">
         <VectorCopy as="h3">
           关联知识 <small>{inspectorData.entities.length + inspectorData.relations.length}</small>
         </VectorCopy>
@@ -105,27 +106,27 @@ export function NoteInspector({
             此笔记暂未关联已确认的实体、关系或证据。
           </VectorCopy>
         )}
-      </section>
-      <section className="inspector-section">
+      </VectorBox>
+      <VectorBox as="section" className="inspector-section">
         <VectorCopy as="h3">来源证据</VectorCopy>
         {inspectorData.evidence.map((item) => (
-          <VectorCopy as="div" className="evidence" key={item.id}>
+          <VectorBox copy as="div" className="evidence" key={item.id}>
             {item.quote}
             <VectorCopy as="span">笔记来源{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</VectorCopy>
-          </VectorCopy>
+          </VectorBox>
         ))}
         {!inspectorData.evidence.length && (
-          <VectorCopy as="div" className="evidence">
+          <VectorBox copy as="div" className="evidence">
             本地笔记正文<VectorCopy as="span">原始内容</VectorCopy>
-          </VectorCopy>
+          </VectorBox>
         )}
-      </section>
-      <section className="inspector-section">
+      </VectorBox>
+      <VectorBox as="section" className="inspector-section">
         <VectorCopy as="h3">AI 线索</VectorCopy>
         <VectorCopy as="p" className="muted-copy">
           手动触发分析，结果会保留来源。
         </VectorCopy>
-      </section>
+      </VectorBox>
       <VectorCopy as="div" className="inspector-actions">
         {saveStatus === 'error' && !editorInvalid && (
           <>

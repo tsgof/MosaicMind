@@ -10,6 +10,8 @@
 .vector-button-frame {
   position: absolute;
   inset: 0;
+  right: auto;
+  bottom: auto;
   overflow: visible;
   pointer-events: none;
   z-index: 2;
@@ -17,6 +19,8 @@
 .vector-button-css-surface {
   position: absolute;
   inset: 0;
+  right: auto;
+  bottom: auto;
   overflow: visible;
   pointer-events: none;
   z-index: -1;

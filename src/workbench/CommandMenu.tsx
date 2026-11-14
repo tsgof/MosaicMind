@@ -1,4 +1,4 @@
-import { VectorCopy } from '../ui/VectorCopy';
+import { VectorBox } from '../ui/VectorBox';
 import { VectorButton } from '../ui/VectorButton';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -97,10 +97,10 @@ export function CommandMenu({
     );
   };
   return (
-    <VectorCopy as="div" ref={ref} className="command-menu" role="menu" aria-labelledby={labelledBy} onKeyDown={key}>
+    <VectorBox copy as="div" ref={ref} className="command-menu" role="menu" aria-labelledby={labelledBy} onKeyDown={key}>
       {entries.map((entry, index) =>
         entry === 'separator' ? (
-          <div key={index} role="separator" />
+          <VectorBox key={index} role="separator" />
         ) : 'children' in entry ? (
           <Fragment key={entry.label}>
             <VectorButton
@@ -123,7 +123,7 @@ export function CommandMenu({
               <ChevronRight size={15} />
             </VectorButton>
             {submenu === index && (
-              <VectorCopy
+              <VectorBox copy
                 as="div"
                 id={`${labelledBy}-submenu-${index}`}
                 className="command-submenu"
@@ -131,13 +131,13 @@ export function CommandMenu({
                 aria-label={entry.label}
               >
                 {entry.children.map(command)}
-              </VectorCopy>
+              </VectorBox>
             )}
           </Fragment>
         ) : (
           command(entry)
         ),
       )}
-    </VectorCopy>
+    </VectorBox>
   );
 }

@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorTextarea } from './ui/VectorTextarea';
 import { VectorField } from './ui/VectorField';
 import { VectorCopy } from './ui/VectorCopy';
@@ -60,7 +61,7 @@ return (
       <VectorCopy as="div" className="workspace-grid" data-collapsed={collapsed} data-inspector={inspectorOpen} data-mindmap={mapVisible || boardVisible}>
         <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
           <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
-          <label className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></label>
+          <VectorBox as="label" className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></VectorBox>
           <nav className="nav-list" aria-label="内容范围">
             <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
             {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></VectorButton>}
@@ -68,7 +69,7 @@ return (
             {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
           </nav>
           <NoteLibrary store={store} onOpen={showDocument} onRename={() => filesRef.current?.rename()}/>
-          <div className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton></div>
+          <VectorBox className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton></VectorBox>
         </aside>
         <main className="main-panel vector-panel"><VectorSurface tone="background" />
           {whiteboards && <div className="map-host" hidden={!boardVisible}><WhiteboardWorkbench workspace={whiteboards} projectId={projectId ?? null} visible={boardVisible}/></div>}
@@ -97,7 +98,7 @@ return (
           />
           {!assets.length && <VectorCopy as="p" className="muted-copy">暂无素材，可从文件菜单导入，或拖放文件到此处。</VectorCopy>}</section>}
           {error && (
-            <VectorCopy as="div" className="error-banner" role="alert">
+            <VectorBox copy as="div" className="error-banner" role="alert">
               <VectorCopy as="span">{error}</VectorCopy>
               {!editorInvalid && (
                 <VectorButton type="button" onClick={() => void store.getState().retry()}>
@@ -107,9 +108,9 @@ return (
               <VectorButton type="button" aria-label="关闭错误提示" onClick={() => store.setState({ error: null })}>
                 <X size={16} />
               </VectorButton>
-            </VectorCopy>
+            </VectorBox>
           )}
-          {active && <div className="editor-host-frame" hidden={!noteVisible}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} context={<DocumentContext store={store} menu={anchor => filesRef.current?.menu(anchor)} rename={() => filesRef.current?.rename()}/>} /><div className="document-attachments"><DocumentResourceControl store={store}/></div></div>}
+          {active && <div className="editor-host-frame" hidden={!noteVisible}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} context={<DocumentContext store={store} menu={anchor => filesRef.current?.menu(anchor)} rename={() => filesRef.current?.rename()}/>} /><VectorBox className="document-attachments"><DocumentResourceControl store={store}/></VectorBox></div>}
           {navItem === 'review' && ai ? (
             <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
           ) : navItem === 'assets' || mapVisible || boardVisible ? null : activeTab !== 'notes' && activeTab !== 'standalone' && activeTab !== 'whiteboard' && explorer && viewStore ? (
@@ -119,7 +120,7 @@ return (
           ) : activeTab === 'notes' && active ? (
             null
           ) : activeTab === 'notes' && !active ? (
-            <div className="view-empty"><div className="empty-icon"><Plus size={20}/></div><VectorCopy as="h2"><VectorText>从一则笔记开始</VectorText></VectorCopy><VectorCopy as="p">{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</VectorCopy><VectorButton className="primary-button" type="button" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={16}/>新建笔记</VectorButton></div>
+            <div className="view-empty"><VectorBox className="empty-icon"><Plus size={20}/></VectorBox><VectorCopy as="h2"><VectorText>从一则笔记开始</VectorText></VectorCopy><VectorCopy as="p">{projectId === undefined ? '先选择项目或未归属范围，再创建笔记。' : '把想法写下来，内容会自动保存在本机。'}</VectorCopy><VectorButton className="primary-button" type="button" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={16}/>新建笔记</VectorButton></div>
           ) : (
             <div className="view-empty"><VectorCopy as="h2"><VectorText>当前视图不可用</VectorText></VectorCopy><VectorCopy as="p">请返回文档或选择已连接的知识视图。</VectorCopy></div>
           )}

@@ -1,3 +1,4 @@
+import { VectorBox } from '../../ui/VectorBox';
 import { VectorField } from '../../ui/VectorField';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorToggle } from '../../ui/VectorToggle';
@@ -56,7 +57,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       if (receiveRichPaste(event, { view: view.current, store, editable: canEdit.current, composing: composing.current, plain: plainPaste.current, notice: setNotice })) return;
       if (event.clipboardData.files.length && !plainPaste.current && (event.target as HTMLElement).closest('.markdown-source')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); }
     }}>
-    <VectorCopy as="div" className="editor-toolbar" role="toolbar" aria-label="源码编辑">
+    <VectorBox copy as="div" className="editor-toolbar" role="toolbar" aria-label="源码编辑">
       {context}
       <VectorCopy as="span" className="source-label">Cherry Markdown{compatibleInput ? ' · 兼容输入' : ''}</VectorCopy>
       <VectorButton type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); focusMarkdownInput(view.current); } }}><Undo2 size={16} /></VectorButton>
@@ -72,7 +73,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
         <VectorButton type="button" className="markdown-split-button" aria-pressed={mode === 'split'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode('split')}>分栏</VectorButton>
         <VectorButton type="button" aria-pressed={mode === 'live'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode('live')}>即时编辑</VectorButton>
       </div>
-    </VectorCopy>
+    </VectorBox>
     <MarkdownToolbar settings={settings} disabled={disabled || mode === 'preview'} hasSelection={selectionStats !== null} run={run} resources={() => {
       if (canEdit.current && !composing.current && !view.current?.compositionStarted) {
         const tasks = store.getState().resourceTasks.getState();

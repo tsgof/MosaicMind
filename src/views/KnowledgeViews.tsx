@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorCopy } from '../ui/VectorCopy';
 import '@xyflow/react/dist/style.css';
 import { Plus } from 'lucide-react';
@@ -36,9 +37,9 @@ export function KnowledgeViews(props: KnowledgeViewsProps) {
     );
   return (
     <div className="view-empty">
-      <div className="empty-icon">
+      <VectorBox className="empty-icon">
         <Plus size={20} />
-      </div>
+      </VectorBox>
       <VectorCopy as="h2">请选择一个视图</VectorCopy>
     </div>
   );

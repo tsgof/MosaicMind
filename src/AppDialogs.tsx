@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorToggle } from './ui/VectorToggle';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
@@ -78,7 +79,7 @@ export function AssetTray({
 }) {
   if (!assets.length) return null;
   return (
-    <section className="asset-tray" aria-label="素材收件箱">
+    <VectorBox as="section" className="asset-tray" aria-label="素材收件箱">
       <VectorCopy as="div" className="asset-tray-head">
         <VectorCopy as="strong">素材收件箱</VectorCopy>
         <VectorCopy as="span">{assets.length} 项</VectorCopy>
@@ -95,7 +96,7 @@ export function AssetTray({
         )}
       </VectorCopy>
       {assets.map((asset) => (
-        <label key={asset.id} className="asset-row">
+        <VectorBox as="label" key={asset.id} className="asset-row">
           <VectorToggle type="checkbox" checked={selected.includes(asset.id)} onChange={() => onToggle(asset.id)} />
           <VectorCopy as="span" className="asset-kind">
             {asset.kind}
@@ -106,8 +107,8 @@ export function AssetTray({
           <VectorCopy as="small">
             {asset.processingStatus === 'failed' ? '失败，可重试' : asset.processingStatus}
           </VectorCopy>
-        </label>
+        </VectorBox>
       ))}
-    </section>
+    </VectorBox>
   );
 }

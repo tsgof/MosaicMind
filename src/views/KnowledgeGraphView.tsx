@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorField } from '../ui/VectorField';
 import { VectorSelect } from '../ui/VectorSelect';
 import { VectorCopy } from '../ui/VectorCopy';
@@ -177,8 +178,8 @@ export function GraphView({ repository, store, projectId, onEntitySelect, onRela
   const graphHistory = useExplorerHistory(repository, projectId, 'project', projectId ?? null);
 
   return <section className="explorer-view graph-view" aria-label="知识图谱视图">
-    <header className="explorer-toolbar">
-      <label className="explorer-search"><Search size={15}/><span className="sr-only">搜索实体</span><VectorField value={search} onChange={event => void runSearch(event.target.value)} placeholder="搜索实体"/></label>
+    <VectorBox as="header" className="explorer-toolbar">
+      <VectorBox as="label" className="explorer-search"><Search size={15}/><span className="sr-only">搜索实体</span><VectorField value={search} onChange={event => void runSearch(event.target.value)} placeholder="搜索实体"/></VectorBox>
       <VectorSelect aria-label="实体类型筛选" value={entityKind} onChange={event => setEntityKind(event.target.value)}><option value="">所有实体类型</option>{[...new Set(entities.map(item => item.kind))].map(kind => <option key={kind}>{kind}</option>)}</VectorSelect>
       <VectorSelect aria-label="关系类型筛选" value={relationKind} onChange={event => setRelationKind(event.target.value)}><option value="">所有关系类型</option>{[...new Set(relations.map(item => item.kind))].map(kind => <option key={kind}>{kind}</option>)}</VectorSelect>
       <VectorSelect aria-label="最低置信度" value={minConfidence} onChange={event => setMinConfidence(event.target.value)}><option value="">任意置信度</option><option value="0.5">50% 以上</option><option value="0.8">80% 以上</option><option value="0.95">95% 以上</option></VectorSelect>
@@ -197,14 +198,14 @@ export function GraphView({ repository, store, projectId, onEntitySelect, onRela
       <VectorButton type="button" className="icon-button" title="重做知识操作" aria-label="重做知识操作" disabled={!graphHistory.redoEntries.length} onClick={() => void graphHistory.apply('redo').then(() => reload(state.focusEntityId))}><Redo2 size={15}/></VectorButton>
       <VectorButton type="button" className="icon-button" title="加载第二层邻域" aria-label="加载第二层邻域" onClick={() => void reload(state.focusEntityId, 2)}><Focus size={15}/></VectorButton>
       <VectorButton type="button" className="icon-button" title="重置焦点" aria-label="重置焦点" onClick={() => void reload(state.focusEntityId, 1)}><RotateCcw size={15}/></VectorButton>
-    </header>
-    {state.error && <VectorCopy as="p" className="explorer-error" role="alert">{state.error}</VectorCopy>}
+    </VectorBox>
+    {state.error && <VectorBox copy as="p" className="explorer-error" role="alert">{state.error}</VectorBox>}
     <VectorCopy as="div" className="graph-stage">
       <div ref={container} className="sigma-stage" aria-label="WebGL 知识图谱" data-renderer={engine} onPointerDownCapture={event => { if (!selectionMode || event.button !== 0) return; event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); dragStart.current = { x: event.clientX - rect.left, y: event.clientY - rect.top }; setBox({ x: dragStart.current.x, y: dragStart.current.y, width: 0, height: 0 }); }} onPointerMove={event => { if (!selectionMode || !dragStart.current) return; const rect = event.currentTarget.getBoundingClientRect(); const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }; setBox({ x: Math.min(dragStart.current.x, point.x), y: Math.min(dragStart.current.y, point.y), width: Math.abs(point.x - dragStart.current.x), height: Math.abs(point.y - dragStart.current.y) }); }} onPointerUpCapture={event => { if (!selectionMode || !dragStart.current) return; event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }; selectBox(point); dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={event => { dragStart.current = null; setBox(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} />
       {box && <div className="graph-selection-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} aria-hidden="true"/>}
       {engine === 'list' && <VectorCopy as="div" className="graph-accessible-list" aria-label="图谱节点列表">{entities.map(entity => <VectorButton key={entity.id} type="button" onClick={() => { onEntitySelect(entity); void store.getState().focus(entity.id, 1); }}>{entity.name} · {entity.kind}</VectorButton>)}</VectorCopy>}
       {!entities.length && !state.loading && <div className="graph-empty"><Circle size={18}/><VectorCopy as="h2">知识图谱等待关系</VectorCopy><VectorCopy as="p">当前项目还没有已确认的关系。</VectorCopy><VectorButton type="button" className="primary-button" disabled={projectId === undefined} onClick={() => void repository.createEntity({ projectId: projectId ?? null, name: '新实体', kind: '概念' }).then(entity => { onEntitySelect(entity); return store.getState().focus(entity.id, 1); })}><Plus size={15}/>创建根实体</VectorButton></div>}
-      {state.loading && <VectorCopy as="span" className="view-loading"><LoaderCircle size={15}/>正在加载邻域</VectorCopy>}
+      {state.loading && <VectorBox copy as="span" className="view-loading"><LoaderCircle size={15}/>正在加载邻域</VectorBox>}
       {state.neighborhood?.nextCursor && <VectorButton className="load-more" type="button" onClick={() => void store.getState().loadMore()}>继续加载邻近实体</VectorButton>}
       {state.neighborhood?.nextRelationCursor && <VectorButton className="load-more load-more-relations" type="button" onClick={() => void store.getState().loadMoreRelations()}>继续加载邻近关系</VectorButton>}
     </VectorCopy>

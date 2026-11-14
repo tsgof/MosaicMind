@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorField } from '../ui/VectorField';
 import { VectorPaintInput } from '../ui/VectorPaintInput';
 import { VectorSelect } from '../ui/VectorSelect';
@@ -10,7 +11,7 @@ import { useCanvasController } from './useCanvasController';
 export function CanvasView(props: CanvasViewProps) {
 const { canvases, setCanvases, canvas, sources, setSources, nodes, onNodesChange, edges, onEdgesChange, selectedNodeIds, setSelectedNodeIds, connectionSourceId, setConnectionSourceId, connectionTargetId, setConnectionTargetId, selectedSource, setSelectedSource, canvasName, setCanvasName, creatingCanvas, projectLoaded, setProjectLoaded, addingSource, connecting, saveState, createKind, setCreateKind, error, setError, dirty, preview, setPreview, undoEntries, redoEntries, taskProgress, layoutTask, loading, setLoading, smallScreen, selectedEdgeIds, setSelectedEdgeIds, flow, nodesRef, viewportRef, dirtyRef, failedWrites, loadTarget, createIntent, addIntent, connectIntent, sourceMap, reloadSources, loadCanvas, savePending, scheduleSave, makeSourceNode, addSelectedSource, createNamedCanvas, onConnect, onNodeClick, openSelectedSource, selectCanvas, connectSelectedNodes, removeSelected, updateSelectedNodes, computePreview, applyPreview, undoLayout, redoLayout, removeSelectedEdges, onKeyDown, selectedNode, selectedSourceInfo, projectId, repository, onEntitySelect, onCreateNote } = useCanvasController(props);
 return <section className="explorer-view canvas-view" aria-label="知识画布视图">
-    <header className="explorer-toolbar canvas-toolbar">
+    <VectorBox as="header" className="explorer-toolbar canvas-toolbar">
       <VectorCopy as="strong" className="canvas-view-label">知识画布</VectorCopy>
       {canvases.length > 0 && <VectorSelect aria-label="切换知识画布" value={canvas?.id ?? ''} disabled={creatingCanvas || addingSource || connecting || !!createIntent.current || !!addIntent.current || !!connectIntent.current} onChange={event => void selectCanvas(canvases.find(item => item.id === event.target.value))}><option value="">选择画布</option>{canvases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</VectorSelect>}
       <VectorField className="canvas-name-input" aria-label="新知识画布名称" disabled={!!createIntent.current && !creatingCanvas} value={canvasName} maxLength={200} onChange={event => setCanvasName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void createNamedCanvas(); } }} placeholder="画布名称" />
@@ -49,16 +50,16 @@ return <section className="explorer-view canvas-view" aria-label="知识画布�
           }).catch(cause => setError(cause instanceof Error ? cause.message : '无法读取项目知识画布。')).finally(() => setLoading(false));
         }
       }}><RefreshCw size={13}/>重试</VectorButton>}
-    </header>
-    {preview && <VectorCopy as="div" className="layout-preview" role="status"><VectorCopy as="span">布局预览 · {preview.algorithm} · 移动 {preview.movedNodes.length} 个节点 · 新增 {preview.addedEdges.length} 条连接 · 冲突 {preview.conflicts.length}</VectorCopy><VectorButton type="button" className="primary-button" disabled={!preview.movedNodes.length} onClick={() => void applyPreview()}>应用</VectorButton><VectorButton type="button" onClick={() => setPreview(null)}>取消</VectorButton>{preview.conflicts.length > 0 && <VectorCopy as="small">{preview.conflicts.slice(0, 2).join('；')}</VectorCopy>}</VectorCopy>}
-    {error && <VectorCopy as="p" className="explorer-error" role="alert">{error}</VectorCopy>}
-    {canvas && <VectorCopy as="div" className="canvas-selection-panel" aria-label="选中来源属性">
+    </VectorBox>
+    {preview && <VectorBox copy as="div" className="layout-preview" role="status"><VectorCopy as="span">布局预览 · {preview.algorithm} · 移动 {preview.movedNodes.length} 个节点 · 新增 {preview.addedEdges.length} 条连接 · 冲突 {preview.conflicts.length}</VectorCopy><VectorButton type="button" className="primary-button" disabled={!preview.movedNodes.length} onClick={() => void applyPreview()}>应用</VectorButton><VectorButton type="button" onClick={() => setPreview(null)}>取消</VectorButton>{preview.conflicts.length > 0 && <VectorCopy as="small">{preview.conflicts.slice(0, 2).join('；')}</VectorCopy>}</VectorBox>}
+    {error && <VectorBox copy as="p" className="explorer-error" role="alert">{error}</VectorBox>}
+    {canvas && <VectorBox copy as="div" className="canvas-selection-panel" aria-label="选中来源属性">
       <VectorCopy as="span">{selectedNode ? selectedSourceInfo ? `${selectedNode.data.title} · ${selectedSourceInfo.subtitle}` : `${selectedNode.data.title} · 来源不可用（${selectedNode.data.source.sourceType} ${selectedNode.data.source.sourceId.slice(0, 8)}）` : '选择画布中的来源查看属性'}</VectorCopy>
       {selectedNode && <><VectorButton type="button" onClick={() => { void flow.current?.setCenter(selectedNode.position.x + selectedNode.data.width / 2, selectedNode.position.y + selectedNode.data.height / 2, { zoom: Math.max(1, flow.current?.getZoom() ?? 1), duration: 160 }); }}>定位</VectorButton><VectorButton type="button" onClick={() => void openSelectedSource()} disabled={!selectedSourceInfo}>打开来源</VectorButton></>}
       <VectorCopy as="label" className="canvas-link-control">连接起点<VectorSelect aria-label="连接起点" disabled={!!connectIntent.current} value={connectionSourceId} onChange={event => setConnectionSourceId(event.target.value)}><option value="">选择来源</option>{nodes.map(node => <option key={node.id} value={node.id}>{node.data.title}</option>)}</VectorSelect></VectorCopy>
       <VectorCopy as="label" className="canvas-link-control">连接终点<VectorSelect aria-label="连接终点" disabled={!!connectIntent.current} value={connectionTargetId} onChange={event => setConnectionTargetId(event.target.value)}><option value="">选择来源</option>{nodes.map(node => <option key={node.id} value={node.id}>{node.data.title}</option>)}</VectorSelect></VectorCopy>
       <VectorButton type="button" onClick={connectSelectedNodes} disabled={!connectionSourceId || !connectionTargetId || connectionSourceId === connectionTargetId || connecting || !!connectIntent.current || (failedWrites.current.size > 0 && !failedWrites.current.has('connection'))}>创建连接</VectorButton>
-    </VectorCopy>}
+    </VectorBox>}
     <VectorCopy as="div" className="canvas-stage" tabIndex={0} onKeyDown={onKeyDown} onDoubleClick={async event => {
       if (!(event.target as HTMLElement).closest('.react-flow__pane') || !canvas || failedWrites.current.size) return;
       const bounds = event.currentTarget.getBoundingClientRect();
@@ -73,7 +74,7 @@ return <section className="explorer-view canvas-view" aria-label="知识画布�
         onEntitySelect(entity);
       }
     }}>
-      {loading && <VectorCopy as="span" className="view-loading"><LoaderCircle size={15}/>正在打开画布</VectorCopy>}
+      {loading && <VectorBox copy as="span" className="view-loading"><LoaderCircle size={15}/>正在打开画布</VectorBox>}
       {canvas ? <><ReactFlow nodes={nodes} edges={edges} nodesDraggable={!smallScreen} selectionOnDrag={!smallScreen} onInit={instance => { flow.current = instance; void instance.setViewport(viewportRef.current); }} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={connection => void onConnect(connection)} onNodeClick={onNodeClick} onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => { setSelectedNodeIds(selectedNodes.map(node => node.id)); setSelectedEdgeIds(selectedEdges.map(edge => edge.id)); }} onNodeDragStop={(_event, dragged) => {
         const next = nodesRef.current.map(node => node.id === dragged.id ? { ...node, data: { ...node.data, layoutState: 'manual' as const } } : node);
         scheduleSave(next, undefined, [dragged.id]);

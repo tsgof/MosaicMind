@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { Background, Controls, ReactFlow } from '@xyflow/react';
@@ -49,7 +50,7 @@ export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelatio
   } = useKnowledgeMindmap(props);
   return (
     <section className="explorer-view mindmap-view" aria-label="思维导图视图">
-      <header className="explorer-toolbar">
+      <VectorBox as="header" className="explorer-toolbar">
         <VectorCopy as="strong">
           <GitBranch size={15} />
           层级视图
@@ -124,9 +125,9 @@ export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelatio
         >
           <Plus size={16} />
         </VectorButton>
-      </header>
+      </VectorBox>
       {layoutPreview && (
-        <VectorCopy as="div" className="layout-preview">
+        <VectorBox copy as="div" className="layout-preview">
           <VectorCopy as="span">
             布局预览 · {layoutPreview.algorithm} · 移动 {layoutPreview.movedNodes.length} 个节点 · 冲突{' '}
             {layoutPreview.conflicts.length}
@@ -145,15 +146,15 @@ export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelatio
           {layoutPreview.conflicts.length > 0 && (
             <VectorCopy as="small">{layoutPreview.conflicts.slice(0, 2).join('；')}</VectorCopy>
           )}
-        </VectorCopy>
+        </VectorBox>
       )}
       {layoutError && (
-        <VectorCopy as="p" className="explorer-error" role="alert">
+        <VectorBox copy as="p" className="explorer-error" role="alert">
           {layoutError}
           <VectorButton type="button" onClick={() => void persistMindmapDraft()}>
             重试
           </VectorButton>
-        </VectorCopy>
+        </VectorBox>
       )}
       <structureModeContext.Provider value={structureModeValue}>
         <VectorCopy
@@ -247,7 +248,7 @@ export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelatio
             </div>
           )}
           {nonTree.length > 0 && (
-            <VectorCopy as="div" className="non-tree-relations" aria-label="折叠的非树关系">
+            <VectorBox copy as="div" className="non-tree-relations" aria-label="折叠的非树关系">
               <VectorCopy as="strong">非树关系</VectorCopy>
               {nonTree.slice(0, 5).map((relation) => (
                 <VectorButton
@@ -261,13 +262,13 @@ export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelatio
                   {relation.kind} · {relation.sourceEntityId.slice(0, 6)} → {relation.targetEntityId.slice(0, 6)}
                 </VectorButton>
               ))}
-            </VectorCopy>
+            </VectorBox>
           )}
           {state.loading && (
-            <VectorCopy as="span" className="view-loading">
+            <VectorBox copy as="span" className="view-loading">
               <LoaderCircle size={15} />
               正在加载
-            </VectorCopy>
+            </VectorBox>
           )}
         </VectorCopy>
       </structureModeContext.Provider>

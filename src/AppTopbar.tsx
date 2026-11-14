@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorSelect } from './ui/VectorSelect';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorSurface } from './ui/VectorSurface';
@@ -77,7 +78,7 @@ export function AppTopbar(model: AppShellModel) {
         >
           <PanelLeft size={18} />
         </VectorButton>
-        <span className="toolbar-separator" />
+        <VectorBox as="span" className="toolbar-separator" />
         <FileWorkbench
           store={store}
           projects={projects}

@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { invoke, isTauri } from '@tauri-apps/api/core';
@@ -87,7 +88,7 @@ export function PowerMonitor() {
         )}
       </VectorButton>
       {open && (
-        <span className="power-monitor-popover" role="dialog" aria-label="系统功耗详情">
+        <VectorBox as="span" className="power-monitor-popover" role="dialog" aria-label="系统功耗详情">
           <div>
             <b>CPU</b> {fmt(sample.cpu_percent, '%', 1)} @ {fmt(sample.cpu_frequency_mhz, ' MHz', 0)}
           </div>
@@ -111,8 +112,8 @@ export function PowerMonitor() {
                 : ''}
             </div>
           )}
-          <div className="power-monitor-popover-meta">采样于 {sample.sampled_at}</div>
-        </span>
+          <VectorBox className="power-monitor-popover-meta">采样于 {sample.sampled_at}</VectorBox>
+        </VectorBox>
       )}
     </VectorCopy>
   );

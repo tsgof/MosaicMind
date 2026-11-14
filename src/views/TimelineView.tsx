@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { TimelineBackdrop, TimelineCard, TimelineCluster, TimelineStage } from './TimelineSurface';
 import { VectorField } from '../ui/VectorField';
 import { VectorDateField } from '../ui/VectorDateField';
@@ -200,7 +201,7 @@ export function TimelineView({
 
   return (
     <section className="explorer-view timeline-view" aria-label="时间线视图">
-      <header className="explorer-toolbar timeline-toolbar">
+      <VectorBox as="header" className="explorer-toolbar timeline-toolbar">
         <TimelineBackdrop kind="toolbar" />
         <VectorCopy as="label">
           从<VectorDateField aria-label="开始日期" value={from} onChange={(event) => setFrom(event.target.value)} />
@@ -274,7 +275,7 @@ export function TimelineView({
         >
           <Redo2 size={15} />
         </VectorButton>
-      </header>
+      </VectorBox>
       {createOpen && (
         <form className="timeline-create-form" onSubmit={(event) => void createEvent(event)}>
           <TimelineBackdrop kind="create" />
@@ -334,19 +335,19 @@ export function TimelineView({
         </form>
       )}
       {error && (
-        <VectorCopy as="p" className="explorer-error" role="alert">
+        <VectorBox copy as="p" className="explorer-error" role="alert">
           {error}
           <VectorButton type="button" onClick={() => void reload()}>
             重试
           </VectorButton>
-        </VectorCopy>
+        </VectorBox>
       )}
       <TimelineStage>
         {loading && (
-          <VectorCopy as="span" className="view-loading">
+          <VectorBox copy as="span" className="view-loading">
             <LoaderCircle size={15} />
             正在加载时间线
-          </VectorCopy>
+          </VectorBox>
         )}
         {!loading && !clusters.length && (
           <div className="graph-empty">

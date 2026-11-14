@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorText } from './ui/VectorText';
 import { VectorSurface } from './ui/VectorSurface';
@@ -45,7 +46,7 @@ export function AppInspector(model: AppShellModel) {
   return (
     <aside id="object-inspector" className="inspector vector-panel" aria-label="当前内容检视器">
       <VectorSurface edge="left" />
-      <div className="inspector-title">
+      <VectorBox className="inspector-title">
         <span>
           <VectorText>检视器</VectorText>
         </span>
@@ -57,19 +58,19 @@ export function AppInspector(model: AppShellModel) {
         >
           <PanelRightClose size={16} />
         </VectorButton>
-      </div>
+      </VectorBox>
       {selectedEvent ? (
         <>
-          <div className="inspector-entity">
-            <div className="entity-icon">
+          <VectorBox className="inspector-entity">
+            <VectorBox className="entity-icon">
               <CalendarClock size={16} />
-            </div>
+            </VectorBox>
             <div>
               <VectorCopy as="strong">{selectedEvent.title}</VectorCopy>
               <VectorCopy as="span">时间线事件 · {selectedEvent.eventType}</VectorCopy>
             </div>
-          </div>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">事件信息</VectorCopy>
             <dl className="metadata">
               <div>
@@ -85,8 +86,8 @@ export function AppInspector(model: AppShellModel) {
                 <VectorCopy as="dd">{selectedEvent.sourceLinks.length}</VectorCopy>
               </div>
             </dl>
-          </section>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">关联来源</VectorCopy>
             {selectedEvent.sourceLinks.map((link) => (
               <VectorButton
@@ -107,20 +108,20 @@ export function AppInspector(model: AppShellModel) {
                 {link.sourceType} · {link.sourceId.slice(0, 12)}
               </VectorButton>
             ))}
-          </section>
+          </VectorBox>
         </>
       ) : selectedAsset ? (
         <>
-          <div className="inspector-entity">
-            <div className="entity-icon">
+          <VectorBox className="inspector-entity">
+            <VectorBox className="entity-icon">
               <Paperclip size={16} />
-            </div>
+            </VectorBox>
             <div>
               <VectorCopy as="strong">{selectedAsset.originalFileName}</VectorCopy>
               <VectorCopy as="span">素材 · {selectedAsset.kind}</VectorCopy>
             </div>
-          </div>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">来源</VectorCopy>
             <dl className="metadata">
               <div>
@@ -136,8 +137,8 @@ export function AppInspector(model: AppShellModel) {
                 <VectorCopy as="dd">{selectedAsset.sizeBytes.toLocaleString('zh-CN')} 字节</VectorCopy>
               </div>
             </dl>
-          </section>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">关联知识</VectorCopy>
             {inspectorData.entities.map((entity) => (
               <VectorButton
@@ -160,12 +161,12 @@ export function AppInspector(model: AppShellModel) {
               </VectorButton>
             ))}
             {inspectorData.evidence.map((item) => (
-              <VectorCopy as="div" className="evidence" key={item.id}>
+              <VectorBox copy as="div" className="evidence" key={item.id}>
                 {item.quote}
                 <VectorCopy as="span">素材证据{item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}</VectorCopy>
-              </VectorCopy>
+              </VectorBox>
             ))}
-          </section>
+          </VectorBox>
           {selectedAsset.noteId && (
             <div className="inspector-actions">
               <VectorButton type="button" onClick={() => openNoteFromView(selectedAsset.noteId!)}>
@@ -177,16 +178,16 @@ export function AppInspector(model: AppShellModel) {
         </>
       ) : selectedRelation ? (
         <>
-          <div className="inspector-entity">
-            <div className="entity-icon">
+          <VectorBox className="inspector-entity">
+            <VectorBox className="entity-icon">
               <Network size={16} />
-            </div>
+            </VectorBox>
             <div>
               <VectorCopy as="strong">{selectedRelation.kind}</VectorCopy>
               <VectorCopy as="span">有向关系 · {selectedRelation.confirmation}</VectorCopy>
             </div>
-          </div>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">关系详情</VectorCopy>
             <dl className="metadata">
               <div>
@@ -208,8 +209,8 @@ export function AppInspector(model: AppShellModel) {
                 <VectorCopy as="dd">{selectedRelation.hierarchy ? '是' : '否'}</VectorCopy>
               </div>
             </dl>
-          </section>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">证据引用</VectorCopy>
             {inspectorData.evidence.map((item) => (
               <VectorButton
@@ -244,20 +245,20 @@ export function AppInspector(model: AppShellModel) {
                 暂无可定位证据。
               </VectorCopy>
             )}
-          </section>
+          </VectorBox>
         </>
       ) : selectedEntity ? (
         <>
-          <div className="inspector-entity">
-            <div className="entity-icon">
+          <VectorBox className="inspector-entity">
+            <VectorBox className="entity-icon">
               <GitBranch size={16} />
-            </div>
+            </VectorBox>
             <div>
               <VectorCopy as="strong">{selectedEntity.name}</VectorCopy>
               <VectorCopy as="span">{selectedEntity.kind} · 项目知识</VectorCopy>
             </div>
-          </div>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">属性</VectorCopy>
             <VectorCopy as="p" className="muted-copy">
               {selectedEntity.description || '暂无描述。'}
@@ -272,8 +273,8 @@ export function AppInspector(model: AppShellModel) {
                 <VectorCopy as="dd">{selectedEntity.revision}</VectorCopy>
               </div>
             </dl>
-          </section>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">
               关系 <small>{inspectorData.relations.length}</small>
             </VectorCopy>
@@ -287,24 +288,24 @@ export function AppInspector(model: AppShellModel) {
                 {relation.kind} · {Math.round((relation.confidence ?? 0) * 100)}%
               </VectorButton>
             ))}
-          </section>
-          <section className="inspector-section">
+          </VectorBox>
+          <VectorBox as="section" className="inspector-section">
             <VectorCopy as="h3">来源证据</VectorCopy>
             {inspectorData.evidence.map((item) => (
-              <VectorCopy as="div" className="evidence" key={item.id}>
+              <VectorBox copy as="div" className="evidence" key={item.id}>
                 {item.quote}
                 <VectorCopy as="span">
                   {item.sourceType === 'asset' ? '素材来源' : '笔记来源'}
                   {item.locator?.page ? ` · 第 ${item.locator.page} 页` : ''}
                 </VectorCopy>
-              </VectorCopy>
+              </VectorBox>
             ))}
             {!inspectorData.evidence.length && (
               <VectorCopy as="p" className="muted-copy">
                 暂无来源证据。
               </VectorCopy>
             )}
-          </section>
+          </VectorBox>
           <div className="inspector-actions">
             <VectorButton type="button" onClick={() => focusEntityInGraph(selectedEntity.id)}>
               <Network size={15} />

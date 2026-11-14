@@ -1,0 +1,41 @@
+:where(.vector-box) {
+  position: relative;
+  isolation: isolate;
+}
+/* The header owns fixed menus. Its SVG isolation must stay above the later
+   workspace stacking contexts, or a focused menu can be completely occluded. */
+.topbar.vector-panel { z-index: 40; }
+.vector-box-frame,
+.vector-box-css-surface {
+  position: absolute;
+  inset: 0;
+  right: auto;
+  bottom: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.vector-box-frame {
+  z-index: 1;
+}
+.vector-box-css-surface {
+  z-index: -1;
+}
+.vector-box[data-vector-frame] {
+  border-color: transparent !important;
+  outline: none !important;
+}
+.vector-box[data-vector-color-surface] {
+  background-color: transparent !important;
+}
+.vector-box[data-vector-shadow],
+.vector-button[data-vector-shadow] {
+  box-shadow: none !important;
+}
+@media (forced-colors: active) {
+  .vector-box[data-vector-frame] {
+    forced-color-adjust: none;
+  }
+  .vector-box-frame :is(rect, line) {
+    stroke: CanvasText;
+  }
+}

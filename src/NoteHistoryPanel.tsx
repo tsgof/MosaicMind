@@ -1,3 +1,4 @@
+import { VectorBox } from './ui/VectorBox';
 import { VectorDocument } from './ui/VectorDocument';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
@@ -418,7 +419,7 @@ function HistoryDialog({
             </>
           )}
           {confirmation && (
-            <section className="history-confirm" aria-label="确认历史恢复">
+            <VectorBox as="section" className="history-confirm" aria-label="确认历史恢复">
               <VectorCopy as="h3">确认恢复 r{confirmation.detail.revision}</VectorCopy>
               <VectorCopy as="p">
                 当前已保存 r{confirmation.expected.revision}，将恢复所选标题和精确正文为 r
@@ -440,7 +441,7 @@ function HistoryDialog({
               <VectorButton type="button" onClick={() => setConfirmation(null)}>
                 取消恢复
               </VectorButton>
-            </section>
+            </VectorBox>
           )}
         </section>
       </div>

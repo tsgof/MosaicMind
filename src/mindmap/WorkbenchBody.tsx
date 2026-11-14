@@ -1,3 +1,4 @@
+import { VectorBox } from '../ui/VectorBox';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorField } from '../ui/VectorField';
 import { VectorToggle } from '../ui/VectorToggle';
@@ -76,7 +77,7 @@ export function WorkbenchBody({ model }: { model: WorkbenchModel }) {
             <VectorCopy as="p" className="map-project-name" title={projectName}>
               {projectName}
             </VectorCopy>
-            <label className="search-field">
+            <VectorBox as="label" className="search-field">
               <Search size={14} />
               <VectorField
                 ref={searchRef}
@@ -85,7 +86,7 @@ export function WorkbenchBody({ model }: { model: WorkbenchModel }) {
                 aria-label="搜索导图"
                 placeholder="搜索导图名称…"
               />
-            </label>
+            </VectorBox>
             <div className="map-library-tabs">
               <VectorButton
                 type="button"

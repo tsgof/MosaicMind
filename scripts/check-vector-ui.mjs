@@ -1,5 +1,6 @@
 import { writeVectorUIFixture } from './vector-ui-fixture.mjs';
 import { verifyVectorButtonFrames } from './vector-button-frame-browser.mjs';
+import { verifyVectorBoxes } from './vector-box-browser.mjs';
 import { verifyVectorDates } from './vector-date-browser.mjs';
 import { verifyVectorDocuments } from './vector-document-browser.mjs';
 import { setupVectorEditor, verifyVectorEditor } from './vector-editor-browser.mjs';
@@ -58,7 +59,9 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
-  if(process.argv.includes('--button-frames-only')) {
+  if(process.argv.includes('--boxes-only')) {
+    await verifyVectorBoxes(page,out,check);
+  } else if(process.argv.includes('--button-frames-only')) {
     await verifyVectorButtonFrames(page,out,check);
   } else if (process.argv.includes('--persistent-editors-only')) {
     await verifyPersistentVectorEditors(page,out,check,{baseline:process.argv.includes('--editor-baseline')});
@@ -188,6 +191,7 @@ try {
   await page.getByRole('tab', { name: '文档', exact: true }).click();
   await title.waitFor();
   check('switching views preserves the note draft', await page.evaluate(() => window.vectorAcceptance.store.getState().draft.content.source === 'SVG 回归正文'));
+  await verifyVectorBoxes(page,out,check);
   await page.setViewportSize({ width: 800, height: 700 });
   await page.evaluate(() => { document.documentElement.style.zoom = '1.5'; });
   check('SVG labels resize with CSS layout', await page.getByRole('button', { name: '设置', exact: true }).isVisible());
