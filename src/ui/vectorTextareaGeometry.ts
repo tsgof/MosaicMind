@@ -72,5 +72,23 @@ export function measureTextarea(input: HTMLTextAreaElement, mirror: HTMLSpanElem
         y: clip.y + (rect.top - origin.top) / scale - input.scrollTop, width: rect.width / scale, height: rect.height / scale });
     }
   }
-  return { ...empty, ready: true, lines, selection };
+  let caret: FieldPaint['caret'];
+  if (document.activeElement === input && !input.readOnly && !input.disabled && input.selectionStart === input.selectionEnd) {
+    range.setStart(source, Math.min(text.length, input.selectionStart)); range.collapse(true);
+    const rect = range.getBoundingClientRect();
+    // A trailing newline has no native collapsed Range box. A zero-width
+    // marker in this invisible layout mirror supplies its actual empty row.
+    if (!rect.height) {
+      const marker = document.createElement('span'); marker.textContent = '\u200b';
+      range.insertNode(marker);
+      const end = marker.getBoundingClientRect();
+      caret = { x: clip.x + (end.left - origin.left) / scale - input.scrollLeft,
+        y: clip.y + (end.top - origin.top) / scale - input.scrollTop, height: end.height / scale };
+      // normalize() removes the empty Text node, breaking the next input read.
+      // Restore this disposable mirror's single text node, never the textarea.
+      block.replaceChildren(block.firstElementChild!, document.createTextNode(text));
+    } else caret = { x: clip.x + (rect.left - origin.left) / scale - input.scrollLeft,
+      y: clip.y + (rect.top - origin.top) / scale - input.scrollTop, height: rect.height / scale };
+  }
+  return { ...empty, ready: true, lines, selection, ...(caret ? { caret } : {}) };
 }

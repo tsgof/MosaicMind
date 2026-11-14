@@ -25,6 +25,7 @@ export interface FieldPaint {
   y: number;
   clip: { x: number; y: number; width: number; height: number };
   selection: { x: number; y: number; width: number; height: number }[];
+  caret?: { x: number; y: number; height: number };
   lines?: { text: string; x: number; y: number }[];
 }
 
@@ -128,5 +129,13 @@ export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, s
       width: rect.width / scale, height: rect.height / scale,
     });
   }
-  return { text, placeholder, ready: true, x, y, clip, selection };
+  let caret: FieldPaint['caret'];
+  if (document.activeElement === input && !input.readOnly && !input.disabled && input.selectionStart !== null && input.selectionStart === input.selectionEnd) {
+    const offset = Math.min(source.length, input.selectionStart);
+    range.setStart(source, offset); range.collapse(true);
+    const rect = range.getBoundingClientRect();
+    caret = { x: clip.x + ((rect.width || rect.height ? rect.left : line.lastElementChild!.getBoundingClientRect().left) - origin.left) / scale - input.scrollLeft,
+      y: top + (rect.height ? (rect.top - origin.top) / scale : 0), height: rect.height / scale || lineHeight };
+  }
+  return { text, placeholder, ready: true, x, y, clip, selection, ...(caret ? { caret } : {}) };
 }

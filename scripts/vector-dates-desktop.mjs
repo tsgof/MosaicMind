@@ -34,6 +34,11 @@ export async function verifyVectorDatesDesktop(page,out,check) {
   await page.getByRole('button',{name:'重做日期调整',exact:true}).click();await persisted('2026-11-14');
   check('desktop SVG date create/save/undo/redo use real native transactions and history',true);
   await savedDate.fill('2026--14');
+  await page.waitForFunction(()=>{
+    const input=document.querySelector('[aria-label="隔离 SVG 日期事件日期"]');
+    const save=[...document.querySelectorAll('button')].find(node=>node.textContent.trim()==='保存日期');
+    return input?.value==='2026--14' && !input.validity.valid && save?.disabled;
+  });
   check('desktop partial date remains visible and cannot submit',await savedDate.inputValue()==='2026--14' && await page.getByRole('button',{name:'保存日期',exact:true}).isDisabled());
   await page.getByRole('button',{name:'取消',exact:true}).click();
   await page.screenshot({path:path.join(out,'desktop-timeline-svg.png')});

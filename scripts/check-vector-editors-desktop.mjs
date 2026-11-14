@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { verifyVectorComposition } from './vector-composition-browser.mjs';
 import { verifyVectorDatesDesktop } from './vector-dates-desktop.mjs';
 import { verifyVectorEditorGeometry } from './vector-editor-geometry-browser.mjs';
+import { verifyVectorFieldChrome } from './vector-field-chrome-browser.mjs';
 const m=JSON.parse(fs.readFileSync(process.argv[2],'utf8').replace(/^\uFEFF/,''));
 assert.match(m.appId,/^com\.mosaicmind\.releasesmoke\.appearance\d+$/);
 const require=createRequire(path.resolve('docs/audit/browser-runtime/node_modules/runtime.cjs'));
@@ -27,6 +28,7 @@ try {
   const title=page.getByRole('textbox',{name:'笔记标题',exact:true});
   if(!await title.count()) await page.getByRole('button',{name:'新建笔记',exact:true}).last().click();
   await title.fill('隔离 SVG 正文');
+  await verifyVectorFieldChrome(page,title,m.out,check,'title');
   await page.getByRole('button',{name:'设置',exact:true}).click();
   await page.getByRole('dialog',{name:'工作台设置'}).getByRole('combobox').first().selectOption('standard');
   await page.getByRole('button',{name:'关闭设置',exact:true}).click();

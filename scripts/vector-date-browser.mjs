@@ -158,7 +158,7 @@ export async function verifyVectorDates(page, out, check) {
   await eventDate.waitFor();
   await boundary.blur();
   await page.screenshot({ path: path.join(out, 'date-timeline.png') });
-  const lightFill = await eventDate.locator('..').locator('.vector-field-frame rect').evaluate(node => getComputedStyle(node).fill);
+  const lightFill = await eventDate.locator('..').locator('.vector-field-frame > rect:not(.vector-field-focus)').evaluate(node => getComputedStyle(node).fill);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await page.waitForFunction(previous => getComputedStyle(document.querySelector('.timeline-date-label .vector-field-frame rect')).fill !== previous, lightFill);
   check('date SVG frame follows theme changes without changing the native value', await eventDate.inputValue() === '2026-11-14');
