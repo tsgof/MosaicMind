@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { verifyVectorComposition } from './vector-composition-browser.mjs';
+import { verifyVectorEditorGeometry } from './vector-editor-geometry-browser.mjs';
 
 export async function setupVectorEditor(page, out, check) {
   await page.getByRole('button',{name:'新建笔记',exact:true}).last().click();
@@ -25,8 +26,10 @@ export async function verifyVectorEditor(page, out, check) {
   await paint.evaluate(node=>{node.style.visibility='';});
   await editor.focus();
   await page.keyboard.press('Control+a');
-  await page.keyboard.insertText('原文保留\tSVG source\n第二行 **强调** 😀');
-  await page.waitForFunction(()=>window.vectorAcceptance.store.getState().draft.content.source==='原文保留\tSVG source\n第二行 **强调** 😀');
+  const content='原文保留\tSVG source '+ '可见长行 native geometry '.repeat(8)+'\n第二行 **强调** 😀';
+  await page.keyboard.insertText(content);
+  await page.waitForFunction(expected=>window.vectorAcceptance.store.getState().draft.content.source===expected,content);
+  await verifyVectorEditorGeometry(page,out,check);
   await page.getByRole('button',{name:'阅读预览',exact:true}).click();
   const preview=page.locator('.markdown-preview-body');
   await preview.waitFor();

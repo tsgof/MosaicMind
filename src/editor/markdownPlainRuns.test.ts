@@ -14,6 +14,12 @@ const paragraph = '超长段落中文 English 🧩 e\u0301  \ufeff'.repeat(900);
 describe('whole plain inline section fast path', () => {
   it.each([
     paragraph, '# ' + paragraph, '> ' + paragraph, '- ' + paragraph,
+    Array.from({ length: 1200 }, (_, i) => `普通段落 ${i} plain text`).join('\n'),
+    (paragraph + '\n' + paragraph + '\n尾行'),
+    (paragraph + ' \n' + paragraph),
+    (paragraph + '\t\n' + paragraph),
+    (paragraph + '  \n' + paragraph),
+    (paragraph + '\r\n' + paragraph),
     ...['\\\n', '  \n', '`code`', '**bold**', '_em_', '&amp;', '<https://example.com>', '<b>x</b>', '[ref][later]', '![图][later]', '~~strike~~', '~sub~', '^super^', ':smile:', 'www.example.com', 'https://example.com', 'user@example.com'].map(marker => paragraph + marker + '\n\n[later]: https://example.com\n'),
     '| header | second |\n| --- | --- |\n| ' + paragraph + ' | text |\n',
     '```md\n' + paragraph + '\n```\n',
@@ -22,11 +28,11 @@ describe('whole plain inline section fast path', () => {
     expect(nodes(optimized.parse(source))).toEqual(nodes(parser.parse(source)));
   });
 
-  it('invalidates reused plain sections when a syntax marker is inserted and when it is removed', () => {
-    let source = paragraph, tree = optimized.parse(source);
-    for (const insert of [' *x* ', ' [x](https://example.com) ', '\n\n> 跨块\n', '']) {
-      const at = 16380, next = paragraph.slice(0, at) + insert + paragraph.slice(at);
-      const oldInsertLength = source.length - paragraph.length;
+  it.each([paragraph, (paragraph + '\n').repeat(2)])('invalidates reused plain sections when syntax is inserted and removed: case %#', base => {
+    let source = base, tree = optimized.parse(source);
+    for (const insert of [' *x* ', ' [x](https://example.com) ', '\n\n> 跨块\n', '  \n', '\\\n', '']) {
+      const at = 16380, next = base.slice(0, at) + insert + base.slice(at);
+      const oldInsertLength = source.length - base.length;
       const fragments = TreeFragment.applyChanges(TreeFragment.addTree(tree), [{ fromA: at, toA: at + oldInsertLength, fromB: at, toB: at + insert.length }]);
       tree = optimized.parse(next, fragments); source = next;
       expect(nodes(tree)).toEqual(nodes(parser.parse(next)));

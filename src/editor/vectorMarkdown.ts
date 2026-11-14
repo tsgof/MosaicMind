@@ -2,6 +2,7 @@ import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { documentViewport, visibleDocumentLines } from '../ui/documentVectorGeometry';
 import { createDocumentPaint, paintDocumentLines } from '../ui/documentVectorPaint';
 import { observeVectorLayout } from '../ui/vectorLayoutObservers';
+import type { ShortDocumentCache } from '../ui/shortDocumentVectorLines';
 import '../ui/vectorDocument.css';
 
 /** Measure only after CM has reconciled native input and its virtual viewport.
@@ -10,13 +11,14 @@ export const vectorMarkdown = ViewPlugin.fromClass(class {
   private layer = createDocumentPaint();
   private composing = false;
   private disposed = false;
+  private shortRuns: ShortDocumentCache = new WeakMap();
   private unobserve: () => void;
   constructor(private view: EditorView) {
     view.dom.append(this.layer);
     view.dom.addEventListener('compositionstart', this.start, true);
     view.dom.addEventListener('compositionend', this.end, true);
     document.addEventListener('scroll', this.measure, true);
-    this.unobserve = observeVectorLayout(this.measure);
+    this.unobserve = observeVectorLayout(() => { this.shortRuns = new WeakMap(); this.measure(); });
     this.measure();
   }
   private start = () => {
@@ -28,7 +30,7 @@ export const vectorMarkdown = ViewPlugin.fromClass(class {
     this.view.requestMeasure({ key: this,
       read: view => {
         const viewport = documentViewport(view.scrollDOM);
-        return { viewport, origin: view.dom.getBoundingClientRect(), lines: visibleDocumentLines(view.scrollDOM, viewport) };
+        return { viewport, origin: view.dom.getBoundingClientRect(), lines: visibleDocumentLines(view.scrollDOM, viewport, this.shortRuns) };
       },
       write: ({ viewport, origin, lines }) => {
         if (this.disposed || this.composing) return;

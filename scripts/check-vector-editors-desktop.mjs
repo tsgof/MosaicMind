@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { verifyVectorComposition } from './vector-composition-browser.mjs';
 import { verifyVectorDatesDesktop } from './vector-dates-desktop.mjs';
+import { verifyVectorEditorGeometry } from './vector-editor-geometry-browser.mjs';
 const m=JSON.parse(fs.readFileSync(process.argv[2],'utf8').replace(/^\uFEFF/,''));
 assert.match(m.appId,/^com\.mosaicmind\.releasesmoke\.appearance\d+$/);
 const require=createRequire(path.resolve('docs/audit/browser-runtime/node_modules/runtime.cjs'));
@@ -30,7 +31,7 @@ try {
   await page.getByRole('dialog',{name:'工作台设置'}).getByRole('combobox').first().selectOption('standard');
   await page.getByRole('button',{name:'关闭设置',exact:true}).click();
   const editor=page.locator('.cm-content'),root=page.locator('.cm-editor');
-  const source='SVG 桌面正文\n\n# 原生会话\n\n保留 **原文** 与撤销。';
+  const source='SVG 桌面正文\tSVG source '+ '长行 native geometry '.repeat(20)+'\n\n# 原生会话\n\n保留 **原文** 与撤销。';
   await editor.focus();await page.keyboard.insertText(source);
   await page.waitForFunction(()=>document.querySelector('.cm-editor > svg')?.textContent.includes('SVG 桌面正文'));
   await editor.evaluate(node=>{window.vectorDesktopWitness=node;});
@@ -40,6 +41,7 @@ try {
   await layer.evaluate(node=>{node.style.visibility='hidden';});
   check('desktop hidden SVG removes glyph pixels without HTML fallback',!painted.equals(await root.screenshot()));
   await layer.evaluate(node=>{node.style.visibility='';});
+  await verifyVectorEditorGeometry(page,m.out,check);
   await verifyVectorComposition(page,editor,root,check,'desktop Markdown');
   check('desktop composition retains the original EditorView DOM',await editor.evaluate(node=>node===window.vectorDesktopWitness));
   await page.keyboard.press('Control+s');

@@ -1,3 +1,5 @@
+import { cachedShortDocumentLines, shortDocumentLines, type ShortDocumentCache } from './shortDocumentVectorLines';
+
 /** Native DOM owns shaping, wrapping, selection and copying. Only visible lines
  * are sampled, by binary search over line positions, never one Range per char. */
 export interface DocumentLine {
@@ -28,10 +30,11 @@ export function documentViewport(root: HTMLElement): DocumentViewport {
   return result;
 }
 
-export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewport): DocumentLine[] {
+export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewport, cache?: ShortDocumentCache): DocumentLine[] {
   const lines: DocumentLine[] = [];
   if (viewport.bottom <= viewport.top || viewport.right <= viewport.left) return lines;
   const range = document.createRange();
+  const boundaries = new Map<HTMLElement, DOMRect>();
   const skip = 'svg,input,textarea,select,.vector-text,.sr-only,.katex-mathml,script,style';
   const visit = (element: HTMLElement, inherited: readonly string[] = []) => {
     if (element !== root && element.matches(skip)) return;
@@ -55,11 +58,20 @@ export function visibleDocumentLines(root: HTMLElement, viewport: DocumentViewpo
       // CM already virtualizes its lines. An entirely visible single run needs
       // one Range box, not two native caret hit-tests through the editor tree.
       const single = visible[0];
-      if (rects.length === 1 && visible.length === 1 && single && length < 4096 && single.left >= viewport.left && single.right <= viewport.right) {
+      if (rects.length === 1 && visible.length === 1 && single && length < 4096 && !child.data.includes('\t') && single.left >= viewport.left && single.right <= viewport.right) {
         const rect = single;
         lines.push({ text: child.data, x: ((css.direction === 'rtl' ? rect.right : rect.left) - viewport.left) / viewport.scale,
           y: (rect.top - viewport.top + rect.height / 2) / viewport.scale,
           font: css.font, color: css.color, spacing: css.letterSpacing, direction: css.direction, decoration });
+        continue;
+      }
+      if (length < 4096 && !/[\u0590-\u08ff]/.test(child.data)) {
+        const boundary = cache ? element.closest<HTMLElement>('.cm-line') : null;
+        if (cache && boundary) {
+          let bounds = boundaries.get(boundary);
+          if (!bounds) { bounds = boundary.getBoundingClientRect(); boundaries.set(boundary, bounds); }
+          lines.push(...cachedShortDocumentLines(child, css, viewport, decoration, cache, boundary, bounds));
+        } else lines.push(...shortDocumentLines(child, css, viewport, decoration));
         continue;
       }
       const nativeLines: DocumentLine[] = [];
