@@ -1,5 +1,6 @@
 import { verifyVectorFlow } from './vector-flow-browser.mjs';
 import { verifyNativeVectorEditor } from './vector-native-editor-browser.mjs';
+import { verifyVectorFieldCompositionFixture } from './vector-field-composition-browser.mjs';
 import { writeVectorUIFixture } from './vector-ui-fixture.mjs';
 import { verifyVectorButtonFrames } from './vector-button-frame-browser.mjs';
 import { verifyVectorBoxes } from './vector-box-browser.mjs';
@@ -63,7 +64,9 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
-  if(process.argv.includes('--native-editor-only')) {
+  if(process.argv.includes('--field-composition-only')) {
+    await verifyVectorFieldCompositionFixture(page,out,check);
+  } else if(process.argv.includes('--native-editor-only')) {
     await verifyNativeVectorEditor(page,out,check);
   } else if(process.argv.includes('--flow-only')) {
     await verifyVectorFlow(page,out,check);
@@ -217,6 +220,7 @@ try {
   await page.getByRole('button', { name: '关闭设置', exact: true }).click();
   await verifyScaledVectorField(page, out, check);
   await verifyVectorFieldChromeFixture(page,out,check);
+  await verifyVectorFieldCompositionFixture(page,out,check);
   await verifyVectorDates(page, out, check);
   await verifyVectorDocuments(page, out, check);
   await verifyPersistentVectorEditors(page,out,check);

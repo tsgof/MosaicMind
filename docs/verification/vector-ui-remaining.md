@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | T1 | TimelineView / TimelineSurface | 应用：工具栏、创建表单、背景纵线、来源分隔和证据底板已用SVG；按钮CSS边框另见S1 | Repository 创建/日期历史/筛选和前四层像素已验，证据底板仍需专门流程 | 部分已验 |
 | D1 | VectorDateField / TimelineView | 用户授权改为真实ISO文本会话；活动字形/分段选择/未完成值接SVG，隐藏native date只负责规范值/约束/系统日历 | 32项生产浏览器、15项独立Release及活动像素负例通过；共享光标/焦点绘制仍见F1/S1 | 已验（字形/选中） |
-| F1 | VectorField / VectorTextarea | 普通文本/密码/多行光标、共享焦点环接SVG；composition 字形/下划线、数字 badInput/光标、滚动条、resize待做 | [字段续迁移](vector-ui-field-chrome.md)：真实键盘/选择/空行/滚动、像素负例及独立桌面；真实 IME 不由模拟事件替代 | 部分已验 |
+| F1 | VectorField / VectorTextarea | 普通文本/密码/多行光标、共享焦点环及composition字形/下划线接SVG；数字badInput/光标、密码揭示图标、滚动条、resize待做 | [字段续迁移](vector-ui-field-chrome.md)：真实键盘/选择/空行/滚动、组合像素负例及独立桌面43项；真实IME不由CDP替代 | 部分已验 |
 | E1 | Cherry / CodeMirror source、split、live | 正文/高亮/行号字形已接SVG；composition原生字形、光标/选区、搜索/当前行、live widgets 的HTML/CSS仍待做 | [性能复验](vector-ui-editor-performance.md)：完整164项，100k p95 33.2ms，1MiB虚拟化/滚动、独立桌面18项通过；250k批量输入仍未达标 | 字形部分已验/其他待实现 |
 | E2 | nativeMarkdownInput / NativeMarkdownPaint | 同一兼容 textarea 的源码/活动段落字形、选区、光标和预编辑下划线接SVG；底色/滚动条见S2/F1 | [专项](vector-ui-native-body.md)：完整240项/隔离40项，100k p95 33.1ms；1MiB单段首开1273ms/输入p95 112.9ms；原实例/高度/撤销、CDP组合/像素负例；真实系统IME待验 | 字形/选区部分已验 |
 | E3 | MarkdownPreviewContent / MermaidDiagram | 段落等原DOM字形已接SVG显示；列表标记、数学/图形完整适配、底板/边框仍待做 | 349项原功能回归通过；新增复杂排版/图形逐项像素验收仍缺，不能登记全绘制已验 | 部分实现 |

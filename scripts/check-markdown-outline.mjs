@@ -58,8 +58,16 @@ export async function checkMarkdownOutline(page, check, screenshot) {
     const active = node.querySelector('[aria-current="location"]'), inactive = node.querySelector('button:not([aria-current])');
     if (!active || !inactive) return false;
     const current = getComputedStyle(active), other = getComputedStyle(inactive), rgb = current.color.match(/\d+/g).map(Number);
-    return rgb[2] > rgb[0] && current.borderLeftColor === current.color && current.borderLeftColor !== other.borderLeftColor && parseFloat(current.borderLeftWidth) >= 3 && Number(current.fontWeight) > Number(other.fontWeight);
+    const marker = active.querySelector(':scope > .vector-button-frame line'), oldMarker = inactive.querySelector(':scope > .vector-button-frame line');
+    if (!marker || !oldMarker) return false;
+    return rgb[2] > rgb[0] && getComputedStyle(marker).stroke === current.color && getComputedStyle(marker).stroke !== getComputedStyle(oldMarker).stroke && parseFloat(getComputedStyle(marker).strokeWidth) >= 3 && Number(current.fontWeight) > Number(other.fontWeight);
   }));
+  const currentButton = nav.locator('[aria-current="location"]'), marker = currentButton.locator(':scope > .vector-button-frame line');
+  if (process.argv.includes('--outline-marker-negative-control')) await marker.evaluate(node => { node.style.visibility = 'hidden'; });
+  const markerPixels = await currentButton.screenshot();
+  await marker.evaluate(node => { node.style.visibility = 'hidden'; });
+  check('hiding the current SVG blue marker removes its pixels without a CSS border fallback', !markerPixels.equals(await currentButton.screenshot()));
+  await marker.evaluate(node => { node.style.visibility = ''; });
   await page.setViewportSize({ width: 560, height: 850 }); await open();
   check('narrow overlay stays inside the editor without horizontal overflow', await page.locator('.markdown-outline').evaluate(node => { const box = node.getBoundingClientRect(); return box.width >= 220 && box.right <= innerWidth && box.left >= 0 && document.documentElement.scrollWidth <= innerWidth; }));
   await capture('outline-light-narrow'); await button('收起文档目录').click();

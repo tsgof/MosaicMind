@@ -27,7 +27,9 @@ export interface FieldPaint {
   selection: { x: number; y: number; width: number; height: number }[];
   caret?: { x: number; y: number; height: number };
   lines?: { text: string; x: number; y: number }[];
+  composition?: FieldPaint['selection'];
 }
+export interface FieldComposition { from: number; length: number }
 
 export type NativeField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -84,7 +86,7 @@ export function readFieldStyle(input: NativeField): FieldStyle {
 }
 
 /** A short, single-line mirror reuses native shaping, alignment and bidi selection rectangles. */
-export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, style: FieldStyle): FieldPaint {
+export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, style: FieldStyle, composing?: FieldComposition | null): FieldPaint {
   const placeholder = !input.value;
   const text = fieldDisplayText(input) || input.placeholder;
   const clip = {
@@ -137,5 +139,14 @@ export function measureField(input: HTMLInputElement, mirror: HTMLSpanElement, s
     caret = { x: clip.x + ((rect.width || rect.height ? rect.left : line.lastElementChild!.getBoundingClientRect().left) - origin.left) / scale - input.scrollLeft,
       y: top + (rect.height ? (rect.top - origin.top) / scale : 0), height: rect.height / scale || lineHeight };
   }
-  return { text, placeholder, ready: true, x, y, clip, selection, ...(caret ? { caret } : {}) };
+  const composition: FieldPaint['selection'] = [];
+  if (composing && !placeholder) {
+    range.setStart(source, Math.min(text.length, composing.from));
+    range.setEnd(source, Math.min(text.length, composing.from + composing.length));
+    for (const rect of range.getClientRects()) composition.push({
+      x: clip.x + (rect.left - origin.left) / scale - input.scrollLeft,
+      y: top + (rect.top - origin.top) / scale, width: rect.width / scale, height: rect.height / scale,
+    });
+  }
+  return { text, placeholder, ready: true, x, y, clip, selection, composition, ...(caret ? { caret } : {}) };
 }

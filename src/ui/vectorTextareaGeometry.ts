@@ -1,7 +1,7 @@
-import type { FieldPaint, FieldStyle } from './vectorFieldGeometry';
+import type { FieldComposition, FieldPaint, FieldStyle } from './vectorFieldGeometry';
 
 /** Browser wrapping, with binary offset searches for visible lines, never per-codepoint layout. */
-export function measureTextarea(input: HTMLTextAreaElement, mirror: HTMLSpanElement, style: FieldStyle): FieldPaint {
+export function measureTextarea(input: HTMLTextAreaElement, mirror: HTMLSpanElement, style: FieldStyle, composing?: FieldComposition | null): FieldPaint {
   const text = input.value || input.placeholder;
   const clip = {
     x: style.borderLeft + style.paddingLeft, y: style.borderTop + style.paddingTop,
@@ -90,5 +90,17 @@ export function measureTextarea(input: HTMLTextAreaElement, mirror: HTMLSpanElem
     } else caret = { x: clip.x + (rect.left - origin.left) / scale - input.scrollLeft,
       y: clip.y + (rect.top - origin.top) / scale - input.scrollTop, height: rect.height / scale };
   }
-  return { ...empty, ready: true, lines, selection, ...(caret ? { caret } : {}) };
+  const composition: FieldPaint['selection'] = [];
+  if (composing && input.value) {
+    // A trailing empty-line caret can replace this disposable mirror's Text.
+    const current = block.lastChild as Text;
+    range.setStart(current, Math.min(text.length, composing.from));
+    range.setEnd(current, Math.min(text.length, composing.from + composing.length));
+    for (const rect of range.getClientRects()) {
+      if (rect.bottom <= visibleTop || rect.top >= visibleBottom) continue;
+      composition.push({ x: clip.x + (rect.left - origin.left) / scale - input.scrollLeft,
+        y: clip.y + (rect.top - origin.top) / scale - input.scrollTop, width: rect.width / scale, height: rect.height / scale });
+    }
+  }
+  return { ...empty, ready: true, lines, selection, composition, ...(caret ? { caret } : {}) };
 }

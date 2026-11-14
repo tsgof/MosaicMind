@@ -2,7 +2,7 @@
 
 普通文本、搜索、URL、tel、密码及textarea沿原生input/textarea选区，以既有不可见镜像的collapsed Range定位SVG光标。空行/末尾换行借镜像零宽标记取行盒；不向原生字段赋值或改选区。密码仍只测掩码。SVG光标保留闪烁，位置变化重新起闪；blur/选择时移除。焦点环用SVG rect，继续响应原生focus-visible和系统高对比色。
 
-数字及email不公开selectionStart，保留它们原生光标；当前应用没有email入口。数字badInput、组合字形/下划线、滚动条、textarea resize仍在F1，未登记完成。未新增业务/AI/MCP接口、依赖或保存路径；共享字段在原handler和真实控件上绘制。
+数字及email不公开selectionStart，保留它们原生光标；当前应用没有email入口。数字badInput、滚动条、textarea resize及浏览器密码揭示图标仍在F1，未登记完成。组合态续迁移见下文。未新增业务/AI/MCP接口、依赖或保存路径；共享字段在原handler和真实控件上绘制。
 
 前端单独全量 **1213/1213、125文件**：`docs/audit/vector-field-chrome-full-tests.log`；类型/lint/构建通过：`vector-field-chrome-{typecheck,lint-final,build}.log`。新增真实浏览器专项 **17项、错误0**：`vector-ui-1794648880239/`，方向键/选区、原生caret-color与outline关闭、隐藏光标/焦点像素、空内容后再输入、末尾空行、长内容实际滚动、主题/高对比/150%窄屏和blur通过。截图已查看。
 
@@ -17,3 +17,17 @@
 光标、焦点层分别预先隐藏的破坏负例被各自原像素断言拒绝：`vector-field-caret-negative.log`、`vector-field-focus-negative.log`。桌面标题及最终窄屏/高对比截图已看图。100k p95为33ms；1MiB首开176ms、16个CM行/41个SVG字形节点。未以本批结果替代F1其他绘制或全产品验收。
 
 后续完整流程的间歇几何断言、同一原生input内原子查找和原门槛保留见[ReactFlow续验](vector-ui-flow.md)。
+
+## 字段组合态续迁移
+
+原先composition期间暂停SVG、恢复HTML字形的路径已替换：同一个input/textarea的原生transient value、原生选区和已缓存样式继续测量；SVG绘制预编辑字形、选择、光标和组合下划线。布局镜像不可编辑，既不写值也不接管键盘。连续新composition开始时取消旧结束帧，避免旧帧清掉新会话状态。密码仍只将掩码写入SVG、镜像和显示缓存，组合范围仅记录UTF-16起点/长度。
+
+`vector-field-composition-browser.mjs` 使用CDP原生组合输入，覆盖密码、多行和高对比，以及原生提交/撤销/同一实例和隐藏绘制层像素负例；另接入真实Repository笔记标题和隔离桌面。专项 `docs/audit/vector-ui-1794657530808/` **10项、错误0**，三个组合截图已查看。`vector-field-composition-negative.log` 在密码组合像素断言正确拒绝预先隐藏SVG的破坏负例。自动化输入不替代真人系统IME/读屏。
+
+本批最终单独全量前端 **1215/1215、126文件**（`vector-field-final-tests.log`），类型/lint/构建及两个生产Worker通过。独立Release **43项、错误0**：`docs/audit/vector-editors-desktop-20261114202734/`，核实PID37140、EXE/StartTime/appId及合成SQLite后验证，正常关闭`durable=true, forced=false`；标题组合截图已查看。数字无效中间值等仍须后续迁移，不归为系统边界。
+
+完整流程首次仍要求HTML组合字形的旧断言失败，现保留原生值、字体事件及原handler条件，改为额外要求SVG字形/下划线可见且原生字形透明，并未删除检查。新增真实标题组合流程让长预览先显示，继而暴露100k输入延迟：`vector-field-composition-full-browser-v2.log`、`vector-field-composition-editor-profile.log` 的p95达200.8/233ms。profile主要在CM原生选区及布局测量。`contain: layout style`不足（209.5ms），对父布局已分配尺寸的两窗格补`size`隔离后，同场景专项 `vector-ui-1794658391350/` 16项通过，p95 37.2ms、1MiB首开218ms。原50ms门槛、原测试顺序及标题组合检查全部保留，未将新增操作挪到性能测量之后。
+
+正文原功能专项 **350项**：`docs/audit/cherry-workbench-1794658749746/`。截图发现目录文字已更新、SVG当前项线仍停留旧行，补充共享frame的`aria-current`观察；专项改查实际SVG线的颜色/宽度，增加隐藏该线的像素负例。原目录布局破坏负例和新增marker破坏负例均被对应断言拒绝（`vector-field-outline{,-marker}-negative.log`），未放宽颜色/功能要求。完整SVG流程曾在隔离原生编译并行时被1MiB滚动200ms门槛拒绝（`vector-field-final-browser.log`），保留原门槛并另作空闲环境复验。
+
+最终单独完整生产Edge **252项、错误0**：`docs/audit/vector-ui-1794659368753/`（`vector-field-final-browser-isolated.log`）。未扩大超时、未放宽性能断言。字段/正文/目录截图已查看；未将本批结果扩大为全产品绘制完成。

@@ -37,7 +37,10 @@ export async function verifyVectorField(page, out, check) {
   await protocol.send('Input.imeSetComposition', { text: '中文', selectionStart: 2, selectionEnd: 2 });
   await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  check('browser IME composition retains native text through painting and font events', await input.inputValue() === '中文' && await field.getAttribute('data-composing') === 'true' && await input.evaluate(node => getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)'));
+  check('browser IME retains native text and SVG preedit through painting and font events', await input.inputValue() === '中文' && await field.getAttribute('data-composing') === 'true' && await input.evaluate(node => {
+    const paint = node.parentElement.querySelector('.vector-field-paint');
+    return getComputedStyle(node).webkitTextFillColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(paint).visibility === 'visible' && paint.textContent.includes('中文') && !!paint.querySelector('.vector-field-composition');
+  }));
   await page.screenshot({ path: path.join(out, '08-composing-title.png') });
   await protocol.send('Input.insertText', { text: '中文' });
   await page.waitForFunction(() => !document.querySelector('input[aria-label="笔记标题"]').parentElement.hasAttribute('data-composing'));

@@ -100,7 +100,10 @@ export async function verifyVectorForms(page, out, check) {
   await protocol.send('Input.imeSetComposition', { text: '多行中文', selectionStart: 4, selectionEnd: 4 });
   await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  check('multiline native IME remains visible and unchanged through font refresh', await text.inputValue() === '多行中文' && await text.locator('..').getAttribute('data-composing') === 'true' && await text.evaluate(node => getComputedStyle(node).webkitTextFillColor !== 'rgba(0, 0, 0, 0)'));
+  check('multiline native IME remains unchanged and SVG preedit survives font refresh', await text.inputValue() === '多行中文' && await text.locator('..').getAttribute('data-composing') === 'true' && await text.evaluate(node => {
+    const paint = node.parentElement.querySelector('.vector-field-paint');
+    return getComputedStyle(node).webkitTextFillColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(paint).visibility === 'visible' && paint.textContent.includes('多行中文') && !!paint.querySelector('.vector-field-composition');
+  }));
   await protocol.send('Input.insertText', { text: '多行中文' });
   await page.waitForFunction(() => document.querySelector('#vector-form-fixture textarea').parentElement.querySelector('.vector-field-paint text')?.textContent === '多行中文');
   check('multiline IME commit resumes SVG', true);

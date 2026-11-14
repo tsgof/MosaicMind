@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { verifyVectorComposition } from './vector-composition-browser.mjs';
+import { verifyVectorFieldComposition } from './vector-field-composition-browser.mjs';
 
 export async function verifyPersistentVectorEditors(page,out,check,{baseline=false}={}) {
   await page.evaluate(()=>window.mountPersistentVectorEditors());
@@ -10,6 +11,7 @@ export async function verifyPersistentVectorEditors(page,out,check,{baseline=fal
   const started=Date.now();await listItem('SVG 100k').click();
   const editor=host.locator('.cm-content');
   await editor.waitFor();
+  await verifyVectorFieldComposition(page,host.getByRole('textbox',{name:'笔记标题',exact:true}),out,check,'title');
   const paint=host.locator('.cm-editor > .vector-document-paint');
   if(!baseline) await page.waitForFunction(()=>document.querySelector('#vector-editor-fixture .cm-editor > svg')?.textContent.includes('SVG source'));
   const open100kMs=Date.now()-started;

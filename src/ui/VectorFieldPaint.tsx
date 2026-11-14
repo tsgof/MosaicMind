@@ -31,6 +31,7 @@ export function VectorFieldPaint({ paint, style }: { paint: FieldPaint | undefin
             {(paint.lines ?? [paint]).map((line, index) => <text key={index} x={line.x} y={line.y} fill={paint.placeholder ? style.placeholder : 'currentColor'} opacity={paint.placeholder ? style.placeholderOpacity : 1} xmlSpace="preserve">{line.text}</text>)}
             {paint.selection.length > 0 && (paint.lines ?? [paint]).map((line, index) => <text key={index} x={line.x} y={line.y} className="vector-field-selected-text" clipPath={`url(#${selectedId})`} xmlSpace="preserve">{line.text}</text>)}
             {paint.caret && <rect key={`${paint.caret.x},${paint.caret.y}`} className="vector-field-caret" x={paint.caret.x} y={paint.caret.y} width={1} height={paint.caret.height} />}
+            {paint.composition?.map((rect, index) => <path key={index} className="vector-field-composition" d={`M${rect.x},${rect.y + rect.height}h${rect.width}`} />)}
           </g>
         </svg>
       )}

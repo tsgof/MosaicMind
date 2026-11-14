@@ -165,7 +165,7 @@ export function attachVectorFrame(node: HTMLElement, kind: 'button' | 'box') {
     const attributes = new MutationObserver(schedule);
     attributes.observe(node, {
       attributes: true,
-      attributeFilter: ['class', 'style', 'disabled', 'aria-pressed', 'aria-selected', 'aria-expanded'],
+      attributeFilter: ['class', 'style', 'disabled', 'aria-pressed', 'aria-selected', 'aria-expanded', 'aria-current'],
     });
     const unobserve = observeVectorLayout(schedule);
     paint();

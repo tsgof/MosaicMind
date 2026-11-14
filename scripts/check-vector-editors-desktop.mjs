@@ -1,5 +1,6 @@
 import { verifyVectorFlowDesktop } from './vector-flow-desktop.mjs';
 import { verifyNativeVectorEditorDesktop } from './vector-native-editor-desktop.mjs';
+import { verifyVectorFieldComposition } from './vector-field-composition-browser.mjs';
 // Fresh, independently identified desktop app only. All writes use the real UI.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,6 +33,7 @@ try {
   if(!await title.count()) await page.getByRole('button',{name:'新建笔记',exact:true}).last().click();
   await title.fill('隔离 SVG 正文');
   await verifyVectorFieldChrome(page,title,m.out,check,'title');
+  await verifyVectorFieldComposition(page,title,m.out,check,'desktop-title');
   await page.getByRole('button',{name:'设置',exact:true}).click();
   await page.getByRole('dialog',{name:'工作台设置'}).getByRole('combobox').first().selectOption('standard');
   await page.getByRole('button',{name:'关闭设置',exact:true}).click();

@@ -231,6 +231,10 @@
 
 .markdown-source { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 
+/* Native input/selection measurements stay inside their pane after the other
+ * pane has finished laying out a long preview. No paint clipping is added. */
+.markdown-source, .markdown-preview-pane { contain: layout style size; }
+
 .markdown-source .cm-native-input { display: flex; flex-direction: column; }
 
 .cm-native-input:not(.cm-native-live) .cm-scroller { display: none !important; }
