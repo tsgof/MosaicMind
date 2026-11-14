@@ -12,6 +12,7 @@ type SaveStatus = 'saved' | 'dirty' | 'saving' | 'error';
 export function createSaveCoordinator(repository: NoteRepository, options: {
   session(): DocumentSession | null;
   invalid(): boolean;
+  invalidDocument?(): boolean;
   status(status: SaveStatus): void;
   committed(note: Note, status: SaveStatus): void;
   failed(error: unknown): void;
@@ -62,7 +63,9 @@ export function createSaveCoordinator(repository: NoteRepository, options: {
           session.historyRestore = undefined;
           pending = null;
           pendingAuthority = undefined;
-          options.committed(note, options.invalid() ? 'error' : session.localVersion === session.committedVersion ? 'saved' : 'dirty');
+          // A native preedit blocks the next save, but does not invalidate an
+          // already confirmed fixed snapshot. Keep its transient status dirty.
+          options.committed(note, options.invalid() ? session.composing && !options.invalidDocument?.() ? 'dirty' : 'error' : session.localVersion === session.committedVersion ? 'saved' : 'dirty');
         } catch (error) {
           if (!current()) return false;
           conflict = error instanceof RepositoryError && error.kind === 'conflict';

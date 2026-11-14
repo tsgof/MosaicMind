@@ -8,7 +8,7 @@ export function createDocumentPaint() {
   return layer;
 }
 
-export function paintDocumentLines(layer: SVGSVGElement, lines: readonly DocumentLine[]) {
+export function paintDocumentLines(layer: SVGSVGElement | SVGGElement, lines: readonly DocumentLine[]) {
   // Keep unchanged glyph runs intact. Replacing the complete layer on every
   // keystroke needlessly reshapes all visible lines and invalidates layout.
   lines.forEach((line, index) => {

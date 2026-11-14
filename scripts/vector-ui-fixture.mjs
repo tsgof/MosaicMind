@@ -37,6 +37,7 @@ await store.getState().setProjectId(null);
 const mindmaps = new MindmapWorkspace(new MemoryMindmaps());
 window.vectorAcceptance = {store, mindmaps};
 const shell=createRoot(document.getElementById('root'));shell.render(<App store={store} mindmaps={mindmaps}/>);
-window.unmountVectorShell=()=>{store.getState().dispose();shell.unmount();};
+let shellUnmounted=false;
+window.unmountVectorShell=()=>{if(shellUnmounted)return;shellUnmounted=true;store.getState().dispose();shell.unmount();};
 `);
 }

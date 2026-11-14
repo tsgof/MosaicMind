@@ -42,6 +42,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     const coordinator = createSaveCoordinator(repository, {
       session: () => get().session,
       invalid: () => get().editorInvalid || !!get().session?.composing,
+      invalidDocument: () => get().editorInvalid,
       recovery: recovery ?? undefined,
       status: saveStatus => set({ saveStatus }),
       committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null,

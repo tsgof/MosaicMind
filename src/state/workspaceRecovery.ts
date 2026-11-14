@@ -42,7 +42,11 @@ setComposition: composing => {
         session.composing = composing;
         set({ session });
         if (composing) coordinator.cancel();
-        else { recovery?.changed(session); if (session.localVersion !== session.committedVersion) coordinator.schedule(); }
+        else {
+          recovery?.changed(session);
+          if (session.localVersion !== session.committedVersion) coordinator.schedule();
+          else if (get().saveStatus === 'dirty' && !get().editorInvalid && !coordinator.hasConflict() && !session.recoveryHold) set({ saveStatus: 'saved' });
+        }
       },
 restoreDraft: async (sessionId, copy) => {
         if (!recovery || get().busy || get().closing || get().session?.composing) return;

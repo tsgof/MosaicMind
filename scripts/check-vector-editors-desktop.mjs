@@ -1,4 +1,5 @@
 import { verifyVectorFlowDesktop } from './vector-flow-desktop.mjs';
+import { verifyNativeVectorEditorDesktop } from './vector-native-editor-desktop.mjs';
 // Fresh, independently identified desktop app only. All writes use the real UI.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -60,6 +61,7 @@ try {
   await page.getByRole('button',{name:'阅读预览',exact:true}).click();
   check('desktop mode switch retains original EditorView',await editor.evaluate(node=>node===window.vectorDesktopWitness));
   await page.screenshot({path:path.join(m.out,'desktop-source-svg.png')});
+  await verifyNativeVectorEditorDesktop(page,m.out,check);
   if(process.argv.includes('--dates')) await verifyVectorDatesDesktop(page,m.out,check);
   await verifyVectorGraphDesktop(page,m.out,check);
   await verifyVectorFlowDesktop(page,m.out,check);

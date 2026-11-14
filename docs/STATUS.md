@@ -15,7 +15,7 @@
 
 ## 最新验证与限制
 
-- 2026-11-14 SVG迁移：知识图谱与画布节点/手柄/控件/框选接SVG，复用固定Sigma相机/Graphology/ReactFlow。前端 **1213/1213**、完整生产Edge **224项/错误0**、最新隔离Release **33项**通过；类型/lint/构建/两个Worker通过，正文100k p95 33.2ms。修复日期历史重载、画布选区循环与锁定适配。**全产品迁移未完成**，兼容正文/composition、白板及CSS仍待做。[图谱证据](verification/vector-ui-graph.md)、[画布证据](verification/vector-ui-flow.md)及[剩余台账](verification/vector-ui-remaining.md)记录范围/失败与人工待验。
+- 2026-11-14 SVG迁移：知识图谱/画布及同一兼容textarea正文、选择、光标和预编辑下划线接SVG。前端 **1215/1215**、完整生产Edge **240项/错误0**、最新隔离Release **40项**通过；类型/lint/构建/两个Worker通过，兼容100k输入p95 33.1ms，1MiB单段首开1273ms/输入p95 112.9ms。修复日期历史重载、画布选区循环/锁定，以及回执在composition期间返回导致的状态误报。**全产品迁移未完成**，标准/旧正文composition、白板及CSS仍待做。[兼容正文](verification/vector-ui-native-body.md)、[图谱](verification/vector-ui-graph.md)、[画布](verification/vector-ui-flow.md)及[剩余台账](verification/vector-ui-remaining.md)记录范围/失败与人工待验。
 
 较早轮次的原始结论、失败与验证入口见[2026-11验证明细](verification/status-validation-2026-11.md)。
 

@@ -1,4 +1,5 @@
 import { verifyVectorFlow } from './vector-flow-browser.mjs';
+import { verifyNativeVectorEditor } from './vector-native-editor-browser.mjs';
 import { writeVectorUIFixture } from './vector-ui-fixture.mjs';
 import { verifyVectorButtonFrames } from './vector-button-frame-browser.mjs';
 import { verifyVectorBoxes } from './vector-box-browser.mjs';
@@ -62,7 +63,9 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('http://127.0.0.1:19883/' + path.relative(process.cwd(), path.join(out, 'index.html')).replaceAll('\\', '/'), { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: '设置', exact: true }).waitFor();
-  if(process.argv.includes('--flow-only')) {
+  if(process.argv.includes('--native-editor-only')) {
+    await verifyNativeVectorEditor(page,out,check);
+  } else if(process.argv.includes('--flow-only')) {
     await verifyVectorFlow(page,out,check);
   } else if(process.argv.includes('--graph-only')) {
     await verifyVectorGraph(page,out,check);
@@ -217,6 +220,7 @@ try {
   await verifyVectorDates(page, out, check);
   await verifyVectorDocuments(page, out, check);
   await verifyPersistentVectorEditors(page,out,check);
+  await verifyNativeVectorEditor(page,out,check);
   await verifyVectorGraph(page,out,check);
   await verifyVectorFlow(page,out,check);
   }
