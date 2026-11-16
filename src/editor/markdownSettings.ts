@@ -19,6 +19,7 @@ export const appearanceSchema = z.object({
   indentSize: z.number().int().min(1).max(8).catch(2),
   indentSpaces: z.boolean().catch(true),
   codeLineNumbers: z.boolean().catch(false),
+  quickNavigation: z.boolean().catch(true),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),

@@ -38,6 +38,8 @@ WIRED.update({f'settings.reading_enhancement.{key}': 'markdown_reading_enhanceme
 
 WIRED.update({f'whiteboard.{key}': 'whiteboards_v1' for key in ['list','state','read','create','open','rename','edit','add','update','remove','save','close','delete','restore','undo','redo','import','export','task_get','task_cancel','task_retry']})
 
+WIRED.update({f'note.navigation.{key}': 'markdown_navigation_v1' for key in ['query', 'locate', 'create', 'update', 'delete']})
+
 def inventory():
     rows = []
     for prefix, source, domain, scope, stage, actions in GROUPS:
@@ -62,6 +64,18 @@ def inventory():
                     'SDK/minimal 隔离 stdio 子集；Codex/Harness 此动作矩阵未齐') + '；见 docs/mcp/verification.md') if tool else '未完成此动作的跨进程 MCP 验收',
                 status='partial' if tool else 'adapter_only' if adapter else 'missing',
                 gap=('阶段 1 门槛未齐：完整模型会话、跨用户/远程、人工读屏及长期资源归因仍待验；非全功能完成' if tool else '缺统一 schema、授权与正式传输接入'), stage=str(stage)))
+            if prefix == 'note.navigation':
+                rows[-1].update(inputSchema='src/application/navigationHandler.ts:navigationInput', outputSchema='src/application/navigationHandler.ts:navigationOutput',
+                    permission='当前项目/对象 read+draft_read；定位与书签写入另需 edit；原生重查归属/revision',
+                    confirmation='显式定位才滚动；书签重新绑定须指定当前快照 entryId；IME保护',
+                    session='仅当前活动 Markdown/挂载编辑器；noteId/sessionId/localVersion/sourceHash 固定快照',
+                    async_cancel_retry='提交前可取消；短原生事务进入后不假回滚；未知结果按原operationId/参数核对持久回执',
+                    concurrency_undo='书签version与note revision CAS；原文/上下文校验；元数据不进入正文撤销',
+                    mcpTool='markdown_navigation_v1' if key != 'visibility' else '未接入',
+                    tests='src/editor/quickNavigation.test.ts；src/application/navigationHandler.test.ts；src-tauri/src/navigation_tests.rs；scripts/check-quick-navigation.mjs',
+                    hostEvidence='见 docs/verification/quick-navigation.md；浏览器、隔离桌面、真实模型会话分别记录',
+                    status='partial' if key != 'visibility' else 'missing',
+                    gap='真实模型/真人IME/读屏未齐；查询48项分页，书签最多256条。' if key != 'visibility' else '窗口显示设置尚无独立授权工具；替代入口：编辑器外观→左侧快速导航；验收人：用户；复查条件：窗口设置授权契约完成。')
             if prefix == 'note.toc':
                 symbol = 'markdownTocQueryTool' if key == 'query' else 'markdownTocTool'
                 rows[-1].update(tests='src/editor/cherry/markdownToc.test.tsx；scripts/check-markdown-toc.mjs；scripts/check-markdown-outline.mjs',

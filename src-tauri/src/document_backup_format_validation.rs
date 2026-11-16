@@ -100,6 +100,7 @@ pub fn content(raw: &str) -> Result<Value, String> {
     Ok(v)
 }
 pub fn validate(v: &Value) -> Result<(), String> {
+    if v["version"] == 5 { return crate::navigation_backup::validate(v); }
     if v["version"] == 4 { return crate::whiteboard_backup::validate(v); }
     if v["version"] == 3 {
         return crate::document_backup_mindmap::validate(v);

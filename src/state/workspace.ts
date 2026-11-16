@@ -92,6 +92,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
     };
 
     return {
+      ...(repository.navigation ? { navigationRepository: repository.navigation } : {}),
       documentOrigin: id => repository.documentOrigin(id),
       recentNotes: [], recentError: null, copyTask: null, assetImportPending: null,
       flushAssetImports: async () => { try { await get().assetImportPending; return true; } catch { return false; } },

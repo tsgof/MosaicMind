@@ -19,6 +19,7 @@ fn v3_mixed_roundtrip_history_background_mapping_idempotency_and_reopen() {
         base(&p).await;
         let original = seed_map(&p).await;
         let mut v = snapshot(&p).await.unwrap();
+        v["tables"].as_object_mut().unwrap().remove("navigation_bookmarks");
         // Keep this a real legacy v3 package even though current snapshots are v4.
         v["version"] = json!(3);
         for (table, _) in crate::whiteboard_backup::TABLES { v["tables"].as_object_mut().unwrap().remove(*table); }

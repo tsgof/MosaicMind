@@ -100,7 +100,7 @@ fn summary(id: &str, job: &Job) -> Value {
             })
             .count()
     });
-    json!({"id":id,"phase":job.phase,"format":if job.snapshot["legacy"]==true{"v1 旧笔记"}else if job.snapshot["version"]==4{"v4 笔记、导图与白板资源包"}else if job.snapshot["version"]==3{"v3 笔记与导图资源包"}else{"v2 文档资源包"},"createdAt":job.snapshot["createdAt"],"whiteboards":count("whiteboard_documents"),"whiteboardHistory":count("whiteboard_versions"),"mindmaps":count("mindmap_documents"),"mindmapHistory":count("mindmap_versions"),"backgrounds":maps::backgrounds(&job.snapshot),"notes":count("notes"),"history":count("note_versions"),"resources":count("asset_records"),"trash":rows(&job.snapshot,"notes").map_or(0,|a|a.iter().filter(|r|!r["deleted_at"].is_null()).count()),"bytes":bytes,"records":count("notes")+count("note_versions"),"external":external,"legacy":job.snapshot["legacy"],"packageHash":job.package_hash,"mapping":job.mapping,"result":job.result})
+    json!({"id":id,"phase":job.phase,"format":if job.snapshot["legacy"]==true{"v1 旧笔记"}else if job.snapshot["version"]==5{"v5 文档、白板与书签资源包"}else if job.snapshot["version"]==4{"v4 笔记、导图与白板资源包"}else if job.snapshot["version"]==3{"v3 笔记与导图资源包"}else{"v2 文档资源包"},"createdAt":job.snapshot["createdAt"],"bookmarks":count("navigation_bookmarks"),"whiteboards":count("whiteboard_documents"),"whiteboardHistory":count("whiteboard_versions"),"mindmaps":count("mindmap_documents"),"mindmapHistory":count("mindmap_versions"),"backgrounds":maps::backgrounds(&job.snapshot),"notes":count("notes"),"history":count("note_versions"),"resources":count("asset_records"),"trash":rows(&job.snapshot,"notes").map_or(0,|a|a.iter().filter(|r|!r["deleted_at"].is_null()).count()),"bytes":bytes,"records":count("notes")+count("note_versions"),"external":external,"legacy":job.snapshot["legacy"],"packageHash":job.package_hash,"mapping":job.mapping,"result":job.result})
 }
 pub(crate) async fn snapshot(p: &SqlitePool) -> Result<Value, String> {
     let mut tx = p.begin().await.map_err(err)?;
@@ -115,6 +115,7 @@ pub(crate) async fn snapshot(p: &SqlitePool) -> Result<Value, String> {
         .map_err(err)?;
     let mut v = maps::new_snapshot(&now);
     crate::whiteboard_backup::extend(&mut v);
+    crate::navigation_backup::extend(&mut v);
     let mut budget = 0usize;
     for (table, columns) in maps::tables(&v).iter().filter(|(t, _)| *t != "bindings") {
         let filter=match *table{
@@ -200,7 +201,7 @@ async fn plan(p: &SqlitePool, root: &Path, id: &str, v: &Value) -> Result<(Value
         }
     }
     maps::plan(v, id, &mut mapping)?;
-    if v["version"] == 4 { mapping["whiteboard_bindings"]=json!({});for r in rows(v,"whiteboard_resources")?{let key=format!("{}:{}",s(r,"document_id")?,s(r,"id")?);mapping["whiteboard_bindings"][&key]=json!(uuid(id,"whiteboard_bindings",&key));} }
+    if v["version"].as_u64().is_some_and(|n|n>=4) { mapping["whiteboard_bindings"]=json!({});for r in rows(v,"whiteboard_resources")?{let key=format!("{}:{}",s(r,"document_id")?,s(r,"id")?);mapping["whiteboard_bindings"][&key]=json!(uuid(id,"whiteboard_bindings",&key));} }
     mapping["bindings"] = json!({});
     for b in rows(v, "bindings")? {
         let key = format!("{}:{}", s(b, "note_id")?, s(b, "id")?);
@@ -292,7 +293,7 @@ fn selected(file: &mut File) -> Result<(Value, String), String> {
     let mut magic = [0; 8];
     file.read_exact(&mut magic).map_err(err)?;
     file.seek(SeekFrom::Start(0)).map_err(err)?;
-    if &magic == fmt::MAGIC || &magic == fmt::MAGIC_V3 || &magic == fmt::MAGIC_V4 {
+    if &magic == fmt::MAGIC || &magic == fmt::MAGIC_V3 || &magic == fmt::MAGIC_V4 || &magic == fmt::MAGIC_V5 {
         fmt::verify_archive(file)
     } else {
         legacy(file)

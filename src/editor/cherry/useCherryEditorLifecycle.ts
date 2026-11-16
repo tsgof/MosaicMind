@@ -3,6 +3,7 @@ import { defaultKeymap,historyKeymap,insertNewlineAndIndent,redoDepth,undoDepth 
 import { deleteMarkupBackward,markdown,markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle,indentUnit,syntaxHighlighting } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
+import { quickTargetHighlight } from './quickTargetHighlight';
 import { drawSelection,EditorView,highlightActiveLine,keymap,lineNumbers,type KeyBinding } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { cherryInsertNewlineContinueMarkup } from '@mosaicmind/cherry-editor/markdown-enter';
@@ -70,7 +71,7 @@ useEffect(() => {
       changed: draft => store.getState().acceptEditorUpdate(draft),
       failed: () => store.getState().reportEditorError(),
       extensions: [
-        drawSelection(), highlightActiveLine(),
+        drawSelection(), highlightActiveLine(), quickTargetHighlight,
         displayConfig.current.of(lineNumbers()),
         markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
           { tag: tags.heading, color: 'var(--accent)', fontWeight: 'bold' },

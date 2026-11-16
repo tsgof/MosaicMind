@@ -1,17 +1,21 @@
 import type { EditorView } from '@codemirror/view';
 
-export function revealSourceSelection(input: HTMLTextAreaElement, view: EditorView) {
+export function nativeCaretGeometry(input: HTMLTextAreaElement, position = input.selectionStart) {
       // A mirror preserves textarea wrapping when revealing search/TOC targets.
       const mirror = document.createElement('div'), style = input.ownerDocument.defaultView!.getComputedStyle(input);
       for (const property of ['font', 'line-height', 'padding', 'border', 'box-sizing', 'tab-size', 'overflow-wrap', 'word-break']) mirror.style.setProperty(property, style.getPropertyValue(property));
       Object.assign(mirror.style, { position: 'fixed', visibility: 'hidden', width: `${input.clientWidth}px`, whiteSpace: input.wrap === 'off' ? 'pre' : 'pre-wrap' });
-      mirror.textContent = input.value.slice(0, view.state.selection.main.head);
+      mirror.textContent = input.value.slice(0, position);
       const caret = document.createElement('span'); caret.textContent = '\u200b'; mirror.append(caret);
       input.ownerDocument.body.append(mirror);
-      const top = caret.offsetTop, lineHeight = parseFloat(style.lineHeight) || 24;
-      if (top < input.scrollTop || top + lineHeight > input.scrollTop + input.clientHeight) input.scrollTop = Math.max(0, top - input.clientHeight / 2);
-      if (input.wrap === 'off') input.scrollLeft = Math.max(0, caret.offsetLeft - input.clientWidth / 2);
+      const geometry = { top: caret.offsetTop, left: caret.offsetLeft, lineHeight: parseFloat(style.lineHeight) || 24 };
       mirror.remove();
+      return geometry;
+}
+export function revealSourceSelection(input: HTMLTextAreaElement, view: EditorView) {
+      const { top, left, lineHeight } = nativeCaretGeometry(input, view.state.selection.main.head);
+      if (top < input.scrollTop || top + lineHeight > input.scrollTop + input.clientHeight) input.scrollTop = Math.max(0, top - input.clientHeight / 2);
+      if (input.wrap === 'off') input.scrollLeft = Math.max(0, left - input.clientWidth / 2);
 }
 
 export function revealLiveSelection(input: HTMLTextAreaElement, view: EditorView, from: number, blockTop: number) {

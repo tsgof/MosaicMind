@@ -41,7 +41,7 @@ fn whiteboard_v4_backup_preserves_versions_images_ids_and_original_notes_maps(){
  {"id":"image","type":"image","points":[[300,100],[400,200]],"url":format!("mosaicmind-resource://{image}")}
  ]);save(&p,&d,1,"save","40000000-0000-4000-8000-000000000008").await.unwrap();
  save(&p,&d,2,"trash","40000000-0000-4000-8000-000000000009").await.unwrap();
- let mut v=snapshot(&p).await.unwrap();check_all(&mut v);assert_eq!(v["version"],4);fmt::validate(&v).unwrap();
+ let mut v=snapshot(&p).await.unwrap();v["version"]=json!(4);v["tables"].as_object_mut().unwrap().remove("navigation_bookmarks");check_all(&mut v);assert_eq!(v["version"],4);fmt::validate(&v).unwrap();
  let archive_path=root.join("boards.mmbk");archive(&archive_path,&v,None,&root.join("assets"),&AtomicBool::new(false)).unwrap();assert_eq!(&fs::read(&archive_path).unwrap()[..8],fmt::MAGIC_V4);
  let(decoded,_)=selected(&mut open(&archive_path).unwrap()).unwrap();assert_eq!(decoded,v);
  let dest_root=root.join("target");fs::create_dir(&dest_root).unwrap();let dest=database(&dest_root).await;let req=intent(&dest,&dest_root,&v).await;

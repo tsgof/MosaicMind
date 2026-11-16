@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
-import { validMapping } from '../markdownDerived';
+import { validMapping, type OutlineEntry } from '../markdownDerived';
 import { nativeMarkdownElement } from '../markdownInputFocus';
 import { previewLocations } from '../markdownScroll';
 import type { WorkspaceStore } from '../../state/workspace';
 
 /** Observe current source selection / visible heading without dispatching edits,
  * stealing focus, or scrolling the document when the active item changes. */
-export function useMarkdownOutline({ analysis, mode, view, pane, store, compatibleInput }: {
+export function useMarkdownOutline({ analysis, mode, view, pane, store, compatibleInput, navigationEntries, owner }: {
   analysis: MarkdownParseResult | null; mode: 'source' | 'split' | 'live' | 'preview';
   view: RefObject<EditorView | null>; pane: RefObject<HTMLDivElement | null>; store: WorkspaceStore; compatibleInput: boolean;
+  navigationEntries?: OutlineEntry[]; owner?: { current: 'source' | 'preview' };
 }) {
   const [active, setActive] = useState<string | null>(null);
   const previous = useRef<MarkdownParseResult | null>(null);
@@ -18,9 +19,9 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
   if (analysis) previous.current = analysis;
   const current = previous.current?.noteId === session?.noteId ? previous.current : null;
   useEffect(() => {
-    const editor = view.current, preview = pane.current, entries = analysis?.analysis.derived?.outline;
+    const editor = view.current, preview = pane.current, entries = navigationEntries ?? analysis?.analysis.derived?.outline;
     if (!editor || !preview || !entries?.length) return;
-    let frame = 0, side: 'source' | 'preview' | 'selection' = mode === 'preview' ? 'preview' : 'selection';
+    let frame = 0, side: 'source' | 'preview' | 'selection' = mode === 'preview' || mode === 'split' && owner?.current === 'preview' ? 'preview' : 'selection';
     let followingSelection = false;
     let mirror: HTMLDivElement | null = null, mirrorSignature = '';
     const markers: HTMLSpanElement[] = [];
@@ -75,13 +76,15 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
       setActive(key);
     };
     const queue = (next: typeof side) => { side = next; cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
-    const sourceScroll = (event: Event) => { if (mode !== 'preview' && (event.target === editor.scrollDOM || event.target === nativeMarkdownElement(editor))) queue(followingSelection ? 'selection' : 'source'); };
-    const previewScroll = () => { if (mode === 'preview' || mode === 'split') queue('preview'); };
-    const selection = () => { if (mode !== 'preview') { followingSelection = true; queue('selection'); } };
-    const userScroll = () => { followingSelection = false; };
+    const sourceScroll = (event: Event) => { if (mode !== 'preview' && (!owner || owner.current === 'source') && (event.target === editor.scrollDOM || event.target === nativeMarkdownElement(editor))) queue(followingSelection ? 'selection' : 'source'); };
+    const previewScroll = () => { if ((mode === 'preview' || mode === 'split') && (!owner || mode === 'preview' || owner.current === 'preview')) queue('preview'); };
+    const selection = () => { if (mode !== 'preview') { if (owner) owner.current = 'source'; followingSelection = true; queue('selection'); } };
+    const userScroll = () => { followingSelection = false; if (owner) owner.current = 'source'; };
+    const userPreview = () => { if (owner) owner.current = 'preview'; followingSelection = false; queue('preview'); };
     editor.dom.addEventListener('scroll', sourceScroll, true); editor.dom.addEventListener('markdown-outline-selection', selection);
     preview.addEventListener('scroll', previewScroll);
     for (const event of ['wheel', 'pointerdown', 'keydown']) editor.dom.addEventListener(event, userScroll, true);
+    for (const event of ['wheel', 'pointerdown', 'keydown']) preview.addEventListener(event, userPreview, true);
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => queue(side));
     resize?.observe(preview); resize?.observe(editor.dom);
     queue(side);
@@ -89,7 +92,8 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
       cancelAnimationFrame(frame); mirror?.remove(); resize?.disconnect();
       editor.dom.removeEventListener('scroll', sourceScroll, true); editor.dom.removeEventListener('markdown-outline-selection', selection); preview.removeEventListener('scroll', previewScroll);
       for (const event of ['wheel', 'pointerdown', 'keydown']) editor.dom.removeEventListener(event, userScroll, true);
+      for (const event of ['wheel', 'pointerdown', 'keydown']) preview.removeEventListener(event, userPreview, true);
     };
-  }, [analysis, mode, view, pane, store, compatibleInput]);
+  }, [analysis, mode, view, pane, store, compatibleInput, navigationEntries, owner]);
   return { active, entries: current?.analysis.derived?.outline ?? [] };
 }

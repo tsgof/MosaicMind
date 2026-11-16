@@ -1,3 +1,4 @@
+import { createNavigationTool, navigationTool } from './navigationTool';
 import { createWhiteboardTool, type BoardGrant } from '../whiteboard/tool';
 import type { WhiteboardWorkspace } from '../whiteboard/workspace';
 import type { PrincipalProfile, OperationCapacity } from './operationRepository';
@@ -59,7 +60,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
           return store.getState().enabled ? client?.whiteboards ?? null : null;
         }) : undefined;
         if (boardTool) boardTools.set(clientId, boardTool);
-        sessions.set(clientId, createMcpSession(service, { ...(boardTool ? { whiteboards: boardTool } : {}), markdownFormatting: true, backdrop: { authorize: () => {
+        sessions.set(clientId, createMcpSession(service, { navigation: createNavigationTool(workspace, () => store.getState().enabled ? store.getState().clients.find(c => c.id === clientId && c.connected)?.grant ?? null : null), ...(boardTool ? { whiteboards: boardTool } : {}), markdownFormatting: true, backdrop: { authorize: () => {
           const client = store.getState().clients.find(c => c.id === clientId && c.connected);
           return store.getState().enabled && client?.backdrop && client.grant?.principalId && client.grant.generation ? { principalId: client.grant.principalId, generation: client.grant.generation } : null;
         } }, textAppearance: { authorize: () => {
@@ -82,7 +83,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
           if (result && typeof result === 'object' && 'structuredContent' in result) {
             const output = result.structuredContent as { state: string; operationId: string | null };
             const params = payload && typeof payload === 'object' && 'params' in payload ? payload.params : null;
-            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
+            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
             store.setState(s => ({ audit: [...s.audit.slice(-99), { clientId, action, operationId: output.operationId, state: output.state, time: new Date().toISOString() }] }));
           }
         }

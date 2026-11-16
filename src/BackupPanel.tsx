@@ -96,11 +96,12 @@ export function BackupPanel({
             {summary.whiteboards ?? 0} 份白板 / 白板历史 {summary.whiteboardHistory ?? 0} 条 / {summary.notes}{' '}
             篇笔记（回收站 {summary.trash}） / {summary.mindmaps} 份导图 / 笔记历史 {summary.history} 条 / 导图历史{' '}
             {summary.mindmapHistory} 条 / {summary.resources} 个资源 / {summary.backgrounds} 份嵌入背景（含历史重复） /
-            逻辑字节 {summary.bytes.toLocaleString()}
+            书签 {summary.bookmarks ?? 0} 条 / 逻辑字节 {summary.bytes.toLocaleString()}
           </VectorCopy>
-          {!summary.format.startsWith('v3') && !summary.format.startsWith('v4') && (
+          {!summary.format.startsWith('v3') && !summary.format.startsWith('v4') && !summary.format.startsWith('v5') && (
             <VectorCopy as="p">此旧包不包含独立导图及其历史/背景；恢复不会补回包外数据。</VectorCopy>
           )}
+          {!summary.format.startsWith('v5') && <VectorCopy as="p">此旧包不含文档快速导航书签。</VectorCopy>}
           {summary.legacy && (
             <VectorCopy as="p">
               旧 v1 只有笔记和回收站；不含项目、整理、资源和历史。仅以当前正文建立历史基线，不声称找回原历史。

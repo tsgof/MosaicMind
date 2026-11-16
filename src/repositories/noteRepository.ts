@@ -5,8 +5,10 @@ import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import type { HistoryRestore } from '../domain/noteHistory';
 import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
 import type { OperationRecord, OperationRepository } from '../application/operationRepository';
+import type { NavigationRepository } from './navigationRepository';
 
 export interface NoteRepository {
+  readonly navigation?: NavigationRepository;
   readonly operations?: OperationRepository;
   inspectApplicationReceipt?(record: OperationRecord): Promise<{ noteId: string; revision: number } | null>;
   documentOrigin(id: string): Promise<DocumentOrigin | null>;

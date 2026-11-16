@@ -1,3 +1,5 @@
+import { navigationInput } from './navigationHandler';
+import { navigationDescriptor, type NavigationTool } from './navigationTool';
 import { z } from 'zod';
 import { boardDescriptor, boardToolInput, type WhiteboardTool } from '../whiteboard/tool';
 import { toolContent } from './mcpFrame';
@@ -38,13 +40,13 @@ const textHaloCallSchema = callSchema.extend({ name: z.literal('markdown_text_ha
 const enhancementCallSchema = callSchema.extend({ name: z.literal('markdown_reading_enhancement_v2') });
 const textAppearanceCallSchema = callSchema.extend({ name: z.literal('markdown_text_appearance_v1') });
 /** Deliberately pinned to the audited 2025-06-18 lifecycle; optional protocol tasks/resources are not advertised. */
-export function createMcpSession(service: Pick<ReturnType<typeof createApplicationService>, 'run'>, options: { whiteboards?: WhiteboardTool; markdownFormatting?: boolean; backdrop?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings }; textAppearance?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings } } = {}) {
+export function createMcpSession(service: Pick<ReturnType<typeof createApplicationService>, 'run'>, options: { navigation?: NavigationTool; whiteboards?: WhiteboardTool; markdownFormatting?: boolean; backdrop?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings }; textAppearance?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings } } = {}) {
   let closed = false;
   let phase: 'new' | 'initializing' | 'ready' = 'new';
   const inflight = new Map<string | number, AbortController>();
   const baseTools = Object.entries(commandRegistry).map(([name, entry]) => ({ name, description: entry.description,
     inputSchema: z.toJSONSchema(entry.input), outputSchema: { ...z.toJSONSchema(entry.output, { reused: 'ref' }), type: 'object' }, annotations: entry.annotations }));
-  const tools = [...baseTools, ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? [markdownFormatDescriptor(), markdownColorDescriptor(), markdownTableDescriptor(), markdownTableQueryDescriptor(), markdownImageDescriptor(), markdownImageQueryDescriptor(), markdownRichPasteDescriptor(), markdownTocDescriptor(), markdownTocQueryDescriptor()] : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
+  const tools = [...baseTools, ...(options.navigation ? [navigationDescriptor()] : []), ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? [markdownFormatDescriptor(), markdownColorDescriptor(), markdownTableDescriptor(), markdownTableQueryDescriptor(), markdownImageDescriptor(), markdownImageQueryDescriptor(), markdownRichPasteDescriptor(), markdownTocDescriptor(), markdownTocQueryDescriptor()] : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
   const handle = async (raw: unknown): Promise<unknown | null> => {
     const parsed = messageSchema.safeParse(raw);
     if (!parsed.success) return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
@@ -78,11 +80,16 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
       return ok({ tools });
     }
     if (m.method !== 'tools/call') return error(-32601, 'Method not found');
-    const call = z.union([callSchema, ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? [formatCallSchema, colorCallSchema, tableCallSchema, tableQueryCallSchema, imageCallSchema, imageQueryCallSchema, richPasteCallSchema, tocCallSchema, tocQueryCallSchema] : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : [])]).safeParse(m.params);
+    const call = z.union([callSchema, ...(options.navigation ? [callSchema.extend({ name: z.literal('markdown_navigation_v1') })] : []), ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? [formatCallSchema, colorCallSchema, tableCallSchema, tableQueryCallSchema, imageCallSchema, imageQueryCallSchema, richPasteCallSchema, tocCallSchema, tocQueryCallSchema] : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : [])]).safeParse(m.params);
     if (!call.success) return error(-32602, 'Invalid tool call');
     if (inflight.size >= 16) return error(-32000, 'Request budget exceeded');
     const controller = new AbortController(); inflight.set(m.id, controller);
     try {
+      if (call.data.name === 'markdown_navigation_v1' && options.navigation) {
+        if (!navigationInput.safeParse(call.data.arguments).success) return error(-32602, 'Invalid navigation parameters');
+        const result = await options.navigation.run(call.data.arguments, controller.signal);
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
+      }
       if (call.data.name === 'whiteboards_v1' && options.whiteboards) {
         if (!boardToolInput.safeParse(call.data.arguments).success) return error(-32602, 'Invalid whiteboard parameters');
         const result = await options.whiteboards.run(call.data.arguments, controller.signal);

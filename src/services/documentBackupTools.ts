@@ -16,7 +16,7 @@ const input = z.discriminatedUnion('action', [
 const receipt = z.object({ id: z.uuid(), phase: z.enum(['restored', 'uncommitted', 'unknown']), result: z.unknown().optional(), error: z.string().optional() }).strict();
 const output = z.object({
   version: z.literal(1), operationId: z.uuid().nullable(), phase: z.string(), busy: z.boolean(), completed: z.number().int().nonnegative(),
-  pendingConfirmation: z.boolean(), summary: backupSummarySchema.omit({ whiteboards: true, whiteboardHistory: true }).nullable(), restores: z.array(receipt),
+  pendingConfirmation: z.boolean(), summary: backupSummarySchema.omit({ whiteboards: true, whiteboardHistory: true, bookmarks: true }).nullable(), restores: z.array(receipt),
   error: z.object({ code: z.enum(['permission_denied', 'invalid_arguments', 'operation_mismatch', 'confirmation_required', 'unresolved', 'failed']), message: z.string() }).strict().nullable(),
 }).strict();
 
@@ -69,7 +69,7 @@ function backupTools(store: DocumentBackupStore, authorize: () => BackupAuthoriz
       return status();
     } catch (error) { return status({ code: 'failed', message: String(error) }); }
   };
-  const tool = { name, description: version === 1 ? 'v1: 查询/创建 v3 已提交笔记与导图备份、预检并确认恢复独立副本；查询真实进度、取消、重试或继续原持久任务。排除未提交草稿。start 的系统文件选择仍需用户完成；confirm 需要宿主对原 operationId 的明确用户授权。' : 'v2: v4 已提交笔记、导图、白板及保留历史和受管资源备份；共用宿主备份任务、范围确认、真实状态、取消和原任务重试。未提交草稿不在备份内；系统选文件和恢复须可信用户确认。', inputSchema: version === 1 ? z.toJSONSchema(input) : { ...z.toJSONSchema(input), type: 'object' }, outputSchema: z.toJSONSchema(schema) };
+  const tool = { name, description: version === 1 ? 'v1: 查询/创建 v3 已提交笔记与导图备份、预检并确认恢复独立副本；查询真实进度、取消、重试或继续原持久任务。排除未提交草稿。start 的系统文件选择仍需用户完成；confirm 需要宿主对原 operationId 的明确用户授权。' : 'v2: v5 已提交笔记、导图、白板、文档书签及保留历史和受管资源备份；共用宿主备份任务、范围确认、真实状态、取消和原任务重试。书签可含草稿定位片段，不备份完整未提交草稿会话；系统选文件和恢复须可信用户确认。', inputSchema: version === 1 ? z.toJSONSchema(input) : { ...z.toJSONSchema(input), type: 'object' }, outputSchema: z.toJSONSchema(schema) };
   return {
     run,
     async handle(method: string, params?: unknown) {

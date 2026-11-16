@@ -1,6 +1,8 @@
 use super::*;
 #[path = "whiteboard_tests.rs"]
 mod whiteboards;
+#[path = "navigation_tests.rs"]
+mod navigation;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 const NOTE: &str = "10000000-0000-4000-8000-000000000001";
 const OP: &str = "20000000-0000-4000-8000-000000000001";
@@ -52,6 +54,7 @@ async fn database(root: &Path) -> SqlitePool {
         include_str!("../migrations/0019_application_object_references.sql"),
         include_str!("../migrations/0020_application_operation_lifecycle.sql"),
         include_str!("../migrations/0021_whiteboards.sql"),
+        include_str!("../migrations/0022_navigation_bookmarks.sql"),
     ] {
         sqlx::raw_sql(sql).execute(&p).await.unwrap();
     }

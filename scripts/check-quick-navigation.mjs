@@ -1,0 +1,66 @@
+// Isolated Edge and synthetic in-memory Repository only. Never opens the user's DB.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
+import { checkQuickNavigation } from './quick-navigation-browser-cases.mjs';
+const out = path.resolve('docs/audit/quick-navigation-' + Date.now());
+fs.mkdirSync(out, { recursive: true });
+const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES;
+const require = createRequire(runtime ? path.resolve(runtime, '__navigation__.cjs') : import.meta.url);
+const { chromium } = require('playwright');
+fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry('第一段。\r\n\r\n第二段。'));
+fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="zh"><meta charset="UTF-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
+const server = await createServer({ optimizeDeps: { include: ['@floating-ui/react'], entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19881, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+await server.listen();
+const executable = process.env.MOSAICMIND_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const profile = path.join(out, 'browser-profile');
+const child = spawn(executable, ['--headless=new', '--disable-gpu', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+const identity = () => JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "ProcessId = ${child.pid}" | Select-Object ProcessId,ExecutablePath,CreationDate,CommandLine | ConvertTo-Json`], { encoding: 'utf8' }));
+let browser, processInfo;
+const errors = [], checks = [];
+try {
+  processInfo = identity();
+  assert.equal(path.normalize(processInfo.ExecutablePath).toLowerCase(), path.normalize(executable).toLowerCase());
+  assert.ok(processInfo.CommandLine.includes(profile) && processInfo.CreationDate);
+  fs.writeFileSync(path.join(out, 'identity.json'), JSON.stringify(processInfo, null, 2));
+  const activePort = path.join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 150 && !fs.existsSync(activePort); i++) await new Promise(resolve => setTimeout(resolve, 100));
+  assert.ok(fs.existsSync(activePort));
+  browser = await chromium.connectOverCDP('http://127.0.0.1:' + Number(fs.readFileSync(activePort, 'utf8').split('\n')[0]));
+  const page = browser.contexts()[0].pages()[0];
+  await page.addInitScript(() => document.addEventListener('wheel', event => { const path = event.composedPath().slice(0, 6).map(e => `${e.tagName}.${e.className}`); setTimeout(() => { window.quickLastWheel = { path, x: event.clientX, y: event.clientY, delta: event.deltaY, prevented: event.defaultPrevented }; }, 0); }, { capture: true, passive: true }));
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text() + " " + message.location().url); });
+  const negative = process.argv.includes('--locate-negative-control') ? ['useQuickNavigation.ts', 'const side =', 'return true; const side =']
+    : process.argv.includes('--validation-negative-control') ? ['../quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;'] : null;
+  if (negative) await page.route('**/src/editor/**/' + path.basename(negative[0]), async route => {
+    const response = await route.fetch(), original = await response.text();
+    assert.ok(original.includes(negative[1]), 'negative control intercepts production logic');
+    await route.fulfill({ response, body: original.replace(negative[1], negative[2]) });
+  });
+  await page.setViewportSize({ width: 1360, height: 920 });
+  await page.goto('http://127.0.0.1:19881/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
+  await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
+  await checkQuickNavigation(page, (name, value) => { assert.ok(value, name); checks.push(name); }, name => page.screenshot({ path: path.join(out, name + '.png') }));
+  assert.deepEqual(errors, []);
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
+  console.log(`${checks.length} browser checks passed; ${out}`);
+} catch (error) {
+  const state = browser && await browser.contexts()[0].pages()[0].evaluate(() => ({ text: document.body.innerText, quick: [...document.querySelectorAll('[data-quick-id]')].map(e => ({ id: e.dataset.quickId, text: e.textContent })), mode: document.querySelector('.markdown-panes')?.dataset.mode,
+    lastWheel: window.quickLastWheel, previewWheel: window.quickNavigationWheel, previewTop: document.querySelector('.markdown-preview-pane')?.scrollTop, sourceTop: document.querySelector('.markdown-native-input')?.scrollTop, cmTop: window.editorAcceptance.view().scrollDOM.scrollTop })).catch(() => null);
+  fs.writeFileSync(path.join(out, 'failure.json'), JSON.stringify({ error: String(error.stack ?? error), checks, errors, state }, null, 2));
+  if (browser) await browser.contexts()[0].pages()[0].screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
+  throw error;
+} finally {
+  try {
+    const current = identity();
+    if (processInfo && current.ProcessId === processInfo.ProcessId && current.ExecutablePath === processInfo.ExecutablePath && current.CreationDate === processInfo.CreationDate && current.CommandLine.includes(profile)) {
+      if (browser) await (await browser.contexts()[0].newCDPSession(browser.contexts()[0].pages()[0])).send('Browser.close').catch(() => {});
+      else child.kill();
+    }
+  } finally { await browser?.close().catch(() => {}); await server.close(); }
+}

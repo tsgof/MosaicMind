@@ -42,7 +42,7 @@ pub fn validate(v:&Value)->Result<(),String>{
  Ok(())
 }
 pub fn remap(v:&Value,mapping:&Value,result:&mut Value)->Result<(),String>{
- if v["version"]!=4{return Ok(())}
+ if v["version"].as_u64().is_none_or(|n|n<4){return Ok(())}
  for(table,_)in &TABLES[..2]{for r in result["tables"][table].as_array_mut().ok_or("缺少白板表")?{
   let mut d=fmt::json_limited(s(r,"snapshot_json")?.as_bytes())?;let old=s(&d,"id")?.to_owned();let new=mapping["whiteboard_documents"][&old].as_str().ok_or("缺少白板映射")?;
   d["id"]=json!(new);if let Some(project)=d["projectId"].as_str(){d["projectId"]=mapping["projects"][project].clone();}

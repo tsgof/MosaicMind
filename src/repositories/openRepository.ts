@@ -1,4 +1,5 @@
 import Database from '@tauri-apps/plugin-sql';
+import { NativeNavigationRepository } from './navigationRepository';
 import { SqliteNoteRepository } from './sqliteNoteRepository';
 import { DocumentBackupRepository } from './backupRepository';
 import type { BackupService } from '../BackupPanel';
@@ -8,12 +9,12 @@ import { AIRepository } from './aiRepository';
 import { CoreRepository } from './coreRepository';
 import { ExplorerRepository } from './explorerRepository';
 
-export async function openRepository(): Promise<SqliteNoteRepository> {
+export async function openRepository(): Promise<SqliteNoteRepository & { navigation: NativeNavigationRepository }> {
   const database = await Database.load('sqlite:mosaicmind.db');
   // Journal changes are outside a transaction; WAL improves crash recovery and read/write concurrency.
   await database.execute('PRAGMA journal_mode = WAL');
   await database.execute('PRAGMA busy_timeout = 5000');
-  return new SqliteNoteRepository(database);
+  return Object.assign(new SqliteNoteRepository(database), { navigation: new NativeNavigationRepository() });
 }
 
 export async function openLibraryRepository(): Promise<LibraryRepository> {

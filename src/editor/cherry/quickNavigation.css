@@ -1,0 +1,37 @@
+.quick-navigation { position: relative; flex: 0 0 44px; width: 44px; display: flex; flex-direction: column; min-height: 0; padding: 8px 2px; color: var(--text); border-right: 1px solid var(--border); }
+.quick-navigation button,.quick-navigation-card button { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 32px; color: inherit; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+.quick-navigation button:hover,.quick-navigation-card button:hover { background: var(--hover); }
+.quick-navigation :is(button,input):focus-visible,.quick-navigation-card :is(button,input):focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+.quick-navigation button:disabled,.quick-navigation-card button:disabled { opacity: .5; cursor: default; }
+.quick-navigation-items { overflow: auto; min-height: 0; flex: 1; scrollbar-width: thin; }
+.quick-navigation-items > button { position: relative; width: 100%; padding: 0 4px; justify-content: start; }
+.quick-navigation-items i { display: block; height: 2px; width: 14px; background: var(--muted); flex: none; }
+.quick-navigation-items [data-kind="heading"] i { width: 24px; height: 3px; }
+.quick-navigation-items [aria-current="location"] { background: var(--hover); outline: 1px solid var(--accent); outline-offset: -2px; }
+.quick-navigation-items [aria-current="location"] i { background: var(--accent); }
+.quick-navigation-items > button > svg { position: absolute; right: 0; color: var(--accent); background: var(--surface); }
+.quick-navigation-items > button > span,.quick-navigation-entry { display: none !important; }
+.quick-navigation-pages { display: flex; flex-wrap: wrap; justify-content: center; font-size: 10px; }
+.quick-navigation-pages span { width: 100%; text-align: center; order: -1; }
+.quick-navigation-status { font-size: 10px; overflow-wrap: anywhere; }
+.quick-navigation[data-expanded="true"] { flex-basis: 250px; width: 250px; background: var(--surface); }
+.quick-navigation[data-expanded="true"] .quick-navigation-items > button > span { display: block !important; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-navigation[data-expanded="true"] .quick-navigation-entry { display: flex !important; }
+.quick-navigation-card { z-index: 80; width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: 0 6px 24px #0003; font-size: 13px; overflow-wrap: anywhere; }
+.quick-navigation-card small,.quick-navigation-card > span { color: var(--muted); }
+.quick-navigation-card p { line-height: 1.7; margin: 10px 0; }
+.quick-navigation-card > div { display: flex; justify-content: space-between; margin-top: 12px; }
+.quick-navigation-card label { display: grid; gap: 6px; margin-top: 12px; }
+.quick-navigation-card input { width: 100%; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 6px; }
+.quick-bookmark-row { padding: 6px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.quick-bookmark-row span { overflow-wrap: anywhere; text-align: left; }
+.quick-target-flash:not(textarea) { box-shadow: inset 3px 0 var(--accent); background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cm-content.quick-target-flash { background: transparent; box-shadow: none; }
+.cm-editor .markdown-native-input.quick-target-flash { background-image: linear-gradient(color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 20%, transparent)); background-repeat: no-repeat; background-attachment: local; background-origin: border-box; background-position: 0 var(--quick-target-top); background-size: 100% var(--quick-target-height); }
+@media (max-width: 850px) {
+  .quick-navigation { flex-basis: 36px; width: 36px; }
+  .quick-navigation-entry { display: flex !important; }
+  .quick-navigation:not([data-expanded="true"]) > :not(.quick-navigation-entry) { display: none; }
+  .quick-navigation[data-expanded="true"] { position: absolute; z-index: 25; left: 0; top: 0; bottom: 0; width: min(280px, calc(100% - 44px)); }
+}
+@media (prefers-reduced-motion: reduce) { .quick-navigation *, .quick-navigation-card, .quick-target-flash { animation: none; transition: none; scroll-behavior: auto; } }

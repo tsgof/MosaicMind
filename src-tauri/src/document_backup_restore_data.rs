@@ -90,6 +90,7 @@ pub(super) fn remap(v: &Value, mapping: &Value) -> Result<Value, String> {
     }
     maps::remap(v, mapping, &mut result)?;
     crate::whiteboard_backup::remap(v, mapping, &mut result)?;
+    crate::navigation_backup::remap(&mut result)?;
     Ok(result)
 }
 pub(crate) async fn insert(
@@ -130,7 +131,9 @@ pub(super) async fn receipt(p: &SqlitePool, id: &str, request_hash: &str) -> Res
             let result = fmt::json_limited(result.as_bytes())?;
             fmt::exact(
                 &result,
-                if result.get("whiteboards").is_some() {
+                if result.get("bookmarks").is_some() {
+                    "operationId,packageHash,notes,history,resources,mapping,committed,mindmaps,mindmapHistory,whiteboards,whiteboardHistory,bookmarks"
+                } else if result.get("whiteboards").is_some() {
                     "operationId,packageHash,notes,history,resources,mapping,committed,mindmaps,mindmapHistory,whiteboards,whiteboardHistory"
                 } else if result.get("mindmaps").is_some() {
                     "operationId,packageHash,notes,history,resources,mapping,committed,mindmaps,mindmapHistory"
@@ -161,6 +164,7 @@ pub(super) async fn receipt(p: &SqlitePool, id: &str, request_hash: &str) -> Res
             }
             maps::verify_receipt(p, &result).await?;
             crate::whiteboard_backup::verify(p, &result).await?;
+            crate::navigation_backup::verify(p, &result).await?;
             let map = serde_json::to_string(&result["mapping"]).map_err(err)?;
             let notes: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM json_each(?,'$.notes') m JOIN notes n ON n.id=m.value",
@@ -264,7 +268,8 @@ pub(super) async fn commit(
         result["mindmaps"] = json!(rows(&v, "mindmap_documents")?.len());
         result["mindmapHistory"] = json!(rows(&v, "mindmap_versions")?.len());
     }
-    if source["version"] == 4 { result["whiteboards"]=json!(rows(&v,"whiteboard_documents")?.len());result["whiteboardHistory"]=json!(rows(&v,"whiteboard_versions")?.len()); }
+    if source["version"].as_u64().is_some_and(|n|n>=4) { result["whiteboards"]=json!(rows(&v,"whiteboard_documents")?.len());result["whiteboardHistory"]=json!(rows(&v,"whiteboard_versions")?.len()); }
+    if source["version"]==5 { result["bookmarks"]=json!(rows(&v,"navigation_bookmarks")?.len()); }
     sqlx::query("INSERT INTO document_backup_restores(operation_id,request_hash,package_hash,result_json) VALUES(?,?,?,?)").bind(id).bind(&request_hash).bind(s(intent,"packageHash")?).bind(serde_json::to_string(&result).map_err(err)?).execute(&mut *tx).await.map_err(err)?;
     for (table, cols) in maps::tables(&v)
         .iter()

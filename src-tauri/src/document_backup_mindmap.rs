@@ -19,7 +19,8 @@ pub fn tables(v: &Value) -> Vec<(&'static str, &'static str)> {
     fmt::TABLES
         .iter()
         .chain(if v["version"].as_u64().is_some_and(|n|n>=3) { EXTRA } else { &[] }.iter())
-        .chain(if v["version"] == 4 { crate::whiteboard_backup::TABLES } else { &[] }.iter())
+        .chain(if v["version"].as_u64().is_some_and(|n|n>=4) { crate::whiteboard_backup::TABLES } else { &[] }.iter())
+        .chain(if v["version"] == 5 { crate::navigation_backup::TABLES } else { &[] }.iter())
         .copied()
         .collect()
 }

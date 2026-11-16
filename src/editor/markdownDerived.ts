@@ -1,9 +1,10 @@
 import type { Nodes, Root } from 'mdast';
+import { framedHash } from '../services/historyHash';
 
-export interface SourceBlock { start: number; end: number; line: number; column: number; type: string }
+export interface SourceBlock { start: number; end: number; line: number; column: number; type: string; text?: string }
 export interface OutlineEntry extends SourceBlock { key: string; depth: number; text: string }
 export interface SourceStats { characters: number; han: number; english: number }
-export interface MarkdownDerived { outline: OutlineEntry[]; blocks: SourceBlock[]; stats: SourceStats }
+export interface MarkdownDerived { outline: OutlineEntry[]; blocks: SourceBlock[]; stats: SourceStats; sourceHash?: string }
 
 /** Counts source, including syntax and whitespace, with one code point per logical LF. */
 export function sourceStats(source: string): SourceStats {
@@ -12,6 +13,7 @@ export function sourceStats(source: string): SourceStats {
     english: (logical.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) ?? []).length };
 }
 function label(node: Nodes): string {
+  if (node.type === 'html') return '';
   if ('value' in node) return node.value;
   if ('alt' in node) return node.alt ?? '';
   return 'children' in node ? node.children.map(label).join('') : '';
@@ -22,7 +24,8 @@ export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
   function visit(node: Nodes) {
     const p = node.position;
     if (p?.start.offset !== undefined && p.end.offset !== undefined) {
-      const block = { start: p.start.offset, end: p.end.offset, line: p.start.line, column: p.start.column, type: node.type };
+      const block = { start: p.start.offset, end: p.end.offset, line: p.start.line, column: p.start.column, type: node.type,
+        text: node.type === 'heading' || node.type === 'paragraph' ? Array.from(label(node)).slice(0, 320).join('').replace(/\s+/g, ' ').trim() : '' };
       if (['heading', 'paragraph', 'code', 'table', 'thematicBreak', 'html', 'frontMatter'].includes(node.type)) blocks.push(block);
       if (node.type === 'heading') {
         const text = label(node);
@@ -39,7 +42,7 @@ export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
     if ('children' in node) node.children.forEach(visit);
   }
   visit(ast);
-  return { outline, blocks, stats: sourceStats(source) };
+  return { outline, blocks, stats: sourceStats(source), sourceHash: framedHash('mosaicmind.navigation.source.v1', source) };
 }
 
 export function validMapping(result: { noteId: string; localVersion: number } | null, noteId: string, localVersion: number, failed = false) {

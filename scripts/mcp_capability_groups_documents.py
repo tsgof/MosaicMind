@@ -1,4 +1,6 @@
 GROUPS = [
+    ('note.navigation', 'src/editor/cherry/QuickNavigation.tsx;src/application/navigationHandler.ts;src/application/navigationTool.ts;src/repositories/navigationRepository.ts', '文档左侧快速导航与书签', 'projectId/noteId/sessionId/localVersion/revision/sourceHash/bookmarkId/operationId', 2,
+     'query:段落标题与书签查询,locate:显式导航定位,create:添加独立元数据书签,update:重命名或显式重新绑定书签,delete:删除书签,visibility:快速导航显示设置'),
     ('whiteboard', 'src/whiteboard/handlers.ts;src/whiteboard/workspace.ts;src/whiteboard/tool.ts;src/whiteboard/Workbench.tsx', '图示白板', 'projectId/documentId/elementId/sessionId/localVersion/revision/operationId', 2,
      'list:分页文档列表,state:会话快照,read:分页元素查询,create:新建,open:确认后打开,rename:重命名,edit:批量元素增改删,add:添加主题形状连线,update:修改主题形状连线,remove:删除主题形状连线,save:固定快照保存,close:确认后保护关闭,delete:确认后回收,restore:回收恢复,undo:统一撤销,redo:统一重做,import:确认后导入新副本,export:确认后导出源文件或PNG,task_get:查询原任务,task_cancel:取消原任务,task_retry:原任务重试,image_select:系统选择并确认图片'),
     ('project', 'src/App.tsx;src/repositories/coreRepository.ts', '项目/工作区', 'projectId/workspaceId', 2,

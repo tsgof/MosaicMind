@@ -11,9 +11,12 @@ import {createApplicationService} from '/src/application/service';
 import {MemoryOrganization} from '/src/test/memoryOrganization';
 import {MemoryDrafts} from '/src/test/memoryDrafts';
 import {MemoryOperations} from '/src/test/memoryOperations';
+import {MemoryNavigationRepository} from '/src/repositories/navigationRepository';
+import {navigationHandler,trustedNavigationGrant} from '/src/application/navigationHandler';
+import {createNavigationTool} from '/src/application/navigationTool';
 import '/src/styles.css';
 class Repo extends MemoryOrganization {
- records=new Map(); operations=new MemoryOperations();
+ records=new Map(); operations=new MemoryOperations(); navigation=new MemoryNavigationRepository();
  async find(id){return this.records.get(id)??null;}
  async get(id){return this.records.get(id);}
  async list(){return [...this.records.values()];}
@@ -26,10 +29,10 @@ await store.getState().openNote(id);
 const settings=createMarkdownSettings(async()=>({get:async()=>null,set:async()=>undefined}));
 await settings.getState().load(); await settings.getState().change({inputMode:'standard'});
 const grant={clientId:'synthetic-table-editor',projectId:null,objects:'all',actions:['read','draft_read','edit','save']};
-const mcp=createMcpSession(createApplicationService(repo,store,()=>grant), {markdownFormatting:true,backdrop:{settings,authorize:()=>({principalId:'synthetic-reader',generation:'synthetic-grant'})}});
+const mcp=createMcpSession(createApplicationService(repo,store,()=>grant), {navigation:createNavigationTool(store,()=>grant),markdownFormatting:true,backdrop:{settings,authorize:()=>({principalId:'synthetic-reader',generation:'synthetic-grant'})}});
 await mcp.handle({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'synthetic-reader',version:'1'}}});
 await mcp.handle({jsonrpc:'2.0',method:'notifications/initialized'});
-window.editorAcceptance={store,settings,mcp,view:()=>EditorView.findFromDOM(document.querySelector('.cm-editor'))};
+window.editorAcceptance={store,settings,mcp,navigation:input=>navigationHandler(store).run(input,()=>trustedNavigationGrant(store)),view:()=>EditorView.findFromDOM(document.querySelector('.cm-editor'))};
 createRoot(document.getElementById('root')).render(<CherryMarkdownHost store={store} settings={settings} disabled={false}/>);`;
 return entry;
 }

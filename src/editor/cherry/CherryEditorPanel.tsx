@@ -21,6 +21,7 @@ import { MarkdownImageEditor } from './MarkdownImageEditor';
 import { receiveRichPaste } from './richPasteEvent';
 import './markdownToc.css';
 import { MarkdownOutline } from './MarkdownOutline';
+import { QuickNavigation } from './QuickNavigation';
 import type { useCherryController } from './useCherryController';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
@@ -29,10 +30,10 @@ const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, out
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover')) event.preventDefault();
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card')) event.preventDefault();
     }}
     onClickCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover')) { event.preventDefault(); event.stopPropagation(); }
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card')) { event.preventDefault(); event.stopPropagation(); }
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
@@ -89,6 +90,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       <VectorCopy as="label">字体<VectorSelect aria-label="编辑字体" value={appearance.font} onChange={event => { void settings.getState().change({ font: event.target.value as typeof appearance.font }); }}><option value="mono">等宽</option><option value="sans">无衬线</option><option value="serif">衬线</option></VectorSelect></VectorCopy>
       <VectorCopy as="label">字号<VectorSelect aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</VectorSelect></VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</VectorCopy>
+      <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.quickNavigation} onChange={event => { void settings.getState().change({ quickNavigation: event.target.checked }); }} />左侧快速导航</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.codeLineNumbers} onChange={event => { void settings.getState().change({ codeLineNumbers: event.target.checked }); }} />代码块行号</VectorCopy>
       <VectorCopy as="label">编辑宽度<VectorPaintInput aria-label="编辑宽度" type="range" min="480" max="1200" step="10" value={appearance.width} onChange={event => { void settings.getState().change({ width: Number(event.target.value) }); }} />{appearance.width}px</VectorCopy>
       <VectorCopy as="label">源码比例<VectorPaintInput aria-label="分栏比例" type="range" min="30" max="70" value={appearance.split} onChange={event => { void settings.getState().change({ split: Number(event.target.value) }); }} />{appearance.split}%</VectorCopy>
@@ -108,6 +110,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
         strength={appearance.readingEnhancement.blur.strength} spread={appearance.readingEnhancement.blur.spread} view={view} />
       <VectorField className="title-input" aria-label="笔记标题" placeholder="未命名文档" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
       <div className="markdown-editor-layout">
+      <QuickNavigation model={model} />
       <div className="markdown-panes" data-mode={mode} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
         data-tone={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.tone}
         data-reading-enhancement={appearance.readingEnhancement.mode}

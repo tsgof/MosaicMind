@@ -8,6 +8,7 @@ import { lezerLinks } from './tooling/lezerLinks.ts';
 export default defineConfig({
   plugins: [react(), aiValidators(), markdownVisitor(), lezerLinks()],
   worker: { plugins: () => [markdownVisitor()] },
+  optimizeDeps: { include: ['@floating-ui/react'] },
   // The browser export uses document; the portable decoder also works in Workers.
   resolve: { dedupe: ['react', 'react-dom', 'slate', 'slate-react', 'slate-dom', '@plait/core', '@codemirror/state', '@codemirror/view', '@codemirror/language', '@lezer/common', '@lezer/highlight'], alias: {
     'decode-named-character-reference': fileURLToPath(import.meta.resolve('decode-named-character-reference')),

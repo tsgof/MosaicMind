@@ -12,6 +12,7 @@
 | 正文协议/准备 | src/domain/noteContent.ts、src/services/prepareNote.ts |
 | 会话/保存/仓储 | src/editor/documentSession.ts、saveCoordinator.ts、src/repositories/sqliteNoteRepository.ts |
 | Markdown / Cherry 宿主 | src/editor/cherry/CherryMarkdownHost.tsx、cherryAdapter.ts；固定来源 vendor/cherry-editor（Apache-2.0），scripts/check-cherry-editor.mjs 验证源码与共享运行时；原 MarkdownSourceEditor.tsx 仅兼容导出 |
+| 文档左侧快速导航/书签 | cherry/QuickNavigation.tsx、useQuickNavigation.ts、application/navigationHandler.ts、navigationTool.ts、repositories/navigationRepository.ts；原生 navigation_bookmarks.rs、navigation_backup.rs，迁移0022；[验证入口与边界](verification/quick-navigation.md) |
 | Markdown 输入/撤销 | nativeMarkdownInput.ts、sourceHistory.ts、sourceChanges.ts、markdownCommands.ts；Cherry 列表续写与宿主命令共用同一历史 |
 | 正文快照/回执/历史恢复 | src/domain/documentSnapshot.ts；documentSession.ts、saveCoordinator.ts、draftRecovery.ts 与 workspace.restoreHistory 共用；规则见 verification/cherry-document-subsystem.md |
 | Markdown 即时编辑 | src/editor/markdownLive.ts、markdownPlainRuns.ts、cherry/CherryMarkdownHost.tsx；行为见[即时编辑](verification/markdown-live-editing.md)，关闭与性能见[合并记录](verification/markdown-performance.md#markdown-live-followup) |

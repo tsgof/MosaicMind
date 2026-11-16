@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
+import { Bookmark, List, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { useStore } from 'zustand';
+import { navigationHandler, trustedNavigationGrant, type NavigationResult } from '../../application/navigationHandler';
+import type { NavigationEntry } from '../quickNavigation';
+import type { CherryEditorPanelModel } from './CherryEditorPanel';
+import { useQuickNavigation } from './useQuickNavigation';
+import './quickNavigation.css';
+
+export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
+  const { store } = model, { active, entries } = useQuickNavigation(model);
+  const handler = navigationHandler(store);
+  const version = useStore(store, s => `${s.session?.sessionId}/${s.session?.localVersion}/${s.session?.baseRevision}`);
+  const [result, setResult] = useState<NavigationResult | null>(null), [message, setMessage] = useState('');
+  const [hovered, setHovered] = useState<string | null>(null), [expanded, setExpanded] = useState(false), [onlyBookmarks, setOnlyBookmarks] = useState(false);
+  const [page, setPage] = useState(0), [label, setLabel] = useState(''), [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState<unknown>(null);
+  const rail = useRef<HTMLElement>(null), closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), request = useRef(0);
+  const floating = useFloating({ open: hovered !== null, placement: 'right-start', middleware: [offset(8), flip(), shift({ padding: 8 })], whileElementsMounted: autoUpdate });
+  const refresh = useCallback(() => {
+    const id = ++request.current;
+    void handler.run({ action: 'query' }, () => trustedNavigationGrant(store)).then(value => { if (request.current === id) setResult(value); });
+  }, [handler, store]);
+  useEffect(() => { refresh(); return handler.subscribe(refresh); }, [handler, refresh, version, entries]);
+  useEffect(() => { setHovered(null); setRetry(null); setMessage(''); }, [version]);
+  useEffect(() => () => { clearTimeout(closing.current); request.current++; }, []);
+  const keep = () => clearTimeout(closing.current);
+  const closeLater = () => { keep(); closing.current = setTimeout(() => setHovered(null), 200); };
+  const bookmarks = result?.bookmarks ?? [], target = entries.find(e => e.id === hovered);
+  const saved = target && bookmarks.find(b => b.entryId === target.id);
+  const valid = result?.state === 'ok' && result.snapshot?.localVersion === store.getState().session?.localVersion;
+  const operate = async (input: unknown) => {
+    if (busy) return;
+    setBusy(true); setMessage('');
+    try {
+      const value = await handler.run(input, () => trustedNavigationGrant(store));
+      setMessage(value.error?.message ?? (value.state === 'located' ? '已定位' : '书签已保存'));
+      setRetry(value.state === 'unknown' ? input : null);
+      if (value.state === 'committed') refresh();
+    } finally { setBusy(false); }
+  };
+  const locate = (entryId: string) => {
+    if (valid) void operate({ action: 'locate', snapshot: result.snapshot, entryId });
+  };
+  const open = (entry: NavigationEntry, element: HTMLElement) => {
+    keep(); floating.refs.setReference(element); setHovered(entry.id);
+    setLabel(bookmarks.find(b => b.entryId === entry.id)?.bookmark.label ?? entry.text.slice(0, 100));
+  };
+  const visible = entries.slice(page * 48, page * 48 + 48);
+  useEffect(() => {
+    if (!active || onlyBookmarks) return;
+    const index = entries.findIndex(e => e.id === active);
+    if (index >= 0) setPage(Math.floor(index / 48));
+  }, [active, entries, onlyBookmarks]);
+  useEffect(() => {
+    const current = rail.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!current) return;
+    const list = current.parentElement!;
+    if (current.offsetTop < list.scrollTop || current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = current.offsetTop - list.offsetTop;
+  }, [active, page]);
+  const mutation = () => ({ operationId: crypto.randomUUID(), snapshot: result!.snapshot });
+  const escape = (event: React.KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
+    if (event.currentTarget.closest('.quick-navigation-card')) (floating.refs.domReference.current as HTMLElement | null)?.focus({ preventScroll: true });
+    setHovered(null); setExpanded(false); } };
+  if (!model.appearance.quickNavigation) return null;
+  return <nav ref={rail} className="quick-navigation" hidden={!model.appearance.quickNavigation} aria-label="文档左侧快速导航" data-expanded={expanded} onKeyDown={escape}>
+    <button className="quick-navigation-entry" aria-label="展开快速导航" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}><List size={18} /></button>
+    <button aria-label={onlyBookmarks ? '查看全部段落' : '查看书签'} aria-pressed={onlyBookmarks} onClick={() => { setOnlyBookmarks(v => !v); setExpanded(true); setHovered(null); setPage(0); }}><Bookmark size={16} /></button>
+    <div className="quick-navigation-items" onMouseEnter={keep} onMouseLeave={closeLater} onBlur={closeLater}>
+      {onlyBookmarks ? bookmarks.map(({ bookmark, entryId }) => <div className="quick-bookmark-row" key={bookmark.id}>
+        <button disabled={!valid || !entryId} aria-label={`定位书签：${bookmark.label}`} onClick={() => entryId && locate(entryId)}><Bookmark size={14} /><span>{bookmark.label || '书签'}{!entryId && ' · 位置已失效/需重新定位'}</span></button>
+        {!entryId && <button disabled={!valid || !active || busy} onClick={() => void operate({ action: 'update', ...mutation(), id: bookmark.id, expectedVersion: bookmark.version, label: bookmark.label, entryId: active! })}>绑定当前段落</button>}
+        <button disabled={!valid || busy} aria-label={`删除书签：${bookmark.label}`} onClick={() => void operate({ action: 'delete', ...mutation(), id: bookmark.id, expectedVersion: bookmark.version })}>删除</button>
+      </div>) : visible.map(entry => <button key={entry.id} data-quick-id={entry.id} data-kind={entry.type}
+        aria-label={`定位${entry.type === 'heading' ? '标题' : '段落'}：${entry.text}`} aria-current={active === entry.id ? 'location' : undefined}
+        disabled={!valid} onMouseDown={event => event.preventDefault()} onFocus={event => open(entry, event.currentTarget)} onMouseEnter={event => open(entry, event.currentTarget)} onClick={() => locate(entry.id)}
+        onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); floating.refs.floating.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }); } }}>
+        <i aria-hidden="true" />{bookmarks.some(b => b.entryId === entry.id) && <Bookmark size={12} aria-label="已加书签" />}<span>{entry.text}</span>
+      </button>)}
+      {onlyBookmarks && !bookmarks.length && <p>暂无书签</p>}
+      {!onlyBookmarks && !entries.length && <p>没有可导航的标题或段落</p>}
+    </div>
+    {!onlyBookmarks && entries.length > 48 && <div className="quick-navigation-pages">
+      <button aria-label="上一组段落" disabled={page === 0} onClick={() => { setPage(p => p - 1); setHovered(null); }}><ChevronLeft size={14} /></button>
+      <span>{page + 1}/{Math.ceil(entries.length / 48)}</span>
+      <button aria-label="下一组段落" disabled={(page + 1) * 48 >= entries.length} onClick={() => { setPage(p => p + 1); setHovered(null); }}><ChevronRight size={14} /></button>
+    </div>}
+    {(!valid || message) && <p className="quick-navigation-status" role="status">{message || '导航更新中'}</p>}
+    {retry !== null && <button disabled={busy} onClick={() => void operate(retry)}>重试原书签操作</button>}
+    {target && valid && createPortal(<aside ref={floating.refs.setFloating} style={floating.floatingStyles} className="quick-navigation-card" role="dialog" aria-label="段落摘要"
+      onMouseEnter={keep} onMouseLeave={closeLater} onFocus={keep} onBlur={closeLater} onKeyDown={escape}>
+      <small>{target.section} · → 操作摘要 / Esc 关闭</small><p>{target.text}</p><span>{saved ? '已加书签' : '未加书签'} · {result.snapshot!.localVersion === store.getState().session?.committedVersion ? '已保存正文' : '当前草稿'}</span>
+      <div><button onMouseDown={event => event.preventDefault()} onClick={() => locate(target.id)}><MapPin size={14} />定位此处</button>
+        <button disabled={busy || model.disabled} onMouseDown={event => event.preventDefault()} onClick={() => void operate(saved ? { action: 'delete', ...mutation(), id: saved.bookmark.id, expectedVersion: saved.bookmark.version }
+          : { action: 'create', ...mutation(), id: crypto.randomUUID(), entryId: target.id, label })}><Bookmark size={14} />{saved ? '取消书签' : '添加书签'}</button></div>
+      {saved && <label>书签名称<input aria-label="书签名称" value={label} maxLength={200} onChange={event => setLabel(event.target.value)} /><button disabled={busy || model.disabled || label === saved.bookmark.label}
+        onClick={() => void operate({ action: 'update', ...mutation(), id: saved.bookmark.id, expectedVersion: saved.bookmark.version, label })}>保存名称</button></label>}
+      {message && <p role="status">{message}</p>}
+    </aside>, document.body)}
+  </nav>;
+}

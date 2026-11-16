@@ -1,4 +1,5 @@
 import type { DocumentCopy,DocumentOrigin } from '../domain/documentFiles';
+import type { NavigationRepository } from '../repositories/navigationRepository';
 import type { DraftPort,DraftRecord,SaveIntent } from '../domain/draftRecovery';
 import type { HistoryDetail } from '../domain/noteHistory';
 import { type Note,type NoteDraft,type NoteSummary,type NoteView } from '../domain/notes';
@@ -11,6 +12,7 @@ import { type DraftRecovery } from '../services/draftRecovery';
 import { type ImportTarget,type MarkdownImportStore } from '../services/markdownImport';
 
 export interface WorkspaceState {
+  navigationRepository?: NavigationRepository;
   documentOrigin(id: string): Promise<DocumentOrigin | null>;
   recentNotes: NoteSummary[];
   recentError: string | null;
