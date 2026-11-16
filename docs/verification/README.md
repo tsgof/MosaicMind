@@ -6,6 +6,7 @@
 |---|---|
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |
 | Cherry / Markdown 正文、会话、保存、恢复、版本与附件 | [当前集成与验证](cherry-document-subsystem.md)；背景/底板/柔光以[统一阅读增强](markdown-reading-enhancement.md)为当前规则 |
+| 外观材质（柔光玻璃）实验 | [第三方方案实测、对比度与性能](glass-material-evaluation.md)；未接入产品，当前规则仍以[统一阅读增强](markdown-reading-enhancement.md)为准 |
 | Markdown 即时行为与两条输入通道 | [当前规则与历史摘要](markdown-live-editing.md)，含[中文兼容输入修复](markdown-live-editing.md#markdown-native-live-fix) |
 | Markdown 格式转换导出 | [格式范围、授权与验证](markdown-conversion-export.md) |
 | Markdown 可视表格与 AI/MCP | [原文范围、事务、限制与验证](markdown-visual-tables.md) |
@@ -13,7 +14,7 @@
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |
 | 文档左侧快速导航、书签与 AI/MCP | [交互、位置校验、持久化/备份及实测](quick-navigation.md) |
-| Markdown 关闭/性能/内存归因 | [历史摘要](markdown-performance.md)：保留四轮结果 JSON 与旧锚点；完整旧稿按维护记录恢复，Cherry 性能仍待专项 |
+| Markdown 关闭/性能/内存归因 | [历史摘要](markdown-performance.md)：保留四轮结果 JSON 与旧锚点；完整旧稿按维护记录恢复。Cherry/CM 本轮同机 A/B 见[渲染性能](rendering-performance.md)：100k P95 低于 50ms、1MiB 热打开低于 2000ms；1MiB 多段输入仍明显延迟 |
 | 独立导图功能/交互/导出 | [统一参考](mindmap.md) |
 | 导图备份、搜索、版本恢复 | [v3 备份](mindmap-backup-v3.md)、[图内搜索](mindmap-search.md)、[历史](mindmap-history.md) |
 | 导图性能与可访问性 | [合并记录](mindmap-performance.md)：前阶段与最终续测各保留对应结果 JSON；旧样本不作当前基线 |

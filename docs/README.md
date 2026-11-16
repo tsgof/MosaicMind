@@ -20,7 +20,7 @@
 |---|---|
 | 全产品模块边界、三类文档实现与 DSH 式插件化目标 | [架构方案](ARCHITECTURE_PLAN.md)，含当前代码证据与渐进调整顺序 |
 | 实施顺序、任务卡、检查组与回退 | [开发计划](DEVELOPMENT_PLAN.md)；[任务台账](development-tasks.json)以 taskFiles 指向按任务编号拆分的分组，维护状态、依赖、负责人和证据 |
-| 现有 AI/MCP 架构、授权、生命周期与阶段门槛 | [MCP 架构](mcp/architecture.md)；[能力覆盖 CSV](mcp/capabilities.csv)，用 `python scripts/mcp-capabilities.py --check` 校验，按动作筛选 |
+| 现有 AI/MCP 架构、授权、生命周期与阶段门槛 | [MCP 架构](mcp/architecture.md)、[实施增量与可靠性细则](mcp/architecture.reliability.md)；[能力覆盖 CSV](mcp/capabilities.csv)，用 `python scripts/mcp-capabilities.py --check` 校验，按动作筛选 |
 | MCP 配置、宿主兼容与复现 | [客户端接入](mcp/clients.md)；[验证边界](mcp/verification.md) |
 | 官方 AI 与扩展的阶段决策 | [AI/MCP/扩展 ADR](AI_PLUGIN_ARCHITECTURE.md) |
 | Cherry 选型来源（历史调研，非当前依赖清单） | [开源编辑器目录](research/OPEN_SOURCE_EDITOR_CATALOG_2026-11-09.md)；生产来源与版本见 [Cherry 子系统](verification/cherry-document-subsystem.md#来源与商业分发) |
