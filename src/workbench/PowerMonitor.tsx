@@ -4,16 +4,17 @@ import { VectorButton } from '../ui/VectorButton';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { useEffect, useRef, useState } from 'react';
 
+// Matches the camelCase wire format serialized by Rust power::PowerSample.
 export interface PowerSample {
   supported: boolean;
-  power_watts: number | null;
-  cpu_percent: number | null;
-  cpu_frequency_mhz: number | null;
-  temperature_c: number | null;
-  battery_percent: number | null;
-  battery_charging: boolean | null;
-  battery_seconds_remaining: number | null;
-  sampled_at: string;
+  powerWatts: number | null;
+  cpuPercent: number | null;
+  cpuFrequencyMhz: number | null;
+  temperatureC: number | null;
+  batteryPercent: number | null;
+  batteryCharging: boolean | null;
+  batterySecondsRemaining: number | null;
+  sampledAt: string;
 }
 
 function fmt(v: number | null | undefined, unit = '', digits = 0): string {
@@ -62,9 +63,9 @@ export function PowerMonitor() {
     );
   if (!sample || !sample.supported) return null;
 
-  const cpuPct = sample.cpu_percent ?? 0;
+  const cpuPct = sample.cpuPercent ?? 0;
   const cpuPctClass = cpuPct > 80 ? 'power-monitor-warn' : cpuPct > 50 ? 'power-monitor-mid' : '';
-  const tempC = sample.temperature_c;
+  const tempC = sample.temperatureC;
   const tempClass =
     tempC != null && tempC > 80 ? 'power-monitor-warn' : tempC != null && tempC > 65 ? 'power-monitor-mid' : '';
 
@@ -77,42 +78,42 @@ export function PowerMonitor() {
         onClick={() => setOpen((v) => !v)}
         title="功耗与热状态"
       >
-        <span className={`power-monitor-cell ${cpuPctClass}`}>CPU {fmt(sample.cpu_percent, '%', 0)}</span>
-        <span className={`power-monitor-cell ${tempClass}`}>{fmt(sample.temperature_c, '°C', 1)}</span>
-        {sample.power_watts != null && <span className="power-monitor-cell">{fmt(sample.power_watts, 'W', 1)}</span>}
-        {sample.battery_percent != null && (
+        <span className={`power-monitor-cell ${cpuPctClass}`}>CPU {fmt(sample.cpuPercent, '%', 0)}</span>
+        <span className={`power-monitor-cell ${tempClass}`}>{fmt(sample.temperatureC, '°C', 1)}</span>
+        {sample.powerWatts != null && <span className="power-monitor-cell">{fmt(sample.powerWatts, 'W', 1)}</span>}
+        {sample.batteryPercent != null && (
           <span className="power-monitor-cell">
-            {sample.battery_charging ? '⚡ ' : ''}
-            {fmt(sample.battery_percent, '%', 0)}
+            {sample.batteryCharging ? '⚡ ' : ''}
+            {fmt(sample.batteryPercent, '%', 0)}
           </span>
         )}
       </VectorButton>
       {open && (
         <VectorBox as="span" className="power-monitor-popover" role="dialog" aria-label="系统功耗详情">
           <div>
-            <b>CPU</b> {fmt(sample.cpu_percent, '%', 1)} @ {fmt(sample.cpu_frequency_mhz, ' MHz', 0)}
+            <b>CPU</b> {fmt(sample.cpuPercent, '%', 1)} @ {fmt(sample.cpuFrequencyMhz, ' MHz', 0)}
           </div>
           <div>
-            <b>温度</b> {fmt(sample.temperature_c, '°C', 1)}
+            <b>温度</b> {fmt(sample.temperatureC, '°C', 1)}
           </div>
-          {sample.power_watts != null ? (
+          {sample.powerWatts != null ? (
             <div>
-              <b>整机功耗</b> {fmt(sample.power_watts, ' W', 1)}
+              <b>整机功耗</b> {fmt(sample.powerWatts, ' W', 1)}
             </div>
           ) : (
             <div>
               <b>整机功耗</b> <span title="主板未暴露 PMU 传感器">不可用</span>
             </div>
           )}
-          {sample.battery_percent != null && (
+          {sample.batteryPercent != null && (
             <div>
-              <b>电池</b> {fmt(sample.battery_percent, '%', 0)} {sample.battery_charging ? '(充电中)' : ''}
-              {sample.battery_seconds_remaining != null && !sample.battery_charging
-                ? ` · 剩余 ${Math.round(sample.battery_seconds_remaining / 60)} 分钟`
+              <b>电池</b> {fmt(sample.batteryPercent, '%', 0)} {sample.batteryCharging ? '(充电中)' : ''}
+              {sample.batterySecondsRemaining != null && !sample.batteryCharging
+                ? ` · 剩余 ${Math.round(sample.batterySecondsRemaining / 60)} 分钟`
                 : ''}
             </div>
           )}
-          <VectorBox className="power-monitor-popover-meta">采样于 {sample.sampled_at}</VectorBox>
+          <VectorBox className="power-monitor-popover-meta">采样于 {sample.sampledAt}</VectorBox>
         </VectorBox>
       )}
     </VectorCopy>
