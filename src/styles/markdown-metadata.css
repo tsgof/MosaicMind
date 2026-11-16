@@ -1,0 +1,42 @@
+.markdown-metadata {
+  margin: 1em 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.markdown-metadata-label {
+  color: var(--muted);
+  font-size: .85em;
+  font-family: var(--font-ui, sans-serif);
+}
+.markdown-metadata-body {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+}
+.cm-live-markdown .cm-line.cm-live-metadata {
+  background: var(--surface);
+  border-inline: 1px solid var(--border);
+  padding-inline: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  font-weight: normal;
+}
+.cm-live-metadata span:not(.markdown-metadata-label) {
+  color: inherit;
+  font-weight: inherit;
+  font-style: normal;
+  text-decoration: none;
+}
+.cm-live-markdown .cm-line.cm-live-metadata-start {
+  border-top: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  padding-top: 8px;
+}
+.cm-live-markdown .cm-line.cm-live-metadata-end {
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 6px 6px;
+}

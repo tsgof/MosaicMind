@@ -1,3 +1,4 @@
+import { MarkdownMetadata } from './MarkdownMetadata';
 import { VectorToggle } from '../ui/VectorToggle';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
@@ -213,6 +214,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       const code = node.children.find(
         (child): child is Element => child.type === 'element' && child.tagName === 'code',
       );
+      if (Array.isArray(node.properties.className) && node.properties.className.includes('md-frontmatter') && code) {
+        return <div key={key} {...location}><MarkdownMetadata source={code.children.map(textValue).join('')} /></div>;
+      }
       const language = code?.properties.dataLanguage;
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)
         return (
@@ -426,7 +430,7 @@ export function MarkdownPreview({
         <summary>预览范围与安全降级</summary>
         <p>
           支持 CommonMark、GFM、公式、脚注、Mermaid，以及 Cherry
-          的颜色、字号、上下标、下划线、高亮、提示面板与段落对齐。HTML、Front Matter
+          的颜色、字号、上下标、下划线、高亮、提示面板与段落对齐。Front Matter 显示为元数据面板，隐藏分隔符，字段保持原文；HTML
           和未知扩展按原文显示；图表渲染失败时保留代码并显示错误。代码高亮限单块 16,384、每篇 65,536 个 UTF-16
           单元，超预算保留完整纯文本。仅加载本篇明确关联的受管 PNG/JPEG；附件由用户另存副本。远程、相对、file:
           及其他未知图片显示地址占位，不请求网络或相邻文件。HTTP/HTTPS 链接交给系统浏览器。

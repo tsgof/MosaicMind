@@ -1,3 +1,4 @@
+import { frontMatterClosing } from '../domain/markdownFrontMatter';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -44,7 +45,7 @@ function frontMatter(source: string): FrontMatter | null {
     lineNumber++;
     if (lineNumber === 1) continue;
     const value = line[0].replace(/(?:\r\n|\r|\n)$/, '');
-    if ((opening[1] === '---' ? /^(---|\.\.\.)[ \t]*$/ : /^\+\+\+[ \t]*$/).test(value)) {
+    if (frontMatterClosing(value, opening[1]!)) {
       const end = line.index + value.length;
       return { type: 'frontMatter', value: source.slice(0, end), position: {
         start: { line: 1, column: 1, offset: 0 }, end: { line: lineNumber, column: value.length + 1, offset: end },

@@ -1,3 +1,4 @@
+import { decorateFrontMatter, liveFrontMatter } from './liveFrontMatter';
 import { syntaxTree } from '@codemirror/language';
 import { StateEffect,type EditorState,type Extension,type Range } from '@codemirror/state';
 import type {WidgetType} from '@codemirror/view';
@@ -27,6 +28,8 @@ const merge = (spans: Span[]) => {
 /** All positions in this module are CM's LF-normalized UTF-16 positions. Never
  * use remark/Worker source offsets here. Resolving ancestors does not scan a tree. */
 export function liveBlock(state: EditorState, position: number, outer = false): Span {
+  const matter = liveFrontMatter(state);
+  if (matter?.closed && position <= matter.to) return { from: matter.from, to: matter.to };
   let node: SyntaxNode | null = syntaxTree(state).resolveInner(position, -1), chosen: SyntaxNode | null = null;
   for (; node?.parent; node = node.parent) {
     if (blockNames.test(node.name) && (!chosen || outer || containerNames.test(node.name))) chosen = node;
@@ -54,18 +57,7 @@ const styled: Record<string, string> = {
   CherrySup: 'cm-live-sup', CherrySub: 'cm-live-sub', CherryHighlight: 'cm-live-highlight', CherryUnderline: 'cm-live-underline',
 };
 
-function opaquePrefix(state: EditorState): number {
-  const opening = /^(---|\+\+\+)[ \t]*$/.exec(state.sliceDoc(0, Math.min(16, state.doc.length)).split('\n', 1)[0]!);
-  if (!opening) return 0;
-  // Bounded lookahead. An unclosed/very long front matter candidate stays raw;
-  // interpreting it as headings/lists would hide unknown metadata syntax.
-  for (let n = 2; n <= state.doc.lines; n++) {
-    const line = state.doc.line(n);
-    if (line.to > 65_536) return state.doc.length;
-    if ((opening[1] === '---' ? /^(---|\.\.\.)[ \t]*$/ : /^\+\+\+[ \t]*$/).test(line.text)) return line.to;
-  }
-  return state.doc.length;
-}
+const opaquePrefix = (state: EditorState) => liveFrontMatter(state)?.to ?? 0;
 
 /** Bounded viewport projection, never a second document. All replacements stay
  * within a line and all widgets have fixed inline geometry. Block source lines
@@ -116,6 +108,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
       for (const range of ranges) {
         const clip = { from: range.from, to: Math.min(range.to, range.from + Math.max(0, 32_768 - characters)) };
         characters += clip.to - clip.from;
+        additions.push(...decorateFrontMatter(state, clip, active({ from: 0, to: this.opaque })));
         tree.iterate({ from: clip.from, to: clip.to, enter: ref => {
           if (++nodes > 3200) return false;
           const node = ref.node, name = node.name;
@@ -233,7 +226,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
       this.view.dom.dataset.liveUpdateMs = String(this.diagnostics.lastMs);
     }
     update(update: ViewUpdate) {
-      const beforeActive = this.active;
+      const beforeActive = this.active, beforeOpaque = this.opaque;
       this.decorations = this.decorations.map(update.changes);
       this.cells = this.cells.map(update.changes);
       if (update.docChanged) {
@@ -244,7 +237,7 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
       if (context.composing() || update.view.compositionStarted) { this.frozen = true; this.settle(); return; }
       this.active = liveActiveRanges(update.state);
       const tree = syntaxTree(update.state);
-      if (this.frozen || update.viewportChanged || update.startState.readOnly !== update.state.readOnly || (!update.docChanged && tree !== this.tree)) {
+      if (beforeOpaque !== this.opaque || this.frozen || update.viewportChanged || update.startState.readOnly !== update.state.readOnly || (!update.docChanged && tree !== this.tree)) {
         this.decorations = Decoration.none; this.cells = Decoration.none; this.rebuild(update.view.visibleRanges); this.frozen = false;
       } else {
         const dirty: Span[] = [];

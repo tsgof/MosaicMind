@@ -1,3 +1,4 @@
+@import './styles/markdown-metadata.css';
 @import './styles/theme-and-navigation.css';
 @import './styles/library-and-metadata.css';
 @import './styles/editor-and-preview.css';

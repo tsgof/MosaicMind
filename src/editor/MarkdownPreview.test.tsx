@@ -88,7 +88,8 @@ describe('actual CommonMark and GFM preview rendering', () => {
   it('keeps CRLF Front Matter opaque and preserves following source positions, while unclosed blocks remain visible', () => {
     const source = '---\r\ntitle: 🧩\r\n...\r\n\r\n# after\r\n';
     const { container, analysis } = show(source);
-    expect(container.querySelector('pre code')?.textContent).toBe('---\r\ntitle: 🧩\r\n...');
+    expect(container.querySelector('.markdown-metadata-body')?.textContent).toBe('title: 🧩');
+    expect(container.querySelector('.preview-code')).toBeNull();
     const heading = analysis.ast.children.find(node => node.type === 'heading');
     expect(heading?.position?.start).toEqual({ line: 5, column: 1, offset: source.indexOf('# after') });
     cleanup();
@@ -145,7 +146,8 @@ describe('actual CommonMark and GFM preview rendering', () => {
   it('renders formulas and bidirectional footnotes while preserving unsafe HTML and unknown extensions inertly', () => {
     const source = '---\ntitle: 原样\nextra: "<script>"\n---\n\n$x^2$\n\n$$\na+b\n$$\n\n正文[^n]\n\n[^n]: 脚注原文\n\n:::custom\n[[未知|别名]]\n:::\n\n<div onclick="evil()">HTML</div>\n';
     const { container, analysis } = show(source);
-    expect(container.querySelector('pre code')?.textContent).toBe(source.slice(0, source.indexOf('\n\n')));
+    expect(container.querySelector('.markdown-metadata-body')?.textContent).toBe('title: 原样\nextra: "<script>"');
+    expect(container.querySelector('.markdown-metadata pre, .markdown-metadata code, .markdown-metadata .preview-line-numbers')).toBeNull();
     for (const text of [':::custom', '[[未知|别名]]', '<div onclick="evil()">HTML</div>']) expect(container.textContent).toContain(text);
     expect(container.querySelector('.katex')).toBeInTheDocument();
     expect(container.querySelectorAll('.footnotes li')).toHaveLength(1);

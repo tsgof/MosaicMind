@@ -34,6 +34,40 @@ function fixture(doc: string) {
 }
 
 describe('live Markdown projection on the original CodeMirror document', () => {
+  it.each([['---', '---'], ['---', '...'], ['+++', '+++']])('presents %s metadata without delimiters and reveals the complete block for editing (%s)', (opening, closing) => {
+    const original = `${opening}\r\ntitle: **原样**\r\nscript: <script>bad()</script>\r\n${closing}\r\n\r\n正文\r\n`;
+    const f = fixture(original), { view } = f;
+    expect(view.contentDOM.textContent).toContain('文档元数据');
+    expect(view.contentDOM.textContent).not.toContain(opening);
+    expect(view.contentDOM.textContent).not.toContain(closing);
+    expect(view.contentDOM.textContent).toContain('title: **原样**');
+    expect(view.dom.querySelector('script, .cm-live-strong')).toBeNull();
+    expect(f.source()).toBe(original); expect(undoDepth(view.state)).toBe(0);
+    const at = view.state.doc.toString().indexOf('原样');
+    view.dispatch({ selection: { anchor: at } });
+    expect(view.contentDOM.textContent).not.toContain('文档元数据');
+    expect(view.contentDOM.textContent).toContain(opening);
+    expect(view.contentDOM.textContent).toContain(closing);
+    view.dispatch({ changes: { from: at, to: at + 2, insert: '修改' }, annotations: Transaction.userEvent.of('input.type') });
+    expect(f.source()).toBe(original.replace('原样', '修改'));
+    undo(view); expect(f.source()).toBe(original);
+    redo(view); expect(f.source()).toBe(original.replace('原样', '修改'));
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(view.contentDOM.textContent).toContain('文档元数据');
+    expect(view.contentDOM.textContent).not.toContain(opening);
+  });
+  it('leaves unclosed metadata literal and rebuilds the entire panel after delimiters change', () => {
+    const f = fixture('---\ntitle: **原样**\n\n正文\n'), { view } = f;
+    expect(view.contentDOM.textContent).toContain('---');
+    expect(view.contentDOM.textContent).not.toContain('文档元数据');
+    const at = view.state.doc.line(3).from;
+    view.dispatch({ changes: { from: at, insert: '---\n' } });
+    expect(view.contentDOM.textContent).toContain('文档元数据');
+    expect(view.contentDOM.textContent).not.toContain('---');
+    view.dispatch({ changes: { from: at, to: at + 3, insert: 'oops' } });
+    expect(view.contentDOM.textContent).toContain('---');
+    expect(view.contentDOM.textContent).not.toContain('文档元数据');
+  });
   it('uses the existing GFM tree, keeps opaque/incomplete syntax and the LF/CRLF/FEFF/UTF-16 distinction', () => {
     const original = '\uFEFF前言 🧩 e\u0301  \r\n\r\n# 标题 **加粗**\r\n\r\n~~删除~~ `代码` [正文](https://example.com)\r\n\r\n- [X] 完成\r\n\r\n```ts\r\n**原样**\r\n```\r\n\r\n*未完成\r\n';
     const f = fixture(original), { view } = f;
