@@ -1,0 +1,17 @@
+/* Adapted from Cherry Markdown 0.11.11, Apache-2.0, src/sass/base.scss.
+ * https://github.com/Tencent/cherry-markdown/tree/a1ac3ee9026f0ede92b8abc0897f68b1bd787a8c/packages/cherry-markdown
+ * Keep browser scrolling; match Cherry's 7px transparent track and rounded thumb. */
+.cherry-markdown-panel { --markdown-scroll-thumb: #d3d7da; --markdown-scroll-hover: #0009; }
+[data-theme="dark"] .cherry-markdown-panel { --markdown-scroll-thumb: #596563; --markdown-scroll-hover: #a8b5b2; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list) { scrollbar-width: auto; scrollbar-color: auto; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar { width: 7px; height: 7px; background: transparent; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar:hover { background: #8080801a; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb { background: var(--markdown-scroll-thumb); border-radius: 6px; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb:hover { background: var(--markdown-scroll-hover); }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-corner { background: transparent; }
+.cherry-markdown-panel .cm-native-live .markdown-native-input { scrollbar-width: none; }
+@media (forced-colors: active) {
+  .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list) { scrollbar-color: auto; }
+  .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb { background: ButtonText; }
+}

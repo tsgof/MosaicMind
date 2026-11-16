@@ -1,3 +1,4 @@
+import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
 import { VectorField } from '../../ui/VectorField';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
