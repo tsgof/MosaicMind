@@ -17,6 +17,7 @@ import { createMcpSession } from '../../application/mcp';
 import { runMarkdownTocTool, runMarkdownTocQueryTool, markdownTocDescriptor, markdownTocQueryDescriptor } from '../../application/markdownTocTool';
 import { MemoryOperations } from '../../test/memoryOperations';
 import { MemoryOrganization } from '../../test/memoryOrganization';
+import { MemoryNavigationRepository } from '../../repositories/navigationRepository';
 import type { NoteDraft } from '../../domain/notes';
 
 vi.mock('../../services/markdownPreviewClient', () => ({ createMarkdownAnalyzer: () => ({
@@ -33,6 +34,7 @@ const source = '\ufeff前言 🧩  \r\n\r\n# **重复**\r\n\r\n### 子节\r\n\r\
 async function show(inputMode: 'standard' | 'compatible' = 'standard') {
   const note = { id: crypto.randomUUID(), projectId: null, title: '目录', content: { ...markdownContent(source), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } }, revision: 1, plainText: source, excerpt: '', createdAt: '', updatedAt: '', deletedAt: null };
   class Repository extends MemoryOrganization {
+    navigation = new MemoryNavigationRepository();
     records = new Map([[note.id, note]]); operations = new MemoryOperations();
     async get() { return note; }
     override async find() { return note; }
@@ -73,8 +75,10 @@ it('shows an empty outline truthfully', () => {
   render(<MarkdownPreviewContent analysis={analyzeMarkdown('[toc]')} />);
   expect(screen.getByRole('navigation', { name: '自动目录' })).toHaveTextContent('正文没有标题。');
 });
-it.each(['standard', 'compatible'] as const)('automatically opens the side outline without a marker and follows %s selection', async inputMode => {
+it.each(['standard', 'compatible'] as const)('opens the merged left outline without a marker and follows %s selection', async inputMode => {
   const c = await show(inputMode);
+  expect(screen.queryByRole('navigation', { name: '当前文档目录' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
   const nav = screen.getByRole('navigation', { name: '当前文档目录' });
   await waitFor(() => expect(within(nav).getAllByRole('button')).toHaveLength(3));
   expect(screen.queryByRole('navigation', { name: '自动目录' })).not.toBeInTheDocument();
@@ -92,11 +96,12 @@ it.each(['standard', 'compatible'] as const)('automatically opens the side outli
   expect(EditorView.findFromDOM(document.querySelector('.cm-editor')!)).toBe(c.editor);
   expect(c.text()).toMatchObject({ source });
   fireEvent.click(within(screen.getByRole('navigation', { name: '当前文档目录' })).getAllByRole('button')[1]!);
-  expect(c.editor.state.doc.lineAt(c.editor.state.selection.main.head).text).toBe('### 子节');
+  await waitFor(() => expect(c.editor.state.doc.lineAt(c.editor.state.selection.main.head).text).toBe('### 子节'));
   expect(c.text()).toMatchObject({ source });
 });
 it('updates sidebar labels from edits and preserves the old outline while waiting without allowing stale navigation', async () => {
   const c = await show();
+  fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
   const nav = screen.getByRole('navigation', { name: '当前文档目录' });
   await waitFor(() => expect(within(nav).getAllByRole('button')).toHaveLength(3));
   act(() => { c.editor.dispatch({ changes: { from: 0, insert: '# 新标题\n\n' }, selection: { anchor: 0 } }); });

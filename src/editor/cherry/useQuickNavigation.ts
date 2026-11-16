@@ -43,5 +43,5 @@ export function useQuickNavigation(model: Pick<CherryEditorPanelModel, 'analysis
       return true;
     });
   }, [analysis, mode, store, view, pane, composing]);
-  return { active: current.active, entries };
+  return { active: current.active, entries, headings: projected?.analysis.derived?.outline ?? [] };
 }

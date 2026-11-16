@@ -106,10 +106,10 @@ try {
     });
   }
   if (process.argv.includes('--outline-negative-control')) {
-    await page.route('**/src/editor/cherry/markdownOutline.css', async route => {
+    await page.route('**/src/editor/cherry/quickNavigation.css', async route => {
       const response = await route.fetch(), original = await response.text();
-      assert.ok(original.includes('240px'), 'Negative control must intercept actual sidebar styles');
-      await route.fulfill({ response, body: original.replaceAll('240px', '60px') });
+      assert.ok(original.includes('250px'), 'Negative control must intercept actual merged navigation styles');
+      await route.fulfill({ response, body: original.replaceAll('250px', '60px') });
     });
   }
   if (process.argv.includes('--image-negative-control')) {

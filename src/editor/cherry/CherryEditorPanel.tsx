@@ -21,13 +21,12 @@ import { MarkdownTableEditor } from './MarkdownTableEditor';
 import { MarkdownImageEditor } from './MarkdownImageEditor';
 import { receiveRichPaste } from './richPasteEvent';
 import './markdownToc.css';
-import { MarkdownOutline } from './MarkdownOutline';
 import { QuickNavigation } from './QuickNavigation';
 import type { useCherryController } from './useCherryController';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
-const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, outline, jump }=model;
+const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
@@ -127,7 +126,6 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
           if (entry) jump(entry);
         }} /></div>
       </div>
-      <MarkdownOutline open={outlineOpen} entries={outline.entries} active={outline.active} updating={!analysis} toggle={() => setOutlineOpen(value => !value)} jump={jump} />
       </div>
     </div>
     <VectorCopy as="div" className="markdown-statistics" title="源码统计：包含 Markdown 标记和空白；CRLF/CR 按一个 LF 计；字符为 Unicode 码点（Emoji 序列可能多个）；中文为 Han 字符；英文为连续 A–Z 词，可含内部撇号或连字符。多选区合计，不含选区间的分隔。">

@@ -16,7 +16,7 @@
 
 | 回归规则 | 验证入口 |
 |---|---|
-| 侧边自动目录无需正文标记，须验证右侧纵向面板、当前项随滚动/选区高亮、折叠与真实跳转；不能用正文 `[toc]` 代替 | `scripts/check-cherry-workbench.mjs --outline-only`（`--outline-negative-control` 必须拒绝）+ `src/editor/cherry/markdownToc.test.tsx` |
+| 自动目录合并到左侧短线导航，无需正文标记；须验证无右侧目录、当前项随滚动/选区高亮、折叠与真实跳转；不能用正文 `[toc]` 代替 | `scripts/check-cherry-workbench.mjs --outline-only`（`--outline-negative-control` 必须拒绝）+ `src/editor/cherry/markdownToc.test.tsx` |
 | 文字/背景覆盖无选区、兼容输入、阅读实色、真实系统选图和可见像素变化，不能只验证设置值 | `scripts/check-cherry-workbench.mjs` + `scripts/check-appearance-desktop.mjs`（独立身份/合成数据） |
 | 可视表格校验固定快照，保留未应用修改，共用原文撤销；应用后行列/对齐目标须跟随当前单元格 | `src/editor/cherry/markdownTables.test.tsx` + `scripts/check-cherry-workbench.mjs --tables-only` + `scripts/check-markdown-tables-desktop.mjs`（独立身份） |
 | 图片尺寸须验证真实宽高/等比/对齐，包装后仍识别导出资源；未应用/过期修改受保护，不改原图与共享定义 | `src/editor/markdownImages.test.ts` + `scripts/check-cherry-workbench.mjs --images-only`（移除样式负例须失败）+ `scripts/check-markdown-images-desktop.mjs`（独立身份） |

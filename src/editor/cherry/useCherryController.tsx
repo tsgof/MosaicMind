@@ -23,7 +23,6 @@ import { queryMarkdownTables } from '../markdownTables';
 import type { SourcePatch } from '../../application/markdownPatch';
 import { queryMarkdownImages } from '../markdownImages';
 import './markdownToc.css';
-import { useMarkdownOutline } from './useMarkdownOutline';
 
 type DisplayMode = 'source' | 'split' | 'live' | 'preview';
 export function useCherryController({ store, disabled, settings = markdownSettings, context }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode }) {
@@ -68,7 +67,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const [analysis, setAnalysis] = useState<MarkdownParseResult | null>(null);
 
-  const [outlineOpen, setOutlineOpen] = useState(true);
+  const [outlineOpen, setOutlineOpen] = useState(false);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -99,7 +98,6 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const [mode, setMode] = useState<DisplayMode>('split');
 
-  const outline = useMarkdownOutline({ analysis, mode, view, pane, store, compatibleInput });
 
   const title = useStore(store, state => state.draft?.title ?? '');
 
@@ -299,5 +297,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, outline, jump };
+return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump };
 }

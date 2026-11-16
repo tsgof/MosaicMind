@@ -1,7 +1,10 @@
 import { nativeTargetPixels } from './quick-navigation-pixel-checks.mjs';
+import { checkNavigationFeedback } from './quick-navigation-feedback-cases.mjs';
 export async function checkQuickNavigation(page, check, shot) {
   const button = name => page.getByRole('button', { name, exact: true });
   const rail = page.getByRole('navigation', { name: '文档左侧快速导航' });
+  let denseThickness = 0;
+  let denseSpacing = 0;
   const setSource = async source => {
     await page.evaluate(source => { const view = window.editorAcceptance.view(); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: source }, selection: { anchor: 0 } }); }, source);
     await page.waitForFunction(async () => (await window.editorAcceptance.navigation({ action: 'query' })).state === 'ok');
@@ -12,6 +15,11 @@ export async function checkQuickNavigation(page, check, shot) {
   for (const inputMode of ['standard', 'compatible']) {
     await page.evaluate(inputMode => window.editorAcceptance.settings.getState().change({ inputMode, sync: false }), inputMode);
     await button('源码').click(); await setSource(fixture);
+    if (inputMode === 'standard') {
+      await checkNavigationFeedback(page, check, shot);
+      denseThickness = await rail.locator('[data-quick-id] i').first().evaluate(node => node.getBoundingClientRect().height);
+      denseSpacing = await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height);
+    }
     check(`${inputMode}: fixture retains raw CRLF authority`, await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source.includes('\r\n')));
     for (const mode of ['源码', '分栏', '即时编辑', '阅读预览']) {
       await button(mode).click();
@@ -68,16 +76,27 @@ export async function checkQuickNavigation(page, check, shot) {
     await button('源码').click();
     // End the preceding pane's wheel gesture before exercising another scroller/channel.
     await page.waitForTimeout(600);
-    const body = page.getByRole('textbox', { name: '笔记正文' }); await body.focus(); await body.press('Control+Home'); await page.waitForTimeout(150);
+    const body = page.getByRole('textbox', { name: '笔记正文' }); await body.click(); await body.press('Control+Home'); await page.waitForTimeout(150);
     const before = await rail.locator('[aria-current="location"]').getAttribute('data-quick-id');
-    await body.hover(); await page.mouse.wheel(0, 1100);
+    const scrollTarget = inputMode === 'standard' ? page.locator('.cm-scroller') : body;
+    await scrollTarget.hover({ position: { x: 20, y: 160 } }); await page.waitForTimeout(600); await page.mouse.wheel(0, 1100);
     await page.waitForFunction(() => { const view = window.editorAcceptance.view(); return (document.querySelector('.markdown-native-input') ?? view.scrollDOM).scrollTop > 100; });
     await page.waitForFunction(before => document.querySelector('.quick-navigation [aria-current="location"]')?.dataset.quickId !== before, before);
     check(`${inputMode}: marker follows actual source wheel`, true);
   }
   await button('源码').click();
+  await setSource('单段文档。');
+  check('single paragraph spacing reaches the 22px upper bound', await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height === 22));
   await setSource('前言。\n\n不含标题的 **正文**。\n\n重复。\n\n重复。\n\n末尾书签 🧩。');
   check('paragraph navigation without headings', await rail.locator('[data-kind="heading"]').count() === 0 && await rail.locator('[data-quick-id]').count() === 5);
+  await button('文档目录').click(); await page.getByRole('navigation', { name: '当前文档目录' }).getByText('正文没有标题。').waitFor();
+  check('merged directory truthfully handles a document without headings', true);
+  await button('收起文档目录').click();
+  const sparseThickness = await rail.locator('[data-quick-id] i').first().evaluate(node => node.getBoundingClientRect().height);
+  check('line thickness decreases with document item count and stays in aesthetic bounds', denseThickness >= 1.25 && denseThickness < sparseThickness && sparseThickness <= 2.75);
+  const sparseSpacing = await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height);
+  check('spacing grows for sparse documents within 10–22px bounds', denseSpacing >= 10 && sparseSpacing > denseSpacing && sparseSpacing < 22);
+  await shot('adaptive-spacing-sparse');
   const composingBody = page.getByRole('textbox', { name: '笔记正文' });
   await composingBody.dispatchEvent('compositionstart', { data: '测' });
   const duringIme = await page.evaluate(async () => { const c = window.editorAcceptance, q = await c.navigation({ action: 'query' });
@@ -134,7 +153,12 @@ export async function checkQuickNavigation(page, check, shot) {
   await shot('light');
   await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
   check('appearance setting hides quick navigation', !await rail.isVisible());
-  await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
+  await button('编辑外观').click(); await button('文档目录').click();
+  check('directory remains accessible when compact navigation is disabled', await rail.getByRole('navigation', { name: '当前文档目录' }).isVisible());
+  await button('收起文档目录').click();
+  check('closing directory respects the disabled compact-navigation setting', !await rail.isVisible());
+  await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
   if (await button('展开文档目录').count()) await button('展开文档目录').click();
-  check('right outline remains available', await button('收起文档目录').count() === 1);
+  check('outline is merged into the left navigation with no right directory', await button('收起文档目录').count() === 1 && await rail.locator('.markdown-outline').count() === 1 && await page.locator('.markdown-editor-layout > .markdown-outline').count() === 0);
+  await button('收起文档目录').click();
 }

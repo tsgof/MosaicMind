@@ -33,6 +33,11 @@ try {
   browser = await chromium.connectOverCDP('http://127.0.0.1:' + Number(fs.readFileSync(activePort, 'utf8').split('\n')[0]));
   const page = browser.contexts()[0].pages()[0];
   await page.addInitScript(() => document.addEventListener('wheel', event => { const path = event.composedPath().slice(0, 6).map(e => `${e.tagName}.${e.className}`); setTimeout(() => { window.quickLastWheel = { path, x: event.clientX, y: event.clientY, delta: event.deltaY, prevented: event.defaultPrevented }; }, 0); }, { capture: true, passive: true }));
+  await page.addInitScript(() => document.addEventListener('scroll', event => {
+    const node = event.target;
+    if (!(node instanceof HTMLElement) || !node.matches('.cm-scroller,.markdown-native-input,.markdown-preview-pane')) return;
+    window.quickScrollTrace = [...(window.quickScrollTrace ?? []), { target: node.className, top: node.scrollTop, at: performance.now() }].slice(-30);
+  }, { capture: true, passive: true }));
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text() + " " + message.location().url); });
   const negative = process.argv.includes('--locate-negative-control') ? ['useQuickNavigation.ts', 'const side =', 'return true; const side =']
@@ -45,13 +50,18 @@ try {
   await page.setViewportSize({ width: 1360, height: 920 });
   await page.goto('http://127.0.0.1:19881/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
+  if (process.argv.includes('--spacing-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button { min-height: 14px !important; }' });
+  if (process.argv.includes('--feedback-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { opacity: .55 !important; background: var(--muted) !important; }' });
+  if (process.argv.includes('--stretch-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { transform: none !important; }' });
+  if (process.argv.includes('--scrollbar-negative-control')) await page.addStyleTag({ content: '.cherry-markdown-panel .cm-scroller::-webkit-scrollbar { width: 18px !important; }' });
+  if (process.argv.includes('--neighbor-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button:not([data-preview="true"]) i { transform: none !important; }' });
   await checkQuickNavigation(page, (name, value) => { assert.ok(value, name); checks.push(name); }, name => page.screenshot({ path: path.join(out, name + '.png') }));
   assert.deepEqual(errors, []);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
   console.log(`${checks.length} browser checks passed; ${out}`);
 } catch (error) {
   const state = browser && await browser.contexts()[0].pages()[0].evaluate(() => ({ text: document.body.innerText, quick: [...document.querySelectorAll('[data-quick-id]')].map(e => ({ id: e.dataset.quickId, text: e.textContent })), mode: document.querySelector('.markdown-panes')?.dataset.mode,
-    lastWheel: window.quickLastWheel, previewWheel: window.quickNavigationWheel, previewTop: document.querySelector('.markdown-preview-pane')?.scrollTop, sourceTop: document.querySelector('.markdown-native-input')?.scrollTop, cmTop: window.editorAcceptance.view().scrollDOM.scrollTop })).catch(() => null);
+    lastWheel: window.quickLastWheel, scrollTrace: window.quickScrollTrace, previewWheel: window.quickNavigationWheel, previewTop: document.querySelector('.markdown-preview-pane')?.scrollTop, sourceTop: document.querySelector('.markdown-native-input')?.scrollTop, cmTop: window.editorAcceptance.view().scrollDOM.scrollTop, cmHeight: window.editorAcceptance.view().scrollDOM.scrollHeight })).catch(() => null);
   fs.writeFileSync(path.join(out, 'failure.json'), JSON.stringify({ error: String(error.stack ?? error), checks, errors, state }, null, 2));
   if (browser) await browser.contexts()[0].pages()[0].screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
   throw error;

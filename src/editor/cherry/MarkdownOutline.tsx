@@ -13,6 +13,7 @@ export function MarkdownOutline({
   updating,
   toggle,
   jump,
+  embedded = false,
 }: {
   open: boolean;
   entries: readonly OutlineEntry[];
@@ -20,6 +21,7 @@ export function MarkdownOutline({
   updating: boolean;
   toggle(): void;
   jump(entry: OutlineEntry): void;
+  embedded?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,7 +34,7 @@ export function MarkdownOutline({
     else if (target.bottom > bounds.bottom) list.current.scrollTop += target.bottom - bounds.bottom;
   }, [active, open]);
   return (
-    <aside className="markdown-outline" data-expanded={open} aria-label="目录面板">
+    <aside className="markdown-outline" data-expanded={open} data-embedded={embedded} aria-label="目录面板">
       <VectorCopy as="div" className="markdown-outline-header">
         {open && <VectorCopy as="span">目录</VectorCopy>}
         <VectorButton
@@ -43,7 +45,7 @@ export function MarkdownOutline({
           onMouseDown={(event) => event.preventDefault()}
           onClick={toggle}
         >
-          {open ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
+          {open !== embedded ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
         </VectorButton>
       </VectorCopy>
       {open && (
