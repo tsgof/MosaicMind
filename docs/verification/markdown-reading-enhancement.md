@@ -11,13 +11,29 @@
 
 ## 绘制与资源
 
-局部模糊使用同位置、同铺放的背景图绘制层，原生 CSS filter 只模糊该图片副本，再用画布生成的文字行/块羽化蒙版裁切。前景、光标、选区、插图不进入滤镜。标准输入和预览读取可见 DOM 文本范围，顶层有序块二分定位；兼容 textarea 用脱离 DOM 的画布测量行宽、缓存行高前缀，不复制可编辑正文。滚动、布局、资源和字体更新合并至 60ms 调度及 rAF；关闭/卸载清理 observer、事件、定时器、帧和缓存。画布尺寸限视口，不逐键测量全篇。强度 0 不创建绘制层；柔光浓度 0 不挂载阴影状态。高对比模式停用装饰背景。
+局部模糊使用同位置、同铺放的背景图绘制层，原生 CSS filter 只模糊该图片副本，再用常驻 SVG 文字行/块羽化蒙版裁切。前景、光标、选区、插图不进入滤镜。标准输入和预览读取可见 DOM 文本范围，顶层有序块二分定位；兼容 textarea 用脱离 DOM 的画布测量行宽、缓存行高前缀，不复制可编辑正文。滚动、布局、资源和字体更新合并至下一 rAF，不再等待 60ms 或逐帧替换 PNG URL；关闭/卸载清理 observer、事件、帧和缓存。蒙版几何和滤镜范围限视口，不逐键测量全篇。强度 0 不创建绘制层；柔光浓度 0 不挂载阴影状态。高对比模式停用装饰背景。
 
 复用现有 Apache-2.0 Cherry、MIT CodeMirror 6.43.14 的宿主和可见行 DOM；无新依赖。浏览器没有 textarea 可见字形范围 API；通用 caret mirror 会复制正文，故用少量画布行宽适配，而非引入另一编辑器或第二正文副本。正文/保存/撤销/IME 协议不变。
 
 ## 验证及原始证据
 
-本轮原始日志、身份、合成图片、原始截图、坐标与指标在已忽略的 `docs/audit/reading-enhancement-20261111/`。浏览器完整证据：`docs/audit/cherry-workbench-1794399309233/`。最终像素矩阵：`enhancement-final-pixels-1794399807238/`；取样坐标见 `regions.json`，不是只检查 CSS 或设置值。
+### 2026-11-15 滚动模糊层更新
+
+移除蒙版更新的 60ms 定时器及 canvas PNG 编码/图片地址替换，改为稳定 SVG mask 引用、单个可见文字区域 path 与原生羽化滤镜；滚动按 rAF 合并。强度变化只更新 CSS 滤镜，不重建蒙版观察链。原生正文、选区、滚动和撤销协议不变，无新增工具或修改 AI/MCP 契约。
+
+`node scripts/check-cherry-workbench.mjs --blur-scroll-only` 覆盖两种输入 × 四种显示模式，每种连续正反滚动 12 次，验证移动样本在两帧内更新蒙版，并对比采样画面与 180ms 后的正文区域像素。17 项通过，八组像素最大通道差均为 0，证据 `docs/audit/cherry-workbench-1794719146921/`；附加 `--blur-scroll-negative-control` 注入原 60ms 延迟后首组失败，证据 `docs/audit/cherry-workbench-1794719131210/`。该脚本同时接入阅读增强浏览器回归。初版脚本误切换已启用阅读模式、选错即时编辑滚动元素及撞到滚动底部的失败原样留存，不将这些失败当作产品复现。真实 WebView2 GPU/物理显示器连续滚轮观感仍需桌面人工验证。
+
+阅读增强完整回归 179 项通过（含上述滚动检查、模糊像素、字形核心、MCP/UI 同步、选区和原撤销链），证据 `docs/audit/cherry-workbench-1794719193003/`。局部图片细节均差 16.92 → 2.50，远处取样像素精确不变。typecheck、lint、相关单测 8/8、Tauri Release 构建通过，产物 `src-tauri/target/release/mosaicmind.exe`；本轮未启动默认身份桌面应用。
+
+### 2026-11-15 滑条鼠标坐标修复
+
+模糊强度/扩散范围的 SVG 轨道铺满容器，但外观标签的 `justify-content: space-between` 使内部自动网格列保持原生 129px 宽度，鼠标命中区域与绘制宽度不一致。`vectorPaintInput.css` 显式设置 `minmax(0, 1fr)` 列，让原生控件和 SVG 使用相同宽度；继续复用原生鼠标、键盘与已有设置/AI handler。
+
+`node scripts/check-cherry-workbench.mjs --range-pointer-only` 使用真实鼠标在两条可见轨道的 20%/80%/50% 点击、抓取圆点及拖至 90%，并验证 Home/End；覆盖深浅主题及 1280/760/560px 窗口。旧实现在首个 20% 点击即失败（轨道 288px、原生控件 129px），证据 `docs/audit/cherry-workbench-1794718115249/`；修复后首轮 85 项通过，证据 `docs/audit/cherry-workbench-1794718388336/`。该鼠标检查同时接入原阅读增强浏览器/桌面共享验收，不再仅靠键盘设置参数。物理 DPI 与真实桌面鼠标人工验收仍待验证。
+
+修复后最终滑条矩阵（含 560×600 小窗口滚动）85 项通过，证据 `docs/audit/cherry-workbench-1794718580491/`；阅读增强浏览器回归（含实际像素、MCP/UI、正文/选区/撤销）163 项通过，证据 `docs/audit/cherry-workbench-1794718408195/`。typecheck、lint、VectorPaintInput 单测 2/2 和 Tauri Release EXE 构建通过；未启动真实桌面应用。
+
+2026-11-11 原始日志、身份、合成图片、原始截图、坐标与指标在已忽略的 `docs/audit/reading-enhancement-20261111/`。浏览器完整证据：`docs/audit/cherry-workbench-1794399309233/`。最终像素矩阵：`enhancement-final-pixels-1794399807238/`；取样坐标见 `regions.json`，不是只检查 CSS 或设置值。
 
 | 检查 | 结果 |
 |---|---|

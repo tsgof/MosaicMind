@@ -1,3 +1,5 @@
+import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mjs';
+import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 // Shared synthetic browser/WebView2 acceptance; the desktop caller verifies identity first.
 export async function checkReadingEnhancement(page, check, screenshot, { desktop = false, artifact = () => {} } = {}) {
   const open = async () => {
@@ -60,6 +62,7 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
     window.readingEnhancementView = n.cmTile.root.view; return { source: window.readingEnhancementView.state.doc.toString(), selection: window.readingEnhancementView.state.selection.toJSON() };
   });
   await mode('blur');
+  await checkAppearanceRangePointer(page, check, screenshot);
   await page.getByRole('button', { name: '跟随主题', exact: true }).click();
   check('blur without an image gives explicit guidance', await page.getByText('选择背景图片后生效', { exact: true }).isVisible());
   await page.getByRole('button', { name: '图片', exact: true }).click();
@@ -128,9 +131,9 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   check('spread changes actual local image pixels', (await compare(samples.blur, await capture('blur-spread-2'))).all.changed > 100);
   await mode('blur'); await range('扩散范围', 14); await close();
   await mode('blur'); await range('模糊强度', 12); await close();
-  const firstMask = await page.locator('.markdown-local-background-blur').evaluate(n => n.style.maskImage);
+  const firstMask = await page.locator('.markdown-local-background-blur path').getAttribute('d');
   await page.locator('.markdown-preview-pane').evaluate(n => n.scrollTop = 450); await page.waitForTimeout(240);
-  check('scroll updates the local visible mask', firstMask !== await page.locator('.markdown-local-background-blur').evaluate(n => n.style.maskImage));
+  check('scroll updates the local visible mask', firstMask !== await page.locator('.markdown-local-background-blur path').getAttribute('d'));
   await screenshot('blur-scrolled');
   const scrollTop = await page.locator('.markdown-preview-pane').evaluate(n => n.scrollTop);
   for (const value of ['off', 'plate', 'halo', 'blur']) { await mode(value); await close();
@@ -195,4 +198,5 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   await page.getByRole('button', { name: '重做编辑', exact: true }).click();
   check('redo restores the original source through the same editor', await page.locator('.cm-content').evaluate((n, source) => n.cmTile.root.view === window.readingEnhancementView && n.cmTile.root.view.state.doc.toString() === source, original.source));
   await page.getByRole('button', { name: '阅读预览', exact: true }).click();
+  if (!desktop) await checkLocalBlurScroll(page, check, screenshot, artifact);
 }

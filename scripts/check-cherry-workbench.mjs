@@ -10,6 +10,8 @@ import { checkMarkdownAppearance } from './check-markdown-appearance.mjs';
 import { checkReadingPlate } from './check-reading-plate.mjs';
 import { checkTextHalo } from './check-text-halo.mjs';
 import { checkReadingEnhancement } from './check-reading-enhancement.mjs';
+import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mjs';
+import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 import { checkTitleBackdrop } from './check-title-backdrop.mjs';
 import { checkMarkdownTables } from './check-markdown-tables.mjs';
 import { checkMarkdownImages } from './check-markdown-images.mjs';
@@ -143,7 +145,20 @@ try {
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
   let templates = [];
-  if (process.argv.includes('--outline-only')) {
+  if (process.argv.includes('--blur-scroll-only')) {
+    await checkLocalBlurScroll(page, check, screenshot, (name, bytes, ext) => fs.writeFileSync(path.join(out, name + '.' + ext), bytes));
+  } else if (process.argv.includes('--range-pointer-only')) {
+    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
+    await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('blur');
+    for (const width of [1280, 760, 560]) {
+      await page.setViewportSize({ width, height: width === 560 ? 600 : 850 });
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
+        await checkAppearanceRangePointer(page, check, name => screenshot(`${name}-${width}-${theme}`));
+      }
+    }
+  } else if (process.argv.includes('--outline-only')) {
     await checkMarkdownOutline(page, check, screenshot);
   } else if (process.argv.includes('--toc-only')) {
     await checkMarkdownToc(page, check, screenshot);

@@ -1,4 +1,5 @@
-.vector-paint-input { position: relative; display: inline-grid; min-width: 0; max-width: 100%; vertical-align: middle; }
+/* Stretch the native hit area with the paint even when a host sets justify-content: space-between. */
+.vector-paint-input { position: relative; display: inline-grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; vertical-align: middle; }
 .vector-paint-input > input { grid-area: 1 / 1; opacity: 0; margin: 0; min-width: 0; max-width: 100%; cursor: pointer; }
 .vector-paint-input[data-kind='range'] { min-height: 24px; }
 .vector-paint-input[data-kind='range'] > input { min-height: 24px; }

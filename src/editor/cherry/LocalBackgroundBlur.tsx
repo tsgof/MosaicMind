@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useId, useRef, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { ViewUpdate } from '@codemirror/view';
 import { NativeBlurGeometry, visibleTextBoxes, type BlurBox } from './localBlurGeometry';
@@ -8,14 +8,18 @@ export function LocalBackgroundBlur({ enabled, strength, spread, view }: {
   enabled: boolean; strength: number; spread: number; view: RefObject<EditorView | null>;
 }) {
   const layer = useRef<HTMLSpanElement>(null);
+  const path = useRef<SVGPathElement>(null), filter = useRef<SVGFilterElement>(null);
+  const maskId = `reading-blur-${useId()}`, filterId = `${maskId}-feather`;
+  const active = enabled && strength > 0;
+  const feather = Math.max(2, Math.min(12, spread / 2 + 2));
   useEffect(() => {
     const node = layer.current, host = node?.parentElement;
-    if (!enabled || strength === 0 || !node || !host) return;
-    const canvas = document.createElement('canvas'), geometry = new NativeBlurGeometry();
-    let timer = 0, frame = 0, disposed = false;
+    if (!active || !node || !host) return;
+    const geometry = new NativeBlurGeometry();
+    let frame = 0, disposed = false;
     const targets = [...host.querySelectorAll<HTMLElement>('.markdown-source,.markdown-preview-pane')];
-    const paint = () => {
-      timer = 0;
+    const schedule = () => {
+      if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0; if (disposed) return;
         const bounds = host.getBoundingClientRect(), boxes: BlurBox[] = [];
@@ -28,20 +32,18 @@ export function LocalBackgroundBlur({ enabled, strength, spread, view }: {
           const native = target.querySelector<HTMLTextAreaElement>('.markdown-native-input');
           if (native) boxes.push(...geometry.boxes(native, clip, view.current));
         }
-        canvas.width = Math.ceil(bounds.width); canvas.height = Math.ceil(bounds.height);
-        const context = canvas.getContext('2d'); if (!context) return;
-        const feather = Math.max(2, Math.min(12, spread / 2 + 2));
-        context.filter = `blur(${feather}px)`;
-        context.fillStyle = '#fff';
-        for (const b of boxes) {
-          context.beginPath();
-          context.roundRect(b.x - bounds.left - spread, b.y - bounds.top - spread,
-            b.width + 2 * spread, b.height + 2 * spread, Math.max(3, spread)); context.fill();
-        }
-        node.style.maskImage = `url("${canvas.toDataURL()}")`;
+        filter.current?.setAttribute('width', String(Math.ceil(bounds.width) + 96));
+        filter.current?.setAttribute('height', String(Math.ceil(bounds.height) + 96));
+        // Keep one live mask resource: replacing PNG URLs introduces image decode
+        // and compositor gaps on every scroll. Only its bounded path changes.
+        path.current?.setAttribute('d', boxes.map(b => {
+          const x = b.x - bounds.left - spread, y = b.y - bounds.top - spread;
+          const w = b.width + 2 * spread, h = b.height + 2 * spread;
+          const r = Math.min(Math.max(3, spread), w / 2, h / 2);
+          return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+        }).join(''));
       });
     };
-    const schedule = () => { if (!timer && !frame) timer = window.setTimeout(paint, 60); };
     const editorUpdate = (event: Event) => { geometry.update((event as CustomEvent<ViewUpdate>).detail); schedule(); };
     const mutation = new MutationObserver(schedule), resize = new ResizeObserver(schedule);
     for (const target of targets) { mutation.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] }); resize.observe(target); }
@@ -51,13 +53,24 @@ export function LocalBackgroundBlur({ enabled, strength, spread, view }: {
     document.fonts?.addEventListener('loadingdone', schedule);
     schedule();
     return () => {
-      disposed = true; clearTimeout(timer); cancelAnimationFrame(frame); mutation.disconnect(); resize.disconnect();
+      disposed = true; cancelAnimationFrame(frame); mutation.disconnect(); resize.disconnect();
       host.removeEventListener('scroll', schedule, true); host.removeEventListener('input', schedule, true);
       host.removeEventListener('load', schedule, true); document.fonts?.removeEventListener('loadingdone', schedule);
       host.removeEventListener('markdown-reading-layout', editorUpdate);
-      node.style.maskImage = ''; geometry.dispose(); canvas.width = canvas.height = 0;
+      geometry.dispose();
     };
-  }, [enabled, strength, spread, view]);
-  return enabled && strength > 0 ? <span ref={layer} className="markdown-local-background-blur" aria-hidden="true"
-    style={{ filter: `blur(${strength}px) saturate(var(--backdrop-saturation)) brightness(var(--backdrop-brightness))` }} /> : null;
+  }, [active, spread, view]);
+  return active ? <span ref={layer} className="markdown-local-background-blur" aria-hidden="true"
+    style={{ maskImage: `url("#${maskId}")`, filter: `blur(${strength}px) saturate(var(--backdrop-saturation)) brightness(var(--backdrop-brightness))` }}>
+    <svg width="100%" height="100%" focusable="false">
+      <defs>
+        <filter ref={filter} id={filterId} filterUnits="userSpaceOnUse" x="-48" y="-48">
+          <feGaussianBlur stdDeviation={feather} />
+        </filter>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" style={{ maskType: 'alpha' }}>
+          <path ref={path} fill="white" filter={`url(#${filterId})`} />
+        </mask>
+      </defs>
+    </svg>
+  </span> : null;
 }
