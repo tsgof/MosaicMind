@@ -20,7 +20,7 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   // Bound concurrent jsdom/SQLite/parser workers; preserve individual test deadlines.
-  test: { environment: 'node', maxWorkers: 4, clearMocks: true, exclude: [...configDefaults.exclude, 'docs/audit/**'] },
+  test: { server: { deps: { inline: ['@material/material-color-utilities'] } }, environment: 'node', maxWorkers: 4, clearMocks: true, exclude: [...configDefaults.exclude, 'docs/audit/**'] },
   build: {
     // Desktop CSP permits local fonts; keep small KaTeX fonts out of data URLs.
     assetsInlineLimit: file => /\.(?:woff2?|ttf|otf)$/i.test(file) ? false : undefined,

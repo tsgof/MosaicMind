@@ -29,6 +29,7 @@
     "@lezer/common": "^1.5.3",
     "@lezer/highlight": "^1.2.5",
     "@lezer/markdown": "1.8.1",
+    "@material/material-color-utilities": "0.4.0",
     "@mosaicmind/cherry-editor": "file:vendor/cherry-editor",
     "@mosaicmind/drawnix": "file:vendor/drawnix",
     "@plait-board/react-board": "0.4.0-0",
