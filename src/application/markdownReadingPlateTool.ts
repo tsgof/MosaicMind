@@ -19,6 +19,7 @@ export const markdownReadingPlateTool = {
     error: z.strictObject({ code: z.enum(['permission_denied', 'conflict', 'cancelled', 'idempotency_conflict', 'capacity', 'storage']), message: z.string() }).nullable() }),
 };
 export const readingPlateHandler = appearanceValueHandler<z.infer<typeof editable>, z.infer<typeof patchSchema>>({
+  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
   label: '底板', parse: input => markdownReadingPlateTool.input.parse(input), validate: result => markdownReadingPlateTool.output.parse(result),
   read: settings => { const value = settings.getState().value; return { ...value.readingPlate,
     tone: value.readingEnhancement.mode === 'plate' ? value.readingPlate.tone === 'off' ? 'auto' as const : value.readingPlate.tone : 'off' as const }; },

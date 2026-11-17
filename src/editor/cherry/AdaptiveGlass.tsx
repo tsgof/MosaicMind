@@ -1,0 +1,77 @@
+import { useLayoutEffect, useRef } from 'react';
+import type { MarkdownAppearance } from '../markdownSettings';
+import { glassMaterial, rgb } from '../glass/color';
+import { acquireThumbnail, sampleRegion, type Box, type Thumbnail } from '../glass/imageSamples';
+import './adaptiveGlass.css';
+
+/** A viewport-bounded sibling behind the foreground. No editor/content reads,
+ * no scroll loop, no text-shaped mask, and no settings writes. */
+export function AdaptiveGlass({ appearance }: { appearance: MarkdownAppearance }) {
+  const root = useRef<HTMLSpanElement>(null);
+  const clarity = useRef(appearance.glassClarity), refresh = useRef(() => {});
+  useLayoutEffect(() => { clarity.current = appearance.glassClarity; refresh.current(); }, [appearance.glassClarity]);
+  const { backdrop, width, inputMode, textColor, readingEnhancement: { mode } } = appearance;
+  useLayoutEffect(() => {
+    const layer = root.current, host = layer?.parentElement;
+    if (mode !== 'glass' || !layer || !host) return;
+    let disposed = false, frame = 0, thumbnail: Thumbnail | null = null;
+    let status = backdrop.kind === 'image' && backdrop.image ? 'loading' : 'no_image';
+    const forced = matchMedia('(forced-colors: active)');
+    const regions = [...layer.children] as HTMLElement[];
+    const draw = () => {
+      frame = 0; if (disposed) return;
+      layer.dataset.status = forced.matches ? 'forced_colors' : status;
+      const bounds = host.getBoundingClientRect();
+      if (!bounds.width || !bounds.height || forced.matches) return;
+      const hostBox: Box = { x: 0, y: 0, width: bounds.width, height: bounds.height };
+      const theme = rgb(getComputedStyle(host).getPropertyValue('--bg'), [245, 247, 246]);
+      const targets = [...host.querySelectorAll<HTMLElement>('.markdown-source,.markdown-preview-pane')];
+      targets.forEach((target, i) => {
+        const region = regions[i]!;
+        const clip = target.getBoundingClientRect();
+        if (!clip.width || !clip.height) { region.hidden = true; return; }
+        let content = target.querySelector<HTMLElement>('.cm-content,.markdown-preview-body') ?? target;
+        if (!content.getBoundingClientRect().width) content = target.querySelector<HTMLElement>('.markdown-native-input') ?? target;
+        const rect = content.getBoundingClientRect();
+        const left = Math.max(clip.left, rect.left - 12), right = Math.min(clip.right, rect.right + 12);
+        const box = { x: left - bounds.left, y: clip.top - bounds.top, width: right - left, height: clip.height };
+        const foreground = rgb(getComputedStyle(content).color, [29, 41, 39]);
+        const material = glassMaterial(thumbnail ? sampleRegion(thumbnail, hostBox, box, backdrop, theme) : [], foreground, theme, clarity.current);
+        region.hidden = false;
+        Object.assign(region.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px`,
+          backgroundColor: `rgba(${material.tint.map(Math.round).join(',')},${material.opacity})`, backdropFilter: `blur(${material.blur}px)` });
+        region.dataset.target = String(material.target); region.dataset.opacity = String(material.opacity); region.dataset.blur = String(material.blur);
+      });
+    };
+    const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
+    refresh.current = schedule;
+    const contentWidths = new WeakMap<Element, number>();
+    const resize = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target.matches('.cm-content,.markdown-preview-body,.markdown-native-input')) {
+          const previous = contentWidths.get(entry.target); contentWidths.set(entry.target, entry.contentRect.width);
+          if (previous === entry.contentRect.width) continue;
+        }
+        schedule();
+      }
+    }), mutation = new MutationObserver(schedule);
+    resize.observe(host);
+    for (const node of host.querySelectorAll('.markdown-panes,.markdown-source,.markdown-preview-pane')) resize.observe(node);
+    for (const node of host.querySelectorAll('.cm-content,.markdown-preview-body,.markdown-native-input')) resize.observe(node);
+    mutation.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+    mutation.observe(host, { attributes: true, attributeFilter: ['style', 'data-tone', 'data-text-color'] });
+    const panes = host.querySelector('.markdown-panes');
+    if (panes) mutation.observe(panes, { attributes: true, attributeFilter: ['data-mode'] });
+    document.fonts?.addEventListener('loadingdone', schedule); forced.addEventListener('change', schedule);
+    const lease = backdrop.kind === 'image' && backdrop.image ? acquireThumbnail(backdrop.image) : null;
+    void lease?.promise.then(image => { if (!disposed) { thumbnail = image; status = 'adaptive'; schedule(); } }, () => {
+      if (!disposed) { thumbnail = null; status = 'fallback'; schedule(); }
+    });
+    draw();
+    return () => { disposed = true; refresh.current = () => {}; cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); lease?.release(); thumbnail = null;
+      document.fonts?.removeEventListener('loadingdone', schedule); forced.removeEventListener('change', schedule); };
+  }, [mode, backdrop, width, inputMode, textColor]);
+  return mode === 'glass' ? <span ref={root} className="markdown-adaptive-glass" aria-hidden="true">
+    <span data-region="source" /><span data-region="preview" />
+  </span> : null;
+}

@@ -114,7 +114,11 @@ describe('desktop workspace UI', () => {
     await store.getState().createNote();
     const target = store.getState().active!.id;
     render(<App store={store} />);
-    await user.type(screen.getByRole('textbox', { name: '笔记标题' }), '删除目标');
+    await user.click(screen.getByRole('button', { name: /^重命名文档 / }));
+    await user.clear(screen.getByRole('textbox', { name: '新文档名称' }));
+    await user.type(screen.getByRole('textbox', { name: '新文档名称' }), '删除目标');
+    await user.click(screen.getByRole('button', { name: '保存名称' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '重命名文档' })).not.toBeInTheDocument());
     const trigger = screen.getByRole('button', { name: '移到回收站' });
     await user.click(trigger);
     const dialog = screen.getByRole('dialog');
@@ -146,8 +150,12 @@ describe('desktop workspace UI', () => {
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     await user.keyboard('{Control>}n{/Control}');
-    const title = await screen.findByRole('textbox', { name: '笔记标题' });
+    await user.click(await screen.findByRole('button', { name: /^重命名文档 / }));
+    const title = screen.getByRole('textbox', { name: '新文档名称' });
+    await user.clear(title);
     await user.type(title, '星港世界观');
+    await user.click(screen.getByRole('button', { name: '保存名称' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '重命名文档' })).not.toBeInTheDocument());
     await waitFor(() => expect([...repository.records.values()][0]?.title).toBe('星港世界观'));
     const body = screen.getByRole('textbox', { name: '笔记正文' });
     await user.click(body);

@@ -68,9 +68,11 @@ it.each(['standard', 'compatible'] as const)('pastes rich content through %s inp
   expect(EditorView.findFromDOM(document.querySelector('.cm-editor')!)).toBe(c.editor);
 });
 
-it('leaves title/search, composition and plain-paste native; blocks read-only and oversized rich paste without editing', async () => {
+it('leaves search, composition and plain-paste native; blocks read-only and oversized rich paste without editing', async () => {
   const c = await show(), body = screen.getByRole('textbox', { name: '笔记正文' });
-  expect(paste(screen.getByRole('textbox', { name: '笔记标题' }), '<b>标题</b>')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: '查找替换' }));
+  expect(paste(screen.getByRole('textbox', { name: '查找文本' }), '<b>搜索</b>')).toBe(true);
+  fireEvent.keyDown(screen.getByRole('textbox', { name: '查找文本' }), { key: 'Escape' });
   fireEvent.compositionStart(body); paste(body, '<b>候选</b>'); expect(c.text()).toMatchObject({ source }); fireEvent.compositionEnd(body);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
   fireEvent.keyDown(body, { key: 'V', ctrlKey: true, shiftKey: true });

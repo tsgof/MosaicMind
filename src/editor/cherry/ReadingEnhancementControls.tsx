@@ -3,16 +3,19 @@ import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import type { MarkdownAppearance } from '../markdownSettings';
 import type { z } from 'zod';
-import type { enhancementPatchSchema } from '../../application/markdownReadingEnhancementTool';
+import type { adaptiveEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV3';
 import { ReadingPlateControls } from './ReadingPlateControls';
 import { TextHaloControls } from './TextHaloControls';
+import { GlassClarityControls } from './GlassClarityControls';
 
 export function ReadingEnhancementControls({
   value,
   change,
+  changeGlass,
 }: {
   value: MarkdownAppearance;
-  change(patch: z.infer<typeof enhancementPatchSchema>): void;
+  change(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
+  changeGlass(value: number): void;
 }) {
   const { readingEnhancement: effect, readingPlate: plate, textHalo: halo } = value;
   const range = (label: string, val: number, max: number, unit: string, set: (n: number) => void, min = 0) => (
@@ -44,11 +47,19 @@ export function ReadingEnhancementControls({
           onChange={(e) => change({ kind: 'mode', mode: e.target.value as typeof effect.mode })}
         >
           <option value="off">关闭</option>
+          <option value="glass">自适应柔光玻璃（推荐）</option>
+          <optgroup label="更多效果">
           <option value="blur">文字附近背景模糊</option>
           <option value="plate">半透明底板</option>
           <option value="halo">文字柔光</option>
+          </optgroup>
         </VectorSelect>
       </VectorCopy>
+      {effect.mode === 'glass' && <><GlassClarityControls value={value.glassClarity} hasImage={value.backdrop.kind === 'image' && !!value.backdrop.image} change={changeGlass} /><VectorCopy as="p" className="appearance-hint">
+        {value.backdrop.kind === 'image' && value.backdrop.image
+          ? '自动适配正文区域的环境色、明暗与细节，正文和插图保持清晰。图片仅在本机处理。'
+          : '当前无背景图片，使用可读底板；选择图片后自动适配。'}
+      </VectorCopy></>}
       {effect.mode === 'blur' && (
         <>
           {range('模糊强度', effect.blur.strength, 32, 'px', (strength) =>

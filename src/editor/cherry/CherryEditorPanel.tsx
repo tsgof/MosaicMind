@@ -1,6 +1,5 @@
 import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
-import { VectorField } from '../../ui/VectorField';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorToggle } from '../../ui/VectorToggle';
 import { VectorSelect } from '../../ui/VectorSelect';
@@ -17,6 +16,7 @@ import { backdropStyle } from '../markdownBackdrop';
 import { readingPlateStyle } from '../markdownReadingPlate';
 import { textHaloStyle } from '../markdownTextHalo';
 import { LocalBackgroundBlur } from './LocalBackgroundBlur';
+import { AdaptiveGlass } from './AdaptiveGlass';
 import { MarkdownTableEditor } from './MarkdownTableEditor';
 import { MarkdownImageEditor } from './MarkdownImageEditor';
 import { receiveRichPaste } from './richPasteEvent';
@@ -26,7 +26,7 @@ import type { useCherryController } from './useCherryController';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
-const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
+const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
@@ -56,7 +56,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
     onKeyUpCapture={event => { if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Meta') plainPaste.current = false; }}
     onPasteCapture={event => {
       if (receiveRichPaste(event, { view: view.current, store, editable: canEdit.current, composing: composing.current, plain: plainPaste.current, notice: setNotice })) return;
-      if (event.clipboardData.files.length && !plainPaste.current && (event.target as HTMLElement).closest('.markdown-source')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); }
+      if (event.clipboardData.files.length && !plainPaste.current && (event.target as HTMLElement).closest('.cm-content,.markdown-native-input')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); }
     }}>
     <VectorBox copy as="div" className="editor-toolbar" role="toolbar" aria-label="源码编辑">
       {context}
@@ -108,7 +108,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       style={{ ...backdropStyle(appearance.backdrop), ...readingPlateStyle(appearance.readingPlate), ...textHaloStyle(appearance.textHalo), ...(appearance.textColor ? { '--text': appearance.textColor } : {}) } as CSSProperties}>
       <LocalBackgroundBlur enabled={appearance.readingEnhancement.mode === 'blur' && appearance.backdrop.kind === 'image' && !!appearance.backdrop.image}
         strength={appearance.readingEnhancement.blur.strength} spread={appearance.readingEnhancement.blur.spread} view={view} />
-      <VectorField className="title-input" aria-label="笔记标题" placeholder="未命名文档" maxLength={200} value={title} readOnly={disabled} onChange={event => { const draft = store.getState().draft; if (draft) store.getState().edit({ ...draft, title: event.target.value }); }} />
+      <AdaptiveGlass appearance={appearance} />
       <div className="markdown-editor-layout">
       <QuickNavigation model={model} />
       <div className="markdown-panes" data-mode={mode} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}

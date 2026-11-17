@@ -1,0 +1,15 @@
+.markdown-document[data-reading-enhancement="glass"] { position: relative; isolation: isolate; overflow: hidden; }
+.markdown-adaptive-glass { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.markdown-adaptive-glass > span { position: absolute; border-radius: 16px; transition: none; }
+/* Keep the same reading viewport when changing effects: no text/scroll jump. */
+.cherry-markdown-panel .markdown-editor-layout { margin-block: 32px 20px; }
+.markdown-document[data-reading-enhancement="glass"] :is(.markdown-source,.markdown-preview-pane,.cm-editor,.markdown-native-input) { background-color: transparent; }
+/* No transition: a new image/theme must never inherit the preceding material's
+   insufficient opacity. Foreground, caret, selection and IME retain native paint. */
+@media (prefers-reduced-motion: reduce) {
+  .markdown-adaptive-glass > span { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .markdown-adaptive-glass { display: none; }
+  .markdown-document[data-reading-enhancement="glass"] { background: Canvas; color: CanvasText; --text: CanvasText; }
+}

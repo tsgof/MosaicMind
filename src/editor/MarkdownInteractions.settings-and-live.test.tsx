@@ -36,7 +36,7 @@ describe('selection, settings, TOC and input boundaries', () => {
 
   it('edits, searches, locates and saves in live mode with shared source, history and readonly guards', async () => {
     const original = '# 标题 🧩\r\n\r\n正文 **保留**\r\n\r\n- [ ] 检查\r\n\r\n';
-    const { editor, store, body, save, settings, rerender } = await show(original);
+    const { editor, store, body, save, settings, rerender } = await show(original, undefined, crypto.randomUUID());
     act(() => editor.dispatch({ selection: { anchor: editor.state.doc.length } }));
     fireEvent.click(screen.getByRole('button', { name: '即时编辑' }));
     expect(editor.dom).toHaveClass('cm-live-markdown');
@@ -49,7 +49,8 @@ describe('selection, settings, TOC and input boundaries', () => {
     expect(screen.getByRole('button', { name: '即时编辑' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: '关闭查找' }));
     fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
-    fireEvent.click(await screen.findByRole('button', { name: '标题 🧩' })); expect(editor.state.selection.main.head).toBe(0);
+    await waitFor(() => expect(screen.getByRole('navigation', { name: '当前文档目录' })).toHaveAttribute('aria-busy', 'false'));
+    fireEvent.click(await screen.findByRole('button', { name: '标题 🧩' })); await waitFor(() => expect(editor.state.selection.main.head).toBe(0));
     expect(document.querySelector('.markdown-preview-body')).toBeNull();
     for (const mode of ['源码', '分栏', '即时编辑']) fireEvent.click(screen.getByRole('button', { name: mode }));
     expect(EditorView.findFromDOM(body)).toBe(editor); expect(undoDepth(editor.state)).toBe(2);
@@ -88,7 +89,8 @@ describe('selection, settings, TOC and input boundaries', () => {
     const { editor, store, content } = await show('中文 one 🧩 e\u0301\r\n');
     act(() => editor.dispatch({ selection: EditorSelection.create([EditorSelection.range(0, 2), EditorSelection.range(3, 6), EditorSelection.range(7, 9)]) }));
     expect(screen.getByText('选区 6 字符 · 中文 2 · 英文 1 词')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('笔记标题'), { target: { value: '# 只是元数据标题' } });
+    expect(screen.queryByLabelText('笔记标题')).not.toBeInTheDocument();
+    act(() => { store.getState().edit({ ...store.getState().draft!, title: '# 只是元数据标题' }); });
     expect(store.getState().draft?.content).toEqual(content);
   });
 
@@ -115,15 +117,17 @@ describe('selection, settings, TOC and input boundaries', () => {
 
   it('uses AST headings for TOC and refuses a retained stale click before the next parse', async () => {
     const original = '# 同名\r\n\r\n## 同名\n\n```\n# false\n```\n';
-    const { editor, store, content } = await show(original); expect(screen.getByRole('button', { name: '文档目录' })).toHaveAttribute('aria-expanded', 'true');
+    const { editor, store, content } = await show(original, undefined, crypto.randomUUID()); expect(screen.getByRole('button', { name: '文档目录' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
     const nav = screen.getByRole('navigation', { name: '当前文档目录' });
     await waitFor(() => expect(within(nav).getAllByRole('button', { name: '同名' })).toHaveLength(2));
     const second = within(nav).getAllByRole('button')[1]!; const depth = undoDepth(editor.state);
-    fireEvent.click(second); expect(editor.state.selection.main.head).toBe(editor.state.doc.line(3).from);
+    await waitFor(() => expect(nav).toHaveAttribute('aria-busy', 'false'));
+    fireEvent.click(second); await waitFor(() => expect(editor.state.selection.main.head).toBe(editor.state.doc.line(3).from));
     expect(store.getState().draft?.content).toEqual(content); expect(undoDepth(editor.state)).toBe(depth);
     act(() => { editor.dispatch({ changes: { from: 0, insert: 'prefix ' }, selection: { anchor: 2 } }); second.click(); });
     expect(editor.state.selection.main.head).toBe(2);
-    expect(screen.getByText('目录正在更新，请稍后定位。')).toBeInTheDocument();
+    expect(await screen.findByText('当前 Markdown 导航正在更新或编辑器未挂载。')).toBeInTheDocument();
   });
 
   it('isolates search shortcuts, preview behavior, and composition from destructive commands', async () => {

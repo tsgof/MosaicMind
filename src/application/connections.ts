@@ -17,6 +17,8 @@ import { markdownBackdropTool } from './markdownBackdropTool';
 import { markdownReadingPlateTool } from './markdownReadingPlateTool';
 import { markdownTextHaloTool } from './markdownTextHaloTool';
 import { markdownReadingEnhancementTool } from './markdownReadingEnhancementTool';
+import { markdownReadingEnhancementV3 } from './markdownReadingEnhancementV3';
+import { markdownGlassClarityTool } from './markdownGlassClarityTool';
 
 interface Client { whiteboards?: BoardGrant | undefined; textAppearance?: boolean; backdrop?: boolean; disconnectReason?: string; identity?: { exe: string | null; startTime: number | null; signature: 'unavailable' }; id: string; pid: number; connected: boolean; grant: Grant | null }
 interface Audit { clientId: string; action: string; operationId: string | null; state: string; time: string }
@@ -83,7 +85,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
           if (result && typeof result === 'object' && 'structuredContent' in result) {
             const output = result.structuredContent as { state: string; operationId: string | null };
             const params = payload && typeof payload === 'object' && 'params' in payload ? payload.params : null;
-            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
+            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name, markdownReadingEnhancementV3.name, markdownGlassClarityTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
             store.setState(s => ({ audit: [...s.audit.slice(-99), { clientId, action, operationId: output.operationId, state: output.state, time: new Date().toISOString() }] }));
           }
         }

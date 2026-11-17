@@ -1,0 +1,535 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`discovers and runs v3 through MCP with output schema validation 1`] = `
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "description": "本窗口互斥阅读增强 off/glass/blur/plate/halo。glass 是自动局部取色、对比度底板和有限背景模糊，不改前景或正文；无图或采样失败用可读底板。图片只本地处理，不返回图片或路径。独立背景授权；get 后带 sessionId/expectedVersion/稳定 operationId 修改，提交前可取消，同 ID 返回原回执，保存失败用新 retry。参数修改不切模式，reset 仅关闭；派生绘制不持久化。玻璃状态下旧阅读工具返回 conflict，改用 v3。",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "oneOf": [
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "get",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "change",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "patch": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "mode",
+                    "type": "string",
+                  },
+                  "mode": {
+                    "enum": [
+                      "off",
+                      "glass",
+                      "blur",
+                      "plate",
+                      "halo",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "kind",
+                  "mode",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "blur",
+                    "type": "string",
+                  },
+                  "values": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "spread": {
+                        "maximum": 48,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "strength": {
+                        "maximum": 32,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "kind",
+                  "values",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "plate",
+                    "type": "string",
+                  },
+                  "values": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "opacity": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "tone": {
+                        "enum": [
+                          "auto",
+                          "light",
+                          "dark",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "kind",
+                  "values",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "halo",
+                    "type": "string",
+                  },
+                  "values": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "opacity": {
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "radius": {
+                        "maximum": 20,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                      "tone": {
+                        "enum": [
+                          "auto",
+                          "light",
+                          "dark",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "kind",
+                  "values",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+          "patch",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "reset",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "retry",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+        ],
+        "type": "object",
+      },
+    ],
+    "type": "object",
+  },
+  "name": "markdown_reading_enhancement_v3",
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "error": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "permission_denied",
+                  "conflict",
+                  "cancelled",
+                  "idempotency_conflict",
+                  "capacity",
+                  "storage",
+                ],
+                "type": "string",
+              },
+              "message": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "code",
+              "message",
+            ],
+            "type": "object",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "operationId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "snapshot": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "persistence": {
+                "enum": [
+                  "loading",
+                  "saved",
+                  "saving",
+                  "error",
+                ],
+                "type": "string",
+              },
+              "sessionId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              "value": {
+                "additionalProperties": false,
+                "properties": {
+                  "enhancement": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "blur": {
+                        "additionalProperties": false,
+                        "default": {
+                          "spread": 12,
+                          "strength": 8,
+                        },
+                        "properties": {
+                          "spread": {
+                            "default": 12,
+                            "maximum": 48,
+                            "minimum": 0,
+                            "type": "integer",
+                          },
+                          "strength": {
+                            "default": 8,
+                            "maximum": 32,
+                            "minimum": 0,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "strength",
+                          "spread",
+                        ],
+                        "type": "object",
+                      },
+                      "migrated": {
+                        "default": false,
+                        "type": "boolean",
+                      },
+                      "mode": {
+                        "enum": [
+                          "off",
+                          "glass",
+                          "blur",
+                          "plate",
+                          "halo",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "mode",
+                      "blur",
+                      "migrated",
+                    ],
+                    "type": "object",
+                  },
+                  "glass": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "adaptation": {
+                        "const": "automatic",
+                        "type": "string",
+                      },
+                      "processing": {
+                        "const": "local_only",
+                        "type": "string",
+                      },
+                      "withoutImage": {
+                        "const": "readable_plate",
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "adaptation",
+                      "withoutImage",
+                      "processing",
+                    ],
+                    "type": "object",
+                  },
+                  "halo": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "opacity": {
+                        "default": 75,
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "radius": {
+                        "default": 6,
+                        "maximum": 20,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                      "tone": {
+                        "default": "off",
+                        "enum": [
+                          "off",
+                          "auto",
+                          "light",
+                          "dark",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "tone",
+                      "radius",
+                      "opacity",
+                    ],
+                    "type": "object",
+                  },
+                  "hasImage": {
+                    "type": "boolean",
+                  },
+                  "legacy": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "blur": {
+                        "type": "number",
+                      },
+                      "rendered": {
+                        "const": false,
+                        "type": "boolean",
+                      },
+                      "tint": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "blur",
+                      "tint",
+                      "rendered",
+                    ],
+                    "type": "object",
+                  },
+                  "plate": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "opacity": {
+                        "default": 80,
+                        "maximum": 100,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      "tone": {
+                        "default": "off",
+                        "enum": [
+                          "off",
+                          "auto",
+                          "light",
+                          "dark",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "tone",
+                      "opacity",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "enhancement",
+                  "plate",
+                  "halo",
+                  "hasImage",
+                  "legacy",
+                  "glass",
+                ],
+                "type": "object",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "sessionId",
+              "version",
+              "value",
+              "persistence",
+            ],
+            "type": "object",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "state": {
+        "enum": [
+          "ok",
+          "applied",
+          "failed",
+          "cancelled",
+        ],
+        "type": "string",
+      },
+      "version": {
+        "const": 3,
+        "type": "number",
+      },
+    },
+    "required": [
+      "version",
+      "operationId",
+      "state",
+      "snapshot",
+      "error",
+    ],
+    "type": "object",
+  },
+}
+`;

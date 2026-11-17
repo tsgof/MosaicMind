@@ -46,9 +46,11 @@ describe('T8 actual CodeMirror resource insertion', () => {
     expect(save.mock.calls.at(-1)![1].content).toEqual(store.getState().draft!.content);
   });
 
-  it('does not steal file paste from title/search or composition, and accepts source File drops only after confirmation', async () => {
+  it('does not steal file paste from search or composition, and accepts source File drops only after confirmation', async () => {
     const { store, body, content } = await show('safe'); const file = new File(['binary'], 'a.png');
-    fireEvent.paste(screen.getByLabelText('笔记标题'), { clipboardData: { files: [file] } }); expect(store.getState().resourceTasks.getState().phase).toBe('idle');
+    fireEvent.click(screen.getByRole('button', { name: '查找替换' }));
+    fireEvent.paste(screen.getByLabelText('查找文本'), { clipboardData: { files: [file] } }); expect(store.getState().resourceTasks.getState().phase).toBe('idle');
+    fireEvent.keyDown(screen.getByLabelText('查找文本'), { key: 'Escape' });
     fireEvent.compositionStart(body); fireEvent.paste(body, { clipboardData: { files: [file] } }); expect(store.getState().resourceTasks.getState().phase).toBe('idle'); fireEvent.compositionEnd(body);
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 120)); });
     fireEvent.drop(body, { dataTransfer: { files: [file], types: ['Files'] } });

@@ -10,7 +10,10 @@ export const readingEnhancementSchema = z.object({
   blur: localBlurSchema.catch(() => localBlurSchema.parse({})),
   migrated: z.boolean().catch(false),
 });
-export type ReadingEnhancement = z.infer<typeof readingEnhancementSchema>;
+// v2 schemas above are frozen. Persistence and v3 deliberately use a separate schema.
+export const adaptiveReadingModeSchema = z.enum(['off', 'glass', 'blur', 'plate', 'halo']);
+export const adaptiveReadingEnhancementSchema = readingEnhancementSchema.extend({ mode: adaptiveReadingModeSchema });
+export type ReadingEnhancement = z.infer<typeof adaptiveReadingEnhancementSchema>;
 
 /** One-time deterministic mapping. Legacy parameters remain in their original fields. */
 export function migrateReadingEnhancement(value: {

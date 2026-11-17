@@ -92,8 +92,10 @@ describe('desktop workspace UI', () => {
     const repository = new UiRepository(), store = createWorkspaceStore(repository);
     await store.getState().setProjectId(null); await store.getState().createNote();
     render(<App store={store} />);
-    const title = screen.getByRole('textbox', { name: '笔记标题' });
+    await userEvent.click(screen.getByRole('button', { name: /^重命名文档 / }));
+    const title = screen.getByRole('textbox', { name: '新文档名称' });
     title.focus(); fireEvent.keyDown(title, { key: 'k', ctrlKey: true }); expect(title).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: '取消' }));
     const body = screen.getByRole('textbox', { name: '笔记正文' });
     body.focus(); fireEvent.keyDown(body, { key: 'k', ctrlKey: true, isComposing: true }); expect(body).toHaveFocus();
     fireEvent.compositionStart(body); fireEvent.keyDown(body, { key: 'k', ctrlKey: true }); expect(body).toHaveFocus(); fireEvent.compositionEnd(body);

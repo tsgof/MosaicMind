@@ -19,6 +19,7 @@ export const markdownTextHaloTool = {
     error: z.strictObject({ code: z.enum(['permission_denied', 'conflict', 'cancelled', 'idempotency_conflict', 'capacity', 'storage']), message: z.string() }).nullable() }),
 };
 export const textHaloHandler = appearanceValueHandler<z.infer<typeof editable>, z.infer<typeof patchSchema>>({
+  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
   label: '文字柔光', parse: input => markdownTextHaloTool.input.parse(input), validate: result => markdownTextHaloTool.output.parse(result),
   read: settings => { const value = settings.getState().value; return { ...value.textHalo,
     tone: value.readingEnhancement.mode === 'halo' ? value.textHalo.tone === 'off' ? 'auto' as const : value.textHalo.tone : 'off' as const }; },

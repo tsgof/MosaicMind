@@ -15,7 +15,7 @@ it('keeps the existing background when the actual native selection is cancelled,
   let finish!: (file: null) => void;
   native.pick.mockImplementationOnce(() => new Promise<null>(resolve => { finish = resolve; }));
   const change = vi.fn();
-  render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeEnhancement={vi.fn()} />);
+  render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '选择本地图片' }));
   expect(screen.getByRole('button', { name: '正在选择或处理图片…' })).toBeDisabled();
   await act(async () => finish(null));
@@ -25,7 +25,7 @@ it('keeps the existing background when the actual native selection is cancelled,
 it('shows native picker errors and supports the real retry path while ignoring results after unmount', async () => {
   native.pick.mockRejectedValueOnce(Error('系统选图失败')).mockResolvedValueOnce(null);
   const change = vi.fn();
-  const ui = render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeEnhancement={vi.fn()} />);
+  const ui = render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '选择本地图片' }));
   await screen.findByRole('alert');
   expect(screen.getByRole('alert')).toHaveTextContent('系统选图失败');

@@ -6,7 +6,8 @@ import { SettingsStore } from '../infrastructure/settings';
 import { backdropSchema, hexColorSchema } from './markdownBackdrop';
 import { readingPlateSchema } from './markdownReadingPlate';
 import { textHaloSchema } from './markdownTextHalo';
-import { migrateReadingEnhancement, readingEnhancementSchema } from './markdownReadingEnhancement';
+import { glassClaritySchema } from './markdownGlassClarity';
+import { migrateReadingEnhancement, adaptiveReadingEnhancementSchema } from './markdownReadingEnhancement';
 
 export const markdownSettingsKey = 'markdown.editor.appearance.v1';
 export const appearanceSchema = z.object({
@@ -23,7 +24,8 @@ export const appearanceSchema = z.object({
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),
-  readingEnhancement: readingEnhancementSchema.optional(),
+  glassClarity: glassClaritySchema,
+  readingEnhancement: adaptiveReadingEnhancementSchema.optional(),
   recentColors: z.array(hexColorSchema).max(8).catch([]),
   textColor: hexColorSchema.nullable().catch(null),
 }).transform(value => ({ ...value, readingEnhancement: migrateReadingEnhancement(value) }));

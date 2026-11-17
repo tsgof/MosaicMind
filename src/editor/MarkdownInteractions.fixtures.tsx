@@ -10,6 +10,7 @@ import { markdownContent } from '../domain/noteContent';
 import { analyzeMarkdown } from '../services/markdownPipeline';
 import { MarkdownSourceEditor } from './MarkdownSourceEditor';
 import { createMarkdownSettings } from './markdownSettings';
+import { MemoryNavigationRepository } from '../repositories/navigationRepository';
 import { resourceReference } from '../domain/resourceReferences';
 import type { ResourceReceipt } from '../domain/documentResources';
 import type { MemoryDrafts } from '../test/memoryDrafts';
@@ -30,11 +31,11 @@ export const disposals: (() => void)[] = [];
 
 afterEach(() => { cleanup(); disposals.splice(0).forEach(dispose => dispose()); });
 
-export async function show(source: string, drafts?: MemoryDrafts) {
+export async function show(source: string, drafts?: MemoryDrafts, noteId?: string) {
   const content = { ...markdownContent(source), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } };
-  const note: Note = { id: drafts ? crypto.randomUUID() : 'one', title: 'metadata', content, plainText: source, excerpt: '', revision: 1, createdAt: '', updatedAt: '', deletedAt: null };
+  const note: Note = { id: noteId ?? (drafts ? crypto.randomUUID() : 'one'), title: 'metadata', content, plainText: source, excerpt: '', revision: 1, createdAt: '', updatedAt: '', deletedAt: null };
   const save = vi.fn(async (_id: string, draft: NoteDraft, revision: number) => ({ ...note, ...draft, revision: revision + 1 }));
-  const store = createWorkspaceStore({ get: async () => note, listPage: async () => ({ items: [], nextCursor: null }), getOrganization: async () => ({ folderId: null, favorite: false }), save } as unknown as NoteRepository, 60000, undefined, undefined, undefined, drafts ? { port: drafts } : undefined);
+  const store = createWorkspaceStore({ navigation: new MemoryNavigationRepository(), get: async () => note, listPage: async () => ({ items: [], nextCursor: null }), getOrganization: async () => ({ folderId: null, favorite: false }), save } as unknown as NoteRepository, 60000, undefined, undefined, undefined, drafts ? { port: drafts } : undefined);
   await store.getState().openNote(note.id); disposals.push(() => store.getState().dispose());
   const settings = createMarkdownSettings(async () => ({ get: async () => null, set: async () => undefined }));
   const ui = render(<MarkdownSourceEditor store={store} settings={settings} disabled={false} />);

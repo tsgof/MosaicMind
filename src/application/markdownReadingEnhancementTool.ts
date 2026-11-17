@@ -40,7 +40,8 @@ export function changeReadingEnhancement(settings: typeof markdownSettings, patc
 }
 const adapter = appearanceValueHandler<z.infer<typeof valueSchema>, z.infer<typeof enhancementPatchSchema>>({
   label: '阅读增强', parse: args => input.parse(args), validate: result => result,
-  read: settings => { const v = settings.getState().value; return { enhancement: v.readingEnhancement, plate: v.readingPlate, halo: v.textHalo,
+  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
+  read: settings => { const v = settings.getState().value; return { enhancement: readingEnhancementSchema.parse(v.readingEnhancement), plate: v.readingPlate, halo: v.textHalo,
     hasImage: v.backdrop.kind === 'image' && !!v.backdrop.image, legacy: { blur: v.backdrop.blur, tint: v.backdrop.tint, rendered: false } }; },
   change: changeReadingEnhancement, reset: settings => changeReadingEnhancement(settings, { kind: 'mode', mode: 'off' }),
 });

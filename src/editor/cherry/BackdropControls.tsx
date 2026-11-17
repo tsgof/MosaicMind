@@ -9,7 +9,7 @@ import { pickMarkdownBackdrop } from '../pickMarkdownBackdrop';
 import { backdropStyle, defaultBackdrop, readBackdropImage, type MarkdownBackdrop } from '../markdownBackdrop';
 import type { MarkdownAppearance } from '../markdownSettings';
 import type { z } from 'zod';
-import type { enhancementPatchSchema } from '../../application/markdownReadingEnhancementTool';
+import type { adaptiveEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV3';
 import { ReadingEnhancementControls } from './ReadingEnhancementControls';
 
 const papers = [
@@ -25,11 +25,13 @@ export function BackdropControls({
   change,
   appearance,
   changeEnhancement,
+  changeGlass,
 }: {
   value: MarkdownBackdrop;
   change(patch: Partial<MarkdownBackdrop>): void;
   appearance: MarkdownAppearance;
-  changeEnhancement(patch: z.infer<typeof enhancementPatchSchema>): void;
+  changeEnhancement(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
+  changeGlass(value: number): void;
 }) {
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null);
@@ -234,7 +236,7 @@ export function BackdropControls({
           </details>
         </>
       )}
-      <ReadingEnhancementControls value={appearance} change={changeEnhancement} />
+      <ReadingEnhancementControls value={appearance} change={changeEnhancement} changeGlass={changeGlass} />
       <input
         ref={input}
         type="file"

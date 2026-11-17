@@ -8,7 +8,8 @@ import type { markdownSettings } from '../markdownSettings';
 import type { MarkdownFormatAction } from '../markdownFormatting';
 import { ColorPalette } from './ColorPalette';
 import { BackdropControls } from './BackdropControls';
-import { changeReadingEnhancement } from '../../application/markdownReadingEnhancementTool';
+import { changeAdaptiveEnhancement } from '../../application/markdownReadingEnhancementV3';
+import { changeGlassClarity } from '../../application/markdownGlassClarityTool';
 import './appearance.css';
 import './readingPlate.css';
 import './textHalo.css';
@@ -208,8 +209,9 @@ export function AppearancePopover({
                 <BackdropControls
                   value={value.backdrop}
                   appearance={value}
+                  changeGlass={clarity => { void changeGlassClarity(settings, clarity); }}
                   changeEnhancement={(patch) => {
-                    void changeReadingEnhancement(settings, patch);
+                    void changeAdaptiveEnhancement(settings, patch);
                   }}
                   change={(patch) => {
                     void settings.getState().change({ backdrop: { ...settings.getState().value.backdrop, ...patch } });
