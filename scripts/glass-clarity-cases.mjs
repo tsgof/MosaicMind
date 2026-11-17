@@ -20,6 +20,7 @@ export async function glassClarityCases(page, check, out, { desktop = false } = 
   const sharp = await shot('clarity-sharp'), sharpMaterial = await materialCapture(page, out, 'clarity-sharp-material');
   const sharpPixels = await glassPixels(page, sharpMaterial, null, await foreground());
   const text = await glassPixels(page, sharp, soft, await foreground());
+  fs.writeFileSync(path.join(out, 'clarity-pixels.json'), JSON.stringify({ soft: softPixels, sharp: sharpPixels, text }, null, 2));
   check('keyboard clarity extremes visibly change background detail pixels', sharpPixels.regions.length > 0 && sharpPixels.regions.every((r, i) => r.energy > softPixels.regions[i].energy + .05));
   check('clarity extremes retain contrast and perfectly sharp opaque foreground cores', [...softPixels.regions, ...sharpPixels.regions].every(r => r.count > 0 && r.min >= 4.5) && text.cores > 100 && text.changedCore === 0);
   check('clarity changes leave background outside rounded columns untouched', text.outside > 1000 && text.outsideChanged === 0);

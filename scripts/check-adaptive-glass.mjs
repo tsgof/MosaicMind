@@ -9,6 +9,7 @@ import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { checkAdaptiveGlass } from './glass-editor-cases.mjs';
 import { glassEditorStress, glassPerformance } from './glass-editor-stress.mjs';
 import { glassClarityCases } from './glass-clarity-cases.mjs';
+import { glassSpacingCases } from './glass-spacing-cases.mjs';
 
 const out = path.resolve('docs/audit/adaptive-glass-browser-' + Date.now()); fs.mkdirSync(out, { recursive: true });
 const require = createRequire(path.resolve(process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules', '__glass__.cjs'));
@@ -50,9 +51,18 @@ try {
   await page.goto('http://127.0.0.1:19881/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.locator('.cm-content').waitFor({ state: 'attached' });
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
-  await checkAdaptiveGlass(page, check, out, { negative: process.argv.includes('--negative-control'), quick: process.argv.includes('--quick') });
-  await glassClarityCases(page, check, out);
-  if (!process.argv.includes('--quick')) { await glassEditorStress(page, check, out); await glassPerformance(page, check, out); }
+  const spacingOnly = process.argv.includes('--spacing-only');
+  if (spacingOnly) {
+    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
+    await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('glass');
+    await page.keyboard.press('Escape');
+  } else {
+    await checkAdaptiveGlass(page, check, out, { negative: process.argv.includes('--negative-control'), quick: process.argv.includes('--quick') });
+    await glassClarityCases(page, check, out);
+  }
+  await glassSpacingCases(page, check, out);
+  if (!spacingOnly && !process.argv.includes('--quick')) { await glassEditorStress(page, check, out); await glassPerformance(page, check, out); }
   check('console/page errors = 0', errors.length === 0);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
   console.log(`${checks.length} checks passed: ${out}`);
