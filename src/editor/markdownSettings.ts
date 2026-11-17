@@ -1,3 +1,4 @@
+import { imageThemeSchema, defaultImageTheme } from '../theme/settings';
 import { createStore } from 'zustand/vanilla';
 import { z } from 'zod';
 import { isTauri } from '@tauri-apps/api/core';
@@ -25,6 +26,7 @@ export const appearanceSchema = z.object({
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),
   glassClarity: glassClaritySchema,
+  imageTheme: imageThemeSchema.catch(defaultImageTheme),
   readingEnhancement: adaptiveReadingEnhancementSchema.optional(),
   recentColors: z.array(hexColorSchema).max(8).catch([]),
   textColor: hexColorSchema.nullable().catch(null),
