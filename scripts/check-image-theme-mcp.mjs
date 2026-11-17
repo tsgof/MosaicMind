@@ -1,0 +1,47 @@
+// Real SDK -> independent same-EXE bridge -> named pipe -> shared renderer handler.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { Client } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js';
+import { StdioClientTransport } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js';
+import { glassDesktopContext } from './glass-desktop-context.mjs';
+const { m, page, browser } = await glassDesktopContext(process.argv[2]);
+const checks = [], errors = [];
+const check = (name, value) => { assert.ok(value, name); checks.push(name); };
+page.on('pageerror', e => errors.push(e.message)); page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
+const button = name => page.getByRole('button', { name, exact: true });
+let client;
+try {
+  await button('AI 与外部连接').click();
+  const enable = button('启用本地 MCP 连接'); if (await enable.count()) await enable.click();
+  const config = JSON.parse(await page.getByRole('textbox', { name: '通用 stdio 配置（本次实例有效）' }).inputValue());
+  check('stdio bridge is this exact isolated EXE', config.command.toLowerCase() === m.executable.toLowerCase() && config.args[0] === '--mcp-stdio');
+  client = new Client({ name: 'Synthetic adaptive glass SDK client', version: '1' });
+  await client.connect(new StdioClientTransport({ ...config, stderr: 'pipe' }));
+  const descriptors = await client.listTools(); fs.writeFileSync(path.join(m.out, 'mcp-descriptors.json'), JSON.stringify(descriptors, null, 2));
+  check('SDK discovers image-theme alongside frozen legacy tools', ['image_theme_v1', 'markdown_reading_enhancement_v3'].every(name => descriptors.tools.some(t => t.name === name)));
+  const call = async args => (await client.callTool({ name: 'image_theme_v1', arguments: args })).structuredContent;
+  const get = () => call({ action: 'get' });
+  check('note authorization does not grant theme settings or diagnostics', (await get()).error?.code === 'permission_denied');
+  await page.getByRole('checkbox', { name: /独立允许读取和修改本窗口 Markdown 背景/ }).check(); await button('授权此连接').click();
+  const command = async patch => { const s = (await get()).snapshot; return { action: 'change', sessionId: s.sessionId, expectedVersion: s.version, operationId: crypto.randomUUID(), patch }; };
+  const before = await get();
+  check('image query includes fingerprint and H4 diagnostics without exposing image bytes', before.snapshot.value.computation.result.fingerprint.length === 64 && before.snapshot.value.computation.diagnostics.length > 0 && !JSON.stringify(before).includes('data:image'));
+  const args = await command({ kind: 'settings', value: { enabled: true, seed: '#2255bb' } }), result = await call(args);
+  check('SDK settings are saved with original idempotent receipt', result.snapshot.persistence === 'saved' && JSON.stringify(await call(args)) === JSON.stringify(result));
+  check('same ID changed payload is rejected', (await call({ ...args, patch: { kind: 'cancel' } })).error.code === 'idempotency_conflict');
+  check('stale settings version is rejected', (await call({ ...args, operationId: crypto.randomUUID() })).error.code === 'conflict');
+  for (let i = 0; i < 20 && (await get()).snapshot.value.computation.status !== 'ready'; i++) await page.waitForTimeout(200);
+  const ready = await get();
+  check('SDK query confirms computed source and theme priority', ready.snapshot.value.computation.result.seed.seed === '#2255bb' && ready.snapshot.value.computation.result.seed.source === 'theme');
+  check('global CSS tokens match the external result', await page.evaluate(tokens => Object.entries(tokens).every(([k,v]) => document.documentElement.style.getPropertyValue('--' + k) === v), ready.snapshot.value.computation.result.tokens));
+  await call(await command({ kind: 'cancel' })); check('SDK can cancel the actual computation', (await get()).snapshot.value.computation.status === 'cancelled');
+  await call(await command({ kind: 'recompute' }));
+  await button('关闭面板').click(); await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  check('external theme synchronizes actual controls', await page.getByRole('checkbox', { name: '使用指定主题色' }).isChecked() && await page.getByRole('button', { name: '主题种子颜色', exact: true }).count() + await page.locator('input[aria-label="主题种子颜色"]').count() > 0);
+  await page.screenshot({ path: path.join(m.out, 'mcp-theme-controls.png') }); await page.keyboard.press('Escape');
+  await button('AI 与外部连接').click(); await button('撤销授权').click();
+  check('revocation withholds all theme results', (await get()).snapshot === null);
+  await client.close(); client = null; await button('停止连接并撤销授权').click(); await button('关闭面板').click();
+  check('SDK/desktop console errors = 0', errors.length === 0); console.log(`${checks.length} SDK checks passed`);
+} finally { fs.writeFileSync(path.join(m.out, 'mcp-results.json'), JSON.stringify({ checks, errors }, null, 2)); await client?.close(); await browser.close(); }
