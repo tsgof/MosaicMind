@@ -2,7 +2,7 @@
 
 日期：2026-11-17。推荐基线：**P4＝U4确定性取色与连续彩度＋部件语义色表＋H4文字／Markdown材质适配**。
 
-本文保存计算方法、参数和正式接入要求。当前仅有研究实现，未正式集成；实际通过项以[扩展测试报告](../verification/theme-stress-evaluation.md)为依据。下文的接入要求不表示产品能力已经实现。
+本文保存计算方法、参数和正式接入要求。已提取U4/H4类型化模块，接入窗口语义token、Markdown显示、持久设置及独立AI/MCP工具；实际产品通过项和保留原色的边界见[接入验收](../verification/image-theme-integration.md)。研究通过项仍以[扩展测试报告](../verification/theme-stress-evaluation.md)为依据，不替代产品验收。
 
 ## 1. 目标与约束
 
