@@ -62,6 +62,8 @@ Cherry 自动目录：`node scripts/check-cherry-workbench.mjs --toc-only`；附
 
 文字/背景的原生回归入口：`node scripts/check-appearance-desktop.mjs <隔离运行身份清单> after`，重启检查用 `restart`。清单包含 out/appId/pid/executable/startedAt/port；只接受独立 `com.mosaicmind.releasesmoke.appearance` 身份，写入前核实进程及存储。需已运行的隔离 Release 和可用 Playwright；真实系统选图脚本只接受本轮合成图片，不能用于现用应用或真实库。验收细节见 [文字/图片背景修复](verification/cherry-document-subsystem.md#文字图片背景修复2026-11-11)。
 
+自适应柔光玻璃：`node scripts/check-adaptive-glass.mjs`，负例附加 `--negative-control --quick` 必须退出 1；真实原图坐标/像素、异常与性能范围见[玻璃专项](verification/adaptive-glass.md)。隔离桌面与真实 SDK 用 `powershell -File scripts/run-glass-desktop.ps1`，每次新 appId/存储，结束正常关闭。
+
 统一阅读增强共用上述入口：浏览器 `node scripts/check-cherry-workbench.mjs`（`--reading-plate-only` 聚焦底板/柔光/增强）；桌面 `node scripts/check-appearance-desktop.mjs <隔离身份清单> enhancement-final`，同身份正常关闭重启用 `enhancement-restart`。`check-reading-enhancement.mjs` 覆盖互斥、真实图片细节/字形内部像素、零强度与关闭对照、两条输入和四显示模式、滚动、主题/高对比及实例/选区/撤销；每次 final 原始像素保存在独立时间目录。
 
 桌面先用同一身份 `after-final` 跑默认色/真实 Windows 背景选图，再用 `check-reading-enhancement-resources.mjs <清单>` 验证明确确认的正文插图像素，`check-reading-enhancement-mcp.mjs <清单>` 验证真实 SDK/stdio/named pipe 与 UI 同步。正常关闭使用 `close-appearance-desktop.mjs <清单>`；它会先核 PID/EXE/StartTime/appId/存储和合成正文落盘，不强制结束进程。旧 `plate/halo` 阶段仅作历史复现，不作为当前互斥规则的验收入口。当前迁移和误差口径见[阅读增强验收](verification/markdown-reading-enhancement.md)。

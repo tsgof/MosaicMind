@@ -1,4 +1,20 @@
 def update_evidence(rows, tool, cid, prefix, key):
+    if tool == 'markdown_glass_clarity_v1':
+        rows[-1].update(inputSchema='src/application/markdownGlassClarityTool.ts:markdownGlassClarityTool.input', outputSchema='src/application/markdownGlassClarityTool.ts:markdownGlassClarityTool.output',
+            permission='独立背景授权；原主体/generation；不读取正文或外发图片', confirmation='可信连接面板授予背景范围',
+            async_cancel_retry='提交前取消；原operationId回执；保存失败显式retry；重启恢复设置，新session查询',
+            concurrency_undo='原设置sessionId/expectedVersion CAS；UI/AI/MCP共用handler；不进入正文撤销',
+            tests='src/application/markdownGlassClarityTool.test.ts；scripts/glass-clarity-cases.mjs',
+            hostEvidence='真实编辑器像素与独立桌面范围见docs/verification/adaptive-glass.md',
+            gap='partial：真实模型/人工IME及系统故障待验；无跨重载任务恢复；无图时参数保留但不绘制背景细节。')
+    if tool == 'markdown_reading_enhancement_v3':
+        rows[-1].update(inputSchema='src/application/markdownReadingEnhancementV3.ts:markdownReadingEnhancementV3.input', outputSchema='src/application/markdownReadingEnhancementV3.ts:markdownReadingEnhancementV3.output',
+            permission='独立背景授权及原主体/generation；图片只在本地取色，不向工具提供图片/路径/正文', confirmation='可信连接面板授权；本地选图由用户确认',
+            async_cancel_retry='提交前取消；保存开始不假回滚；128个本窗口原回执；失败显式retry；重启恢复设置但原session失效',
+            concurrency_undo='sessionId/expectedVersion CAS；UI/内部AI/MCP共用类型化修改；派生材质不保存，不进入正文撤销',
+            tests='src/application/markdownReadingEnhancementV3.test.ts；src/editor/glass/glass.test.ts；scripts/check-adaptive-glass.mjs；scripts/check-glass-desktop.mjs',
+            hostEvidence='浏览器/隔离桌面/SDK实测范围见 docs/verification/adaptive-glass.md；独立实验不作产品通过证据',
+            gap='partial：真实模型会话、真人IME候选窗/读屏/物理DPI与OS保存故障待人工验证。无跨重载任务恢复；玻璃清晰度通过独立markdown_glass_clarity_v1调节。旧v1/v2冻结，玻璃时返回既有conflict/null；旧原回执仍可查询。')
     if tool == 'markdown_color_v1':
         rows[-1].update(inputSchema='src/application/markdownColorTool.ts:markdownColorTool.input', outputSchema='src/application/markdownColorTool.ts:markdownColorTool.output',
             permission='edit；继承 notes_patch 原主体/对象/会话/version、IME 与恢复保护', tests='src/application/service.test.ts；src/editor/cherry/cherryFormatting.test.tsx；scripts/check-markdown-appearance.mjs',

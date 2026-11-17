@@ -33,6 +33,8 @@ WIRED.update({f'settings.text_color.{key}': 'markdown_text_appearance_v1' for ke
 WIRED.update({f'settings.reading_plate.{key}': 'markdown_reading_plate_v1' for key in ['get', 'change', 'reset', 'retry']})
 WIRED.update({f'settings.text_halo.{key}': 'markdown_text_halo_v1' for key in ['get', 'change', 'reset', 'retry']})
 WIRED.update({f'settings.reading_enhancement.{key}': 'markdown_reading_enhancement_v2' for key in ['get', 'change_mode', 'parameters', 'reset', 'retry']})
+WIRED.update({f'settings.glass_clarity.{key}': 'markdown_glass_clarity_v1' for key in ['get', 'change', 'reset', 'retry']})
+WIRED.update({f'settings.adaptive_glass.{key}': 'markdown_reading_enhancement_v3' for key in ['get', 'change_mode', 'parameters', 'reset', 'retry']})
 
 
 
