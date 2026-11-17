@@ -1,0 +1,502 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`discovers and runs the independent tool through MCP and validates the result schema 1`] = `
+{
+  "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "description": "本机全软件图片/指定主题自动配色。独立背景授权；get查询设置、任务代次、像素指纹、U4/H4版本、种子、彩度、token、材质诊断及未覆盖限制。settings设置enabled与可空六位HEX种子；指定种子优先，null沿图片，无图保留现有主题。cancel取消当前计算并保留上次结果；recompute重试当前输入；reset恢复自动；retry重试设置持久化，计算失败用recompute。写操作带get返回的sessionId/expectedVersion/固定operationId；同ID查原回执。无正文/上传/导出修改；系统窗口、数学/Mermaid等限制见查询。",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "oneOf": [
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "get",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "change",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "patch": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "settings",
+                    "type": "string",
+                  },
+                  "value": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                      },
+                      "seed": {
+                        "anyOf": [
+                          {
+                            "pattern": "^#[\\da-f]{6}$",
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                    },
+                    "required": [
+                      "enabled",
+                      "seed",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "kind",
+                  "value",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "cancel",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "kind",
+                ],
+                "type": "object",
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "recompute",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "kind",
+                ],
+                "type": "object",
+              },
+            ],
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+          "patch",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "reset",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+        ],
+        "type": "object",
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "retry",
+            "type": "string",
+          },
+          "expectedVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer",
+          },
+          "operationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          "sessionId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "action",
+          "operationId",
+          "sessionId",
+          "expectedVersion",
+        ],
+        "type": "object",
+      },
+    ],
+    "type": "object",
+  },
+  "name": "image_theme_v1",
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "error": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "permission_denied",
+                  "conflict",
+                  "cancelled",
+                  "idempotency_conflict",
+                  "capacity",
+                  "storage",
+                ],
+                "type": "string",
+              },
+              "message": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "code",
+              "message",
+            ],
+            "type": "object",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "operationId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "snapshot": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "persistence": {
+                "enum": [
+                  "loading",
+                  "saved",
+                  "saving",
+                  "error",
+                ],
+                "type": "string",
+              },
+              "sessionId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string",
+              },
+              "value": {
+                "additionalProperties": false,
+                "properties": {
+                  "computation": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "diagnostics": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                            },
+                            "material": {
+                              "type": "string",
+                            },
+                            "opacity": {
+                              "type": "number",
+                            },
+                            "passed": {
+                              "type": "number",
+                            },
+                            "role": {
+                              "type": "string",
+                            },
+                            "threshold": {
+                              "type": "number",
+                            },
+                            "tone": {
+                              "type": "number",
+                            },
+                            "total": {
+                              "type": "number",
+                            },
+                          },
+                          "required": [
+                            "role",
+                            "material",
+                            "color",
+                            "opacity",
+                            "passed",
+                            "total",
+                            "threshold",
+                            "tone",
+                          ],
+                          "type": "object",
+                        },
+                        "type": "array",
+                      },
+                      "error": {
+                        "type": [
+                          "string",
+                          "null",
+                        ],
+                      },
+                      "limitations": {
+                        "items": {
+                          "type": "string",
+                        },
+                        "type": "array",
+                      },
+                      "result": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "algorithm": {
+                                "const": "image-theme-u4-h4/1",
+                                "type": "string",
+                              },
+                              "fingerprint": {
+                                "type": "string",
+                              },
+                              "mode": {
+                                "enum": [
+                                  "light",
+                                  "dark",
+                                ],
+                                "type": "string",
+                              },
+                              "seed": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "chroma": {
+                                    "type": "number",
+                                  },
+                                  "effectiveC": {
+                                    "type": "number",
+                                  },
+                                  "hue": {
+                                    "type": "number",
+                                  },
+                                  "meanC": {
+                                    "type": "number",
+                                  },
+                                  "seed": {
+                                    "type": "string",
+                                  },
+                                  "source": {
+                                    "enum": [
+                                      "theme",
+                                      "image",
+                                    ],
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "seed",
+                                  "hue",
+                                  "chroma",
+                                  "meanC",
+                                  "effectiveC",
+                                  "source",
+                                ],
+                                "type": "object",
+                              },
+                              "tokens": {
+                                "additionalProperties": {
+                                  "type": "string",
+                                },
+                                "propertyNames": {
+                                  "type": "string",
+                                },
+                                "type": "object",
+                              },
+                            },
+                            "required": [
+                              "fingerprint",
+                              "mode",
+                              "algorithm",
+                              "seed",
+                              "tokens",
+                            ],
+                            "type": "object",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "settingsVersion": {
+                        "type": "number",
+                      },
+                      "status": {
+                        "enum": [
+                          "idle",
+                          "computing",
+                          "ready",
+                          "error",
+                          "cancelled",
+                        ],
+                        "type": "string",
+                      },
+                      "taskId": {
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "status",
+                      "taskId",
+                      "settingsVersion",
+                      "error",
+                      "diagnostics",
+                      "limitations",
+                      "result",
+                    ],
+                    "type": "object",
+                  },
+                  "settings": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                      },
+                      "seed": {
+                        "anyOf": [
+                          {
+                            "pattern": "^#[\\da-f]{6}$",
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                    },
+                    "required": [
+                      "enabled",
+                      "seed",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "settings",
+                  "computation",
+                ],
+                "type": "object",
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "sessionId",
+              "version",
+              "value",
+              "persistence",
+            ],
+            "type": "object",
+          },
+          {
+            "type": "null",
+          },
+        ],
+      },
+      "state": {
+        "enum": [
+          "ok",
+          "applied",
+          "failed",
+          "cancelled",
+        ],
+        "type": "string",
+      },
+      "version": {
+        "const": 1,
+        "type": "number",
+      },
+    },
+    "required": [
+      "version",
+      "operationId",
+      "state",
+      "snapshot",
+      "error",
+    ],
+    "type": "object",
+  },
+}
+`;

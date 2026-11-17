@@ -21,6 +21,8 @@ GROUPS = [
      'get:读取完整模式与保留参数,change_mode:显式切换互斥模式,parameters:仅修改旧效果参数,reset:关闭材质,retry:重试保存'),
     ('settings.glass_clarity', 'src/editor/markdownGlassClarity.ts;src/editor/cherry/GlassClarityControls.tsx;src/application/markdownGlassClarityTool.ts', '柔光玻璃清晰度', 'local-window/sessionId/version/operationId', 2,
      'get:读取清晰度,change:调整背景细节不改变模式,reset:恢复自动基准,retry:重试保存'),
+    ('settings.image_theme', 'src/theme/;src/application/imageThemeTool.ts', '图片与指定主题自动配色', 'local-window/sessionId/version/operationId/taskId', 2,
+     'get:查询配色和诊断,change:修改启用与主题种子,reset:恢复自动图片配色,retry:重试保存,cancel:取消当前计算,recompute:重试当前输入计算'),
     ('system', 'src/lifecycle/closeWorkspace.ts;src/App.tsx;src-tauri/src/markdown_links.rs', '窗口与系统', 'local-window/systemGrant', 2,
      'sidebar:侧栏开关,inspector:检查器开关,tab:视图切换,external_link:授权后打开外链,close:有 flush 保护的正常关闭'),
     ('connection', 'src/application/connections.ts;src/application/ConnectionsPanel.tsx;src-tauri/src/external_connections.rs', '外部连接管理', 'principalId/projectId/objectId/operationId；native clientId 仅连接身份', 5,

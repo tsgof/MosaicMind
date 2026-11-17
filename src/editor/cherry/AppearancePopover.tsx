@@ -1,3 +1,4 @@
+import { ImageThemeControls } from '../../theme/ImageThemeControls';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -206,6 +207,8 @@ export function AppearancePopover({
                   />
                 </>
               ) : (
+                <>
+                <ImageThemeControls settings={settings} />
                 <BackdropControls
                   value={value.backdrop}
                   appearance={value}
@@ -217,6 +220,7 @@ export function AppearancePopover({
                     void settings.getState().change({ backdrop: { ...settings.getState().value.backdrop, ...patch } });
                   }}
                 />
+                </>
               )}
             </VectorCopy>
             <VectorCopy as="div" className="appearance-footer" role="status">

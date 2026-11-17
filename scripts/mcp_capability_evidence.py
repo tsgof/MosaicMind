@@ -1,4 +1,12 @@
 def update_evidence(rows, tool, cid, prefix, key):
+    if tool == 'image_theme_v1':
+        rows[-1].update(inputSchema='src/application/imageThemeTool.ts:imageThemeTool.input', outputSchema='src/application/imageThemeTool.ts:imageThemeTool.output',
+            permission='独立背景授权；原主体/generation；不外发、不读取正文或暴露图片', confirmation='可信连接面板明确授予背景范围；系统选图由用户确认',
+            async_cancel_retry='提交前取消、原operationId回执；计算有代次/取消/重算；失败保留草稿与旧配色；重启只恢复设置',
+            concurrency_undo='sessionId/expectedVersion CAS；UI/AI/MCP共用类型化handler；显示层不进入正文撤销',
+            tests='src/theme/*.test.ts；src/application/imageThemeTool.test.ts；scripts/check-image-theme.mjs',
+            hostEvidence='浏览器/桌面及真实SDK验收边界见docs/verification/image-theme-integration.md',
+            gap='partial：数学/Mermaid、旧富文本/独立画布/系统窗口/导出保留原色；未支持材质有查询诊断。验收人：用户；复查条件：各渲染器适配与人工IME/DPI/读屏、真实模型会话验收。')
     if tool == 'markdown_glass_clarity_v1':
         rows[-1].update(inputSchema='src/application/markdownGlassClarityTool.ts:markdownGlassClarityTool.input', outputSchema='src/application/markdownGlassClarityTool.ts:markdownGlassClarityTool.output',
             permission='独立背景授权；原主体/generation；不读取正文或外发图片', confirmation='可信连接面板授予背景范围',
