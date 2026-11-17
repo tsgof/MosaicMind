@@ -1,3 +1,4 @@
+import { ImageThemeForeground } from '../../theme/ImageThemeForeground';
 import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
@@ -109,6 +110,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       <LocalBackgroundBlur enabled={appearance.readingEnhancement.mode === 'blur' && appearance.backdrop.kind === 'image' && !!appearance.backdrop.image}
         strength={appearance.readingEnhancement.blur.strength} spread={appearance.readingEnhancement.blur.spread} view={view} />
       <AdaptiveGlass appearance={appearance} />
+      <ImageThemeForeground settings={settings} />
       <div className="markdown-editor-layout">
       <QuickNavigation model={model} />
       <div className="markdown-panes" data-mode={mode} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}

@@ -1,3 +1,4 @@
+import { coverageLimitations } from './roles';
 import { createStore } from 'zustand/vanilla';
 import type { markdownSettings } from '../editor/markdownSettings';
 import { acquireThumbnail, type Thumbnail } from '../editor/glass/imageSamples';
@@ -51,7 +52,7 @@ function createRuntime(settings: typeof markdownSettings) {
     const state = settings.getState(), { backdrop, imageTheme } = state.value;
     const mode: ColorMode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const source = backdrop.kind === 'image' ? backdrop.image : null;
-    if (!imageTheme.enabled || !source && !imageTheme.seed || matchMedia('(forced-colors: active)').matches) {
+    if (!imageTheme.enabled || !source && !imageTheme.seed || (typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches)) {
       restore(); report.setState({ status: 'idle', taskId, settingsVersion: state.version, result: null, error: null, diagnostics: [], limitations: [] }); return;
     }
     report.setState({ status: 'computing', taskId, settingsVersion: state.version, error: null });
@@ -72,7 +73,7 @@ function createRuntime(settings: typeof markdownSettings) {
       }
       if (taskId !== generation || !active) return;
       publish(result);
-      report.setState({ status: 'ready', taskId, settingsVersion: state.version, result, error: null, diagnostics: [], limitations: [] });
+      report.setState({ status: 'ready', taskId, settingsVersion: state.version, result, error: null, diagnostics: [], limitations: [...coverageLimitations] });
     } catch (reason) {
       if (taskId === generation && active) report.setState({ status: 'error', error: reason instanceof Error ? reason.message : String(reason) });
     } finally { lease?.release(); }
@@ -87,10 +88,10 @@ function createRuntime(settings: typeof markdownSettings) {
           const next = JSON.stringify([imageTheme, backdrop.kind, backdrop.image, document.documentElement.dataset.theme]);
           if (next !== input) { input = next; void run(); }
         };
-        const unsubscribe = settings.subscribe(update), observer = new MutationObserver(update), forced = matchMedia('(forced-colors: active)');
+        const unsubscribe = settings.subscribe(update), observer = new MutationObserver(update), forced = typeof matchMedia === 'function' ? matchMedia('(forced-colors: active)') : null;
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-        forced.addEventListener('change', run); void settings.getState().load().then(update); update();
-        dispose = () => { active = false; generation++; unsubscribe(); observer.disconnect(); forced.removeEventListener('change', run); release(); restore(); cache.clear(); input = ''; };
+        forced?.addEventListener('change', run); void settings.getState().load().then(update); update();
+        dispose = () => { active = false; generation++; unsubscribe(); observer.disconnect(); forced?.removeEventListener('change', run); release(); restore(); cache.clear(); input = ''; };
       }
       let closed = false;
       return () => { if (closed) return; closed = true; if (--users === 0) dispose(); };

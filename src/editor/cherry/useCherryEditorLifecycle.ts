@@ -74,11 +74,11 @@ useEffect(() => {
         drawSelection(), highlightActiveLine(), quickTargetHighlight,
         displayConfig.current.of(lineNumbers()),
         markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
-          { tag: tags.heading, color: 'var(--accent)', fontWeight: 'bold' },
-          { tag: [tags.emphasis, tags.strong], color: 'var(--warning)' },
-          { tag: [tags.link, tags.url], color: 'var(--ai)' },
-          { tag: [tags.monospace, tags.processingInstruction], color: 'var(--accent)' },
-          { tag: tags.meta, color: 'var(--muted)' },
+          { tag: tags.heading, class: 'theme-syntax-heading', color: 'var(--accent)', fontWeight: 'bold' },
+          { tag: [tags.emphasis, tags.strong], class: 'theme-syntax-emphasis', color: 'var(--warning)' },
+          { tag: [tags.link, tags.url], class: 'theme-syntax-link', color: 'var(--ai)' },
+          { tag: [tags.monospace, tags.processingInstruction], class: 'theme-syntax-code', color: 'var(--accent)' },
+          { tag: tags.meta, class: 'theme-syntax-secondary', color: 'var(--muted)' },
         ])),
         markdownSearch(() => canEdit.current, () => undefined),
         keymap.of(([

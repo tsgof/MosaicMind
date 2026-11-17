@@ -1,0 +1,10 @@
+/* Registered display-only bindings: colors do not feed back into materials. */
+.markdown-document [data-theme-foreground] { color: var(--theme-foreground) !important; }
+.markdown-document [data-theme-marker]::marker { color: var(--theme-marker); }
+.markdown-document [data-theme-border="left"] { border-left-color: var(--theme-border); }
+.markdown-document [data-theme-border="top"] { border-top-color: var(--theme-border); }
+.markdown-document [data-theme-border="all"] { border-color: var(--theme-border); }
+.markdown-document .cm-live-rule[data-theme-border] { background-image: linear-gradient(var(--theme-border), var(--theme-border)); }
+@media (forced-colors: active) {
+  .markdown-document [data-theme-foreground] { color: CanvasText !important; }
+}
