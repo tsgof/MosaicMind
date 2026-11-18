@@ -1,3 +1,4 @@
+import { checkNativeTableChart } from './check-markdown-table-chart-desktop.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // Release WebView2 + real SDK/stdio/pipe verification, synthetic identity only.
@@ -42,6 +43,10 @@ try {
     check('normal restart restores the exact saved table source', await page.locator('textarea.markdown-native-input').inputValue() === expected);
     await page.locator('.markdown-preview-body td strong').filter({ hasText: '桌面' }).waitFor();
     check('normal restart restores visible rendered table content', true);
+    if (expected.includes('```mermaid')) {
+      await page.locator('.markdown-preview-body .markdown-mermaid img').waitFor();
+      check('normal restart renders the exact saved chart snapshot', true);
+    }
     await shot('restart-restored');
     check('restart console contains no errors', errors.length === 0);
     fs.writeFileSync(path.join(m.out, 'tables-restart-results.json'), JSON.stringify({ checks, errors }, null, 2));
@@ -133,6 +138,11 @@ try {
   check('native window close preserves pending cells and keeps the window open', await cell(1, 1).inputValue() === '窗口关闭前保留');
   await shot('close-protected');
   await button('放弃修改并重新载入').click(); await button('关闭表格编辑').click();
+  if (process.argv[3] === 'chart') await checkNativeTableChart(page, { call, tools, noteId, body, button, check, shot });
+  if (process.argv[3] === 'selection') {
+    const { checkNativeSelectionToolbar } = await import('./check-markdown-selection-desktop.mjs');
+    await checkNativeSelectionToolbar(page, { call, noteId, body, check, shot });
+  }
   fs.writeFileSync(path.join(m.out, 'tables-expected-source.md'), await body.inputValue());
   await client.close(); client = undefined;
   check('desktop console contains no errors', errors.length === 0);

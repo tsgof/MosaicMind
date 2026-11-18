@@ -12,6 +12,7 @@ import { Redo2,Undo2 } from 'lucide-react';
 import { focusMarkdownInput } from '../nativeMarkdownInput';
 import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
 import { MarkdownPreview } from '../MarkdownPreview';
+import { MarkdownSelectionToolbar } from './MarkdownSelectionToolbar';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { AppearancePopover } from './AppearancePopover';
 import { MarkdownDisplayModes, MarkdownSplitHandle } from './MarkdownDisplayModes';
@@ -30,14 +31,14 @@ import type { useCherryController } from './useCherryController';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
-const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
+const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, resolveImageResize, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit')) event.preventDefault();
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions')) event.preventDefault();
     }}
     onClickCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit')) { event.preventDefault(); event.stopPropagation(); }
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions')) { event.preventDefault(); event.stopPropagation(); }
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
@@ -89,7 +90,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
     {mode === 'preview' && model.readingFind > 0 && <MarkdownReadingSearch request={model.readingFind} pane={pane} close={model.closeReadingFind} />}
     {tableOpen !== null && <MarkdownTableEditor store={store} disabled={disabled || mode === 'preview'} preferred={tableOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setTableOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
     {imageOpen !== null && <MarkdownImageEditor store={store} disabled={disabled || mode === 'preview'} preferred={imageOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setImageOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
-    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。工具栏“表格”打开可视编辑，支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
+    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Alt+F10：打开源码选区浮条，Esc 回正文。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。工具栏“表格”打开可视编辑，支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
     {settingsOpen && <VectorCopy as="div" className="markdown-settings" role="group" aria-label="Markdown 外观设置">
       <VectorCopy as="label">输入方式<VectorSelect aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></VectorSelect></VectorCopy>
       {compatibleInput && <VectorCopy as="span">中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</VectorCopy>}
@@ -125,10 +126,15 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
         data-text-halo={appearance.readingEnhancement.mode === 'halo' && appearance.textHalo.opacity > 0 ? appearance.textHalo.tone === 'off' ? 'auto' : appearance.textHalo.tone : undefined}
         data-text-color={appearance.textColor ? 'custom' : undefined}
         style={appearance.textColor ? { '--text': appearance.textColor } as CSSProperties : undefined}>
-      <div ref={parent} className="markdown-source" />
+      <div ref={parent} className="markdown-source">
+        {(mode === 'source' || mode === 'split') && !disabled && !settingsOpen && !outlineOpen && !helpOpen && tableOpen === null && imageOpen === null &&
+          <MarkdownSelectionToolbar key={compatibleInput ? 'compatible' : 'standard'} {...model} />}
+      </div>
       {mode === 'split' && <MarkdownSplitHandle settings={settings} split={displayAppearance.split} composing={() => composing.current || !!view.current?.compositionStarted} />}
       <div ref={pane} className="markdown-preview-pane" tabIndex={0}><MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} codeLineNumbers={appearance.codeLineNumbers} onEditTable={!disabled && mode !== 'preview' ? openTable : undefined} onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
+        resolveImageResize={!disabled && mode === 'split' && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}
         resolveLinkEditor={!disabled && mode === 'split' ? model.resolveLinkEditor : undefined}
+        onNavigateMermaid={model.locateMermaidSource}
         onNavigateHeading={(offset, version) => {
           if (version !== store.getState().session?.localVersion) { setNotice('目录正在更新，请稍后定位。'); return; }
           const entry = analysisRef.current?.analysis.derived?.outline.find(item => item.start === offset);

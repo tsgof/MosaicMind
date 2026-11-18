@@ -1,0 +1,12 @@
+﻿.markdown-source:has(> .markdown-selection-layer) { position: relative; }
+.markdown-selection-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.markdown-selection-toolbar {
+  position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+  gap: 3px; padding: 2px 4px; box-sizing: border-box; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 4px 14px #0004;
+}
+.markdown-selection-toolbar > button { flex: 1; min-width: 0; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 4px; background: transparent; color: inherit; }
+.markdown-selection-toolbar > button:hover,
+.markdown-selection-toolbar > button[aria-expanded="true"] { background: var(--hover); color: var(--accent); }
+.markdown-selection-toolbar > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

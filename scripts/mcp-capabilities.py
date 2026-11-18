@@ -1,4 +1,4 @@
-from mcp_capability_markdown_objects import update_markdown_object_evidence
+from mcp_capability_markdown_objects import CHART_WIRED, update_markdown_object_evidence
 from mcp_capability_evidence import update_evidence
 """Action inventory. Current code is the source of truth; no historical archive scanning.
 Run with --check in CI to detect a stale CSV. Unknown schemas remain explicitly unimplemented.
@@ -27,6 +27,7 @@ WIRED.update({'connection.operation_capacity': 'operations_capacity', 'connectio
     'file.markdown.export_source':'documents_export_source', 'mindmap.file.export_source':'documents_export_source'})
 WIRED.update({f'note.{key}': 'markdown_format_v1' for key in ['bold', 'italic', 'strike', 'code', 'heading', 'bullet', 'ordered', 'quote', 'fence', 'task', 'rule', 'table', 'link']})
 WIRED.update({f'note.format.{key}': 'markdown_format_v1' for key in ['underline', 'superscript', 'subscript', 'highlight', 'color', 'size', 'align', 'panel', 'math', 'diagram', 'chart', 'indent', 'outdent']})
+WIRED.update(CHART_WIRED)
 WIRED.update({f'note.table.{key}': 'markdown_table_v1' for key in ['set_cell', 'insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment', 'delete_table']})
 WIRED.update({'note.table.query': 'markdown_tables_v1', 'note.table.create': 'markdown_format_v1', 'note.table.status': 'operations_get', 'note.table.cancel': 'operations_cancel', 'note.table.retry': 'operations_retry'})
 WIRED.update({f'note.link_object.{key}': tool for key, tool in {
@@ -108,7 +109,7 @@ def inventory():
                     rows[-1].update(inputSchema='src/application/markdownRichPasteTool.ts:markdownRichPasteTool.input', outputSchema='src/application/markdownRichPasteTool.ts:markdownRichPasteTool.output',
                         permission='edit；沿notes_patch当前主体/活动对象/会话/version/revision；不读系统剪贴板、不外发', concurrency_undo='固定source/from/to；原notes_patch操作回执与一次撤销')
             if cid == 'file.markdown.export_convert':
-                rows[-1]['gap'] = 'v1 documents_export_source 冻结为 .md/.mosaicmap，不能扩展旧枚举；桌面可信 UI 提供 HTML/RTF/TeX/MediaWiki/reST/Textile/OPML/DOCX/PDF/PNG/EPUB，ODT 未支持；PDF 为不可检索栅格页且受管/远程图片不自动读取。替代入口：Markdown 导出对话框；验收人：产品负责人；复查条件：独立版本化外部导出信封与授权/回执验收完成。详见 docs/verification/markdown-conversion-export.md。'
+                rows[-1]['gap'] = 'v1 documents_export_source 冻结为 .md/.mosaicmap，不能扩展旧枚举；桌面可信 UI 提供 HTML/RTF/TeX/MediaWiki/reST/Textile/OPML/DOCX/PDF/PNG/EPUB，ODT 未支持；Windows PDF 保留文字层，仅嵌入同笔记已授权受管图片；本地系统选址需人工确认。替代入口：Markdown 导出对话框；验收人：产品负责人；复查条件：独立版本化外部导出信封、资源授权、进度/取消/原任务重试和发布回执验收完成。详见 docs/verification/markdown-conversion-export.md。'
             if cid == 'settings.code_line_numbers':
                 rows[-1]['gap'] = 'v1 契约冻结，缺少设置授权的独立版本化接口；替代入口：Markdown 外观设置；验收人：产品负责人；复查条件：版本化设置工具的授权与验证完成。'
             if tool == 'markdown_format_v1':

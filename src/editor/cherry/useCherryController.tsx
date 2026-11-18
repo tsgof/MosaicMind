@@ -21,6 +21,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { SelectedResource } from '../../services/documentResources';
 import type { liveMarkdown } from '../markdownLive';
 import type { SourcePatch } from '../../application/markdownPatch';
+import type { LocateMermaidSource } from '../mermaidSourceNavigation';
 import { useMarkdownObjectActions } from './useMarkdownObjectActions';
 import './markdownToc.css';
 
@@ -46,6 +47,8 @@ export function useCherryController({ store, disabled, settings = markdownSettin
   const liveExtension = useRef<ReturnType<typeof liveMarkdown>>([]);
 
   const scrollAnchor = useRef<StateEffect<unknown> | null>(null);
+
+  const focusSource = useRef<EditorView | null>(null);
 
   const readingAnchor = useRef<number | null>(null);
 
@@ -108,7 +111,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const objects = useMarkdownObjectActions({ store, view, composing, canEdit, patch: tablePatch, report: setNotice });
 
-  const changeMode = (next: DisplayMode) => {
+  const changeMode = useCallback((next: DisplayMode) => {
     const instance = view.current;
     if (!instance || modeRef.current === next) return;
     if (composing.current || instance.compositionStarted) { setNotice('请完成当前候选输入后切换显示方式。'); return; }
@@ -116,7 +119,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (next === 'preview') {
       closeSearchPanel(instance);
       readingAnchor.current = instance.lineBlockAtHeight(instance.scrollDOM.scrollTop).from;
-    } else closeReadingFind();
+    } else setReadingFind(0);
     if (modeRef.current === 'preview' && pane.current) {
       const top = pane.current.getBoundingClientRect().top;
       const blocks = analysisRef.current?.analysis.derived?.blocks;
@@ -132,7 +135,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       }
     }
     setMode(next); setNotice('');
-  };
+  }, [store]);
 
   const run = (action: MarkdownFormatAction) => {
     const instance = view.current;
@@ -172,6 +175,26 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (modeRef.current !== 'preview') focusMarkdownInput(instance);
     else if (element) { element.tabIndex = -1; element.focus({ preventScroll: true }); }
   };
+
+  const locateMermaidSource = useCallback<LocateMermaidSource>(({ line, column }) => {
+    const instance = view.current, state = store.getState();
+    if (!instance || !state.session || state.closing || state.session.composing || composing.current ||
+      instance.compositionStarted || document.querySelector('dialog[open]') || line < 1 || line > instance.state.doc.lines) return;
+    const row = instance.state.doc.line(line);
+    // AST positions refer to the original line/column; CodeMirror normalizes CRLF.
+    const offset = row.from + column - 1;
+    if (offset < row.from || offset >= row.to || !/^(?:`{3,}|~{3,})/.test(instance.state.sliceDoc(offset, row.to))) return;
+    const scroll = EditorView.scrollIntoView(offset, { y: 'center' });
+    if (modeRef.current === 'preview') {
+      changeMode('source');
+      scrollAnchor.current = scroll;
+      focusSource.current = instance;
+      instance.dispatch({ selection: { anchor: offset } });
+    } else {
+      instance.dispatch({ selection: { anchor: offset }, effects: scroll, scrollIntoView: true });
+      focusMarkdownInput(instance);
+    }
+  }, [changeMode, store]);
 
   const receiveFiles = (files: FileList | File[]) => {
     if (!canEdit.current || composing.current || view.current?.compositionStarted || document.querySelector('dialog[open]')) { setNotice('当前为只读、预览、弹窗或组合输入，未接收资源。'); return; }
@@ -226,7 +249,12 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       ]));
       effects.push(indentConfig.current.reconfigure(indentUnit.of(indentString(editorAppearance))));
       if (scrollAnchor.current && mode !== 'preview') { effects.push(scrollAnchor.current); scrollAnchor.current = null; }
-      instance.dispatch({ effects });
+      const revealSource = mode === 'source' && focusSource.current === instance;
+      instance.dispatch({ effects, scrollIntoView: revealSource });
+      if (revealSource) {
+        focusSource.current = null;
+        focusMarkdownInput(instance);
+      }
       appliedInput.current = compatibleInput;
       setDisplayAppearance(editorAppearance);
     };
@@ -279,5 +307,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump };
+return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
 }

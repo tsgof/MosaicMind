@@ -1,3 +1,4 @@
+import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import assert from 'node:assert/strict';
 
 // Used by the isolated browser and desktop drivers; all actions target synthetic data.
@@ -29,6 +30,7 @@ export async function checkReadingPlate(page, check, screenshot, { desktop = fal
   const original = await page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString());
   await page.locator('.cm-content').evaluate(n => { window.readingPlateView = n.cmTile.root.view; window.readingPlateSelection = window.readingPlateView.state.selection.toJSON(); });
   await tone('off');
+  await disableAppearanceAutoColor(page);
   await page.getByRole('button', { name: '图片', exact: true }).click();
   const bitmap = await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 800;

@@ -1,3 +1,4 @@
+import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mjs';
 import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 // Shared synthetic browser/WebView2 acceptance; the desktop caller verifies identity first.
@@ -7,6 +8,7 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
     await page.getByRole('tab', { name: '背景', exact: true }).click();
   };
   const mode = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value); };
+  await open(); await disableAppearanceAutoColor(page); await page.keyboard.press('Escape');
   const range = async (name, value) => {
     const input = page.getByRole('slider', { name, exact: true }); await input.focus(); await page.keyboard.press('Home');
     const min = Number(await input.getAttribute('min'));

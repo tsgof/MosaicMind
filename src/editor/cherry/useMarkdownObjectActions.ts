@@ -1,10 +1,11 @@
-﻿import { useCallback, useState, type RefObject } from 'react';
+import { useCallback, useState, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { WorkspaceStore } from '../../state/workspace';
 import { planMarkdownLink, queryMarkdownLinks } from '../../application/markdownLinkActions';
 import type { SourcePatch } from '../../application/markdownPatch';
 import type { ResolveVersionedLinkEditor } from '../PreviewObjectActions';
-import { queryMarkdownImages } from '../markdownImages';
+import type { ResolveVersionedImageResize } from '../usePreviewImageWidth';
+import { planMarkdownImage, queryMarkdownImages } from '../markdownImages';
 import { queryMarkdownTables } from '../markdownTables';
 
 function sourceCaret(instance: EditorView, source: string) {
@@ -19,7 +20,7 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, patc
   const [imageOpen, setImageOpen] = useState<number | null>(null);
   const busy = useCallback(() => composing.current || !!view.current?.compositionStarted || !!store.getState().session?.composing || store.getState().closing,
     [composing, view, store]);
-  const open = (kind: 'table' | 'image', offset?: number, version?: number) => {
+  const open = useCallback((kind: 'table' | 'image', offset?: number, version?: number) => {
     if (busy() || (kind === 'table' ? tableOpen : imageOpen) !== null) return;
     const session = store.getState().session, instance = view.current;
     if (!session || session.draft.content.format !== 'markdown' || !instance) return;
@@ -30,7 +31,9 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, patc
       if (offset !== undefined && !items.some(item => item.from === offset)) { report('对象已改变，请重新定位。'); return; }
       (kind === 'table' ? setTableOpen : setImageOpen)(offset ?? sourceCaret(instance, source));
     } catch (reason) { report(reason instanceof Error ? reason.message : String(reason)); }
-  };
+  }, [busy, canEdit, imageOpen, report, store, tableOpen, view]);
+  const openTable = useCallback((offset?: number, version?: number) => open('table', offset, version), [open]);
+  const openImage = useCallback((offset?: number, version?: number) => open('image', offset, version), [open]);
   const openObjectAtCaret = () => {
     const session = store.getState().session, instance = view.current;
     if (busy() || !canEdit.current || !instance || session?.draft.content.format !== 'markdown') return;
@@ -57,7 +60,34 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, patc
       report('');
     };
   }, [busy, canEdit, patch, report, store]);
-  return { tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
-    openTable: (offset?: number, version?: number) => open('table', offset, version),
-    openImage: (offset?: number, version?: number) => open('image', offset, version) };
+  const resolveImageResize = useCallback<ResolveVersionedImageResize>((offset, version) => {
+    const blocked = () => busy() || !canEdit.current || !view.current || view.current.state.readOnly ||
+      !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]');
+    const session = store.getState().session, content = session?.draft.content;
+    if (blocked() || !session || session.localVersion !== version || content?.format !== 'markdown') {
+      report('只读、候选输入、弹窗或预览已过期时，不能拖动图片。');
+      return null;
+    }
+    const { source } = content;
+    try {
+      const image = queryMarkdownImages(source).find(item => item.from === offset);
+      if (!image) throw new Error('图片无法定位，请用图片调整面板重新选择。');
+      return width => {
+        try {
+          if (blocked()) throw new Error('当前不能修改图片，已恢复原显示宽度。');
+          const active = store.getState().session;
+          if (active !== session || active.localVersion !== version || active.draft.content.format !== 'markdown' || active.draft.content.source !== source)
+            throw new Error('正文已改变，未应用拖动。请在更新后的预览中重试。');
+          const patches = planMarkdownImage({ source, imageFrom: offset, action: { kind: 'set', presentation: { ...image.presentation, width: `${width}px` } } });
+          if (!patch.current?.(patches)) throw new Error('当前编辑器暂不可修改，未改变原文。');
+          report('图片显示宽度已调整，可撤销一次还原。');
+        } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+      };
+    } catch (error) {
+      report(error instanceof Error ? error.message : String(error));
+      return null;
+    }
+  }, [busy, canEdit, patch, report, store, view]);
+  return { resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
+    openTable, openImage };
 }

@@ -1,3 +1,10 @@
+CHART_WIRED = {f'note.table_chart.{op}': tool for op, tool in {
+    'preview': 'markdown_table_chart_preview_v1', 'insert': 'markdown_table_chart_insert_v1',
+    'update': 'notes_patch', 'delete': 'notes_patch', 'status': 'operations_get',
+    'cancel': 'operations_cancel', 'retry': 'operations_retry',
+}.items()}
+
+
 def update_markdown_object_evidence(row, tool, cid):
     if tool in ['markdown_link_v1', 'markdown_links_v1']:
         symbol = 'markdownLinkQueryTool' if tool == 'markdown_links_v1' else 'markdownLinkTool'
@@ -7,9 +14,23 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownLinkActions.test.ts；src/application/markdownLinkTool.test.ts；scripts/check-markdown-object-actions.mjs',
             hostEvidence='领域、进程内 JSON-RPC 及隔离浏览器合成会话；见 docs/verification/markdown-object-actions.md',
             gap='partial：仅单行 HTTP(S) 行内链接；创建沿 markdown_format_v1 / notes_patch；自动、引用及歧义写入保留源码。完整模型与人工验收待补。')
+    if cid.startswith('note.table_chart.'):
+        symbol = {'markdown_table_chart_preview_v1': 'markdownTableChartPreviewTool',
+                  'markdown_table_chart_insert_v1': 'markdownTableChartInsertTool'}.get(tool)
+        if symbol:
+            row.update(inputSchema=f'src/application/markdownTableChartTool.ts:{symbol}.input',
+                       outputSchema=f'src/application/markdownTableChartTool.ts:{symbol}.output')
+        row.update(permission='预览需 read + draft_read；插入另需 edit；不外发',
+            concurrency_undo='活动原文/会话/localVersion/revision，原 operationId 回执，一次局部插入/撤销；改删走 notes_patch',
+            tests='src/application/markdownTableChart.test.ts；src/application/markdownTableChartTool.test.ts；scripts/check-markdown-table-chart.mjs',
+            hostEvidence='领域、进程内 JSON-RPC 和隔离 Edge 合成会话；见 docs/verification/markdown-table-chart.md',
+            gap='partial：单数值列/24 数据行；独立源码快照，无实时同步；跨进程模型和人工验收待补。')
     local = {
         'note.link_object.copy': ('系统剪贴板写入仅由用户触发', 'UI 复制链接或授权 markdown_links_v1 返回地址', '独立剪贴板写授权和可信确认验收'),
         'note.link_object.open': ('用户明确触发才交给系统浏览器；工具不访问外链', 'UI 激活链接或授权 markdown_links_v1 返回地址', '独立外链操作授权及可信确认验收'),
+        'note.selection_ui.show': ('选区浮条与键盘焦点属于用户当前窗口，不外部控制', '鼠标选中或 Alt+F10；格式写入用授权 markdown_format_v1 和显式 UTF-16 选区', '独立版本视图/焦点控制授权、IME 与窗口隔离验收'),
+        'note.mermaid_ui.zoom': ('弹窗缩放和滚动只改变本地窗口状态，不对外开放', 'UI 放大图表；授权 notes_read 读取原文', '版本化视图控制授权与隔离验收'),
+        'note.mermaid_ui.locate_source': ('切换模式与移动键盘焦点须由当前窗口用户操作', 'UI 返回 Mermaid 源码；授权 notes_read 读取原文', '版本化视图控制、焦点与 IME 验收'),
         'note.reading_ui.copy_code': ('系统剪贴板写入仅由用户触发', '代码块复制按钮或授权 notes_read 读取原文', '独立剪贴板写授权和可信确认验收'),
         'note.reading_ui.find': ('本地只读窗口高亮和焦点状态，不对外开放', '阅读查找或授权 notes_read 查询固定正文', '版本化视图查询/控制授权验收'),
         'note.reading_ui.split_ratio': ('本地窗口展示状态，不对外开放', '分栏中线键盘/拖动或 Markdown 外观设置', '版本化视图查询/控制授权验收'),
@@ -18,3 +39,9 @@ def update_markdown_object_evidence(row, tool, cid):
         reason, fallback, revisit = local
         row.update(command='无外部命令', status='system_limited', confirmation='可信用户主动操作',
             gap=f'{reason}；替代入口：{fallback}；验收人：产品负责人；复查条件：{revisit}。')
+    if cid == 'note.selection_ui.show':
+        row.update(tests='scripts/check-markdown-selection-toolbar.mjs；scripts/check-markdown-selection-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-selection-toolbar.md；不算 MCP 工具覆盖')
+    if cid.startswith('note.mermaid_ui.'):
+        row.update(tests='scripts/check-cherry-workbench.mjs --mermaid-only；scripts/check-markdown-table-chart-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-mermaid-viewer.md；不算 MCP 工具覆盖')

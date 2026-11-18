@@ -1,3 +1,4 @@
+import { selectionChangedEvent } from './markdownSelectionTarget';
 import { closeBrackets,closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap,historyKeymap,insertNewlineAndIndent,redoDepth,undoDepth } from '@codemirror/commands';
 import { deleteMarkupBackward,markdown,markdownLanguage } from '@codemirror/lang-markdown';
@@ -104,6 +105,9 @@ useEffect(() => {
         }),
         EditorView.updateListener.of(update => {
           if (update.selectionSet) update.view.dom.dispatchEvent(new Event('markdown-outline-selection'));
+          if (update.docChanged || !update.startState.selection.eq(update.state.selection) || update.startState.readOnly !== update.state.readOnly) {
+            update.view.dom.dispatchEvent(new Event(selectionChangedEvent, { bubbles: true }));
+          }
           if (update.docChanged || update.viewportChanged || update.geometryChanged) {
             update.view.dom.dispatchEvent(new CustomEvent('markdown-reading-layout', { bubbles: true, detail: update }));
           }

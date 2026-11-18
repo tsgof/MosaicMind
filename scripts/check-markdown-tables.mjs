@@ -1,3 +1,4 @@
+import { checkMarkdownTableChart } from './check-markdown-table-chart.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
@@ -114,4 +115,5 @@ export async function checkMarkdownTables(page, check, screenshot) {
   check('table suite restores the untouched fixture', await source() === initial);
   await page.evaluate(async () => { document.documentElement.dataset.theme = 'dark'; await window.editorAcceptance.settings.getState().change({ inputMode: 'standard' }); });
   await selectMarkdownDisplay(page, '分栏');
+  await checkMarkdownTableChart(page, check, screenshot, source);
 }

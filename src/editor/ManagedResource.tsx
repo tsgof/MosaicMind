@@ -1,5 +1,6 @@
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
+import { usePreviewImageWidth, type BeginImageResize } from './usePreviewImageWidth';
 import { useEffect, useRef, useState } from 'react';
 import { managedImageLease, saveManagedAttachment } from '../services/resourceResolver';
 import {
@@ -13,17 +14,21 @@ export function ManagedImage({
   id,
   label,
   presentation = defaultImagePresentation,
+  beginResize,
 }: {
   noteId: string;
   id: string;
   label: string;
   presentation?: ImagePresentation;
+  beginResize?: BeginImageResize | undefined;
 }) {
   const host = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const resize = usePreviewImageWidth(host, presentation.align, url && !error ? beginResize : undefined);
+  const width = resize.width ?? presentation.width;
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     if (!host.current) return;
@@ -60,19 +65,22 @@ export function ManagedImage({
       className="managed-resource-image"
       ref={host}
       data-resource-id={id}
-      style={imagePresentationStyle(presentation)}
+      style={imagePresentationStyle({ ...presentation, width })}
     >
       {url && !error ? (
-        <img
-          src={url}
-          alt={label}
-          decoding="async"
-          style={{ width: presentation.width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }}
-          onError={() => {
-            release.current?.();
-            setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。');
-          }}
-        />
+        <>
+          <img
+            src={url}
+            alt={label}
+            decoding="async"
+            style={{ width: width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }}
+            onError={() => {
+              release.current?.();
+              setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。');
+            }}
+          />
+          {resize.handle}
+        </>
       ) : (
         <span role="status">
           {error ? `图片不可用：${error}` : '受管图片等待显示 / 读取中…'} · {label} · mosaicmind-resource:{id}

@@ -1,6 +1,7 @@
 import type { Element,Root as HastRoot,RootContent,Text } from 'hast';
 import katexCss from 'katex/dist/katex.min.css?raw';
 import type { RootContent as MarkdownNode } from 'mdast';
+import { resourceId } from '../domain/resourceReferences';
 import { cherryStyle } from './cherryStyles';
 import { docxBlocks } from './markdownDocxExport';
 import { isMathRoot,mathClass,mathStyle,mathSvgAttributes,mathTags } from './markdownMath';
@@ -18,7 +19,7 @@ export const markdownExportFormats = [
   { id: 'textile', label: 'Textile', extension: 'textile' },
   { id: 'opml', label: 'OPML', extension: 'opml' },
   { id: 'docx', label: 'Word（DOCX）', extension: 'docx' },
-  { id: 'pdf', label: 'PDF', extension: 'pdf' },
+  { id: 'pdf', label: 'PDF（可检索）', extension: 'pdf' },
   { id: 'png', label: 'PNG（长图）', extension: 'png' },
   { id: 'epub', label: 'EPUB', extension: 'epub' },
 ] as const;
@@ -26,7 +27,7 @@ export type MarkdownExportFormat = (typeof markdownExportFormats)[number]['id'];
 type Node = RootContent | Text;
 const tableCss = 'table{width:100%;table-layout:auto;border-collapse:collapse}th,td{padding:.35rem .4rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}th:first-child,td:first-child{min-width:3em}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
 const extensionCss = '.markdown-alert{margin:1em 0;padding:8px 12px;border-left:3px solid #376da6;background:#f2f6fa}.markdown-alert-tip{border-color:#26734d}.markdown-alert-important{border-color:#8056a5}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400}.footnotes{border-top:1px solid #9aa;margin-top:2em;font-size:.9em}.katex-display{overflow-x:auto;overflow-y:hidden}.markdown-mermaid img{max-width:100%;height:auto}.markdown-mermaid{margin:1em 0;text-align:center}.markdown-render-error{color:#a12626}';
-const rasterExportCss = 'article>*:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.25em 0 .5em;break-after:avoid}h1{font-size:1.8em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.7em 0}blockquote{margin:1em 0;padding:.1em 0 .1em 12px;border-left:3px solid #587eaa;color:#46515b}ul,ol{padding-left:1.6em}li{margin:.18em 0}hr{border:0;border-top:1px solid #aeb7be;margin:1.5em 0}a{color:#285eaa;text-decoration:underline}code{font-family:Consolas,"Microsoft YaHei",monospace;font-size:.9em;background:#f0f2f4;padding:1px 3px;border-radius:2px}pre{margin:1em 0;padding:9px 10px;background:#f1f3f5;border:1px solid #d9dee3;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{padding:0;background:transparent;border-radius:0;font-size:.92em}.preview-language{padding:3px 10px;background:#e9edf1;color:#53606b;font-size:.8em;border-bottom:1px solid #d9dee3}.preview-code{margin:1em 0;border:1px solid #d9dee3;border-radius:3px;background:#f1f3f5;overflow:hidden}.preview-code pre{margin:0;border:0;border-radius:0}.task-list-item{list-style:none}input[type=checkbox]{margin-right:.45em}th{background:#eef1f3;font-weight:600}.markdown-alert> :first-child{margin-top:0}.markdown-alert> :last-child{margin-bottom:0}.markdown-alert-note{border-color:#376da6;background:#f1f5fa}.markdown-alert-tip{border-color:#26734d;background:#f0f7f2}.markdown-alert-important{border-color:#8056a5;background:#f6f2f9}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400;background:#fbf6eb}.hljs-keyword,.hljs-literal{color:#8056a5}.hljs-string,.hljs-attr{color:#176b45}.hljs-number,.hljs-title{color:#9b6400}.hljs-comment{color:#64717d}.md-image-placeholder{display:inline-block;padding:5px 7px;border:1px dashed #aeb7be;color:#64717d;font-size:.85em}.footnotes{padding-top:.7em}';
+const documentExportCss = 'article>*:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.25em 0 .5em;break-after:avoid}h1{font-size:1.8em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.7em 0}blockquote{margin:1em 0;padding:.1em 0 .1em 12px;border-left:3px solid #587eaa;color:#46515b}ul,ol{padding-left:1.6em}li{margin:.18em 0}hr{border:0;border-top:1px solid #aeb7be;margin:1.5em 0}a{color:#285eaa;text-decoration:underline}code{font-family:Consolas,"Microsoft YaHei",monospace;font-size:.9em;background:#f0f2f4;padding:1px 3px;border-radius:2px}pre{margin:1em 0;padding:9px 10px;background:#f1f3f5;border:1px solid #d9dee3;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{padding:0;background:transparent;border-radius:0;font-size:.92em}.preview-language{padding:3px 10px;background:#e9edf1;color:#53606b;font-size:.8em;border-bottom:1px solid #d9dee3}.preview-code{margin:1em 0;border:1px solid #d9dee3;border-radius:3px;background:#f1f3f5;overflow:hidden}.preview-code pre{margin:0;border:0;border-radius:0}.task-list-item{list-style:none}input[type=checkbox]{margin-right:.45em}th{background:#eef1f3;font-weight:600}.markdown-alert> :first-child{margin-top:0}.markdown-alert> :last-child{margin-bottom:0}.markdown-alert-note{border-color:#376da6;background:#f1f5fa}.markdown-alert-tip{border-color:#26734d;background:#f0f7f2}.markdown-alert-important{border-color:#8056a5;background:#f6f2f9}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400;background:#fbf6eb}.hljs-keyword,.hljs-literal{color:#8056a5}.hljs-string,.hljs-attr{color:#176b45}.hljs-number,.hljs-title{color:#9b6400}.hljs-comment{color:#64717d}.md-image-placeholder{display:inline-block;padding:5px 7px;border:1px dashed #aeb7be;color:#64717d;font-size:.85em}.footnotes{padding-top:.7em}';
 const mathFonts = import.meta.glob('/node_modules/katex/dist/fonts/*.woff2', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
 function mathExportCss(body: string): string {
   if (!body.includes('class="katex')) return '';
@@ -36,9 +37,10 @@ function mathExportCss(body: string): string {
     return data ? rule.replace(/src:[^;}]*/, 'src:url(' + data + ') format("woff2")') : '';
   });
 }
-async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false): Promise<void> {
+async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?: AbortSignal): Promise<void> {
   const blocks = [...host.querySelectorAll<HTMLElement>('pre[data-mermaid-source]')];
   for (const [index, block] of blocks.entries()) {
+    signal?.throwIfAborted();
     try {
       if (index >= 20) throw new Error('单次导出最多渲染 20 个 Mermaid 图表');
       const source = block.textContent ?? '';
@@ -68,16 +70,19 @@ async function staticHtml(body: string): Promise<string> {
   await renderMermaidBlocks(host);
   return host.innerHTML;
 }
-function htmlNode(node: Node, inMath = false): string {
+function htmlNode(node: Node, inMath = false, images?: ReadonlyMap<string, string>): string {
   if (node.type === 'text') return escapeHtml(node.value);
   if (node.type !== 'element') return '';
   const el = node as Element, tag = el.tagName, properties = el.properties;
   inMath ||= isMathRoot(properties);
-  const body = el.children.map(child => htmlNode(child as Node, inMath)).join('');
+  const body = el.children.map(child => htmlNode(child as Node, inMath, images)).join('');
   if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|sub|mark|u|aside|div|nav)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
   const attributes: Record<string, string> = {};
   const cherryStyles = Object.entries(cherryStyle(properties)).map(([name, value]) => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ':' + value).join(';');
   if (cherryStyles) attributes.style = cherryStyles;
+  const id = typeof properties.dataResource === 'string' && resourceId(properties.dataResource);
+  const image = tag === 'span' && id ? images?.get(id) : undefined;
+  if (image) return `<img src="${escapeHtml(image)}" alt="${escapeHtml(String(properties.dataResourceLabel ?? ''))}" style="${escapeHtml(cherryStyles)}">`;
   if (tag === 'a') attributes.href = String(properties.href ?? '');
   if (typeof properties.id === 'string') attributes.id = properties.id;
   if (typeof properties.ariaLabel === 'string') attributes['aria-label'] = properties.ariaLabel;
@@ -99,59 +104,51 @@ function htmlNode(node: Node, inMath = false): string {
 }
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
 
-async function renderDocument(source: string, title: string, format: 'pdf' | 'png'): Promise<MarkdownExportArtifact> {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
-  if (typeof document === 'undefined') throw new Error('图像与 PDF 导出需要桌面文档环境。');
+function exportBody(tree: HastRoot, title: string, hasHeading: boolean, images?: ReadonlyMap<string, string>) {
+  return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node as Node, false, images)).join('')}`;
+}
+
+export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeading: boolean, images: ReadonlyMap<string, string>, signal?: AbortSignal) {
+  const host = document.createElement('article');
+  host.innerHTML = exportBody(tree, title, hasHeading, images);
+  await renderMermaidBlocks(host, true, signal);
+  signal?.throwIfAborted();
+  const css = documentExportCss + tableCss + extensionCss + mathExportCss(host.innerHTML) + `
+    @page{size:A4;margin:15mm}
+    :root{color-scheme:light;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    body{margin:0;color:#202a2a;font:11pt/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere}
+    p,li{orphans:2;widows:2}h1,h2,h3,h4,h5,h6{break-after:avoid-page}
+    img,figure,tr{break-inside:avoid;max-width:100%}img{height:auto;max-height:240mm;object-fit:contain}
+    figure svg{display:block;max-width:100%;max-height:230mm;margin:auto}
+    .preview-code,.katex-display{overflow:visible}thead{display:table-header-group}`;
+  return `<title>${escapeHtml(title)}</title><style>${css}</style></head><body>${host.outerHTML}</body></html>`;
+}
+
+async function renderPng(source: string, title: string): Promise<MarkdownExportArtifact> {
+  const { default: html2canvas } = await import('html2canvas');
+  if (typeof document === 'undefined') throw new Error('图像导出需要桌面文档环境。');
   const analysis = analyzeMarkdown(source);
   const host = document.createElement('article');
-  const hasDocumentHeading = analysis.ast.children.some((node) => node.type === 'heading' && node.depth === 1);
   host.lang = 'zh-CN';
-  host.style.cssText = format === 'png'
-    ? 'position:fixed;left:-100000px;top:0;width:320px;padding:10px;box-sizing:border-box;background:#fff;color:#202a2a;font:12px/1.6 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere'
-    : 'position:fixed;left:-100000px;top:0;width:794px;padding:48px;box-sizing:border-box;background:#fff;color:#202a2a;font:16px/1.65 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
-  host.innerHTML = `${!hasDocumentHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${analysis.tree.children.map((node) => htmlNode(node as Node)).join('')}`;
-  const tableStyle = document.createElement('style');
-  tableStyle.textContent = rasterExportCss + tableCss + extensionCss + mathExportCss(host.innerHTML);
-  host.prepend(tableStyle);
+  host.style.cssText = 'position:fixed;left:-100000px;top:0;width:320px;padding:10px;box-sizing:border-box;background:#fff;color:#202a2a;font:12px/1.6 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
+  host.innerHTML = exportBody(analysis.tree, title, analysis.ast.children.some(node => node.type === 'heading' && node.depth === 1));
+  const style = document.createElement('style');
+  style.textContent = documentExportCss + tableCss + extensionCss + mathExportCss(host.innerHTML);
+  host.prepend(style);
   document.body.append(host);
   try {
     await renderMermaidBlocks(host, true);
-    const scale = format === 'png' ? 2 : 1.5;
-    const pixels = host.scrollWidth * host.scrollHeight * scale * scale;
-    if (host.scrollHeight * scale > 30_000 || pixels > 20_000_000) throw new Error('文档过长，图像导出最多 2000 万像素。');
+    const scale = 2;
+    if (host.scrollHeight * scale > 30_000 || host.scrollWidth * host.scrollHeight * scale * scale > 20_000_000)
+      throw new Error('文档过长，图像导出最多 2000 万像素。');
     await document.fonts.ready;
     const canvas = await html2canvas(host, { scale, backgroundColor: '#ffffff', useCORS: false, logging: false });
-    if (format === 'png') {
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('PNG 编码失败。')), 'image/png'));
-      return { format, data: new Uint8Array(await blob.arrayBuffer()) };
-    }
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4', compress: true });
-    const pageWidth = pdf.internal.pageSize.getWidth(), pageHeight = pdf.internal.pageSize.getHeight();
-    const imageWidth = pageWidth;
-    const pageCanvas = document.createElement('canvas'); pageCanvas.width = canvas.width; const sliceHeight = Math.ceil((pageHeight / imageWidth) * canvas.width); pageCanvas.height = sliceHeight;
-    const context = pageCanvas.getContext('2d'); if (!context) throw new Error('PDF 页面渲染上下文不可用。');
-    const headings = [...host.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')];
-    for (let offset = 0; offset < canvas.height;) {
-      let end = Math.min(offset + sliceHeight, canvas.height);
-      if (end < canvas.height) {
-        const cutY = end / scale;
-        const orphan = headings.find((heading) => {
-          const next = heading.nextElementSibling as HTMLElement | null;
-          return next && heading.offsetTop < cutY && heading.offsetTop + heading.offsetHeight < cutY && next.offsetTop + next.offsetHeight > cutY;
-        });
-        if (orphan) end = Math.max(offset + Math.floor(sliceHeight * 0.6), Math.floor((orphan.offsetTop - 12) * scale));
-      }
-      const height = end - offset; pageCanvas.height = height;
-      context.drawImage(canvas, 0, offset, canvas.width, height, 0, 0, canvas.width, height);
-      if (offset) pdf.addPage();
-      pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageWidth, (height * pageWidth) / canvas.width, undefined, 'FAST');
-      offset = end;
-    }
-    return { format, data: new Uint8Array(pdf.output('arraybuffer')) };
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('PNG 编码失败。')), 'image/png'));
+    return { format: 'png', data: new Uint8Array(await blob.arrayBuffer()) };
   } finally { host.remove(); }
 }
 
-export async function convertMarkdownExport(source: string, title: string, format: MarkdownExportFormat): Promise<MarkdownExportArtifact> {
+export async function convertMarkdownExport(source: string, title: string, format: Exclude<MarkdownExportFormat, 'pdf'>): Promise<MarkdownExportArtifact> {
   const analysis = analyzeMarkdown(source),
     nodes = analysis.ast.children as MarkdownNode[];
   if (format === 'docx') {
@@ -194,7 +191,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
     const blob = await epub(options, chapters);
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
-  if (format === 'pdf' || format === 'png') return renderDocument(source, title, format);
+  if (format === 'png') return renderPng(source, title);
   let text: string;
   switch (format) {
     case 'html':

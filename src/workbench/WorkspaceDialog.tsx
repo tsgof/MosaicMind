@@ -7,11 +7,13 @@ import { keepDialogFocus } from '../lifecycle/dialogFocus';
 export function WorkspaceDialog({
   title,
   description,
+  className = '',
   close,
   children,
 }: {
   title: string;
   description?: string;
+  className?: string;
   close(): void;
   children: ReactNode;
 }) {
@@ -30,7 +32,7 @@ export function WorkspaceDialog({
   return (
     <VectorDialog
       ref={ref}
-      className="dialog workspace-dialog"
+      className={`dialog workspace-dialog ${className}`}
       aria-label={title}
       onKeyDown={keepDialogFocus}
       onCancel={(event) => {

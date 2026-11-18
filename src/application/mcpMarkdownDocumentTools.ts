@@ -9,6 +9,8 @@ import {
   runMarkdownLinkTool,
   runMarkdownLinkQueryTool,
 } from './markdownLinkTool';
+import { markdownTableChartDescriptors, markdownTableChartInsertTool, markdownTableChartPreviewTool,
+  runMarkdownTableChartInsert, runMarkdownTableChartPreview } from './markdownTableChartTool';
 import { markdownFormatDescriptor, markdownFormatTool, runMarkdownFormatTool } from './markdownFormatTool';
 import { markdownColorDescriptor, markdownColorTool, runMarkdownColorTool } from './markdownColorTool';
 import { markdownTableDescriptor, markdownTableTool, runMarkdownTableTool } from './markdownTableTool';
@@ -48,6 +50,8 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     colorCallSchema,
     tableCallSchema,
     tableQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownTableChartPreviewTool.name) }),
+    callSchema.extend({ name: z.literal(markdownTableChartInsertTool.name) }),
     imageCallSchema,
     imageQueryCallSchema,
     richPasteCallSchema,
@@ -62,6 +66,7 @@ export const markdownDocumentDescriptors = () => [
   markdownColorDescriptor(),
   markdownTableDescriptor(),
   markdownTableQueryDescriptor(),
+  ...markdownTableChartDescriptors(),
   markdownImageDescriptor(),
   markdownImageQueryDescriptor(),
   markdownRichPasteDescriptor(),
@@ -120,6 +125,15 @@ export async function dispatchMarkdownDocumentTool(
       structuredContent: result,
       isError: result.result.error !== null,
     });
+  }
+  if (call.name === markdownTableChartPreviewTool.name) {
+    if (!markdownTableChartPreviewTool.input.safeParse(call.arguments).success) return invalid('Invalid table chart preview parameters');
+    const result = await runMarkdownTableChartPreview(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === markdownTableChartInsertTool.name) {
+    if (!markdownTableChartInsertTool.input.safeParse(call.arguments).success) return invalid('Invalid table chart insert parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTableChartInsert(run, call.arguments, signal))));
   }
   if (call.name === markdownTableQueryTool.name) {
     if (!markdownTableQueryTool.input.safeParse(call.arguments).success)

@@ -1,3 +1,4 @@
+import { checkMarkdownMermaidViewer, configureMermaidNegativeControls, mermaidFixture } from './check-markdown-mermaid-viewer.mjs';
 import { checkMarkdownObjectActions, disableReadingHighlight } from './check-markdown-object-actions.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
@@ -16,7 +17,7 @@ import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mj
 import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 import { checkTitleBackdrop } from './check-title-backdrop.mjs';
 import { checkMarkdownTables } from './check-markdown-tables.mjs';
-import { checkMarkdownImages } from './check-markdown-images.mjs';
+import { checkMarkdownImages, configureImageNegativeControls } from './check-markdown-images.mjs';
 import { checkRichPaste } from './check-rich-paste.mjs';
 import { checkMarkdownToc } from './check-markdown-toc.mjs';
 import { checkMarkdownOutline } from './check-markdown-outline.mjs';
@@ -66,7 +67,8 @@ ${'`'.repeat(3)}
 保留未识别的 **原文**
 :::
 `;
-const entry = cherryWorkbenchEntry(fixture, { title: true });
+const mermaidOnly = process.argv.includes('--mermaid-only');
+const entry = cherryWorkbenchEntry(mermaidOnly ? mermaidFixture(fixture) : fixture, { title: true });
 fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
 const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
@@ -91,6 +93,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
+  if (mermaidOnly) await configureMermaidNegativeControls(page);
   if (process.argv.includes('--reading-highlight-negative-control')) await disableReadingHighlight(page);
   if (process.argv.includes('--rich-paste-negative-control')) {
     await page.route('**/src/editor/richPasteConversion.ts', async route => {
@@ -115,14 +118,7 @@ try {
       await route.fulfill({ response, body: original.replaceAll('250px', '60px') });
     });
   }
-  if (process.argv.includes('--image-negative-control')) {
-    await page.route('**/src/domain/markdownImagePresentation.ts', async route => {
-      const response = await route.fetch(), original = await response.text();
-      const marker = 'function imagePresentationStyle(value) {';
-      assert.ok(original.includes(marker), 'Negative control must intercept actual presentation styles');
-      await route.fulfill({ response, body: original.replace(marker, marker + ' return {};') });
-    });
-  }
+  await configureImageNegativeControls(page);
   if (process.argv.includes('--table-negative-control')) {
     await page.route('**/src/editor/markdownTables.ts', async route => {
       const response = await route.fetch(), original = await response.text();
@@ -167,6 +163,11 @@ try {
     await checkMarkdownToc(page, check, screenshot);
   } else if (process.argv.includes('--rich-paste-only')) {
     await checkRichPaste(page, check, screenshot);
+  } else if (process.argv.includes('--selection-only')) {
+    const { checkSelectionToolbar } = await import('./check-markdown-selection-toolbar.mjs');
+    await checkSelectionToolbar(page, check, screenshot);
+  } else if (mermaidOnly) {
+    await checkMarkdownMermaidViewer(page, check, screenshot);
   } else if (process.argv.includes('--objects-only')) {
     await checkMarkdownObjectActions(page, check, screenshot);
   } else if (process.argv.includes('--images-only')) {

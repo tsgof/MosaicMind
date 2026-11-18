@@ -1,3 +1,4 @@
+import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -93,4 +94,44 @@ export async function imageThemeCases(page, check, out, negative = false) {
   check('composition end resumes actual foreground painting', await page.evaluate(() => window.__themePaintCount > window.__paintCountBefore));
   const final = await page.evaluate(() => window.editorAcceptance.settings.getState().value);
   check('theme leaves background filters, glass and document settings unchanged', ['fit', 'position', 'blur', 'tint', 'brightness', 'saturation'].every(k => final.backdrop[k] === originalAppearance.backdrop[k]) && final.glassClarity === originalAppearance.glassClarity);
+  await page.getByRole('button', { name: '阅读预览', exact: true }).click();
+  const text = page.locator('.markdown-preview-body > p').first();
+  const readPlate = () => text.evaluate(n => {
+    const pane = n.closest('.markdown-panes'), css = getComputedStyle(n);
+    return { tone: pane.dataset.readingPlate, paint: getComputedStyle(n.closest('.markdown-preview-pane')).backgroundImage,
+      sharp: css.filter === 'none' && css.opacity === '1', color: css.color, bound: n.hasAttribute('data-theme-foreground') };
+  });
+  const openBackground = async () => {
+    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
+    await page.getByRole('tab', { name: '背景', exact: true }).click();
+  };
+  const beforePlate = await page.evaluate(() => window.__themePaintCount);
+  await openBackground();
+  await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('plate');
+  await page.getByRole('combobox', { name: '底板色调', exact: true }).selectOption('light');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(count => window.__themePaintCount > count && window.__lastPaintMaterial?.join('/') === 'plate/light'
+    && document.querySelector('.markdown-preview-body > p[data-theme-foreground]'), beforePlate);
+  const coloredPlate = await readPlate(); await shot('plate-auto-color');
+  // The fixture paragraph is short; the right edge is unoccupied, on the
+  // same uniform painted plate as the real first line, not the image margin.
+  const bounds = await text.boundingBox();
+  const pixel = await page.screenshot({ clip: { x: Math.floor(bounds.x + bounds.width) - 8, y: Math.floor(bounds.y + bounds.height / 2), width: 1, height: 1 } });
+  const actualContrast = await page.evaluate(async ({ pixel, foreground }) => {
+    const { contrast, rgb } = await import('/src/editor/glass/color.ts');
+    const image = new Image(); image.src = 'data:image/png;base64,' + pixel; await image.decode();
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    return { ratio: contrast(rgb(foreground, [255, 0, 255]), [r, g, b]), background: [r, g, b], foreground };
+  }, { pixel: pixel.toString('base64'), foreground: coloredPlate.color });
+  const material = await page.evaluate(() => ({ mode: window.__lastPaintMaterial, computation: window.__lastThemePaint?.diagnostics.filter(d => d.role === 'body') }));
+  fs.writeFileSync(path.join(out, 'plate-contrast.json'), JSON.stringify({ ...actualContrast, material }, null, 2));
+  check('image theme keeps actual text readable on the uniform light plate (4.5:1)', actualContrast.ratio >= 4.5);
+  await openBackground(); await disableAppearanceAutoColor(page); await page.keyboard.press('Escape');
+  const fixedPlate = await readPlate(); await shot('plate-fixed-color');
+  check('image theme recolors real text on the same sharply rendered light plate', coloredPlate.bound && !fixedPlate.bound
+    && coloredPlate.color !== fixedPlate.color && fixedPlate.color === 'rgb(29, 41, 39)'
+    && coloredPlate.sharp && fixedPlate.sharp && coloredPlate.tone === 'light' && fixedPlate.tone === 'light'
+    && coloredPlate.paint.includes('linear-gradient') && fixedPlate.paint === coloredPlate.paint);
 }

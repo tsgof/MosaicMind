@@ -1,8 +1,14 @@
 import { VectorCopy } from '../ui/VectorCopy';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { renderMermaidDataUrl } from '../services/mermaidRender';
 
-export function MermaidDiagram({ source }: { source: string }) {
+import { MermaidViewer } from './MermaidViewer';
+import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
+import { VectorButton } from '../ui/VectorButton';
+
+export function MermaidDiagram({ source, position }: { source: string; position?: Parameters<LocateMermaidSource>[0] | undefined }) {
+  const locate = useContext(MermaidSourceNavigation);
+  const [openUrl, setOpenUrl] = useState<string | null>(null);
   const [result, setResult] = useState<{ source: string; url?: string; error?: string } | null>(null);
   useEffect(() => {
     let current = true;
@@ -19,33 +25,28 @@ export function MermaidDiagram({ source }: { source: string }) {
     };
   }, [source]);
 
-  if (result?.source === source && result.url)
-    return (
-      <div className="markdown-mermaid">
-        <img src={result.url} alt="Mermaid 图表" />
-      </div>
-    );
+  const current = result?.source === source ? result : null;
   return (
     <VectorCopy as="div" className="markdown-mermaid">
-      {result?.source === source && result.error ? (
-        <>
-          <pre>
-            <code>{source}</code>
-          </pre>
-          <VectorCopy as="p" role="alert">
-            图表渲染失败：{result.error}。源码已保留。
-          </VectorCopy>
-        </>
+      {(current?.url || (position && locate)) && (
+        <div className="preview-mermaid-actions">
+          {current?.url && <VectorButton type="button" aria-haspopup="dialog" onClick={() => setOpenUrl(current.url ?? null)}>放大图表</VectorButton>}
+          {position && locate && <VectorButton type="button" onClick={() => locate(position)}>返回 Mermaid 源码</VectorButton>}
+        </div>
+      )}
+      {current?.url ? (
+        <img src={current.url} alt="Mermaid 图表" />
       ) : (
         <>
-          <pre>
-            <code>{source}</code>
-          </pre>
-          <VectorCopy as="p" role="status">
-            正在渲染 Mermaid 图表…
-          </VectorCopy>
+          <pre><code>{source}</code></pre>
+          {current?.error ? (
+            <VectorCopy as="p" role="alert">图表渲染失败：{current.error}。源码已保留。</VectorCopy>
+          ) : (
+            <VectorCopy as="p" role="status">正在渲染 Mermaid 图表…</VectorCopy>
+          )}
         </>
       )}
+      {openUrl && openUrl === current?.url && <MermaidViewer url={openUrl} close={() => setOpenUrl(null)} />}
     </VectorCopy>
   );
 }

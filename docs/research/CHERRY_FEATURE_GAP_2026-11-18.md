@@ -19,7 +19,7 @@
 | 图片、公式、图示 | 受管图片尺寸/对齐、公式、Mermaid 预览和模板、独立导图和 Drawnix 白板 | 借 Cherry 就地操作：图片先做拖拽显示宽度；Mermaid 先做放大查看和返回源码。裁剪和替换原图是资源操作，与显示调整分开。 |
 | 表格转图表 | Mermaid 饼图、柱图和折线图模板，数据手填 | 借 Cherry 的「从表格生成图表」流程：选类别列和数值列、校验、预览、插入。先复用 Mermaid，明确产物是数据快照；不做双向同步，不为此先引入 ECharts。 |
 | 元数据与兼容 | 展示文首 YAML/TOML，已有 GitHub 风格 Alerts | 上游 0.11.13 新增 Front Matter 读写 API，但 Alerts 不用重做。作者、标签等字段真正用于筛选或导出时，再做保留注释、顺序和未知字段的局部编辑。 |
-| 导出与磁盘文件 | PDF、PNG、DOCX、EPUB 等导出；导入副本、历史和恢复 | 优先做可搜索、可选中文字、能嵌入已授权本地图片的 PDF，而不是增加格式。现有 PDF 是栅格页，受管图片在部分输出仍是占位。Cherry 桌面端可原位编辑磁盘文件；MosaicMind 的导入是副本，不能伪装成原位保存。 |
+| 导出与磁盘文件 | PDF、PNG、DOCX、EPUB 等导出；导入副本、历史和恢复 | 优先做可搜索、可选中文字、能嵌入已授权本地图片的 PDF，而不是增加格式。调研时 PDF 是栅格页，受管图片在部分输出仍是占位。Cherry 桌面端可原位编辑磁盘文件；MosaicMind 的导入是副本，不能伪装成原位保存。 |
 
 四种模式、富文本粘贴、GFM Alerts、目录、字数统计、基础可视表格、图片宽度和多格式导出均非空白。项目也已有多选区基础；不按上游特性列表逐项重复开发。
 
@@ -60,4 +60,6 @@
 
 ## 实施进展（2026-11-18）
 
-本轮落地前三项：四模式与工具栏收整、代码/链接操作、阅读查找及表格/受管图片定位入口。未更换内核，不新增正文格式。表格转图表、可检索 PDF、图片拖宽/裁剪、选区浮条与富媒体未纳入本轮。实现边界、原文/MCP 契约和验证结果见[对象与阅读专项](../verification/markdown-object-actions.md)。
+首轮（`29a5146`）落地前三项：四模式与工具栏收整、代码/链接操作、阅读查找及表格/受管图片定位入口。未更换内核，不新增正文格式。实现边界、原文/MCP 契约和验证结果见[对象与阅读专项](../verification/markdown-object-actions.md)。
+
+续做：已接入[表格生成 Mermaid 图表](../verification/markdown-table-chart.md)，预览后显式插入独立数据快照；标题背景专项改验现行正文布局。已接入 Windows [可检索 PDF](../verification/markdown-conversion-export.md)，保留可选中文字并嵌入已授权受管图片。又接入[受管图片分栏拖宽](../verification/markdown-image-adjustment.md#分栏拖宽2026-11-18)，松手一次写入原文，资源不变。随后接入 [Mermaid 放大与返回源码](../verification/markdown-mermaid-viewer.md)，复用本机渲染，定位不改原文。再接入[源码选区浮条](../verification/markdown-selection-toolbar.md)，标准和兼容输入复用既有格式动作与撤销。原图裁剪/替换及富媒体尚未接入；正式发布阻断仍保留。

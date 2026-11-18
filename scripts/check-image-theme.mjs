@@ -42,9 +42,17 @@ try {
   await page.route('**/src/theme/foreground.ts', async route => {
     const response = await route.fetch(), body = await response.text();
     assert.ok(body.includes('function paintForeground('));
-    const extra = `\nexport function paintForeground(...args){const value=paintForegroundCore(...args);window.__themePaintCount=(window.__themePaintCount||0)+1;window.__lastThemePaint=value;return value;}`;
+    const extra = `\nexport function paintForeground(...args){const value=paintForegroundCore(...args);window.__themePaintCount=(window.__themePaintCount||0)+1;window.__lastThemePaint=value;window.__lastPaintMaterial=[args[2].readingEnhancement.mode,args[2].readingPlate.tone];return value;}`;
     await route.fulfill({ response, body: body.replace('function paintForeground(', 'function paintForegroundCore(').replace('export {\n  paintForeground\n}', 'export {\n  paintForegroundCore\n}') + extra });
   });
+  if (process.argv.includes('--plate-sampling-negative-control')) {
+    await page.route('**/src/theme/material.ts', async route => {
+      const response = await route.fetch(), body = await response.text();
+      const original = /if \(knownPlate\) layers\.push\(computed\.getPropertyValue\(["']--plate-paint["']\)\);/;
+      if (!original.test(body)) { errors.push('Negative control did not intercept the actual reading plate sampler'); await route.fulfill({ response }); return; }
+      await route.fulfill({ response, body: body.replace(original, '') });
+    });
+  }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('http://127.0.0.1:19943/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.locator('.cm-content').waitFor({ state: 'attached' });

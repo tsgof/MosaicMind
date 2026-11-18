@@ -44,6 +44,7 @@ export function queryMarkdownTables(source: string): MarkdownTable[] {
       // mdast cell ranges include the leading delimiter and, for the last
       // cell, the optional trailing delimiter. Escaped pipes stay in content.
       if (source[start] === '|') start++;
+      while (end > start && (source[end - 1] === ' ' || source[end - 1] === '\t')) end--;
       let slash = end - 2;
       while (slash >= start && source[slash] === '\\') slash--;
       if (source[end - 1] === '|' && (end - 2 - slash) % 2 === 0) end--;

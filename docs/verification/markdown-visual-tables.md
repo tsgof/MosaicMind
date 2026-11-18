@@ -36,9 +36,10 @@
 
 正常身份交付：`output/MosaicMind-0.1.1-windows-x64-tables-20261112-161912.exe`，21,534,720 字节，SHA-256 `8B7288D493E35FA74F9C4CAC94DD4C50BC3AD1505230F1AF067172CCCFAD1EC0`。版本0.1.1、`com.mosaicmind.desktop`，未签名/安装/发布；没有启动正常身份访问真实库。最终正常与隔离构建日志、产物清单及 bundle 核验在同一桌面证据目录。
 
-入口：
+回归入口要求验证固定快照、未应用修改保护与共享原文撤销；应用后行列／对齐目标跟随当前单元格。
 
 ```powershell
+npx vitest run src/editor/cherry/markdownTables.test.tsx
 node scripts/check-cherry-workbench.mjs --tables-only
 # 预期非零：独立浏览器注入破坏，不修改工作区源码
 node scripts/check-cherry-workbench.mjs --tables-only --table-negative-control

@@ -21,3 +21,18 @@ export async function readActiveMarkdownSnapshot(run: (name: 'notes_read', args:
   }
   throw new Error('Bounded fixed-source read did not finish');
 }
+
+/** Permit only an original receipt lookup on an irreversibly old snapshot.
+ * Do not pass a future version through to the coordinator: it could become
+ * current before dispatch and bypass the fixed-source verification. */
+export async function canReplayStaleMarkdownPatch(
+  run: (name: 'notes_state', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>,
+  snapshot: Snapshot, failure: ApplicationResult, signal?: AbortSignal,
+): Promise<ApplicationResult | null> {
+  if (failure.error?.code !== 'version_conflict') return failure;
+  const current = await run('notes_state', { projectId: snapshot.projectId, noteId: snapshot.noteId }, signal);
+  if (current.state !== 'queried' || current.error) return current;
+  if (current.sessionId === snapshot.sessionId &&
+      !((current.localVersion ?? 0) > snapshot.localVersion || (current.revision ?? 0) > snapshot.expectedRevision)) return failure;
+  return null;
+}

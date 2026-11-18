@@ -1,3 +1,4 @@
+import { checkMarkdownImageWidthDrag, startImageWidthDrag } from './check-markdown-image-width-drag.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
@@ -27,6 +28,7 @@ export async function checkMarkdownImages(page, check, screenshot) {
   await img.waitFor(); await img.evaluate(n => n.decode());
   check('authorized synthetic resource is decoded with original dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.src.startsWith('blob:')));
   await screenshot('images-original-dark');
+  if (!process.argv.includes('--image-negative-control')) await checkMarkdownImageWidthDrag({ page, img, source, fixture, check, screenshot });
   await selectMarkdownDisplay(page, '源码');
   await page.evaluate(() => {
     const v = window.editorAcceptance.view();
@@ -65,6 +67,21 @@ export async function checkMarkdownImages(page, check, screenshot) {
   await page.waitForFunction(() => document.querySelector('.markdown-preview-body .managed-resource-image')?.style.width === '50%');
   check('percentage width and right alignment use the actual content column', await img.evaluate(n => { const a = n.getBoundingClientRect(), b = n.closest('p').getBoundingClientRect(); return Math.abs(a.width - b.width / 2) < 2 && Math.abs(a.right - b.right) < 2 && Math.abs(a.width / a.height - 2) < .02; }));
   await screenshot('images-percentage-dark');
+  const percentage = await source();
+  await page.setViewportSize({ width: 560, height: 850 });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  const originalWidth = await img.evaluate(n => n.getBoundingClientRect().width);
+  const narrowWidth = Math.round(originalWidth + 24);
+  await startImageWidthDrag(page, -24); // Right alignment anchors the right edge.
+  check('right-aligned drag grows to the left and remains in the narrow column', await img.evaluate((n, width) => { const a = n.getBoundingClientRect(), b = n.closest('p').getBoundingClientRect(); return Math.abs(a.right - b.right) < 2 && Math.abs(a.width - width) <= 1 && a.left >= b.left; }, narrowWidth));
+  check('narrow drag has a CSS width preview without changing the percentage', await source() === percentage);
+  await screenshot('images-width-drag-light-560');
+  await page.mouse.up();
+  check('drag stores CSS pixels and keeps the right alignment', (await source()) === percentage.replace('width="50%"', `width="${narrowWidth}px"`));
+  await button('撤销编辑').click();
+  check('undo restores the previous percentage, not a measured width', await source() === percentage);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   await button('调整图片').first().click(); await width.fill('45');
   const tool = await page.evaluate(async () => {
     const a = window.editorAcceptance, s = a.store.getState().session;
@@ -103,4 +120,23 @@ export async function checkMarkdownImages(page, check, screenshot) {
   await page.evaluate(original => { const v = window.editorAcceptance.view(); v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: original }, selection: { anchor: 0 } }); }, original);
   assert.ok(await source() === original);
   await page.setViewportSize({ width: 1280, height: 850 });
+}
+
+export async function configureImageNegativeControls(page) {
+  if (process.argv.includes('--image-width-drag-negative-control')) {
+    await page.route('**/src/editor/usePreviewImageWidth.tsx', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'if (current?.id === event.pointerId) setPending(valueAt(current, event.clientX));';
+      assert.ok(original.includes(marker), 'Negative control must intercept the actual drag preview update');
+      await route.fulfill({ response, body: original.replace(marker, '') });
+    });
+  }
+  if (process.argv.includes('--image-negative-control')) {
+    await page.route('**/src/domain/markdownImagePresentation.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'function imagePresentationStyle(value) {';
+      assert.ok(original.includes(marker), 'Negative control must intercept actual presentation styles');
+      await route.fulfill({ response, body: original.replace(marker, marker + ' return {};') });
+    });
+  }
 }

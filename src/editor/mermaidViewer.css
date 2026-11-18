@@ -1,0 +1,8 @@
+.preview-mermaid-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-block-end: 6px; }
+.preview-mermaid-actions button { padding: 4px 7px; min-height: 28px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); font-size: 12px; }
+.preview-mermaid-actions button:hover, .mermaid-viewer button:hover { background: var(--hover); }
+.workspace-dialog.mermaid-viewer { width: min(1120px, calc(100vw - 32px)); padding: clamp(12px, 2vw, 22px); }
+.mermaid-viewer-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 10px; }
+.mermaid-viewer [aria-pressed="true"] { border-color: var(--accent); }
+.mermaid-viewer-scroll { overflow: auto; max-height: max(96px, calc(100dvh - 180px)); border: 1px solid var(--border); }
+.mermaid-viewer .mermaid-viewer-scroll img { display: block; height: auto; max-width: none; margin: 0; }

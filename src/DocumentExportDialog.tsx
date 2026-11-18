@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { WorkspaceStore } from './state/workspace';
+import { exportSearchablePdf, type PdfSnapshot } from './services/searchableMarkdownPdf';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 import {
   convertMarkdownExport,
@@ -71,6 +72,9 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
   const [format, setFormat] = useState<MarkdownExportFormat>('html');
   const [formatBusy, setFormatBusy] = useState(false);
   const [formatStatus, setFormatStatus] = useState('');
+  const [canCancelPdf, setCanCancelPdf] = useState(false);
+  const [retryPdf, setRetryPdf] = useState<PdfSnapshot | null>(null);
+  const conversion = useRef<AbortController | null>(null);
   useEffect(() => {
     const previous = document.activeElement,
       node = ref.current;
@@ -93,60 +97,69 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
     cancelled: '已取消，未发布输出',
     unknown: '结果未确认',
   }[state.phase];
-  const exportConverted = async () => {
-    const current = store.getState(),
-      session = current.session,
-      draft = current.draft;
-    if (
-      !isTauri() ||
-      current.closing ||
-      current.busy ||
-      formatBusy ||
-      !session ||
-      draft?.content.format !== 'markdown' ||
-      session.composing
-    )
-      return;
+  const exportConverted = async (retry?: PdfSnapshot) => {
+    const current = store.getState(), { session, draft, active } = current;
+    if (!isTauri() || current.closing || current.busy || conversion.current || !session || !active || session.noteId !== active.id ||
+        draft?.content.format !== 'markdown' || session.composing || (retry && retry.noteId !== active.id)) return;
+    const snapshot = retry ?? { id: crypto.randomUUID(), noteId: active.id, source: draft.content.source, title: draft.title };
+    const controller = new AbortController();
+    conversion.current = controller;
+    const isPdf = format === 'pdf';
     setFormatBusy(true);
-    setFormatStatus('正在转换固定草稿…');
-    const id = crypto.randomUUID();
-    let publishing = false;
+    setCanCancelPdf(isPdf);
+    setRetryPdf(null);
+    setFormatStatus(isPdf ? '正在准备固定草稿和已授权图片…' : '正在转换固定草稿…');
+    let phase: 'converting' | 'staging' | 'publishing' = 'converting';
     try {
-      const source = draft.content.source;
-      if (new TextEncoder().encode(source).length > 4_000_000) throw new Error('导出正文最多 4 MB。');
-      const artifact = await convertMarkdownExport(source, draft.title, format);
+      if (new TextEncoder().encode(snapshot.source).length > 4_000_000) throw new Error('导出正文最多 4 MB。');
+      const artifact = format === 'pdf'
+        ? await exportSearchablePdf(snapshot, controller.signal, () => setFormatStatus('正在排版并生成可检索 PDF…'))
+        : await convertMarkdownExport(snapshot.source, snapshot.title, format);
+      const warning = 'omitted' in artifact && artifact.omitted ? `，${artifact.omitted} 个图片项保留为占位` : '';
       const data = artifact.data;
       if (!data.length || data.length > 64 * 1024 * 1024) throw new Error('转换结果超过 64 MiB 导出上限。');
-      setFormatStatus('请选择新文件位置…');
+      setCanCancelPdf(false);
+      phase = 'staging';
+      setFormatStatus(`请选择新文件位置${warning}…`);
       const selectedFile = await invoke<{ path: string } | null>('mindmap_stage_export', {
-        id,
+        id: snapshot.id,
         exchange: null,
         artifact: { format: artifact.format, data: Array.from(data) },
       });
       if (!selectedFile) {
         setFormatStatus('已取消，未导出文件。');
+        if (isPdf) setRetryPdf(snapshot);
         return;
       }
-      publishing = true;
+      phase = 'publishing';
+      setFormatStatus('正在发布并核实文件…');
       const result = await invoke<{ published: boolean; path: string; files: { sha256: string; size: number }[] }>(
         'mindmap_finish_export',
-        { id, publish: true },
+        { id: snapshot.id, publish: true },
       );
       if (!result.published || result.files.length !== 1 || result.files[0]!.size !== data.length)
         throw new Error('发布结果校验失败，请核对目标文件。');
-      setFormatStatus(`已导出并校验：${result.path}`);
+      setFormatStatus(`已导出并校验${warning}：${result.path}`);
     } catch (error) {
-      if (publishing) {
+      if (phase === 'publishing') {
         setFormatStatus('发布结果未确认，请检查所选目标文件，避免重复导出。');
+      } else if (controller.signal.aborted) {
+        setFormatStatus('已取消 PDF 生成，未发布文件。');
+        setRetryPdf(snapshot);
       } else {
         setFormatStatus(typeof error === 'string' ? error : error instanceof Error ? error.message : '导出失败。');
-        try {
-          await invoke('mindmap_finish_export', { id, publish: false });
-        } catch {
-          /* Preserve the original failure; native staging remains recoverable. */
+        if (phase === 'converting' && isPdf) setRetryPdf(snapshot);
+        if (phase === 'staging') {
+          try {
+            await invoke('mindmap_finish_export', { id: snapshot.id, publish: false });
+          } catch {
+            /* Preserve the original failure; native staging remains recoverable. */
+          }
         }
       }
     } finally {
+      conversion.current = null;
+      setCanCancelPdf(false);
       setFormatBusy(false);
     }
   };
@@ -158,7 +171,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
       onKeyDown={keepDialogFocus}
       onCancel={(e) => {
         e.preventDefault();
-        state.hide();
+        if (!conversion.current) state.hide();
       }}
     >
       <VectorCopy as="h2">导出 Markdown 文档</VectorCopy>
@@ -200,9 +213,8 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
       {!state.snapshot && (
         <div className="markdown-format-export">
           <VectorCopy as="p">
-            转换会按格式取舍内容。PDF
-            为系统字体栅格页面，中文可见但文本不能搜索或复制；受管及远程图片不会自动读取。需要完整保留内容时，请导出原始
-            Markdown 或文档及资源。
+            PDF 保留可搜索、可选取的文字，并嵌入此笔记已授权的受管图片。远程图片、本地路径及无法读取的图片保留为占位。
+            其他格式不会读取图片资源。需要完整留存时，请导出原始 Markdown 或文档及资源。
           </VectorCopy>
           <VectorCopy as="label" htmlFor="markdown-export-format">
             转换格式
@@ -211,7 +223,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
             id="markdown-export-format"
             value={format}
             disabled={formatBusy || closing}
-            onChange={(event) => setFormat(event.target.value as MarkdownExportFormat)}
+            onChange={(event) => { setFormat(event.target.value as MarkdownExportFormat); setRetryPdf(null); }}
           >
             {markdownExportFormats.map((item) => (
               <option key={item.id} value={item.id}>
@@ -226,6 +238,14 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
           >
             {formatBusy ? '正在导出…' : '转换并导出'}
           </VectorButton>
+          {canCancelPdf && <VectorButton type="button" onClick={() => {
+            setCanCancelPdf(false);
+            conversion.current?.abort();
+            setFormatStatus('正在取消 PDF 生成…');
+          }}>取消 PDF 生成</VectorButton>}
+          {retryPdf && <VectorButton type="button" disabled={closing || formatBusy} onClick={() => void exportConverted(retryPdf)}>
+            重试固定 PDF 草稿
+          </VectorButton>}
         </div>
       )}
       {formatStatus && (
@@ -246,15 +266,15 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
         <VectorCopy as="p">导出结果已核实。正文保存状态请看编辑区；导出成功不代表正文已保存。</VectorCopy>
       )}
       <VectorCopy as="div" className="dialog-actions">
-        <VectorButton type="button" onClick={state.hide}>
+        <VectorButton type="button" disabled={formatBusy} onClick={state.hide}>
           返回编辑{state.busy ? '（后台继续）' : ''}
         </VectorButton>
         {!state.snapshot && (
           <>
-            <VectorButton type="button" disabled={closing || state.busy} onClick={() => void state.start('markdown')}>
+            <VectorButton type="button" disabled={closing || state.busy || formatBusy} onClick={() => void state.start('markdown')}>
               导出 Markdown
             </VectorButton>
-            <VectorButton type="button" disabled={closing || state.busy} onClick={() => void state.start('bundle')}>
+            <VectorButton type="button" disabled={closing || state.busy || formatBusy} onClick={() => void state.start('bundle')}>
               导出文档及资源
             </VectorButton>
           </>
@@ -284,7 +304,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
             核实并重试原导出
           </VectorButton>
         )}
-        {!state.busy && (
+        {state.snapshot && !state.busy && !formatBusy && (
           <VectorButton type="button" disabled={state.phase === 'unknown'} onClick={() => void state.dismiss()}>
             关闭导出结果
           </VectorButton>

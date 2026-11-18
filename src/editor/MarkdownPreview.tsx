@@ -4,7 +4,9 @@ import { useStore } from 'zustand';
 import type { WorkspaceStore } from '../state/workspace';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { createMarkdownAnalyzer } from '../services/markdownPreviewClient';
+import type { ResolveVersionedImageResize } from './usePreviewImageWidth';
 import type { ResolveVersionedLinkEditor } from './PreviewObjectActions';
+import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
 
@@ -40,8 +42,10 @@ export function MarkdownPreview({
   codeLineNumbers = false,
   onEditTable,
   onEditImage,
+  resolveImageResize,
   resolveLinkEditor,
   onNavigateHeading,
+  onNavigateMermaid,
 }: {
   store: WorkspaceStore;
   onAnalysis?: (result: MarkdownParseResult | null) => void;
@@ -49,7 +53,9 @@ export function MarkdownPreview({
   codeLineNumbers?: boolean;
   onEditTable?: ((offset: number, version: number) => void) | undefined;
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
+  resolveImageResize?: ResolveVersionedImageResize | undefined;
   onEditImage?: ((offset: number, version: number) => void) | undefined;
+  onNavigateMermaid?: ((position: Parameters<LocateMermaidSource>[0]) => void) | undefined;
   onNavigateHeading?: ((offset: number, version: number) => void) | undefined;
 }) {
   const session = useStore(store, (state) => state.session);
@@ -57,7 +63,7 @@ export function MarkdownPreview({
     state.draft?.content.format === 'markdown' ? state.draft.content.source : '',
   );
   const localVersion = useStore(store, (state) => state.session?.localVersion ?? 0);
-  const [result, setResult] = useState<MarkdownParseResult | null>(null);
+  const [result, setResult] = useState<{ sessionId: string; parsed: MarkdownParseResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const analyzer = useRef<ReturnType<typeof createMarkdownAnalyzer> | null>(null);
@@ -86,7 +92,7 @@ export function MarkdownPreview({
         .analyze({ noteId: session.noteId, localVersion, source }, current)
         .then((next) => {
           if (current() && next.noteId === session.noteId && next.localVersion === localVersion) {
-            setResult(next);
+            setResult({ sessionId: session.sessionId, parsed: next });
             onAnalysis?.(next);
           }
         })
@@ -103,10 +109,22 @@ export function MarkdownPreview({
     };
   }, [store, session, source, localVersion, attempt, onAnalysis]);
 
-  const currentResult = result?.noteId === session?.noteId ? result : null;
+  const currentResult = result && result.sessionId === session?.sessionId ? result.parsed : null;
   const updating = currentResult?.localVersion !== localVersion;
+  const resize = useMemo(() => resolveImageResize && !updating
+    ? (offset: number) => resolveImageResize(offset, localVersion) : undefined,
+    [resolveImageResize, localVersion, updating]);
+  const editImage = useMemo(() => onEditImage && !updating ? editPreviewTable.bind(null, onEditImage, localVersion) : undefined,
+    [onEditImage, localVersion, updating]);
+  const editTable = useMemo(() => onEditTable && !updating ? editPreviewTable.bind(null, onEditTable, localVersion) : undefined,
+    [onEditTable, localVersion, updating]);
   const resolveLink = useMemo(() => resolveLinkEditor && !updating ? (offset: number) => resolveLinkEditor(offset, localVersion) : undefined,
     [resolveLinkEditor, localVersion, updating]);
+  const locateMermaid = useMemo<LocateMermaidSource | null>(() =>
+    onNavigateMermaid && session && !updating ? position => {
+      const state = store.getState();
+      if (!state.closing && state.session === session && session.localVersion === localVersion) onNavigateMermaid(position);
+    } : null, [store, onNavigateMermaid, session, localVersion, updating]);
   return (
     <section className="markdown-preview" aria-label="Markdown 预览" aria-busy={!error && updating}>
       <div className="preview-status" role="status">
@@ -140,28 +158,23 @@ export function MarkdownPreview({
         renderContent &&
         currentResult && (
           <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}>
-            <MarkdownPreviewContent
-              analysis={currentResult.analysis}
-              noteId={session?.noteId}
-              accessAllowed={accessAllowed.current}
-              codeLineNumbers={codeLineNumbers}
-              resolveLinkEditor={resolveLink}
-              onEditImage={
-                onEditImage && !updating
-                  ? editPreviewTable.bind(null, onEditImage, currentResult.localVersion)
-                  : undefined
-              }
-              onNavigateHeading={
-                onNavigateHeading
-                  ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
-                  : undefined
-              }
-              onEditTable={
-                onEditTable && !updating
-                  ? editPreviewTable.bind(null, onEditTable, currentResult.localVersion)
-                  : undefined
-              }
-            />
+            <MermaidSourceNavigation value={locateMermaid}>
+              <MarkdownPreviewContent
+                analysis={currentResult.analysis}
+                noteId={session?.noteId}
+                accessAllowed={accessAllowed.current}
+                codeLineNumbers={codeLineNumbers}
+                resolveLinkEditor={resolveLink}
+                resolveImageResize={resize}
+                onEditImage={editImage}
+                onNavigateHeading={
+                  onNavigateHeading
+                    ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
+                    : undefined
+                }
+                onEditTable={editTable}
+              />
+            </MermaidSourceNavigation>
           </PreviewBoundary>
         )
       )}

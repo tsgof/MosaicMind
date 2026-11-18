@@ -1,0 +1,32 @@
+﻿.managed-resource-image:has(> .preview-image-width-handle) { position: relative; }
+.preview-image-width-handle {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.preview-image-width-handle[data-edge='left'] { inset-inline: 0 auto; }
+.preview-image-width-handle:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.preview-image-width-value {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 100%;
+  padding: 2px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: .8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.preview-image-width-handle[data-edge='left'] .preview-image-width-value { inset-inline: 0 auto; }

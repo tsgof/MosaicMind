@@ -1,3 +1,4 @@
+import { startImageWidthDrag } from './check-markdown-image-width-drag.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // Production WebView2 + native resource picker + real SDK/stdio/named pipe.
@@ -48,7 +49,7 @@ try {
     await body.waitFor();
     check('restart restores exact saved source including image identity and size', await body.inputValue() === fs.readFileSync(path.join(m.out, 'images-expected-source.md'), 'utf8'));
     await img.waitFor(); await img.evaluate(n => n.decode());
-    check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 240 && n.getBoundingClientRect().height === 120));
+    check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 200 && n.getBoundingClientRect().height === 100));
     await shot('restart');
   } else {
     await selectMarkdownDisplay(page, '源码'); await button('编辑外观').click();
@@ -109,7 +110,16 @@ try {
     await page.getByRole('alert').filter({ hasText: '图片有待应用修改' }).waitFor();
     check('normal window close keeps staged size and synthetic window alive', await width.inputValue() === '200'); await shot('close-protected');
     await button('放弃图片修改并重新载入').click(); await button('关闭图片调整').click();
-    fs.writeFileSync(path.join(m.out, 'images-expected-source.md'), await body.inputValue()); await client.close(); client = undefined;
+    await img.waitFor(); await img.evaluate(n => n.decode());
+    await startImageWidthDrag(page, -20); // Centered image moves each edge by half the scale delta.
+    check('native drag displays 200x100 before touching source', await img.evaluate(n => n.getBoundingClientRect().width === 200 && n.getBoundingClientRect().height === 100) && await body.inputValue() === applied);
+    await shot('width-drag'); await page.mouse.up();
+    const dragged = applied.replace('width="240px" align="center"', 'width="200px" align="center"');
+    check('native release changes only width and preserves center alignment', await body.inputValue() === dragged);
+    await button('撤销编辑').click(); check('native drag is one undo', await body.inputValue() === applied);
+    await button('重做编辑').click(); check('redo restores the exact dragged Markdown', await body.inputValue() === dragged);
+    await waitForSavedMarkdown(page, dragged); check('drag result is durable by native SQLite readback', true);
+    fs.writeFileSync(path.join(m.out, 'images-expected-source.md'), dragged); await client.close(); client = undefined;
   }
   check('desktop console has no errors', errors.length === 0);
   fs.writeFileSync(path.join(m.out, 'images-' + (process.argv[3] === 'restart' ? 'restart' : 'desktop') + '-results.json'), JSON.stringify({ checks, errors }, null, 2));

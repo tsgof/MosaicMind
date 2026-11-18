@@ -1,3 +1,4 @@
+import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import assert from 'node:assert/strict';
 
 // Both runners use an isolated identity and synthetic documents.
@@ -41,6 +42,7 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
     return { source: window.haloView.state.doc.toString(), selection: window.haloView.state.selection.toJSON() };
   });
   await open();
+  await disableAppearanceAutoColor(page);
   const advanced = page.locator('.appearance-advanced').filter({ has: page.getByText('更多调节', { exact: true }) });
   if (!await advanced.evaluate(n => n.open)) await page.locator('summary').filter({ hasText: '更多调节' }).click();
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');

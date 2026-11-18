@@ -11,9 +11,6 @@ const source = fs.readFileSync(fixturePath, 'utf8');
 const workerFile = fs.readdirSync(path.resolve('dist/assets')).find((name) => /^markdownPreview\.worker-.*\.js$/.test(name));
 assert.ok(workerFile, 'Build the app before checking the production preview worker');
 const html = `<!doctype html><meta charset="utf-8"><body><script type="module">
-import * as pdfjs from '/node_modules/pdfjs-dist/build/pdf.mjs';
-import worker from '/node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url';
-pdfjs.GlobalWorkerOptions.workerSrc=worker;
 window.run = async (source) => {
  const previewWorker=new Worker(${JSON.stringify('/dist/assets/' + workerFile)},{type:'module'});
  try {
@@ -27,7 +24,8 @@ window.run = async (source) => {
  } finally { previewWorker.terminate(); }
  const {convertMarkdownExport,markdownExportFormats}=await import('/src/services/markdownFormatExport.ts');
  const outputs=[];
- for(const item of markdownExportFormats){
+ // PDF is verified through the native desktop exporter, not a browser fallback.
+ for(const item of markdownExportFormats.filter(item => item.id !== 'pdf')){
   const sharedArrayBufferBefore=window.SharedArrayBuffer,epubGlobalBefore=window.epubGen;
   const result=await convertMarkdownExport(source,'MosaicMind 格式渲染验收',item.id);
   if(item.id==='epub'&&(window.SharedArrayBuffer!==sharedArrayBufferBefore||window.epubGen!==epubGlobalBefore))throw Error('EPUB bundle leaked temporary globals');
@@ -44,23 +42,6 @@ window.run = async (source) => {
    let topInk=0;for(let y=0;y<Math.min(300,canvas.height);y+=2)for(let x=0;x<canvas.width;x+=2){const i=(y*canvas.width+x)*4;if(pixels[i]<245||pixels[i+1]<245||pixels[i+2]<245)topInk++}
    if(topInk<200)throw Error('PNG heading and introductory content appear missing');
    output.visual={width:canvas.width,height:canvas.height,inkSamples:ink,preview:canvas.toDataURL('image/png')};bitmap.close();
-  }
-  if(item.id==='pdf'){
-   const loading=pdfjs.getDocument({data:bytes,isEvalSupported:false});const pdf=await loading.promise;
-   if(pdf.numPages<1)throw Error('PDF has no pages');
-   const previews=[];
-   for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
-    const page=await pdf.getPage(pageNumber),viewport=page.getViewport({scale:1.5});
-    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-    const context=canvas.getContext('2d',{willReadFrequently:true});
-    await page.render({canvasContext:context,viewport}).promise;
-    const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;let ink=0;
-    for(let i=0;i<pixels.length;i+=16)if(pixels[i]<245||pixels[i+1]<245||pixels[i+2]<245)ink++;
-    if(ink<100)throw Error('PDF page '+pageNumber+' appears blank');
-    previews.push({page:pageNumber,width:canvas.width,height:canvas.height,inkSamples:ink,preview:canvas.toDataURL('image/png')});
-   }
-   output.visual={pages:pdf.numPages,previews};
-   await loading.destroy();
   }
   outputs.push(output);
  }
@@ -111,21 +92,14 @@ try {
     await call('Page.navigate', { url: 'http://127.0.0.1:19877/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/') });
     for (let i = 0; i < 150 && !(await evaluate('typeof window.run === "function"')); i++) await wait(100);
     const results = await evaluate(`window.run(${JSON.stringify(source)})`);
-    assert.equal(results.length, 12);
+    assert.equal(results.length, 11);
     for (const result of results) {
       const bytes = Buffer.from(result.base64, 'base64');
       assert.equal(bytes.length, result.size, result.id + ' byte length mismatch');
-      if (result.id === 'pdf') assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
       if (result.id === 'png') assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
       if (result.id === 'docx' || result.id === 'epub') assert.deepEqual([...bytes.subarray(0, 4)], [80, 75, 3, 4]);
       fs.writeFileSync(path.join(out, 'sample.' + result.format), bytes);
       delete result.base64;
-      if (result.visual?.previews) {
-        for (const page of result.visual.previews) {
-          fs.writeFileSync(path.join(out, 'pdf-page-' + page.page + '-rendered.png'), Buffer.from(page.preview.split(',')[1], 'base64'));
-          delete page.preview;
-        }
-      }
       if (result.visual?.preview) {
         fs.writeFileSync(path.join(out, result.id + '-rendered.png'), Buffer.from(result.visual.preview.split(',')[1], 'base64'));
         delete result.visual.preview;

@@ -33,15 +33,27 @@ export function revealLiveSelection(input: HTMLTextAreaElement, view: EditorView
     mirror.remove();
   }
 
+/** Mirror a native textarea without changing focus, scroll or the actual selection. */
+export function withNativeTextGeometry<T>(input: HTMLTextAreaElement, measure: (rectAt: (from: number, to: number) => DOMRect) => T): T {
+    const document = input.ownerDocument;
+    const mirror = document.createElement('div'), style = getComputedStyle(input), rect = input.getBoundingClientRect();
+    for (const property of ['font', 'line-height', 'padding', 'box-sizing', 'tab-size', 'overflow-wrap', 'word-break', 'white-space', 'letter-spacing', 'direction', 'text-align']) mirror.style.setProperty(property, style.getPropertyValue(property));
+    Object.assign(mirror.style, { position: 'fixed', visibility: 'hidden', left: `${rect.left + input.clientLeft}px`, top: `${rect.top + input.clientTop}px`, width: `${input.clientWidth}px`, height: `${input.clientHeight}px`, overflow: 'hidden', border: '0' });
+    const text = document.createTextNode(input.value + '\u200b'); mirror.append(text); document.body.append(mirror);
+    try {
+      mirror.scrollTop = input.scrollTop;
+      mirror.scrollLeft = input.scrollLeft;
+      const range = document.createRange();
+      return measure((from, to) => { range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect(); });
+    } finally { mirror.remove(); }
+}
+
 export function moveNativePage(input: HTMLTextAreaElement, view: EditorView, from: number, direction: number, extend: boolean) {
     // A textarea can be taller than the viewport. Its native PageDown would
     // move by that entire height. Use the real text geometry and pane height.
-    const mirror = document.createElement('div'), style = getComputedStyle(input), rect = input.getBoundingClientRect();
-    for (const property of ['font', 'line-height', 'padding', 'border', 'box-sizing', 'tab-size', 'overflow-wrap', 'word-break', 'white-space', 'letter-spacing']) mirror.style.setProperty(property, style.getPropertyValue(property));
-    Object.assign(mirror.style, { position: 'fixed', visibility: 'hidden', left: `${rect.left}px`, top: `${rect.top - input.scrollTop}px`, width: `${input.clientWidth}px` });
-    const text = document.createTextNode(input.value + '\u200b'); mirror.append(text); input.ownerDocument.body.append(mirror);
-    try {
-      const range = document.createRange(), at = (offset: number) => { range.setStart(text, offset); range.setEnd(text, offset + 1); return range.getBoundingClientRect(); };
+    withNativeTextGeometry(input, rectAt => {
+      const at = (offset: number) => rectAt(offset, offset + 1);
+      const rect = input.getBoundingClientRect();
       const current = at(view.state.selection.main.head - from), y = current.top + direction * view.scrollDOM.clientHeight * .9;
       let head: number;
       const fullTop = rect.top - input.scrollTop;
@@ -59,6 +71,6 @@ export function moveNativePage(input: HTMLTextAreaElement, view: EditorView, fro
         head = from + best;
       }
       view.dispatch({ selection: { anchor: extend ? view.state.selection.main.anchor : head, head } });
-    } finally { mirror.remove(); }
+    });
   }
 

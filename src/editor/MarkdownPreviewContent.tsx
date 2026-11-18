@@ -9,6 +9,7 @@ import type { MarkdownAnalysis } from '../services/markdownPipeline';
 import { previewTags } from '../services/markdownPreviewSchema';
 import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
 import { resourceId } from '../domain/resourceReferences';
+import type { ResolveImageResize } from './usePreviewImageWidth';
 import { ManagedAttachment, ManagedImage } from './ManagedResource';
 import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
@@ -52,6 +53,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   codeLineNumbers = false,
   onEditTable,
   onEditImage,
+  resolveImageResize,
   resolveLinkEditor,
   onNavigateHeading,
 }: {
@@ -62,6 +64,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   codeLineNumbers?: boolean;
   onEditTable?: ((offset: number) => void) | undefined;
   resolveLinkEditor?: ResolveLinkEditor | undefined;
+  resolveImageResize?: ResolveImageResize | undefined;
   onEditImage?: ((offset: number) => void) | undefined;
   onNavigateHeading?: ((offset: number) => void) | undefined;
 }) {
@@ -74,6 +77,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     codeLineNumbers: boolean;
     onEditTable: typeof onEditTable;
     onEditImage: typeof onEditImage;
+    resolveImageResize: typeof resolveImageResize;
     resolveLinkEditor: typeof resolveLinkEditor;
     nodes: Map<string, ReactNode>;
   } | null>(null);
@@ -85,9 +89,10 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     cache.current.codeLineNumbers !== codeLineNumbers ||
     cache.current.onEditTable !== onEditTable ||
     cache.current.onEditImage !== onEditImage ||
+    cache.current.resolveImageResize !== resolveImageResize ||
     cache.current.resolveLinkEditor !== resolveLinkEditor
   )
-    cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, onEditImage, resolveLinkEditor, nodes: new Map() };
+    cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
   function nodeView(node: RootContent, key: number, inMath = false): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return null;
@@ -116,6 +121,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
               noteId={noteId}
               id={id}
               label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}
+              beginResize={resolveImageResize && offset !== undefined ? resolveImageResize.bind(null, offset) : undefined}
               presentation={parsed.success ? parsed.data : defaultImagePresentation}
             />
             {onEditImage && offset !== undefined && (
@@ -202,7 +208,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)
         return (
           <div key={key} {...location}>
-            <MermaidDiagram source={code.children.map(textValue).join('')} />
+            <MermaidDiagram source={code.children.map(textValue).join('')} position={node.position?.start} />
           </div>
         );
       const text = code?.children.map(textValue).join('') ?? '';

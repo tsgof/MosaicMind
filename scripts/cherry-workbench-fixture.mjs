@@ -1,9 +1,10 @@
 export function cherryWorkbenchEntry(fixture, { app = false, title = false } = {}) {
 const context = title ? ' context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}' : '';
-const editor = app ? '<App store={store}/>' : `<CherryMarkdownHost store={store} settings={settings} disabled={false}${context}/>`;
+const editor = app ? '<App store={store}/>' : `<CherryMarkdownHost store={store} settings={settings} disabled={disabled}${context}/>`;
 const entry = `import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {EditorView} from '@codemirror/view';
+import {EditorSelection} from '@codemirror/state';
 ${app ? "import {App} from '/src/App';" : "import {CherryMarkdownHost} from '/src/editor/cherry/CherryMarkdownHost';"}
 import {createWorkspaceStore} from '/src/state/workspace';
 import {createMarkdownSettings} from '/src/editor/markdownSettings';
@@ -35,6 +36,9 @@ const mcp=createMcpSession(createApplicationService(repo,store,()=>grant), {navi
 await mcp.handle({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'synthetic-reader',version:'1'}}});
 await mcp.handle({jsonrpc:'2.0',method:'notifications/initialized'});
 window.editorAcceptance={store,settings,mcp,navigation:input=>navigationHandler(store).run(input,()=>trustedNavigationGrant(store)),view:()=>EditorView.findFromDOM(document.querySelector('.cm-editor'))};
-createRoot(document.getElementById('root')).render(${editor});`;
+const root=createRoot(document.getElementById('root'));
+window.editorAcceptance.renderEditor=(disabled=false)=>root.render(${editor});
+window.editorAcceptance.multiSelect=()=>window.editorAcceptance.view().dispatch({selection:EditorSelection.create([EditorSelection.range(0,2),EditorSelection.range(3,4)])});
+window.editorAcceptance.renderEditor();`;
 return entry;
 }

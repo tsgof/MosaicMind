@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { commandRegistry, requests, type ApplicationResult } from './contracts';
 import { linkPlanSchema, planMarkdownLink, queryMarkdownLinks } from './markdownLinkActions';
-import { readActiveMarkdownSnapshot } from './readActiveMarkdownSnapshot';
+import { canReplayStaleMarkdownPatch, readActiveMarkdownSnapshot } from './readActiveMarkdownSnapshot';
 
 const offset = z.number().int().nonnegative();
 export const markdownLinkQueryTool = {
@@ -67,19 +67,8 @@ export async function runMarkdownLinkTool(
     });
   const { result, source } = await readActiveMarkdownSnapshot(run, snapshot, signal);
   if (source === null) {
-    const failed = () => markdownLinkTool.output.parse({ ...result, operationId, data: {} });
-    if (result.error?.code !== 'version_conflict') return failed();
-    // An old request can obtain its original patch receipt, but must never
-    // become writable if a caller supplied a future localVersion. Only pass
-    // the unchanged request through when this snapshot cannot become active.
-    const current = await run('notes_state', { projectId: snapshot.projectId, noteId: snapshot.noteId }, signal);
-    if (current.state !== 'queried' || current.error)
-      return markdownLinkTool.output.parse({ ...current, operationId, data: {} });
-    if (
-      current.sessionId === snapshot.sessionId &&
-      !((current.localVersion ?? 0) > snapshot.localVersion || (current.revision ?? 0) > snapshot.expectedRevision)
-    )
-      return failed();
+    const failure = await canReplayStaleMarkdownPatch(run, snapshot, result, signal);
+    if (failure) return markdownLinkTool.output.parse({ ...failure, operationId, data: {} });
   }
   if (source !== null && source !== plan.source) return invalid('提供的原文与固定活动快照不一致；请重新读取原文。');
   let patches;
