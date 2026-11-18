@@ -10,7 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 from mcp_capability_groups_documents import GROUPS as DOCUMENTS
 from mcp_capability_groups_knowledge import GROUPS as KNOWLEDGE
-GROUPS = DOCUMENTS + KNOWLEDGE
+GROUPS = DOCUMENTS + KNOWLEDGE + [
+    ('workbench.local_view', 'src/AppTopbar.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
+     'focus:进入或退出专注写作,section_path:细条卡片章节路径'),
+]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
          'note.patch': 'notes_patch', 'note.save': 'notes_save', 'tiptap.markdown_copy': 'notes_markdown_copy', 'connection.operation_status': 'operations_get', 'connection.scope': 'scope_get', 'connection.operation_list': 'operations_list', 'connection.operation_retry': 'operations_retry', 'connection.operation_cancel': 'operations_cancel'}

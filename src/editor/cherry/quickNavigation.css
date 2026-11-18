@@ -90,3 +90,4 @@
   .quick-navigation[data-expanded="false"] .quick-navigation-tools button > svg { filter: none; }
   .quick-navigation[data-expanded="false"] :is(button,input):focus-visible { outline-color: Highlight; }
 }
+.quick-navigation-section { display: block; overflow-wrap: anywhere; max-height: 5lh; overflow: auto; }

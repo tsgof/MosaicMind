@@ -1,0 +1,2 @@
+﻿.workspace-grid[data-focus-writing="true"] { grid-template-columns: minmax(0, 1fr); }
+.focus-writing-toggle { flex: none; white-space: nowrap; }

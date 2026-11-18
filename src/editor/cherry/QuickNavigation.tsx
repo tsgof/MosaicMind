@@ -108,7 +108,7 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
         style={{ '--quick-proximity': hoveredIndex < 0 ? 0 : Math.max(0, 1 - Math.abs(index - hoveredIndex) / 4),
           '--quick-stretch': hoveredIndex < 0 ? 1 : [26 / 12, 22 / 12, 18 / 12, 15 / 12][Math.abs(index - hoveredIndex)] ?? 1 } as CSSProperties}
         aria-haspopup="dialog" aria-expanded={hovered === entry.id} aria-controls={hovered === entry.id ? cardId : undefined}
-        aria-label={`定位${entry.type === 'heading' ? '标题' : '段落'}：${entry.text}`} aria-current={active === entry.id ? 'location' : undefined}
+        aria-label={`定位${entry.type === 'heading' ? '标题' : '段落'}：${entry.type === 'heading' ? entry.sectionPath : entry.text}`} aria-current={active === entry.id ? 'location' : undefined}
         disabled={!valid} onMouseDown={event => event.preventDefault()} onFocus={event => open(entry, event.currentTarget)} onMouseEnter={event => open(entry, event.currentTarget)} onClick={() => locate(entry.id)}
         onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); floating.refs.floating.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }); } }}>
         <i aria-hidden="true" />{bookmarks.some(b => b.entryId === entry.id) && <Bookmark size={12} aria-label="已加书签" />}<span>{entry.text}</span>
@@ -119,7 +119,7 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
     {retry !== null && <button disabled={busy} onClick={() => void operate(retry)}>重试原书签操作</button>}
     {target && valid && createPortal(<aside id={cardId} ref={floating.refs.setFloating} style={floating.floatingStyles} className="quick-navigation-card" role="dialog" aria-label="段落摘要"
       onMouseEnter={keep} onMouseLeave={closeLater} onFocus={keep} onBlur={closeLater} onKeyDown={escape}>
-      <small>{target.section} · → 操作摘要 / Esc 关闭</small><p>{target.text}</p><span>{saved ? '已加书签' : '未加书签'} · {result.snapshot!.localVersion === store.getState().session?.committedVersion ? '已保存正文' : '当前草稿'}</span>
+      <small className="quick-navigation-section">{target.sectionPath}</small>{target.type !== 'heading' && <p>{target.text}</p>}<span>{saved ? '已加书签' : '未加书签'} · {result.snapshot!.localVersion === store.getState().session?.committedVersion ? '已保存正文' : '当前草稿'}</span>
       <div><button onMouseDown={event => event.preventDefault()} onClick={() => locate(target.id)}><MapPin size={14} />定位此处</button>
         <button disabled={busy || model.disabled} onMouseDown={event => event.preventDefault()} onClick={() => void operate(saved ? { action: 'delete', ...mutation(), id: saved.bookmark.id, expectedVersion: saved.bookmark.version }
           : { action: 'create', ...mutation(), id: crypto.randomUUID(), entryId: target.id, label })}><Bookmark size={14} />{saved ? '取消书签' : '添加书签'}</button></div>

@@ -16,8 +16,21 @@ export function useQuickNavigation(model: Pick<CherryEditorPanelModel, 'analysis
   const previous = useRef<MarkdownParseResult | null>(null);
   if (analysis) previous.current = analysis;
   const projected = previous.current?.noteId === store.getState().session?.noteId ? previous.current : null;
-  const entries = useMemo(() => (projected?.analysis.derived ? navigationEntries(projected.analysis.derived) : [])
-    .map(entry => ({ ...entry, key: entry.id, depth: entry.type === 'heading' ? 1 : 0 })), [projected]);
+  const entries = useMemo(() => {
+    const derived = projected?.analysis.derived;
+    if (!derived) return [];
+    const headings = new Map(derived.outline.map(entry => [entry.start, entry]));
+    const ancestors: typeof derived.outline = [];
+    return navigationEntries(derived).map(entry => {
+      const heading = headings.get(entry.start);
+      if (heading) {
+        while (ancestors.at(-1) && ancestors.at(-1)!.depth >= heading.depth) ancestors.pop();
+        ancestors.push(heading);
+      }
+      return { ...entry, key: entry.id, depth: heading?.depth ?? 0,
+        sectionPath: ancestors.map(item => item.text).join(' › ') || entry.section };
+    });
+  }, [projected]);
   const current = useMarkdownOutline({ analysis, mode, view, pane, store, compatibleInput, navigationEntries: entries, owner });
   useEffect(() => {
     const s = store.getState().session, derived = analysis?.analysis.derived;

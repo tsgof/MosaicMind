@@ -4,13 +4,13 @@ import { VectorCopy } from './ui/VectorCopy';
 import { VectorSurface } from './ui/VectorSurface';
 import { VectorButton } from './ui/VectorButton';
 import { FileWorkbench } from './workbench/FileWorkbench';
-import { Moon, Network, PanelLeft, PanelRightOpen, Search, Settings, Sparkles, Sun } from 'lucide-react';
+import { Maximize2, Minimize2, Moon, Network, PanelLeft, PanelRightOpen, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import './styles.css';
 import type { ViewKind } from './domain/explorer';
 import { whiteboardFileCommands } from './whiteboard/commands';
 import type { AppShellModel } from './AppShell';
 
-export function AppTopbar(model: AppShellModel) {
+export function AppTopbar(model: AppShellModel & { focusWriting: { active: boolean; toggle(): void } }) {
   const {
     mapVisible,
     collapsed,
@@ -63,12 +63,17 @@ export function AppTopbar(model: AppShellModel) {
     <header className="topbar vector-panel">
       <VectorSurface edge="bottom" />
       <div className="global-leading">
+        {noteVisible && model.active && <VectorButton type="button" className="icon-button focus-writing-toggle"
+          aria-label={model.focusWriting.active ? '退出专注写作' : '专注写作'} title={model.focusWriting.active ? '退出专注写作' : '专注写作'}
+          onMouseDown={event => { if (document.activeElement?.closest('.editor-host-frame')) event.preventDefault(); }}
+          onClick={model.focusWriting.toggle}>{model.focusWriting.active ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</VectorButton>}
         <VectorButton
           type="button"
           className="icon-button"
           title={mapVisible ? '切换导图列表' : collapsed ? '显示导航' : '隐藏导航'}
           aria-label={mapVisible ? '切换导图导航' : collapsed ? '显示导航' : '隐藏导航'}
-          aria-expanded={mapVisible ? undefined : !collapsed}
+          disabled={model.focusWriting.active}
+          aria-expanded={mapVisible ? undefined : !collapsed && !model.focusWriting.active}
           aria-controls={mapVisible ? undefined : 'workspace-navigation'}
           onClick={() =>
             mapVisible
@@ -234,7 +239,8 @@ export function AppTopbar(model: AppShellModel) {
           title={mapVisible ? '切换导图属性栏' : inspectorOpen ? '隐藏检视器' : '显示检视器'}
           aria-label={mapVisible ? '切换导图检视器' : inspectorOpen ? '切换隐藏检视器' : '显示检视器'}
           aria-controls={mapVisible ? undefined : 'object-inspector'}
-          aria-expanded={mapVisible ? undefined : inspectorOpen}
+          disabled={model.focusWriting.active}
+          aria-expanded={mapVisible ? undefined : inspectorOpen && !model.focusWriting.active}
           onClick={() =>
             mapVisible && mindmaps
               ? mindmaps.view({ inspector: !mindmaps.get()?.view.inspector })

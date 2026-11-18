@@ -18,7 +18,7 @@ import {
 import './styles.css';
 import type { AppShellModel } from './AppShell';
 
-export function AppInspector(model: AppShellModel) {
+export function AppInspector(model: AppShellModel & { hidden?: boolean }) {
   const {
     setInspectorOpen,
     selectedEvent,
@@ -44,7 +44,7 @@ export function AppInspector(model: AppShellModel) {
     filesRef,
   } = model;
   return (
-    <aside id="object-inspector" className="inspector vector-panel" aria-label="当前内容检视器">
+    <aside id="object-inspector" hidden={model.hidden} className="inspector vector-panel" aria-label="当前内容检视器">
       <VectorSurface edge="left" />
       <VectorBox className="inspector-title">
         <span>

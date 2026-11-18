@@ -1,3 +1,4 @@
+import { useFocusWriting } from './workbench/useFocusWriting';
 import { VectorBox } from './ui/VectorBox';
 import { VectorTextarea } from './ui/VectorTextarea';
 import { VectorField } from './ui/VectorField';
@@ -33,6 +34,7 @@ import type { useAppController } from './useAppController';
 export type AppShellModel = ReturnType<typeof useAppController>;
 export function AppShell(model: AppShellModel) {
 const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const focusWriting = useFocusWriting(store, noteVisible && !!active);
 return (
     <VectorCopy as="div" className="app-shell" data-search-open={searchOpen}>
       <input
@@ -46,7 +48,7 @@ return (
           event.currentTarget.value = '';
         }}
       />
-      <AppTopbar {...model}/>
+      <AppTopbar {...model} focusWriting={focusWriting}/>
       <MarkdownImportControl hidden controlRef={importRef} store={store} projects={projects} onOpened={showDocument}/>
       <DocumentExportControl hidden controlRef={exportRef} store={store}/>
       {library && <NoteHistoryControl hidden controlRef={historyRef} store={store} backend={library}/>}
@@ -58,8 +60,8 @@ return (
           <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
         </form>
       </WorkspaceDialog>}
-      <VectorCopy as="div" className="workspace-grid" data-collapsed={collapsed} data-inspector={inspectorOpen} data-mindmap={mapVisible || boardVisible}>
-        <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
+      <VectorCopy as="div" className="workspace-grid" data-focus-writing={focusWriting.active} data-collapsed={collapsed || focusWriting.active} data-inspector={inspectorOpen && !focusWriting.active} data-mindmap={mapVisible || boardVisible}>
+        <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={focusWriting.active || collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
           <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
           <VectorBox as="label" className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></VectorBox>
           <nav className="nav-list" aria-label="内容范围">
@@ -126,7 +128,7 @@ return (
           )}
         </main>
         {inspectorOpen && !mapVisible && !boardVisible && (
-          <AppInspector {...model}/>
+          <AppInspector {...model} hidden={focusWriting.active}/>
         )}
 
       </VectorCopy>

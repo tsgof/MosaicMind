@@ -1,4 +1,9 @@
 def update_evidence(rows, tool, cid, prefix, key):
+    if prefix == 'workbench.local_view':
+        alternative = {'focus': '顶部专注写作按钮',
+                       'section_path': '细条定位卡及 markdown_navigation_v1 标题查询和跳转'}[key]
+        rows[-1].update(command='窗口本地交互', permission='可信本地窗口内交互', confirmation='由当前用户直接操作',
+            gap=f'本地例外：只管理窗口展示、搜索或焦点。替代入口：{alternative}。验收人：产品负责人。复查条件：出现远程视图控制需求且窗口授权、IME 与焦点保护有验收。')
     if tool == 'image_theme_v1':
         rows[-1].update(inputSchema='src/application/imageThemeTool.ts:imageThemeTool.input', outputSchema='src/application/imageThemeTool.ts:imageThemeTool.output',
             permission='独立背景授权；原主体/generation；不外发、不读取正文或暴露图片', confirmation='可信连接面板明确授予背景范围；系统选图由用户确认',
