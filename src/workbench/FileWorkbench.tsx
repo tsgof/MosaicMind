@@ -9,6 +9,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from '../domain/core';
 import type { DocumentCopy } from '../domain/documentFiles';
+import { recentDocumentCommands, exportDocumentCommands } from './documentCommands';
 import { displayTitle } from '../domain/notes';
 import type { MindmapWorkspace } from '../mindmap/workspace';
 import { CurrentNoteOrganization, FolderDialog } from '../NoteLibrary';
@@ -255,12 +256,7 @@ export function FileWorkbench({
     {
       label: '最近打开',
       children: [
-        ...state.recent.map((note) =>
-          command('recent-' + note.id, displayTitle(note.title), async () => {
-            await store.getState().openNote(note.id);
-            if (store.getState().active?.id === note.id) showDocument();
-          }),
-        ),
+        ...recentDocumentCommands(store, state.recent, showDocument),
         command('more-recent', '更多文档…', () => setDialog('picker')),
         command('clear-recent', '清空当前范围最近记录', () => store.getState().clearRecent()),
       ],
@@ -307,25 +303,7 @@ export function FileWorkbench({
     },
     {
       label: '导出当前文档',
-      children: [
-        command('export-formats', '转换为其他格式…', openFormatExport, (ctx) =>
-          available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本',
-        ),
-        command(
-          'export-markdown',
-          '原始 Markdown…',
-          () => openExport('markdown'),
-          (ctx) =>
-            available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本',
-        ),
-        command(
-          'export-bundle',
-          '文档及资源…',
-          () => openExport('bundle'),
-          (ctx) =>
-            available(ctx) !== true ? available(ctx) : ctx.format === 'markdown' ? true : '请先新建 Markdown 副本',
-        ),
-      ],
+      children: exportDocumentCommands(store, openExport, openFormatExport),
     },
     command('backup', '本地备份与恢复…', openBackup, () => (hasBackups ? globalAvailable() : '备份后端不可用')),
     'separator',

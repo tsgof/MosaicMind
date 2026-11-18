@@ -1,0 +1,9 @@
+﻿.command-palette-input { width: 100%; }
+.command-palette-list { max-height: min(48dvh, 360px); overflow: auto; margin-block: 8px; }
+.command-palette-list > button { display: grid; width: 100%; padding: 8px 10px; text-align: start; border: 1px solid transparent; background: transparent; color: var(--text); overflow-wrap: anywhere; }
+.command-palette-list > button:is(:hover,[aria-selected="true"]) { border-color: var(--accent); background: var(--hover); }
+.command-palette-list > button > small { color: var(--muted); }
+.command-palette-list > button[aria-disabled="true"] { cursor: default; }
+@media (forced-colors: active) {
+  .command-palette-list > button[aria-selected="true"] { border-color: Highlight; }
+}

@@ -1,3 +1,4 @@
+import { readingPresetTool } from './markdownReadingPresetTool';
 import { imageThemeTool } from './imageThemeTool';
 import { createNavigationTool, navigationTool } from './navigationTool';
 import { createWhiteboardTool, type BoardGrant } from '../whiteboard/tool';
@@ -86,7 +87,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
           if (result && typeof result === 'object' && 'structuredContent' in result) {
             const output = result.structuredContent as { state: string; operationId: string | null };
             const params = payload && typeof payload === 'object' && 'params' in payload ? payload.params : null;
-            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name, markdownReadingEnhancementV3.name, markdownGlassClarityTool.name, imageThemeTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
+            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name, markdownReadingEnhancementV3.name, markdownGlassClarityTool.name, imageThemeTool.name, readingPresetTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
             store.setState(s => ({ audit: [...s.audit.slice(-99), { clientId, action, operationId: output.operationId, state: output.state, time: new Date().toISOString() }] }));
           }
         }

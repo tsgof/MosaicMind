@@ -16,6 +16,7 @@
 
 | 回归规则 | 验证入口 |
 |---|---|
+| 工作台专注写作不重挂编辑器；细条同名标题按路径跳转；预设恢复原外观；命令执行不绕过保存／导出确认 | [工作台 UI 专项](docs/verification/ui-workbench.md)；`node scripts/check-ui-workbench.mjs` + 独立桌面 `scripts/run-glass-desktop.ps1 -Workbench` |
 | 字形采样来自可见标题与正文，柔光不滤文字；分栏焦点仅改变分隔线前景 | `node scripts/check-adaptive-glass.mjs --quick`；`--glyph-negative-control`（字形模糊）及 `--spacing-only --split-focus-negative-control`（移除焦点）必须各命中对应断言 |
 | 标题输入时预览更新状态不得换行推移正文；保持窗格、滚动、玻璃、编辑器与焦点稳定 | `node scripts/check-heading-input.mjs`；`--negative-control` 恢复旧状态宽度后必须失败 |
 | 侧栏36px靠左、细条固定左端只向右延长、图标贴顶部、滑条2px；超高连续滚动能到末段，不移动正文或分页 | `scripts/check-quick-navigation.mjs --rail-layout-only` + 完整导航；`--rail-scroll-negative-control`／`--direction-negative-control` 必须拒绝，保留四模式／双输入及书签验证 |

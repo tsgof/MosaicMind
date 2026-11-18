@@ -1,3 +1,5 @@
+import { CommandPaletteControl } from './workbench/CommandPalette';
+import type { createEditorCommandRegistry } from './workbench/editorCommandRegistry';
 import { VectorBox } from './ui/VectorBox';
 import { VectorSelect } from './ui/VectorSelect';
 import { VectorCopy } from './ui/VectorCopy';
@@ -10,7 +12,7 @@ import type { ViewKind } from './domain/explorer';
 import { whiteboardFileCommands } from './whiteboard/commands';
 import type { AppShellModel } from './AppShell';
 
-export function AppTopbar(model: AppShellModel & { focusWriting: { active: boolean; toggle(): void } }) {
+export function AppTopbar(model: AppShellModel & { focusWriting: { active: boolean; toggle(): void }; editorCommands: ReturnType<typeof createEditorCommandRegistry> }) {
   const {
     mapVisible,
     collapsed,
@@ -63,6 +65,9 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
     <header className="topbar vector-panel">
       <VectorSurface edge="bottom" />
       <div className="global-leading">
+        <CommandPaletteControl registry={model.editorCommands} store={store} showDocument={showDocument}
+          prepareDocument={model.flushCanvasBeforeLeaving} openExport={() => exportRef.current?.open()}
+          visibleObject={noteVisible ? 'document' : mapVisible ? 'mindmap' : boardVisible ? 'whiteboard' : 'knowledge'} />
         {noteVisible && model.active && <VectorButton type="button" className="icon-button focus-writing-toggle"
           aria-label={model.focusWriting.active ? '退出专注写作' : '专注写作'} title={model.focusWriting.active ? '退出专注写作' : '专注写作'}
           onMouseDown={event => { if (document.activeElement?.closest('.editor-host-frame')) event.preventDefault(); }}

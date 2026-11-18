@@ -3,15 +3,15 @@ import { createStore } from 'zustand/vanilla';
 import { z } from 'zod';
 import { isTauri } from '@tauri-apps/api/core';
 import Database from '@tauri-apps/plugin-sql';
-import { SettingsStore } from '../infrastructure/settings';
-import { backdropSchema, hexColorSchema } from './markdownBackdrop';
+import { SettingsStore, settingsJsonByteLimit } from '../infrastructure/settings';
+import { backdropImageByteLimit, backdropSchema, hexColorSchema } from './markdownBackdrop';
 import { readingPlateSchema } from './markdownReadingPlate';
 import { textHaloSchema } from './markdownTextHalo';
 import { glassClaritySchema } from './markdownGlassClarity';
 import { migrateReadingEnhancement, adaptiveReadingEnhancementSchema } from './markdownReadingEnhancement';
 
 export const markdownSettingsKey = 'markdown.editor.appearance.v1';
-export const appearanceSchema = z.object({
+const appearanceFields = z.object({
   font: z.enum(['mono', 'sans', 'serif']).catch('mono'), fontSize: z.number().int().min(12).max(28).catch(15),
   wrap: z.boolean().catch(true), width: z.number().int().min(480).max(1200).catch(800),
   split: z.number().int().min(30).max(70).catch(50), sync: z.boolean().catch(true),
@@ -30,8 +30,20 @@ export const appearanceSchema = z.object({
   readingEnhancement: adaptiveReadingEnhancementSchema.optional(),
   recentColors: z.array(hexColorSchema).max(8).catch([]),
   textColor: hexColorSchema.nullable().catch(null),
-}).transform(value => ({ ...value, readingEnhancement: migrateReadingEnhancement(value) }));
+});
+export const readingPresetSchema = z.enum(['light', 'dark']);
+const presetRestoreSchema = appearanceFields.pick({ backdrop: true, textColor: true, fontSize: true, width: true, readingEnhancement: true })
+  .required().extend({ readingEnhancement: adaptiveReadingEnhancementSchema });
+export const appearanceSchema = appearanceFields.extend({ readingPreset: z.object({
+  kind: readingPresetSchema, restore: presetRestoreSchema,
+}).nullable().catch(null) }).transform(value => ({ ...value, readingEnhancement: migrateReadingEnhancement(value) }));
 export type MarkdownAppearance = z.infer<typeof appearanceSchema>;
+
+/** Leave room for both images without recompressing the user's restore snapshot. */
+export function appearanceBackdropImageBudget(value: MarkdownAppearance) {
+  const retained = value.readingPreset?.restore.backdrop.image?.length ?? 0;
+  return Math.min(backdropImageByteLimit, settingsJsonByteLimit - retained - 8_000);
+}
 
 /** Tab / 缩进使用的缩进串（空格或制表符）。 */
 export function indentString(value: Pick<MarkdownAppearance, 'indentSpaces' | 'indentSize'>): string {

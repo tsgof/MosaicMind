@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+import { fullWorkbenchEntry } from './ui-workbench-fixture.mjs';
+import { checkWritingAndCommands, checkReadingPresets } from './ui-workbench-cases.mjs';
+
+const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules';
+const { chromium } = createRequire(path.resolve(runtime, '__workbench__.cjs'))('playwright');
+const out = path.resolve('docs/audit/ui-workbench-' + Date.now());
+fs.mkdirSync(out, { recursive: true });
+const entry = path.join(out, 'index.html');
+fs.writeFileSync(entry, '<!doctype html><html lang="zh"><meta charset="utf-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script></html>');
+fs.writeFileSync(path.join(out, 'entry.tsx'), fullWorkbenchEntry());
+const server = await createServer({ cacheDir: path.join(out, 'vite-cache'), optimizeDeps: { include: ['@floating-ui/react'], entries: [entry] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+await server.listen();
+let browser, page;
+const errors = [], checks = [];
+try {
+  browser = await chromium.launch({ channel: 'msedge', args: ['--disable-gpu'] });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(8000);
+  const url = `http://127.0.0.1:${server.httpServer.address().port}/` + path.relative(process.cwd(), entry).split(path.sep).join('/');
+  // Vite may discover lazy imports on its first navigation. Measure from a clean reload.
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 });
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.reload();
+  const check = (name, value) => { assert.ok(value, name); checks.push(name); };
+  const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
+  if (!process.argv.includes('--presets-only')) await checkWritingAndCommands(page, check, shot);
+  if (!process.argv.includes('--writing-only')) await checkReadingPresets(page, check, shot);
+  assert.deepEqual(errors, []);
+  console.log(`${checks.length} browser checks passed; ${out}`);
+} catch (error) {
+  await page?.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});
+  fs.writeFileSync(path.join(out, 'failure.txt'), String(error.stack ?? error));
+  throw error;
+} finally {
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
+  await browser?.close();
+  await server.close();
+}

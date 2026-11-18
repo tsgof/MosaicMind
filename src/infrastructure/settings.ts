@@ -2,6 +2,8 @@ import { appSettingInputSchema } from '../domain/core';
 import { AppError } from './errors';
 import type { SqlClient } from '../repositories/sqliteNoteRepository';
 
+export const settingsJsonByteLimit = 1_000_000;
+
 export class SettingsStore {
   constructor(private readonly db: SqlClient) {}
 
@@ -27,7 +29,7 @@ export class SettingsStore {
     } catch (error) {
       throw new AppError('invalid_input', '设置值必须是可序列化的 JSON 数据。', error);
     }
-    if (valueJson === undefined || new TextEncoder().encode(valueJson).byteLength > 1_000_000) {
+    if (valueJson === undefined || new TextEncoder().encode(valueJson).byteLength > settingsJsonByteLimit) {
       throw new AppError('invalid_input', '设置值无效或超过 1 MB 限制。');
     }
     await this.db.execute(

@@ -1,3 +1,4 @@
+import { readingPresetDescriptor, readingPresetHandler, readingPresetTool } from './markdownReadingPresetTool';
 import { imageThemeDescriptor, imageThemeHandler, imageThemeTool } from './imageThemeTool';
 import { navigationInput } from './navigationHandler';
 import { navigationDescriptor, type NavigationTool } from './navigationTool';
@@ -50,7 +51,7 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
   const inflight = new Map<string | number, AbortController>();
   const baseTools = Object.entries(commandRegistry).map(([name, entry]) => ({ name, description: entry.description,
     inputSchema: z.toJSONSchema(entry.input), outputSchema: { ...z.toJSONSchema(entry.output, { reused: 'ref' }), type: 'object' }, annotations: entry.annotations }));
-  const tools = [...baseTools, ...(options.navigation ? [navigationDescriptor()] : []), ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? [markdownFormatDescriptor(), markdownColorDescriptor(), markdownTableDescriptor(), markdownTableQueryDescriptor(), markdownImageDescriptor(), markdownImageQueryDescriptor(), markdownRichPasteDescriptor(), markdownTocDescriptor(), markdownTocQueryDescriptor()] : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor(), adaptiveEnhancementDescriptor(), glassClarityDescriptor(), imageThemeDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
+  const tools = [...baseTools, ...(options.navigation ? [navigationDescriptor()] : []), ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? [markdownFormatDescriptor(), markdownColorDescriptor(), markdownTableDescriptor(), markdownTableQueryDescriptor(), markdownImageDescriptor(), markdownImageQueryDescriptor(), markdownRichPasteDescriptor(), markdownTocDescriptor(), markdownTocQueryDescriptor()] : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor(), adaptiveEnhancementDescriptor(), glassClarityDescriptor(), imageThemeDescriptor(), readingPresetDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
   const handle = async (raw: unknown): Promise<unknown | null> => {
     const parsed = messageSchema.safeParse(raw);
     if (!parsed.success) return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
@@ -84,7 +85,7 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
       return ok({ tools });
     }
     if (m.method !== 'tools/call') return error(-32601, 'Method not found');
-    const call = z.union([callSchema, ...(options.navigation ? [callSchema.extend({ name: z.literal('markdown_navigation_v1') })] : []), ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? [formatCallSchema, colorCallSchema, tableCallSchema, tableQueryCallSchema, imageCallSchema, imageQueryCallSchema, richPasteCallSchema, tocCallSchema, tocQueryCallSchema] : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema, adaptiveCallSchema, callSchema.extend({ name: z.literal(markdownGlassClarityTool.name) }), callSchema.extend({ name: z.literal(imageThemeTool.name) })] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : [])]).safeParse(m.params);
+    const call = z.union([callSchema, ...(options.navigation ? [callSchema.extend({ name: z.literal('markdown_navigation_v1') })] : []), ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? [formatCallSchema, colorCallSchema, tableCallSchema, tableQueryCallSchema, imageCallSchema, imageQueryCallSchema, richPasteCallSchema, tocCallSchema, tocQueryCallSchema] : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema, adaptiveCallSchema, callSchema.extend({ name: z.literal(markdownGlassClarityTool.name) }), callSchema.extend({ name: z.literal(imageThemeTool.name) }), callSchema.extend({ name: z.literal(readingPresetTool.name) })] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : [])]).safeParse(m.params);
     if (!call.success) return error(-32602, 'Invalid tool call');
     if (inflight.size >= 16) return error(-32000, 'Request budget exceeded');
     const controller = new AbortController(); inflight.set(m.id, controller);
@@ -92,6 +93,11 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
       if (call.data.name === imageThemeTool.name && options.backdrop) {
         if (!imageThemeTool.input.safeParse(call.data.arguments).success) return error(-32602, 'Invalid image theme parameters');
         const result = await imageThemeHandler(options.backdrop.settings)(call.data.arguments, options.backdrop.authorize, controller.signal);
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
+      }
+      if (call.data.name === readingPresetTool.name && options.backdrop) {
+        if (!readingPresetTool.input.safeParse(call.data.arguments).success) return error(-32602, 'Invalid reading preset parameters');
+        const result = await readingPresetHandler(options.backdrop.settings)(call.data.arguments, options.backdrop.authorize, controller.signal);
         return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
       }
       if (call.data.name === markdownGlassClarityTool.name && options.backdrop) {

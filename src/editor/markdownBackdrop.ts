@@ -2,10 +2,11 @@ import type { CSSProperties } from 'react';
 import { z } from 'zod';
 
 export const hexColorSchema = z.string().regex(/^#[\da-f]{6}$/i);
+export const backdropImageByteLimit = 700_000;
 export const backdropSchema = z.object({
   kind: z.enum(['none', 'color', 'image']).catch('none'),
   color: hexColorSchema.catch('#dce7e3'),
-  image: z.string().max(700000).regex(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/).nullable().catch(null),
+  image: z.string().max(backdropImageByteLimit).regex(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/).nullable().catch(null),
   name: z.string().max(160).catch(''),
   fit: z.enum(['cover', 'contain', 'tile']).catch('cover'),
   position: z.enum(['center', 'top', 'bottom', 'left', 'right']).catch('center'),
@@ -33,7 +34,7 @@ export function backdropStyle(value: MarkdownBackdrop): CSSProperties {
 
 /** Keep the durable copy comfortably below SettingsStore's 1 MB JSON limit.
  * Browser decoding/canvas handle orientation and conversion; no upload or source mutation. */
-export async function readBackdropImage(file: File, signal?: AbortSignal): Promise<{ image: string; name: string }> {
+export async function readBackdropImage(file: File, signal?: AbortSignal, imageBudget = () => backdropImageByteLimit): Promise<{ image: string; name: string }> {
   if (!/^image\/(?:png|jpeg|webp|gif|avif|bmp|x-ms-bmp)$/i.test(file.type)) throw new Error('请选择 PNG、JPG、WebP、GIF、AVIF 或 BMP 图片。');
   if (file.size > 30 * 1024 * 1024) throw new Error('图片超过 30 MB，请缩小后重试。');
   signal?.throwIfAborted();
@@ -57,7 +58,7 @@ export async function readBackdropImage(file: File, signal?: AbortSignal): Promi
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     for (const quality of [0.85, 0.65, 0.45, 0.25]) {
       const data = canvas.toDataURL('image/webp', quality);
-      if (data.length <= 700000 && backdropSchema.shape.image.safeParse(data).success) return { image: data, name: file.name.slice(0, 160) };
+      if (data.length <= imageBudget() && backdropSchema.shape.image.safeParse(data).success) return { image: data, name: file.name.slice(0, 160) };
     }
     throw new Error('图片压缩后仍过大，请选择尺寸更小或细节更少的图片。');
   } finally { URL.revokeObjectURL(url); }

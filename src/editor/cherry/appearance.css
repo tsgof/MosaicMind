@@ -81,3 +81,5 @@
 :is(.markdown-document, .appearance-backdrop-preview)[data-tone="light"] { --text: #edf1f2; --muted: #c4ced0; --bg: #182322; --accent: #7ddbc3; }
 :is(.markdown-document, .appearance-backdrop-preview)[data-tone="dark"] { --text: #1d2927; --muted: #435751; --bg: #f5f7f6; --accent: #126f5d; }
 @media (max-width: 400px) { .appearance-content { padding: 12px; } .appearance-swatches { gap: 5px; } }
+
+.reading-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 6px 0 0; border: 0; }

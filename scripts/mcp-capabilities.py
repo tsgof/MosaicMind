@@ -11,8 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 from mcp_capability_groups_documents import GROUPS as DOCUMENTS
 from mcp_capability_groups_knowledge import GROUPS as KNOWLEDGE
 GROUPS = DOCUMENTS + KNOWLEDGE + [
-    ('workbench.local_view', 'src/AppTopbar.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
-     'focus:进入或退出专注写作,section_path:细条卡片章节路径'),
+    ('settings.reading_preset', 'src/application/markdownReadingPresetTool.ts;src/editor/cherry/AppearancePopover.tsx', '实色阅读预设', '本机外观', 2,
+     'get:查询,change:应用浅色或深色,reset:恢复原外观,retry:重试保存'),
+    ('workbench.local_view', 'src/AppTopbar.tsx;src/workbench/CommandPalette.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
+     'focus:进入或退出专注写作,palette:命令面板显示与搜索,section_path:细条卡片章节路径'),
 ]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
@@ -38,6 +40,7 @@ WIRED.update({f'settings.text_halo.{key}': 'markdown_text_halo_v1' for key in ['
 WIRED.update({f'settings.reading_enhancement.{key}': 'markdown_reading_enhancement_v2' for key in ['get', 'change_mode', 'parameters', 'reset', 'retry']})
 WIRED.update({f'settings.image_theme.{key}': 'image_theme_v1' for key in ['get', 'change', 'reset', 'retry', 'cancel', 'recompute']})
 WIRED.update({f'settings.glass_clarity.{key}': 'markdown_glass_clarity_v1' for key in ['get', 'change', 'reset', 'retry']})
+WIRED.update({f'settings.reading_preset.{key}': 'markdown_reading_preset_v1' for key in ['get', 'change', 'reset', 'retry']})
 WIRED.update({f'settings.adaptive_glass.{key}': 'markdown_reading_enhancement_v3' for key in ['get', 'change_mode', 'parameters', 'reset', 'retry']})
 
 

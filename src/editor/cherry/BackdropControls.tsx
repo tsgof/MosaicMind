@@ -26,12 +26,14 @@ export function BackdropControls({
   appearance,
   changeEnhancement,
   changeGlass,
+  imageBudget,
 }: {
   value: MarkdownBackdrop;
   change(patch: Partial<MarkdownBackdrop>): void;
   appearance: MarkdownAppearance;
   changeEnhancement(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
   changeGlass(value: number): void;
+  imageBudget(): number;
 }) {
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null);
@@ -47,7 +49,7 @@ export function BackdropControls({
     try {
       const file = typeof source === 'function' ? await source() : source;
       if (file && !job.signal.aborted) {
-        const image = await readBackdropImage(file, job.signal);
+        const image = await readBackdropImage(file, job.signal, imageBudget);
         if (!job.signal.aborted) change({ ...image, kind: 'image' });
       }
     } catch (reason) {

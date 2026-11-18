@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest';
 import { BackdropControls } from './BackdropControls';
 import { defaultBackdrop } from '../markdownBackdrop';
-import { defaultAppearance } from '../markdownSettings';
+import { appearanceBackdropImageBudget, defaultAppearance } from '../markdownSettings';
 
 const native = vi.hoisted(() => ({ pick: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
@@ -15,7 +15,7 @@ it('keeps the existing background when the actual native selection is cancelled,
   let finish!: (file: null) => void;
   native.pick.mockImplementationOnce(() => new Promise<null>(resolve => { finish = resolve; }));
   const change = vi.fn();
-  render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
+  render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} imageBudget={() => appearanceBackdropImageBudget(defaultAppearance)} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '选择本地图片' }));
   expect(screen.getByRole('button', { name: '正在选择或处理图片…' })).toBeDisabled();
   await act(async () => finish(null));
@@ -25,7 +25,7 @@ it('keeps the existing background when the actual native selection is cancelled,
 it('shows native picker errors and supports the real retry path while ignoring results after unmount', async () => {
   native.pick.mockRejectedValueOnce(Error('系统选图失败')).mockResolvedValueOnce(null);
   const change = vi.fn();
-  const ui = render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
+  const ui = render(<BackdropControls value={{ ...defaultBackdrop, kind: 'image' }} change={change} appearance={defaultAppearance} imageBudget={() => appearanceBackdropImageBudget(defaultAppearance)} changeGlass={vi.fn()} changeEnhancement={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: '选择本地图片' }));
   await screen.findByRole('alert');
   expect(screen.getByRole('alert')).toHaveTextContent('系统选图失败');

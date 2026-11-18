@@ -1,3 +1,4 @@
+import { applyReadingPreset, restoreReadingPreset } from '../../application/markdownReadingPresetTool';
 import { ImageThemeControls } from '../../theme/ImageThemeControls';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
@@ -5,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
 import { ChevronDown, Palette, X } from 'lucide-react';
-import type { markdownSettings } from '../markdownSettings';
+import { appearanceBackdropImageBudget, type markdownSettings } from '../markdownSettings';
 import type { MarkdownFormatAction } from '../markdownFormatting';
 import { ColorPalette } from './ColorPalette';
 import { BackdropControls } from './BackdropControls';
@@ -208,10 +209,17 @@ export function AppearancePopover({
                 </>
               ) : (
                 <>
+                <fieldset className="reading-presets" disabled={status === 'loading'}>
+                  <legend>实色阅读预设</legend>
+                  <VectorButton type="button" onClick={() => void applyReadingPreset(settings, 'light')}>浅色实色</VectorButton>
+                  <VectorButton type="button" onClick={() => void applyReadingPreset(settings, 'dark')}>深色实色</VectorButton>
+                  {value.readingPreset && <VectorButton type="button" onClick={() => void restoreReadingPreset(settings)}>恢复原设置</VectorButton>}
+                </fieldset>
                 <ImageThemeControls settings={settings} />
                 <BackdropControls
                   value={value.backdrop}
                   appearance={value}
+                  imageBudget={() => appearanceBackdropImageBudget(settings.getState().value)}
                   changeGlass={clarity => { void changeGlassClarity(settings, clarity); }}
                   changeEnhancement={(patch) => {
                     void changeAdaptiveEnhancement(settings, patch);

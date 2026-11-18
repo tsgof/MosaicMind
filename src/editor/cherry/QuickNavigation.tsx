@@ -1,3 +1,4 @@
+import { useMarkdownWorkbenchCommands } from './useMarkdownWorkbenchCommands';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
@@ -16,6 +17,7 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
   const handler = navigationHandler(store);
   const version = useStore(store, s => `${s.session?.sessionId}/${s.session?.localVersion}/${s.session?.baseRevision}`);
   const [result, setResult] = useState<NavigationResult | null>(null), [message, setMessage] = useState('');
+  useMarkdownWorkbenchCommands(model, entries, result, model.setNotice);
   const [hovered, setHovered] = useState<string | null>(null);
   const [navigationView, setNavigationView] = useState<'rail' | 'expanded' | 'bookmarks'>('rail');
   const expanded = navigationView !== 'rail', onlyBookmarks = navigationView === 'bookmarks' && !model.outlineOpen;

@@ -22,6 +22,10 @@ try {
   check('SDK discovers v3 alongside frozen old tools', ['markdown_reading_enhancement_v3', 'markdown_reading_enhancement_v2', 'markdown_reading_plate_v1', 'markdown_text_halo_v1'].every(name => descriptors.tools.some(t => t.name === name)));
   const call = async (name, args) => (await client.callTool({ name, arguments: args })).structuredContent;
   const get = () => call('markdown_reading_enhancement_v3', { action: 'get' });
+  const preset = 'markdown_reading_preset_v1';
+  const presetGet = () => call(preset, { action: 'get' });
+  check('SDK discovers the separately versioned reading preset', descriptors.tools.some(tool => tool.name === preset));
+  check('preset requires independent background permission', (await presetGet()).error?.code === 'permission_denied');
   check('note authorization does not grant window appearance', (await get()).error?.code === 'permission_denied');
   check('clarity tool also requires independent background permission', (await call('markdown_glass_clarity_v1', { action: 'get' })).error?.code === 'permission_denied');
   await page.getByRole('checkbox', { name: /独立允许读取和修改本窗口 Markdown 背景/ }).check(); await button('授权此连接').click();
@@ -51,6 +55,17 @@ try {
   await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
   check('external clarity change synchronizes the actual UI slider', await page.getByRole('slider', { name: '玻璃清晰度', exact: true }).inputValue() === '75');
   await page.screenshot({ path: path.join(m.out, 'mcp-ui-clarity.png') }); await page.keyboard.press('Escape');
+  const presetArgs = (snapshot, action) => ({ action, sessionId: snapshot.sessionId, expectedVersion: snapshot.version, operationId: crypto.randomUUID() });
+  const apply = { ...presetArgs((await presetGet()).snapshot, 'change'), patch: { preset: 'light' } };
+  const applied = await call(preset, apply);
+  check('MCP preset saves and returns its original receipt', applied.snapshot.persistence === 'saved' && applied.snapshot.value.preset === 'light' && JSON.stringify(await call(preset, apply)) === JSON.stringify(applied));
+  await page.locator('.markdown-document[data-backdrop="color"]').waitFor();
+  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  check('MCP preset updates mounted renderer and enables restore', await button('恢复原设置').isVisible());
+  await page.screenshot({ path: path.join(m.out, 'mcp-ui-reading-preset.png') }); await page.keyboard.press('Escape');
+  const restored = await call(preset, presetArgs(applied.snapshot, 'reset'));
+  await page.locator('.markdown-document[data-backdrop="image"][data-reading-enhancement="glass"]').waitFor();
+  check('MCP restore recovers original glass and does not expose image data', restored.snapshot.persistence === 'saved' && !restored.snapshot.value.canRestore && !JSON.stringify(restored).includes('authorized-original'));
   await button('AI 与外部连接').click(); await button('撤销授权').click();
   check('revocation immediately withholds mode and parameters', (await get()).snapshot === null);
   check('revocation also withholds clarity', (await clarityGet()).snapshot === null);

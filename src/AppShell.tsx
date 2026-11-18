@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { createEditorCommandRegistry, EditorCommandRegistry } from './workbench/editorCommandRegistry';
 import { useFocusWriting } from './workbench/useFocusWriting';
 import { VectorBox } from './ui/VectorBox';
 import { VectorTextarea } from './ui/VectorTextarea';
@@ -34,9 +36,10 @@ import type { useAppController } from './useAppController';
 export type AppShellModel = ReturnType<typeof useAppController>;
 export function AppShell(model: AppShellModel) {
 const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const [editorCommands] = useState(createEditorCommandRegistry);
 const focusWriting = useFocusWriting(store, noteVisible && !!active);
 return (
-    <VectorCopy as="div" className="app-shell" data-search-open={searchOpen}>
+    <EditorCommandRegistry.Provider value={editorCommands}><VectorCopy as="div" className="app-shell" data-search-open={searchOpen}>
       <input
         ref={fileInputRef}
         className="sr-only"
@@ -48,7 +51,7 @@ return (
           event.currentTarget.value = '';
         }}
       />
-      <AppTopbar {...model} focusWriting={focusWriting}/>
+      <AppTopbar {...model} focusWriting={focusWriting} editorCommands={editorCommands}/>
       <MarkdownImportControl hidden controlRef={importRef} store={store} projects={projects} onOpened={showDocument}/>
       <DocumentExportControl hidden controlRef={exportRef} store={store}/>
       {library && <NoteHistoryControl hidden controlRef={historyRef} store={store} backend={library}/>}
@@ -158,6 +161,6 @@ return (
         />
       )}
       {backupOpen && backups && <BackupPanel store={store} service={backups} onClose={() => setBackupOpen(false)} />}
-    </VectorCopy>
+    </VectorCopy></EditorCommandRegistry.Provider>
   );
 }
