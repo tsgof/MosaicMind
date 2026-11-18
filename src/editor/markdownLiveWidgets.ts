@@ -2,6 +2,7 @@ import { Transaction,type EditorState } from '@codemirror/state';
 import { isolateHistory } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import { EditorView,WidgetType } from '@codemirror/view';
+import { taskMarkerPatch } from '../domain/markdownTaskMarker';
 import { resourceId } from '../domain/resourceReferences';
 import { managedImageLease } from '../services/resourceResolver';
 import { focusMarkdownInput } from './markdownInputFocus';
@@ -20,10 +21,11 @@ export interface LiveTaskTarget { from: number; to: number; doc: EditorState['do
 export function toggleLiveTask(view: EditorView, target: LiveTaskTarget, context: LiveMarkdownContext): boolean {
   if (!context.current() || context.composing() || view.compositionStarted || view.state.readOnly || view.state.doc !== target.doc) return false;
   const { from, to, token } = target;
-  if (!/^\[[ xX]\]$/.test(token) || view.state.sliceDoc(from, to) !== token) return false;
+  const patch = taskMarkerPatch(from, token, token[1] === ' ');
+  if (!patch || view.state.sliceDoc(from, to) !== token) return false;
   const node = syntaxTree(view.state).resolveInner(from + 1);
   if (node.name !== 'TaskMarker' || node.from !== from || node.to !== to) return false;
-  view.dispatch({ changes: { from: from + 1, to: from + 2, insert: token[1] === ' ' ? 'x' : ' ' },
+  view.dispatch({ changes: { from: patch.from, to: patch.to, insert: patch.insert },
     annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.task')] });
   return true;
 }

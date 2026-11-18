@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { resultSchema } from './contracts';
 import { toolContent } from './mcpFrame';
+import { markdownTaskDescriptors, markdownTaskSetTool, markdownTasksTool, runMarkdownTasks, runMarkdownTaskSet } from './markdownTaskTool';
 import type { createApplicationService } from './service';
 import {
   markdownLinkTool,
@@ -57,6 +58,8 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     richPasteCallSchema,
     tocCallSchema,
     tocQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownTasksTool.name) }),
+    callSchema.extend({ name: z.literal(markdownTaskSetTool.name) }),
     callSchema.extend({ name: z.literal(markdownLinkTool.name) }),
     callSchema.extend({ name: z.literal(markdownLinkQueryTool.name) }),
   ];
@@ -73,6 +76,7 @@ export const markdownDocumentDescriptors = () => [
   markdownTocDescriptor(),
   markdownTocQueryDescriptor(),
   ...markdownLinkDescriptors(),
+  ...markdownTaskDescriptors(),
 ];
 
 const invalid = (message: string) => ({ kind: 'invalid' as const, message });
@@ -82,6 +86,15 @@ export async function dispatchMarkdownDocumentTool(
   call: { name: string; arguments?: unknown },
   signal: AbortSignal,
 ) {
+  if (call.name === markdownTasksTool.name) {
+    if (!markdownTasksTool.input.safeParse(call.arguments).success) return invalid('Invalid task query parameters');
+    const result = await runMarkdownTasks(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === markdownTaskSetTool.name) {
+    if (!markdownTaskSetTool.input.safeParse(call.arguments).success) return invalid('Invalid task state parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTaskSet(run, call.arguments, signal))));
+  }
   if (call.name === markdownTocTool.name) {
     if (!markdownTocTool.input.safeParse(call.arguments).success) return invalid('Invalid automatic TOC parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownTocTool(run, call.arguments, signal))));

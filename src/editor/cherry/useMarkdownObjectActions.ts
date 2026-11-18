@@ -2,6 +2,9 @@ import { useCallback, useState, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { WorkspaceStore } from '../../state/workspace';
 import { planMarkdownLink, queryMarkdownLinks } from '../../application/markdownLinkActions';
+import { planMarkdownTask } from '../../application/markdownTasks';
+import type { SetPreviewTask } from '../previewTaskEditing';
+import type { DisplayMode } from './markdownDisplayModeOptions';
 import type { SourcePatch } from '../../application/markdownPatch';
 import type { ResolveVersionedLinkEditor } from '../PreviewObjectActions';
 import type { ResolveVersionedImageResize } from '../usePreviewImageWidth';
@@ -12,8 +15,9 @@ function sourceCaret(instance: EditorView, source: string) {
   const position = instance.state.selection.main.head;
   return source.includes('\r\n') ? position + instance.state.doc.lineAt(position).number - 1 : position;
 }
-export function useMarkdownObjectActions({ store, view, composing, canEdit, patch, report }: {
+export function useMarkdownObjectActions({ store, view, composing, canEdit, mode, patch, report }: {
   store: WorkspaceStore; view: RefObject<EditorView | null>; composing: RefObject<boolean>; canEdit: RefObject<boolean>;
+  mode: RefObject<DisplayMode>;
   patch: RefObject<((patches: readonly SourcePatch[]) => boolean) | null>; report(message: string): void;
 }) {
   const [tableOpen, setTableOpen] = useState<number | null>(null);
@@ -88,6 +92,15 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, patc
       return null;
     }
   }, [busy, canEdit, patch, report, store, view]);
-  return { resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
+  const setPreviewTask = useCallback<SetPreviewTask>((task, version) => {
+    const session = store.getState().session, content = session?.draft.content;
+    if (busy() || !canEdit.current || mode.current !== 'split' || view.current?.state.readOnly || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+    if (session?.localVersion !== version || content?.format !== 'markdown') { report('任务预览已过期，请等待更新后重试。'); return; }
+    try {
+      if (!patch.current?.(planMarkdownTask({ ...task, source: content.source }))) throw new Error('当前编辑器暂不可修改，未改变任务状态。');
+      report('');
+    } catch (error) { report(error instanceof Error ? error.message : String(error)); }
+  }, [busy, canEdit, mode, patch, report, store, view]);
+  return { setPreviewTask, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
     openTable, openImage };
 }

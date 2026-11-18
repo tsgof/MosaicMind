@@ -35,10 +35,10 @@ const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, out
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions')) event.preventDefault();
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.preview-task-checkbox')) event.preventDefault();
     }}
     onClickCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions')) { event.preventDefault(); event.stopPropagation(); }
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.preview-task-checkbox')) { event.preventDefault(); event.stopPropagation(); }
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
@@ -135,6 +135,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
         resolveImageResize={!disabled && mode === 'split' && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}
         resolveLinkEditor={!disabled && mode === 'split' ? model.resolveLinkEditor : undefined}
         onNavigateMermaid={model.locateMermaidSource}
+        onSetTask={mode === 'split' && !disabled && tableOpen === null && imageOpen === null ? model.setPreviewTask : undefined}
         onNavigateHeading={(offset, version) => {
           if (version !== store.getState().session?.localVersion) { setNotice('目录正在更新，请稍后定位。'); return; }
           const entry = analysisRef.current?.analysis.derived?.outline.find(item => item.start === offset);

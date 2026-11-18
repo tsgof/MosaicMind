@@ -1,6 +1,6 @@
 import { PreviewCodeActions, PreviewLinkActions, type ResolveLinkEditor } from './PreviewObjectActions';
 import { MarkdownMetadata } from './MarkdownMetadata';
-import { VectorToggle } from '../ui/VectorToggle';
+import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
 import { createElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -93,15 +93,20 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     cache.current.resolveLinkEditor !== resolveLinkEditor
   )
     cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
-  function nodeView(node: RootContent, key: number, inMath = false): ReactNode {
+  function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return null;
     inMath ||= isMathRoot(node.properties);
     if (!allowedTags.has(node.tagName) && !(inMath && mathTags.has(node.tagName))) return null;
+    if (node.tagName === 'li') {
+      const from = node.position?.start.offset;
+      const isTask = Array.isArray(node.properties.className) && node.properties.className.includes('task-list-item');
+      taskItem = from !== undefined && isTask ? { from, label: node.children.filter(child => child.type !== 'element' || !['ul', 'ol'].includes(child.tagName)).map(textValue).join('').trim().slice(0, 100) } : undefined;
+    }
     const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
     const children = node.children
       .filter((child) => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
-      .map((child, index) => nodeView(child, index, inMath));
+      .map((child, index) => nodeView(child, index, inMath, taskItem));
     const location = {
       'data-source-start': node.position?.start.offset,
       'data-source-end': node.position?.end.offset,
@@ -187,16 +192,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       );
     }
     if (node.tagName === 'input')
-      return (
-        <VectorToggle
-          key={key}
-          {...location}
-          type="checkbox"
-          disabled
-          checked={properties.checked === true}
-          aria-label="只读任务状态"
-        />
-      );
+      return <PreviewTaskCheckbox key={key} itemFrom={taskItem?.from} label={taskItem?.label} checked={properties.checked === true} />;
     if (node.tagName === 'pre') {
       const code = node.children.find(
         (child): child is Element => child.type === 'element' && child.tagName === 'code',

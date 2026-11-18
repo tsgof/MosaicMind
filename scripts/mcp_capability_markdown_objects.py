@@ -5,6 +5,11 @@ CHART_WIRED = {f'note.table_chart.{op}': tool for op, tool in {
 }.items()}
 
 
+TASK_WIRED = {f'note.gfm_task.{op}': tool for op, tool in {
+    'query': 'markdown_tasks_v1', 'set': 'markdown_task_set_v1',
+    'create': 'notes_patch', 'delete': 'notes_patch', 'status': 'operations_get',
+    'cancel': 'operations_cancel', 'retry': 'operations_retry',
+}.items()}
 def update_markdown_object_evidence(row, tool, cid):
     if tool in ['markdown_link_v1', 'markdown_links_v1']:
         symbol = 'markdownLinkQueryTool' if tool == 'markdown_links_v1' else 'markdownLinkTool'
@@ -14,6 +19,15 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownLinkActions.test.ts；src/application/markdownLinkTool.test.ts；scripts/check-markdown-object-actions.mjs',
             hostEvidence='领域、进程内 JSON-RPC 及隔离浏览器合成会话；见 docs/verification/markdown-object-actions.md',
             gap='partial：仅单行 HTTP(S) 行内链接；创建沿 markdown_format_v1 / notes_patch；自动、引用及歧义写入保留源码。完整模型与人工验收待补。')
+    if cid.startswith('note.gfm_task.'):
+        symbol = {'markdown_tasks_v1': 'markdownTasksTool', 'markdown_task_set_v1': 'markdownTaskSetTool'}.get(tool)
+        if symbol:
+            row.update(inputSchema=f'src/application/markdownTaskTool.ts:{symbol}.input', outputSchema=f'src/application/markdownTaskTool.ts:{symbol}.output')
+        row.update(permission='固定活动草稿查询需 read + draft_read；切换另需 edit；增删沿 notes_patch',
+            concurrency_undo='固定原文/范围/sessionId/localVersion/revision；原 operationId 回执；单字符原文补丁与一次撤销',
+            tests='src/application/markdownTaskTool.test.ts；scripts/check-markdown-tasks.mjs；scripts/check-markdown-tasks-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-preview-tasks.md',
+            gap='partial：GFM 标记定位；UI 仅分栏可改，阅读只读；系统人工与真实模型跨进程验收待补。')
     if cid.startswith('note.table_chart.'):
         symbol = {'markdown_table_chart_preview_v1': 'markdownTableChartPreviewTool',
                   'markdown_table_chart_insert_v1': 'markdownTableChartInsertTool'}.get(tool)

@@ -1,5 +1,6 @@
-import { checkMarkdownMermaidViewer, configureMermaidNegativeControls, mermaidFixture } from './check-markdown-mermaid-viewer.mjs';
-import { checkMarkdownObjectActions, disableReadingHighlight } from './check-markdown-object-actions.mjs';
+import { configureCherryNegativeControls } from './cherry-negative-controls.mjs';
+import { checkMarkdownMermaidViewer, mermaidFixture } from './check-markdown-mermaid-viewer.mjs';
+import { checkMarkdownObjectActions } from './check-markdown-object-actions.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 // Synthetic, memory-only editor acceptance. Never launches the installed app or opens a real DB.
@@ -17,7 +18,7 @@ import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mj
 import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 import { checkTitleBackdrop } from './check-title-backdrop.mjs';
 import { checkMarkdownTables } from './check-markdown-tables.mjs';
-import { checkMarkdownImages, configureImageNegativeControls } from './check-markdown-images.mjs';
+import { checkMarkdownImages } from './check-markdown-images.mjs';
 import { checkRichPaste } from './check-rich-paste.mjs';
 import { checkMarkdownToc } from './check-markdown-toc.mjs';
 import { checkMarkdownOutline } from './check-markdown-outline.mjs';
@@ -93,50 +94,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
-  if (mermaidOnly) await configureMermaidNegativeControls(page);
-  if (process.argv.includes('--reading-highlight-negative-control')) await disableReadingHighlight(page);
-  if (process.argv.includes('--rich-paste-negative-control')) {
-    await page.route('**/src/editor/richPasteConversion.ts', async route => {
-      const response = await route.fetch(), original = await response.text();
-      const marker = 'const markdown = service.turndown(root);';
-      assert.ok(original.includes(marker), 'Negative control must intercept the actual converter');
-      await route.fulfill({ response, body: original.replace(marker, 'const markdown = service.turndown(root).replaceAll("**", "");') });
-    });
-  }
-  if (process.argv.includes('--toc-negative-control')) {
-    await page.route('**/src/services/markdownToc.ts', async route => {
-      const response = await route.fetch(), original = await response.text();
-      const marker = 'function renderMarkdownToc(tree, derived, source) {';
-      assert.ok(original.includes(marker), 'Negative control must intercept the actual TOC renderer');
-      await route.fulfill({ response, body: original.replace(marker, marker + ' return;') });
-    });
-  }
-  if (process.argv.includes('--outline-negative-control')) {
-    await page.route('**/src/editor/cherry/quickNavigation.css', async route => {
-      const response = await route.fetch(), original = await response.text();
-      assert.ok(original.includes('250px'), 'Negative control must intercept actual merged navigation styles');
-      await route.fulfill({ response, body: original.replaceAll('250px', '60px') });
-    });
-  }
-  await configureImageNegativeControls(page);
-  if (process.argv.includes('--table-negative-control')) {
-    await page.route('**/src/editor/markdownTables.ts', async route => {
-      const response = await route.fetch(), original = await response.text();
-      const start = original.indexOf('function cellSource(value) {'), end = original.indexOf('\n}', start);
-      assert.ok(start >= 0 && end > start, 'Negative control must intercept the actual table planner');
-      // Only this isolated browser receives the broken planner. No source file
-      // or production bundle is modified while other checks are running.
-      await route.fulfill({ response, body: original.slice(0, start) + 'function cellSource(value) { return value.trim();' + original.slice(end) });
-    });
-  }
-  if (process.argv.includes('--table-focus-negative-control')) {
-    await page.route('**/src/editor/cherry/MarkdownTableEditor.tsx', async route => {
-      const response = await route.fetch(), original = await response.text();
-      const refresh = original.indexOf('const refresh = () => {'), start = original.indexOf('setActive(', refresh), end = original.indexOf(';', start);
-      assert.ok(refresh >= 0 && start > refresh && end > start, 'Focus negative control must intercept the refresh action');
-      await route.fulfill({ response, body: original.slice(0, start) + 'setActive({ row: 0, column: 0 })' + original.slice(end) });
-    });
-  }
+  await configureCherryNegativeControls(page, { mermaidOnly });
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('http://127.0.0.1:19880/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
@@ -163,6 +121,8 @@ try {
     await checkMarkdownToc(page, check, screenshot);
   } else if (process.argv.includes('--rich-paste-only')) {
     await checkRichPaste(page, check, screenshot);
+  } else if (process.argv.includes('--tasks-only')) {
+    await (await import('./check-markdown-tasks.mjs')).checkMarkdownTasks(page, check, screenshot);
   } else if (process.argv.includes('--selection-only')) {
     const { checkSelectionToolbar } = await import('./check-markdown-selection-toolbar.mjs');
     await checkSelectionToolbar(page, check, screenshot);

@@ -7,6 +7,7 @@ import { createMarkdownAnalyzer } from '../services/markdownPreviewClient';
 import type { ResolveVersionedImageResize } from './usePreviewImageWidth';
 import type { ResolveVersionedLinkEditor } from './PreviewObjectActions';
 import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
+import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
 
@@ -46,6 +47,7 @@ export function MarkdownPreview({
   resolveLinkEditor,
   onNavigateHeading,
   onNavigateMermaid,
+  onSetTask,
 }: {
   store: WorkspaceStore;
   onAnalysis?: (result: MarkdownParseResult | null) => void;
@@ -55,6 +57,7 @@ export function MarkdownPreview({
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
   onEditImage?: ((offset: number, version: number) => void) | undefined;
+  onSetTask?: SetPreviewTask | undefined;
   onNavigateMermaid?: ((position: Parameters<LocateMermaidSource>[0]) => void) | undefined;
   onNavigateHeading?: ((offset: number, version: number) => void) | undefined;
 }) {
@@ -125,11 +128,16 @@ export function MarkdownPreview({
       const state = store.getState();
       if (!state.closing && state.session === session && session.localVersion === localVersion) onNavigateMermaid(position);
     } : null, [store, onNavigateMermaid, session, localVersion, updating]);
+  const renderedVersion = currentResult?.localVersion;
+  const editTask = useMemo(() => onSetTask && session && renderedVersion !== undefined && source.length <= 262144
+    ? (task: Parameters<SetPreviewTask>[0]) => {
+      if (store.getState().session === session) onSetTask(task, renderedVersion);
+    } : null, [onSetTask, renderedVersion, session, source.length, store]);
   return (
     <section className="markdown-preview" aria-label="Markdown 预览" aria-busy={!error && updating}>
       <div className="preview-status" role="status">
         <span className="preview-state">{error ? '预览不可用' : updating ? '正在更新预览…' : '预览已更新'}</span>
-        <span>CommonMark / GFM · 任务状态只读</span>
+        <span>CommonMark / GFM · {editTask ? '可切换任务状态' : '任务状态只读'}</span>
       </div>
       <details className="preview-limits">
         <summary>预览范围与安全降级</summary>
@@ -159,21 +167,23 @@ export function MarkdownPreview({
         currentResult && (
           <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}>
             <MermaidSourceNavigation value={locateMermaid}>
-              <MarkdownPreviewContent
-                analysis={currentResult.analysis}
-                noteId={session?.noteId}
-                accessAllowed={accessAllowed.current}
-                codeLineNumbers={codeLineNumbers}
-                resolveLinkEditor={resolveLink}
-                resolveImageResize={resize}
-                onEditImage={editImage}
-                onNavigateHeading={
-                  onNavigateHeading
-                    ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
-                    : undefined
-                }
-                onEditTable={editTable}
-              />
+              <PreviewTaskEditing value={editTask}>
+                <MarkdownPreviewContent
+                  analysis={currentResult.analysis}
+                  noteId={session?.noteId}
+                  accessAllowed={accessAllowed.current}
+                  codeLineNumbers={codeLineNumbers}
+                  resolveLinkEditor={resolveLink}
+                  resolveImageResize={resize}
+                  onEditImage={editImage}
+                  onNavigateHeading={
+                    onNavigateHeading
+                      ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
+                      : undefined
+                  }
+                  onEditTable={editTable}
+                />
+              </PreviewTaskEditing>
             </MermaidSourceNavigation>
           </PreviewBoundary>
         )

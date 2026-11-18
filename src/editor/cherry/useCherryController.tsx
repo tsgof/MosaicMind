@@ -109,7 +109,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const receiveAnalysis = useCallback((result: MarkdownParseResult | null) => { analysisRef.current = result; setAnalysis(result); }, []);
 
-  const objects = useMarkdownObjectActions({ store, view, composing, canEdit, patch: tablePatch, report: setNotice });
+  const objects = useMarkdownObjectActions({ store, view, composing, canEdit, mode: modeRef, patch: tablePatch, report: setNotice });
 
   const changeMode = useCallback((next: DisplayMode) => {
     const instance = view.current;

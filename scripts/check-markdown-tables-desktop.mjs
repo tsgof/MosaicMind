@@ -47,6 +47,9 @@ try {
       await page.locator('.markdown-preview-body .markdown-mermaid img').waitFor();
       check('normal restart renders the exact saved chart snapshot', true);
     }
+    if (expected.includes('- [x] 合成任务')) {
+      check('normal restart restores visible checked task state', await page.getByRole('checkbox', { name: /\uff1a\u5408\u6210\u4efb\u52a1$/u }).isChecked());
+    }
     await shot('restart-restored');
     check('restart console contains no errors', errors.length === 0);
     fs.writeFileSync(path.join(m.out, 'tables-restart-results.json'), JSON.stringify({ checks, errors }, null, 2));
@@ -139,6 +142,10 @@ try {
   await shot('close-protected');
   await button('放弃修改并重新载入').click(); await button('关闭表格编辑').click();
   if (process.argv[3] === 'chart') await checkNativeTableChart(page, { call, tools, noteId, body, button, check, shot });
+  if (process.argv[3] === 'tasks') {
+    const { checkNativeMarkdownTasks } = await import('./check-markdown-tasks-desktop.mjs');
+    await checkNativeMarkdownTasks(page, { call, noteId, body, button, check, shot });
+  }
   if (process.argv[3] === 'selection') {
     const { checkNativeSelectionToolbar } = await import('./check-markdown-selection-desktop.mjs');
     await checkNativeSelectionToolbar(page, { call, noteId, body, check, shot });
