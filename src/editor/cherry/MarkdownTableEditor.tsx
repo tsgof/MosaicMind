@@ -9,12 +9,15 @@ import type { SourcePatch } from '../../application/markdownPatch';
 import {
   changeMarkdownTable,
   editableTable,
-  planMarkdownTable,
+  planMarkdownTableEdits,
   queryMarkdownTables,
   type MarkdownTable,
+  type TableEdit,
   type TableAction,
 } from '../markdownTables';
 import './markdownTables.css';
+import { sortMarkdownTable } from '../markdownTableSort';
+import { MarkdownTableSort } from './MarkdownTableSort';
 import { MarkdownTableChart } from './MarkdownTableChart';
 import { holdDocumentEdit } from '../pendingDocumentEdits';
 
@@ -49,7 +52,7 @@ export function MarkdownTableEditor({
   const [table, setTable] = useState(() => initial(first));
   const [selected, setSelected] = useState(first?.from ?? -1);
   const [active, setActive] = useState({ row: 0, column: 0 });
-  const [actions, setActions] = useState<TableAction[]>([]);
+  const [actions, setActions] = useState<TableEdit[]>([]);
   const [error, setError] = useState('');
   const [confirmClose, setConfirmClose] = useState(false);
   const composing = useRef(false);
@@ -90,14 +93,17 @@ export function MarkdownTableEditor({
         : [...previous, action];
     });
   };
-  const update = (action: TableAction) => {
+  const update = (action: TableEdit) => {
     if (blocked || composing.current || store.getState().session?.composing || !table) return;
     if (actions.length >= 512) {
       setError('本批已达512步，请先应用，再继续编辑。');
       return;
     }
     try {
-      const next = changeMarkdownTable(table, action);
+      const sorted = action.kind === 'sort_rows' ? sortMarkdownTable(table, action) : null;
+      const order = sorted?.order;
+      if (order?.every((index, row) => index === row)) { setError('当前列已是该顺序。'); return; }
+      const next = action.kind === 'sort_rows' ? sorted!.table : changeMarkdownTable(table, action);
       setTable(next);
       setError('');
       setConfirmClose(false);
@@ -112,7 +118,7 @@ export function MarkdownTableEditor({
       });
       if (next)
         setActive((value) => ({
-          row: Math.min(value.row, next.rows.length - 1),
+          row: order ? order.indexOf(value.row) : Math.min(value.row, next.rows.length - 1),
           column: Math.min(value.column, next.align.length - 1),
         }));
     } catch (reason) {
@@ -156,7 +162,12 @@ export function MarkdownTableEditor({
       return;
     }
     try {
-      const patches = planMarkdownTable({ source: snapshot.source, tableFrom: selected, actions });
+      const patches = planMarkdownTableEdits({ source: snapshot.source, tableFrom: selected, actions });
+      if (!patches.length) {
+        refresh();
+        setError('行顺序没有改变，未写入正文。');
+        return;
+      }
       if (!applyPatches(patches)) {
         setError('当前不能应用：请结束候选输入、关闭弹窗，并核对文档是否可编辑。修改已保留。');
         return;
@@ -325,6 +336,7 @@ export function MarkdownTableEditor({
               删除表格
             </VectorButton>
           </div>
+          {table.rows.length >= 3 && <MarkdownTableSort column={active.column} disabled={blocked} sort={update} />}
           <div className="table-editor-grid">
             <table aria-label="表格单元格">
               <thead>

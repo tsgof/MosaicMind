@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sortMarkdownTable, type TableSortAction } from './markdownTableSort';
 import { analyzeMarkdown } from '../services/markdownPipeline';
 import { sourceBoundary, validateSourcePatches, type SourcePatch } from '../application/markdownPatch';
 
@@ -14,6 +15,7 @@ export const tableActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('delete_table') }),
 ]);
 export type TableAction = z.infer<typeof tableActionSchema>;
+export type TableEdit = TableAction | TableSortAction;
 export interface MarkdownTable {
   from: number; to: number; line: number; expected: string; indent: string;
   rows: string[][]; align: z.infer<typeof alignment>[];
@@ -93,18 +95,41 @@ export function renderMarkdownTable(table: MarkdownTable, eol: string) {
 /** One bounded table replacement, in original UTF-16 coordinates. The rest of
  * the document, including BOM, unknown syntax and EOLs, remains byte exact. */
 export function planMarkdownTable(input: z.infer<typeof tablePlanSchema>): SourcePatch[] {
-  const { source, tableFrom, actions } = tablePlanSchema.parse(input);
+  return planMarkdownTableEdits(tablePlanSchema.parse(input));
+}
+
+export function planMarkdownTableEdits({ source, tableFrom, actions }: { source: string; tableFrom: number; actions: readonly TableEdit[] }): SourcePatch[] {
+  if (!actions.length || actions.length > 512) fail();
   if (!sourceBoundary(source, tableFrom) || /\r(?!\n)/u.test(source) || /\r\n/u.test(source) && /(?<!\r)\n/u.test(source)) fail();
   const original = queryMarkdownTables(source).find(table => table.from === tableFrom);
   if (!original) fail();
   let table: MarkdownTable | null = editableTable(original);
-  for (const action of actions) { if (!table) fail(); table = changeMarkdownTable(table, action); }
-  const insert = table ? renderMarkdownTable(table, source.includes('\r\n') ? '\r\n' : '\n') : '';
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  // Sort-only batches move original physical lines, including their indentation,
+  // escapes, optional delimiters and per-row whitespace. Mixed edits retain the
+  // existing visual-table serializer for cells/structure explicitly modified.
+  let lineOrder = actions.every(action => action.kind === 'sort_rows') ? table.rows.map((_, i) => i) : null;
+  for (const action of actions) {
+    if (!table) fail();
+    if (action.kind === 'sort_rows') {
+      const sorted = sortMarkdownTable(table, action);
+      table = sorted.table;
+      if (lineOrder) { const previous = lineOrder; lineOrder = sorted.order.map(i => previous[i]!); }
+    } else table = changeMarkdownTable(table, action);
+  }
+  let insert = '';
+  if (table && lineOrder) {
+    if (lineOrder.every((position, index) => position === index)) return [];
+    const raw = original.expected.split(eol);
+    if (raw.length !== original.rows.length + 1) fail();
+    insert = [raw[0], raw[1], ...lineOrder.slice(1).map(i => raw[i + 1])].join(eol);
+  } else if (table) insert = renderMarkdownTable(table, eol);
   if (insert.length > 262144 || source.length - original.expected.length + insert.length > 262144) throw new Error('应用后的原文超过可视表格的262144 UTF-16容量，请缩小本批修改或使用源码编辑。');
   // Reparse to reject inline snippets that would break the table or its shape.
   if (table) {
     const verified = queryMarkdownTables(insert)[0];
     if (!verified || verified.from !== 0 || verified.to !== insert.length || verified.rows.length !== table.rows.length || verified.align.length !== table.align.length) fail();
+    if (lineOrder && JSON.stringify(editableTable(verified).rows) !== JSON.stringify(table.rows)) fail();
   }
   const patches = [{ from: original.from, to: original.to, expected: original.expected, insert }];
   validateSourcePatches(source, patches);

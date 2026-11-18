@@ -14,7 +14,7 @@ GROUPS = [
     ('note.format', 'src/editor/markdownFormatting.ts;src/editor/cherry/MarkdownToolbar.tsx;src/application/markdownFormatTool.ts', 'Markdown 格式工具', 'projectId/noteId/sessionId/localVersion/operationId', 2,
      'underline:下划线,superscript:上标,subscript:下标,highlight:高亮,color:文字颜色,size:文字字号,align:段落对齐,panel:提示面板,math:数学公式,diagram:Mermaid 绘图,chart:数据图表,indent:增加缩进,outdent:减少缩进'),
     ('note.table', 'src/editor/markdownTables.ts;src/editor/cherry/MarkdownTableEditor.tsx;src/application/markdownTableTool.ts;src/application/markdownTableQueryTool.ts', 'Markdown 可视表格', 'projectId/noteId/sessionId/localVersion/tableFrom/operationId', 2,
-     'query:固定快照表格查询,create:插入表格,set_cell:单元格编辑,insert_row:插入行,delete_row:删除行,insert_column:插入列,delete_column:删除列,set_alignment:列对齐,delete_table:删除表格,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
+     'query:固定快照表格查询,create:插入表格,set_cell:单元格编辑,insert_row:插入行,delete_row:删除行,insert_column:插入列,delete_column:删除列,set_alignment:列对齐,sort:按列稳定排序数据行,delete_table:删除表格,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('note.gfm_task', 'src/application/markdownTasks.ts;src/application/markdownTaskTool.ts;src/editor/PreviewTaskCheckbox.tsx', 'GFM 任务标记', 'projectId/noteId/sessionId/localVersion/itemFrom/operationId', 2,
      'query:固定快照任务状态查询,set:勾选与取消勾选,create:插入任务项（原文补丁）,delete:删除任务项（原文补丁）,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('note.table_chart', 'src/application/markdownTableChart.ts;src/application/markdownTableChartTool.ts;src/editor/cherry/MarkdownTableChart.tsx', '表格生成 Mermaid 数据快照', 'projectId/noteId/sessionId/localVersion/revision/tableFrom/operationId', 2,

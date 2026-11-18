@@ -1,3 +1,4 @@
+import { markdownTableSortDescriptor, markdownTableSortTool, runMarkdownTableSort } from './markdownTableSortTool';
 import { z } from 'zod';
 import { resultSchema } from './contracts';
 import { toolContent } from './mcpFrame';
@@ -51,6 +52,7 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     colorCallSchema,
     tableCallSchema,
     tableQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownTableSortTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartPreviewTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartInsertTool.name) }),
     imageCallSchema,
@@ -69,6 +71,7 @@ export const markdownDocumentDescriptors = () => [
   markdownColorDescriptor(),
   markdownTableDescriptor(),
   markdownTableQueryDescriptor(),
+  markdownTableSortDescriptor(),
   ...markdownTableChartDescriptors(),
   markdownImageDescriptor(),
   markdownImageQueryDescriptor(),
@@ -120,6 +123,10 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownColorTool.name) {
     if (!markdownColorTool.input.safeParse(call.arguments).success) return invalid('Invalid custom color parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownColorTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownTableSortTool.name) {
+    if (!markdownTableSortTool.input.safeParse(call.arguments).success) return invalid('Invalid table sort parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTableSort(run, call.arguments, signal))));
   }
   if (call.name === markdownTableTool.name) {
     if (!markdownTableTool.input.safeParse(call.arguments).success) return invalid('Invalid table parameters');

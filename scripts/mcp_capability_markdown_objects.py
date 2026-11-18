@@ -19,6 +19,13 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownLinkActions.test.ts；src/application/markdownLinkTool.test.ts；scripts/check-markdown-object-actions.mjs',
             hostEvidence='领域、进程内 JSON-RPC 及隔离浏览器合成会话；见 docs/verification/markdown-object-actions.md',
             gap='partial：仅单行 HTTP(S) 行内链接；创建沿 markdown_format_v1 / notes_patch；自动、引用及歧义写入保留源码。完整模型与人工验收待补。')
+    if cid == 'note.table.sort':
+        row.update(inputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.input', outputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.output',
+            permission='read + draft_read 核对固定活动原文；edit 写入；不开网络',
+            concurrency_undo='固定起点/原文/sessionId/localVersion/revision，单补丁/一次撤销，原 operationId 回执',
+            tests='src/application/markdownTableSortTool.test.ts；scripts/check-markdown-table-sort.mjs；scripts/check-markdown-table-sort-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-table-sort.md',
+            gap='partial：顶层 GFM；表格查询与任务控制沿已有工具。真实模型及人工验收待补。')
     if cid.startswith('note.gfm_task.'):
         symbol = {'markdown_tasks_v1': 'markdownTasksTool', 'markdown_task_set_v1': 'markdownTaskSetTool'}.get(tool)
         if symbol:

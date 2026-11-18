@@ -64,4 +64,6 @@
 
 续做：已接入[表格生成 Mermaid 图表](../verification/markdown-table-chart.md)，预览后显式插入独立数据快照；标题背景专项改验现行正文布局。已接入 Windows [可检索 PDF](../verification/markdown-conversion-export.md)，保留可选中文字并嵌入已授权受管图片。又接入[受管图片分栏拖宽](../verification/markdown-image-adjustment.md#分栏拖宽2026-11-18)，松手一次写入原文，资源不变。随后接入 [Mermaid 放大与返回源码](../verification/markdown-mermaid-viewer.md)，复用本机渲染，定位不改原文。再接入[源码选区浮条](../verification/markdown-selection-toolbar.md)，标准和兼容输入复用既有格式动作与撤销。分栏支持[就地勾选 GFM 任务](../verification/markdown-preview-tasks.md)，阅读保持只读。原图裁剪/替换和富媒体尚未接入；正式发布阻断仍保留。
 
-尚未落地的候选：标题显示编号、表格排序/多格粘贴、受管原图裁剪与替换、文件关联后的导入预检。富媒体、Front Matter 字段局部编辑和磁盘原位编辑仍按上文条件立项；不把这些功能或正式发布验收记为完成。
+已接入[可视表格排序](../verification/markdown-table-sort.md)：按当前列暂存升降序，显式应用，纯排序保留原数据行。
+
+尚未落地的候选：标题显示编号、表格多格粘贴、受管原图裁剪与替换、文件关联后的导入预检。富媒体、Front Matter 字段局部编辑和磁盘原位编辑仍按上文条件立项；不把这些功能或正式发布验收记为完成。
