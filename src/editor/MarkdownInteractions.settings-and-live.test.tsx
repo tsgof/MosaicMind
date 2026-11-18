@@ -141,7 +141,7 @@ describe('selection, settings, TOC and input boundaries', () => {
       find(body); expect(screen.getByRole('search')).toBeInTheDocument();
       global.mockClear(); fireEvent.keyDown(screen.getByLabelText('查找文本'), { key: 'f', ctrlKey: true }); expect(global).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: '关闭查找' })); fireEvent.click(screen.getByRole('button', { name: '阅读预览' }));
-      expect(screen.getByRole('button', { name: '加粗' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: '加粗' })).not.toBeInTheDocument();
       fireEvent.keyDown(screen.getByLabelText('Markdown 预览'), { key: 'b', ctrlKey: true }); expect(store.getState().draft?.content).toEqual(content);
       find(screen.getByLabelText('Markdown 预览')); expect(screen.getByRole('search')).toBeInTheDocument(); expect(editor.state.doc.toString()).toBe('中文\n');
     } finally { window.removeEventListener('keydown', global); }

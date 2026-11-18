@@ -9,6 +9,7 @@ import type { WorkspaceStore } from '../../state/workspace';
 import { focusMarkdownInput,nativeMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
 import { markdownTab } from '../markdownCommands';
 import { formatMarkdown,type MarkdownFormatAction } from '../markdownFormatting';
+import { closeSearchPanel } from '@codemirror/search';
 import { showMarkdownSearch } from '../markdownSearch';
 import { editorFonts,indentString,markdownSettings } from '../markdownSettings';
 import type { sourceStats} from '../markdownDerived';
@@ -19,12 +20,11 @@ import { invoke,isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { SelectedResource } from '../../services/documentResources';
 import type { liveMarkdown } from '../markdownLive';
-import { queryMarkdownTables } from '../markdownTables';
 import type { SourcePatch } from '../../application/markdownPatch';
-import { queryMarkdownImages } from '../markdownImages';
+import { useMarkdownObjectActions } from './useMarkdownObjectActions';
 import './markdownToc.css';
 
-type DisplayMode = 'source' | 'split' | 'live' | 'preview';
+import type { DisplayMode } from './markdownDisplayModeOptions';
 export function useCherryController({ store, disabled, settings = markdownSettings, context }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode }) {
 
   const parent = useRef<HTMLDivElement>(null);
@@ -71,11 +71,10 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const [readingFind, setReadingFind] = useState(0);
+  const closeReadingFind = () => setReadingFind(0);
+
   const [helpOpen, setHelpOpen] = useState(false);
-
-  const [tableOpen, setTableOpen] = useState<number | null>(null);
-
-  const [imageOpen, setImageOpen] = useState<number | null>(null);
 
   const [notice, setNotice] = useState('');
 
@@ -107,38 +106,17 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const receiveAnalysis = useCallback((result: MarkdownParseResult | null) => { analysisRef.current = result; setAnalysis(result); }, []);
 
-  const openTable = (offset?: number, version?: number) => {
-    if (tableOpen !== null || composing.current || view.current?.compositionStarted) return;
-    const session = store.getState().session, instance = view.current;
-    if (!session || session.draft.content.format !== 'markdown' || !instance) return;
-    if (version !== undefined && session.localVersion !== version) { setNotice('表格预览已过期，请等待预览更新。'); return; }
-    try {
-      const source = session.draft.content.source;
-      queryMarkdownTables(source);
-      const position = instance.state.selection.main.head;
-      setTableOpen(offset ?? (source.includes('\r\n') ? position + instance.state.doc.lineAt(position).number - 1 : position));
-    } catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); }
-  };
-
-  const openImage = (offset?: number, version?: number) => {
-    if (imageOpen !== null || composing.current || view.current?.compositionStarted || store.getState().session?.composing) return;
-    const session = store.getState().session, instance = view.current;
-    if (!session || session.draft.content.format !== 'markdown' || !instance) return;
-    if (version !== undefined && session.localVersion !== version) { setNotice('图片预览已过期，请等待预览更新。'); return; }
-    try {
-      const source = session.draft.content.source;
-      queryMarkdownImages(source);
-      const position = instance.state.selection.main.head;
-      setImageOpen(offset ?? (source.includes('\r\n') ? position + instance.state.doc.lineAt(position).number - 1 : position));
-    } catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); }
-  };
+  const objects = useMarkdownObjectActions({ store, view, composing, canEdit, patch: tablePatch, report: setNotice });
 
   const changeMode = (next: DisplayMode) => {
     const instance = view.current;
     if (!instance || modeRef.current === next) return;
     if (composing.current || instance.compositionStarted) { setNotice('请完成当前候选输入后切换显示方式。'); return; }
     if (modeRef.current !== 'preview') scrollAnchor.current = instance.scrollSnapshot();
-    if (next === 'preview') readingAnchor.current = instance.lineBlockAtHeight(instance.scrollDOM.scrollTop).from;
+    if (next === 'preview') {
+      closeSearchPanel(instance);
+      readingAnchor.current = instance.lineBlockAtHeight(instance.scrollDOM.scrollTop).from;
+    } else closeReadingFind();
     if (modeRef.current === 'preview' && pane.current) {
       const top = pane.current.getBoundingClientRect().top;
       const blocks = analysisRef.current?.analysis.derived?.blocks;
@@ -173,8 +151,12 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const find = (replace = false) => {
     if (!view.current || composing.current || view.current.compositionStarted) return;
-    if (modeRef.current === 'preview') changeMode('source');
     setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false);
+    if (modeRef.current === 'preview') {
+      setReadingFind(value => value + 1);
+      if (replace) setNotice('阅读模式只查找，不替换。切换到编辑模式后可替换。');
+      return;
+    }
     showMarkdownSearch(view.current, replace);
   };
 
@@ -265,7 +247,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const element = block && previewBlock(pane.current, block);
     if (element) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
     readingAnchor.current = null;
-    pane.current.focus({ preventScroll: true });
+    if (!panel.current?.querySelector('.markdown-reading-find:focus-within')) pane.current.focus({ preventScroll: true });
   }, [analysis, mode, store]);
 
   useEffect(() => {
@@ -297,5 +279,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump };
+return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump };
 }

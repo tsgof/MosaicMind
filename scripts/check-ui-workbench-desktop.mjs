@@ -1,3 +1,4 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 ﻿import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,7 +41,7 @@ try {
     check('native restore brings back the original image and glass', await page.locator('.markdown-document').getAttribute('data-reading-enhancement') === 'glass');
     await page.keyboard.press('Escape');
   } else {
-    await button('源码').click();
+    await selectMarkdownDisplay(page, '源码');
     const body = page.getByRole('textbox', { name: '笔记正文', exact: true });
     await body.focus();
     await button('专注写作').click();
@@ -52,7 +53,7 @@ try {
     await page.keyboard.press('Control+Shift+P');
     const search = page.getByRole('combobox', { name: '搜索命令' });
     await search.fill('切换 阅读'); await search.press('Enter');
-    check('desktop palette activates actual reading mode', await button('阅读预览').getAttribute('aria-pressed') === 'true');
+    check('desktop palette activates actual reading mode', await page.locator('.markdown-panes').getAttribute('data-mode') === 'preview');
     await appearance(); await button('深色实色').click();
     await waitSaved(value => value.readingPreset?.kind === 'dark');
     check('native SQLite persisted dark preset', await page.locator('.markdown-document').getAttribute('data-backdrop') === 'color');

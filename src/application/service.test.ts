@@ -106,7 +106,7 @@ describe('typed application / MCP boundaries', () => {
     await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'format', version: '1' } } });
     await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
     const discovered = await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) as { result: { tools: { name: string }[] } };
-    expect(discovered.result.tools).toHaveLength(32); expect(discovered.result.tools.some(tool => tool.name === 'markdown_format_v1')).toBe(true);
+    expect(discovered.result.tools).toHaveLength(34); expect(discovered.result.tools.some(tool => tool.name === 'markdown_format_v1')).toBe(true);
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_table_v1')).toBe(true);
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_image_v1')).toBe(true);
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_images_v1')).toBe(true);

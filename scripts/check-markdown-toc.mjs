@@ -1,10 +1,11 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // Runs only in the workbench's verified synthetic browser and memory repository.
 export async function checkMarkdownToc(page, check, screenshot) {
   const button = name => page.getByRole('button', { name, exact: true });
   const source = () => page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
   const original = await source();
   const fixture = '# 重复标题\n\n### **子节**\n\n' + '合成段落。\n\n'.repeat(50) + '# 重复标题\n\n```md\n[toc]\n# 不应进入目录\n```\n\n末尾  \n';
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(fixture => { const view = window.editorAcceptance.view(); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: fixture }, selection: { anchor: 0 } }); window.tocAcceptanceView = view; }, fixture);
   const toc = page.getByRole('navigation', { name: '自动目录' });
   for (const inputMode of ['standard', 'compatible']) {
@@ -33,7 +34,7 @@ export async function checkMarkdownToc(page, check, screenshot) {
       await button(mode).click();
       check(inputMode + ': ' + mode + ' keeps source and editor', await source() === '[toc]\n\n' + fixture && await page.evaluate(() => window.editorAcceptance.view() === window.tocAcceptanceView));
     }
-    await button('分栏').click();
+    await selectMarkdownDisplay(page, '分栏');
     await button('撤销编辑').click(); check(inputMode + ': one undo restores exact source', await source() === fixture);
     await button('重做编辑').click(); check(inputMode + ': redo restores the TOC', await source() === '[toc]\n\n' + fixture);
     await button('撤销编辑').click();
@@ -57,7 +58,7 @@ export async function checkMarkdownToc(page, check, screenshot) {
   check('MCP rejects stale versions', rpc.stale.state === 'conflict');
   await button('撤销编辑').click(); check('MCP insertion shares UI undo', (await source()).startsWith('[toc]\n\n# 重复标题'));
   await page.evaluate(() => document.documentElement.dataset.theme = 'light');
-  await button('阅读预览').click(); await page.locator('.markdown-preview-pane').evaluate(node => { node.scrollTop = 0; });
+  await selectMarkdownDisplay(page, '阅读预览'); await page.locator('.markdown-preview-pane').evaluate(node => { node.scrollTop = 0; });
   await page.waitForFunction(() => !document.querySelector('.markdown-preview[aria-busy="true"]'));
   await toc.getByRole('link', { name: '子节', exact: true }).focus(); await page.keyboard.press('Enter');
   check('keyboard TOC navigation works in reading mode', await page.evaluate(() => { const view = window.editorAcceptance.view(); return view.state.doc.lineAt(view.state.selection.main.head).text === '### **子节**' && location.hash === ''; }));
@@ -68,7 +69,7 @@ export async function checkMarkdownToc(page, check, screenshot) {
     check('TOC fits reading viewport at ' + width, await toc.evaluate(node => node.scrollWidth <= node.clientWidth));
     await screenshot('toc-reading-light-' + width);
   }
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(original => { const view = window.editorAcceptance.view(); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: original }, selection: { anchor: 0 } }); delete window.tocAcceptanceView; document.documentElement.dataset.theme = 'dark'; }, original);
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.waitForFunction(() => !document.querySelector('.markdown-preview[aria-busy="true"]'));

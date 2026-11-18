@@ -6,13 +6,13 @@ import { useRegisterEditorCommands } from '../../workbench/editorCommandRegistry
 import type { WorkbenchCommand } from '../../workbench/commands';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 
-const modes = [['source', '源码'], ['split', '分栏'], ['live', '即时编辑'], ['preview', '阅读预览']] as const;
+import { markdownDisplayModes } from './markdownDisplayModeOptions';
 
 export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entries: readonly (NavigationEntry & { sectionPath: string })[],
   result: NavigationResult | null, report: (message: string) => void) {
-  const { store, mode, changeMode } = model;
+  const { store, mode, changeMode, openObjectAtCaret, disabled } = model;
   const commands = useMemo<WorkbenchCommand[]>(() => {
-    const display = modes.map(([id, label]): WorkbenchCommand => ({ id: `display-${id}`, label: `切换编辑模式 · ${label}`,
+    const display = markdownDisplayModes.map(([id, label]): WorkbenchCommand => ({ id: `display-${id}`, label: `切换编辑模式 · ${label}`,
       canExecute: context => {
         const available = documentCommandAvailability(store, context);
         return available !== true ? available : id === mode ? '当前已使用此模式' : true;
@@ -35,7 +35,13 @@ export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entr
         if (receipt.error) report(receipt.error.message);
       },
     });
-    return [...display, ...entries.filter(entry => entry.type === 'heading').map(locate)];
-  }, [store, mode, changeMode, entries, result, report]);
+    const object: WorkbenchCommand = { id: 'markdown-object-at-caret', label: '编辑光标处表格或图片',
+      canExecute(context) {
+        const available = documentCommandAvailability(store, context);
+        return available !== true ? available : disabled || mode === 'preview' ? '请返回可编辑模式' : true;
+      }, execute: openObjectAtCaret,
+    };
+    return [...display, object, ...entries.filter(entry => entry.type === 'heading').map(locate)];
+  }, [store, mode, changeMode, entries, result, report, openObjectAtCaret, disabled]);
   useRegisterEditorCommands(commands);
 }

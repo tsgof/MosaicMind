@@ -1,3 +1,4 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
 // Shared browser/WebView acceptance. Operates solely on the caller's verified
@@ -7,7 +8,7 @@ export async function checkMarkdownTables(page, check, screenshot) {
   const cell = (row, column) => page.getByRole('textbox', { name: row ? `第${row}行 第${column}列` : `表头 第${column}列`, exact: true });
   const source = () => page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
   const initial = await source();
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   await button('编辑表格').first().click();
   await cell(1, 1).waitFor();
   check('visual table loads exact inline Markdown', await cell(1, 1).inputValue() === '**加粗**');
@@ -43,10 +44,10 @@ export async function checkMarkdownTables(page, check, screenshot) {
   await cell(2, 3).press('Control+Enter');
   await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.includes('可视编辑'));
   const applied = await source();
+  check('literal pipe is safely escaped', applied.includes('**可视编辑** \\| 🧩'));
   check('apply retains the selected cell and its column alignment', await page.getByRole('combobox', { name: '当前列对齐' }).inputValue() === 'center');
   const start = initial.indexOf('| 左对齐'), end = initial.indexOf('\n\n', start);
   check('table edit preserves all source before and after the table', applied.startsWith(initial.slice(0, start)) && applied.endsWith(initial.slice(end)));
-  check('literal pipe is safely escaped', applied.includes('**可视编辑** \\| 🧩'));
   await page.locator('.markdown-preview-body td strong').filter({ hasText: '可视编辑' }).waitFor();
   check('preview renders applied Markdown', await page.locator('.markdown-preview-body td').filter({ hasText: '完成' }).count() > 0);
   await screenshot('tables-applied-dark');
@@ -58,9 +59,9 @@ export async function checkMarkdownTables(page, check, screenshot) {
   await cell(1, 1).fill('保留的面板草稿');
   await page.evaluate(async () => { await window.editorAcceptance.store.getState().closeNote(); });
   check('navigation does not discard unapplied cells', await cell(1, 1).inputValue() === '保留的面板草稿' && await source() === initial);
-  await button('阅读预览').click();
+  await selectMarkdownDisplay(page, '阅读预览');
   check('reading preview disables table mutation', await button('应用到正文').isDisabled() && await cell(1, 1).getAttribute('readonly') !== null);
-  await button('源码').click();
+  await selectMarkdownDisplay(page, '源码');
   check('mode switch retains unapplied cells', await cell(1, 1).inputValue() === '保留的面板草稿');
   await button('关闭表格编辑').click();
   check('close requires explicit draft discard', await button('继续编辑').isVisible());
@@ -84,7 +85,7 @@ export async function checkMarkdownTables(page, check, screenshot) {
   check('explicit reload reads the real tool edit', await cell(1, 3).inputValue() === '99');
   // Keep real keyboard and focus checks in the compatible input path as well.
   await page.evaluate(async () => { document.documentElement.dataset.theme = 'light'; await window.editorAcceptance.settings.getState().change({ inputMode: 'compatible' }); });
-  await button('即时编辑').click();
+  await selectMarkdownDisplay(page, '即时编辑');
   await cell(1, 1).fill('兼容输入表格');
   await cell(1, 1).press('Tab');
   check('table keyboard navigation works with compatible body input', await cell(1, 2).evaluate(node => node === document.activeElement));
@@ -112,5 +113,5 @@ export async function checkMarkdownTables(page, check, screenshot) {
   await button('撤销编辑').click(); await button('撤销编辑').click();
   check('table suite restores the untouched fixture', await source() === initial);
   await page.evaluate(async () => { document.documentElement.dataset.theme = 'dark'; await window.editorAcceptance.settings.getState().change({ inputMode: 'standard' }); });
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
 }

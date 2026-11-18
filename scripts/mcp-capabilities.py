@@ -1,3 +1,4 @@
+from mcp_capability_markdown_objects import update_markdown_object_evidence
 from mcp_capability_evidence import update_evidence
 """Action inventory. Current code is the source of truth; no historical archive scanning.
 Run with --check in CI to detect a stale CSV. Unknown schemas remain explicitly unimplemented.
@@ -28,6 +29,10 @@ WIRED.update({f'note.{key}': 'markdown_format_v1' for key in ['bold', 'italic', 
 WIRED.update({f'note.format.{key}': 'markdown_format_v1' for key in ['underline', 'superscript', 'subscript', 'highlight', 'color', 'size', 'align', 'panel', 'math', 'diagram', 'chart', 'indent', 'outdent']})
 WIRED.update({f'note.table.{key}': 'markdown_table_v1' for key in ['set_cell', 'insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment', 'delete_table']})
 WIRED.update({'note.table.query': 'markdown_tables_v1', 'note.table.create': 'markdown_format_v1', 'note.table.status': 'operations_get', 'note.table.cancel': 'operations_cancel', 'note.table.retry': 'operations_retry'})
+WIRED.update({f'note.link_object.{key}': tool for key, tool in {
+    'query':'markdown_links_v1', 'set':'markdown_link_v1', 'unlink':'markdown_link_v1',
+    'status':'operations_get', 'cancel':'operations_cancel', 'retry':'operations_retry',
+}.items()})
 WIRED.update({f'note.image.{key}': 'markdown_image_v1' for key in ['set', 'reset', 'delete']})
 WIRED.update({'note.image.query': 'markdown_images_v1', 'note.image.status': 'operations_get', 'note.image.cancel': 'operations_cancel', 'note.image.retry': 'operations_retry'})
 WIRED['note.color.hex'] = 'markdown_color_v1'
@@ -131,6 +136,7 @@ def inventory():
                     gap='partial：顶层 GFM，最多100行/32列/2000格，原文<=262144 UTF-16；嵌套表格及超限保留源码入口。创建和任务控制复用原工具；完整模型/人工 IME 与读屏待验，不登记全功能完成。')
             if cid in ['note.mode_source', 'note.mode_live', 'note.mode_split', 'note.mode_preview']:
                 rows[-1]['gap'] = '模式为本地窗口展示状态；已有 v1 不含展示授权。替代入口：编辑器模式按钮；验收人：产品负责人；复查条件：独立版本窗口查询/控制契约与授权验收。正文修改可用 markdown_format_v1/notes_patch。'
+            update_markdown_object_evidence(rows[-1], tool, cid)
             update_evidence(rows, tool, cid, prefix, key)
     return rows
 

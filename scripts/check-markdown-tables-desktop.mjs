@@ -1,3 +1,5 @@
+import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // Release WebView2 + real SDK/stdio/pipe verification, synthetic identity only.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,13 +52,14 @@ try {
     else await page.locator('[aria-label="新建笔记"]').click();
   }
   await page.locator('.cm-editor').waitFor();
-  await button('源码').click();
+  await selectMarkdownDisplay(page, '源码');
   await button('编辑外观').click();
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
   await button('编辑外观').click();
   const body = page.locator('textarea.markdown-native-input');
-  const source = '表格桌面验收\n\n| 名称 | 数量 |\n| :--- | ---: |\n| **原文** | 42 |\n\n:unknown[保留]  \n';
-  await body.fill(source); await button('分栏').click();
+  const link = '[**桌面链接**](https://example.test/desktop "title")';
+  const source = '表格桌面验收\n\n' + link + '\n\n| 名称 | 数量 |\n| :--- | ---: |\n| **原文** | 42 |\n\n:unknown[保留]  \n';
+  await body.fill(source); await selectMarkdownDisplay(page, '分栏');
   await button('编辑表格').first().click(); await cell(1, 1).waitFor();
   check('native visual table loads the production parser cells', await cell(1, 1).inputValue() === '**原文**');
   await cell(1, 1).fill('**桌面** | 🧩'); await cell(1, 1).press('Tab');
@@ -76,12 +79,8 @@ try {
   await button('关闭表格编辑').click(); await button('撤销编辑').click();
   check('native one undo restores the exact complete source', await body.inputValue() === source);
   await button('重做编辑').click(); check('native one redo restores the applied source', await body.inputValue() === applied);
-  const savedNote = await page.waitForFunction(async expected => {
-    const rows = await window.__TAURI_INTERNALS__.invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT id,content_json FROM notes WHERE deleted_at IS NULL', values: [] });
-    return rows.find(row => JSON.parse(row.content_json).source === expected) ?? false;
-  }, applied);
+  const noteId = await waitForSavedMarkdown(page, applied);
   check('native autosave is verified by SQLite readback', true);
-  const noteId = (await savedNote.jsonValue()).id; await savedNote.dispose();
   await button('AI 与外部连接').click();
   const enable = button('启用本地 MCP 连接'); if (await enable.count()) await enable.click();
   const config = JSON.parse(await page.getByRole('textbox', { name: '通用 stdio 配置（本次实例有效）' }).inputValue());
@@ -94,12 +93,26 @@ try {
   const call = async (name, args) => (await client.callTool({ name, arguments: args })).structuredContent;
   const dummy = { projectId: null, noteId, sessionId: crypto.randomUUID(), localVersion: 0, expectedRevision: 1 };
   check('ungranted table queries disclose no table metadata', (await call('markdown_tables_v1', dummy)).result.error.code === 'permission_denied');
+  const deniedLinks = await call('markdown_links_v1', dummy);
+  check('ungranted link queries disclose no URL or position', deniedLinks.result.error.code === 'permission_denied' && deniedLinks.links.length === 0);
   await page.getByRole('checkbox', { name: '可创建、打开、局部编辑和保存', exact: true }).check();
   await page.getByRole('checkbox', { name: '允许读取当前未保存草稿（独立授权）', exact: true }).check();
   await button('授权此连接').click();
   await page.getByRole('dialog', { name: 'AI 与外部连接' }).press('Escape');
   const state = await call('notes_state', { projectId: null, noteId });
   const fixed = { projectId: null, noteId, sessionId: state.sessionId, localVersion: state.localVersion, expectedRevision: state.revision };
+  check('real SDK discovers both independent Markdown link tools', ['markdown_links_v1', 'markdown_link_v1'].every(name => tools.tools.some(tool => tool.name === name)));
+  const links = await call('markdown_links_v1', fixed);
+  check('real SDK locates the exact authorized link snapshot', links.result.state === 'queried' && links.links.length === 1 && links.links[0].from === applied.indexOf(link));
+  const linkRequest = { ...fixed, operationId: crypto.randomUUID(), plan: { source: applied, linkFrom: links.links[0].from, action: { kind: 'unlink' } } };
+  const unlinked = await call('markdown_link_v1', linkRequest);
+  check('real SDK unlink applies exactly once to the WebView draft', unlinked.state === 'draft_applied' && await body.inputValue() === applied.replace(link, '**桌面链接**'));
+  assert.deepEqual(await call('markdown_link_v1', linkRequest), unlinked);
+  check('real SDK returns the original link receipt on replay', true);
+  await button('撤销编辑').click();
+  check('a single native undo restores the link and all surrounding source', await body.inputValue() === applied);
+  const active = await call('notes_state', { projectId: null, noteId });
+  Object.assign(fixed, { localVersion: active.localVersion, expectedRevision: active.revision });
   const query = await call('markdown_tables_v1', fixed);
   check('real SDK query returns the exact snapshot table identity', query.result.state === 'queried' && query.tables.length === 1 && query.tables[0].tableFrom === applied.indexOf('| 名称') && query.tables[0].rows === 3);
   const args = { ...fixed, operationId: crypto.randomUUID(), plan: { source: applied, tableFrom: query.tables[0].tableFrom, actions: [{ kind: 'set_cell', row: 1, column: 1, value: 'SDK已编辑' }] } };

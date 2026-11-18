@@ -1,3 +1,4 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
 // Production editor/parser/cache in real Edge; only the native byte-read port
@@ -21,11 +22,21 @@ export async function checkMarkdownImages(page, check, screenshot) {
     const view = a.view(); view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: source }, selection: { anchor: 0 } });
     return { image, source, noteId: session.noteId };
   });
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   const img = page.locator('.markdown-preview-body .managed-resource-image img').first();
   await img.waitFor(); await img.evaluate(n => n.decode());
   check('authorized synthetic resource is decoded with original dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.src.startsWith('blob:')));
   await screenshot('images-original-dark');
+  await selectMarkdownDisplay(page, '源码');
+  await page.evaluate(() => {
+    const v = window.editorAcceptance.view();
+    v.dispatch({ selection: { anchor: v.state.doc.toString().indexOf('合成棋盘') + 1 }, scrollIntoView: true }); v.focus();
+  });
+  await page.keyboard.press('Control+Alt+Enter');
+  await page.getByRole('region', { name: '图片调整' }).waitFor();
+  check('source caret opens the existing managed image panel', await page.getByRole('spinbutton', { name: '图片宽度' }).isVisible());
+  await button('关闭图片调整').click();
+  await selectMarkdownDisplay(page, '分栏');
   await button('调整图片').first().click();
   const width = page.getByRole('spinbutton', { name: '图片宽度', exact: true });
   await width.fill('240'); await page.getByRole('combobox', { name: '图片对齐' }).selectOption('center');
@@ -43,10 +54,11 @@ export async function checkMarkdownImages(page, check, screenshot) {
   await button('关闭图片调整').click(); await button('撤销编辑').click();
   check('one undo restores the original full source', await source() === fixture.source);
   await button('重做编辑').click(); check('redo restores size metadata', await source() === applied);
-  await button('即时编辑').click(); await page.locator('.cm-live-image').waitFor();
+  await page.evaluate(() => window.editorAcceptance.view().dispatch({ selection: { anchor: 0 } }));
+  await selectMarkdownDisplay(page, '即时编辑'); await page.locator('.cm-live-image').waitFor();
   check('live thumbnail hides the presentation wrapper and labels full-preview behavior', await page.locator('.cm-live-image').textContent().then(t => t.includes('缩略图') && t.includes('240px')));
   await screenshot('images-live-dark');
-  await button('分栏').click(); await button('调整图片').first().click();
+  await selectMarkdownDisplay(page, '分栏'); await button('调整图片').first().click();
   await page.getByRole('combobox', { name: '图片宽度单位' }).selectOption('%'); await width.fill('50');
   await page.getByRole('combobox', { name: '图片对齐' }).selectOption('right');
   await button('应用图片调整').click(); await button('关闭图片调整').click();
@@ -83,11 +95,11 @@ export async function checkMarkdownImages(page, check, screenshot) {
   check('delete only removes this reference', await source() === fixture.source.replace(fixture.image, ''));
   await button('关闭图片调整').click(); await button('撤销编辑').click();
   check('deleting reference is reversible in a single undo', await source() === fixture.source);
-  await button('阅读预览').click();
+  await selectMarkdownDisplay(page, '阅读预览');
   await img.waitFor(); await img.evaluate(n => n.decode());
   check('reading mode retains the original resource without mutation controls', await button('调整图片').count() === 0 && await img.evaluate(n => n.naturalWidth === 640));
   await screenshot('images-reading-light');
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(original => { const v = window.editorAcceptance.view(); v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: original }, selection: { anchor: 0 } }); }, original);
   assert.ok(await source() === original);
   await page.setViewportSize({ width: 1280, height: 850 });

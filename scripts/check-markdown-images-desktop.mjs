@@ -1,3 +1,5 @@
+import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // Production WebView2 + native resource picker + real SDK/stdio/named pipe.
 // Only the verified independent appId and synthetic files/storage may be used.
 import assert from 'node:assert/strict';
@@ -49,7 +51,7 @@ try {
     check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 240 && n.getBoundingClientRect().height === 120));
     await shot('restart');
   } else {
-    await button('源码').click(); await button('编辑外观').click();
+    await selectMarkdownDisplay(page, '源码'); await button('编辑外观').click();
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
     await body.fill('图片桌面验收\n\n受管原图，尺寸可撤销。\n\n'); await body.focus(); await body.press('Control+End');
     const bytes = await page.evaluate(() => {
@@ -64,7 +66,7 @@ try {
     await page.getByRole('dialog', { name: '插入文档图片与附件' }).waitFor({ state: 'hidden' });
     check('real Windows picker and explicit preparation inserted a managed reference', fs.existsSync(fixture + '.picker.json') && (await body.inputValue()).includes('mosaicmind-resource:'));
     const original = await body.inputValue(); fs.writeFileSync(path.join(m.out, 'images-original-source.md'), original);
-    await button('分栏').click(); await img.waitFor(); await img.evaluate(n => n.decode());
+    await selectMarkdownDisplay(page, '分栏'); await img.waitFor(); await img.evaluate(n => n.decode());
     check('production native reader decodes the exact authorized 640x320 PNG', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.src.startsWith('blob:')));
     await shot('original'); await button('调整图片').first().click();
     const width = page.getByRole('spinbutton', { name: '图片宽度' });
@@ -78,11 +80,7 @@ try {
     await shot('applied'); await button('关闭图片调整').click(); await button('撤销编辑').click();
     check('native one undo restores the exact original source', await body.inputValue() === original);
     await button('重做编辑').click(); check('native redo restores the adjustment', await body.inputValue() === applied);
-    const saved = await page.waitForFunction(async expected => {
-      const rows = await window.__TAURI_INTERNALS__.invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT id,content_json FROM notes WHERE deleted_at IS NULL', values: [] });
-      return rows.find(row => JSON.parse(row.content_json).source === expected) ?? false;
-    }, applied);
-    const noteId = (await saved.jsonValue()).id; await saved.dispose(); check('exact source is durable by native SQLite readback', true);
+    const noteId = await waitForSavedMarkdown(page, applied); check('exact source is durable by native SQLite readback', true);
     await button('AI 与外部连接').click(); if (await button('启用本地 MCP 连接').count()) await button('启用本地 MCP 连接').click();
     const config = JSON.parse(await page.getByRole('textbox', { name: '通用 stdio 配置（本次实例有效）' }).inputValue());
     check('stdio bridge uses only the verified synthetic EXE', config.command.toLowerCase() === m.executable.toLowerCase() && config.args[0] === '--mcp-stdio');

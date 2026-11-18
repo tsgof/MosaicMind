@@ -31,7 +31,7 @@ it('uses toolbar dropdowns on the same source selection and keeps one undo acros
   for (const name of ['即时编辑', '源码', '分栏']) fireEvent.click(screen.getByRole('button', { name }));
   expect(EditorView.findFromDOM(body)).toBe(editor);
   act(() => undo(editor)); expect(store.getState().draft!.content).toMatchObject({ source: '目标\r\n\r\n原文  \r\n' });
-  fireEvent.click(screen.getByRole('button', { name: '标题' }));
+  fireEvent.click(screen.getByRole('button', { name: '文字格式' }));
   fireEvent.click(screen.getByRole('button', { name: '3 级标题' }));
   expect(store.getState().draft!.content).toMatchObject({ source: '### 目标\r\n\r\n原文  \r\n' });
   act(() => undo(editor));
@@ -55,7 +55,7 @@ it('closes toolbar options with Escape and blocks formatting during composition 
   fireEvent.click(screen.getByRole('tab', { name: '背景' }));
   fireEvent.click(screen.getByRole('button', { name: '纯色' }));
   expect(screen.getByLabelText('背景颜色')).toBeEnabled();
-  expect(screen.getByRole('button', { name: '增加缩进' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: '增加缩进' })).not.toBeInTheDocument();
   expect(EditorView.findFromDOM(body)).toBe(editor); expect(undoDepth(editor.state)).toBe(0);
 });
 

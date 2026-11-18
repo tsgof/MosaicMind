@@ -1,3 +1,5 @@
+import { checkMarkdownObjectActions, disableReadingHighlight } from './check-markdown-object-actions.mjs';
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 // Synthetic, memory-only editor acceptance. Never launches the installed app or opens a real DB.
 import assert from 'node:assert/strict';
@@ -64,7 +66,7 @@ ${'`'.repeat(3)}
 保留未识别的 **原文**
 :::
 `;
-const entry = cherryWorkbenchEntry(fixture);
+const entry = cherryWorkbenchEntry(fixture, { title: true });
 fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
 const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
@@ -89,6 +91,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
+  if (process.argv.includes('--reading-highlight-negative-control')) await disableReadingHighlight(page);
   if (process.argv.includes('--rich-paste-negative-control')) {
     await page.route('**/src/editor/richPasteConversion.ts', async route => {
       const response = await route.fetch(), original = await response.text();
@@ -164,6 +167,8 @@ try {
     await checkMarkdownToc(page, check, screenshot);
   } else if (process.argv.includes('--rich-paste-only')) {
     await checkRichPaste(page, check, screenshot);
+  } else if (process.argv.includes('--objects-only')) {
+    await checkMarkdownObjectActions(page, check, screenshot);
   } else if (process.argv.includes('--images-only')) {
     await checkMarkdownImages(page, check, screenshot);
   } else if (process.argv.includes('--tables-only')) {
@@ -179,9 +184,9 @@ try {
   check('unknown directives stay literal without invalid paragraph nesting', await page.locator('.markdown-preview-body').evaluate(node => node.textContent.includes(':unknown[原文]') && node.textContent.includes(':::unknown') && !node.querySelector('p > pre')));
   for (const width of [1280, 760, 560]) {
     await page.setViewportSize({ width, height: 850 });
-    await page.getByRole('button', { name: '源码', exact: true }).click();
-    await page.getByRole('button', { name: '分栏', exact: true }).click();
-    const panes = await page.evaluate(() => [...document.querySelectorAll('.markdown-panes > div')].map(node => ({ x: node.getBoundingClientRect().x, width: node.getBoundingClientRect().width, visible: getComputedStyle(node).display !== 'none' })));
+    await selectMarkdownDisplay(page, '源码');
+    await selectMarkdownDisplay(page, '分栏');
+    const panes = await page.evaluate(() => [...document.querySelectorAll('.markdown-panes > :is(.markdown-source,.markdown-preview-pane)')].map(node => ({ x: node.getBoundingClientRect().x, width: node.getBoundingClientRect().width, visible: getComputedStyle(node).display !== 'none' })));
     check('both split panes visible at ' + width, panes.length === 2 && panes.every(p => p.visible && p.width > 150) && panes[1].x > panes[0].x);
     check('no horizontal page overflow at ' + width, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await screenshot('split-' + width + '-dark');
@@ -201,27 +206,27 @@ try {
   }
   check('changing and resetting color keeps the original text', await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click(); await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
-  await page.getByRole('button', { name: '即时编辑', exact: true }).click(); await screenshot('live-dark');
-  await page.getByRole('button', { name: '分栏', exact: true }).click();
+  await selectMarkdownDisplay(page, '即时编辑'); await screenshot('live-dark');
+  await selectMarkdownDisplay(page, '分栏');
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
   check('formatting is one undo across modes', await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
   const selection = await page.evaluate(() => window.editorAcceptance.view().state.selection.toJSON());
   check('undo restores selection', JSON.stringify(selection) === JSON.stringify(initialSelection));
   await page.getByRole('button', { name: '文字格式', exact: true }).click(); await page.keyboard.press('Tab'); await page.keyboard.press('Escape');
   check('Escape returns focus to format trigger', await page.getByRole('button', { name: '文字格式', exact: true }).evaluate(node => node === document.activeElement));
-  await page.getByRole('button', { name: '段落对齐', exact: true }).click(); await page.getByRole('button', { name: '居中', exact: true }).click();
+  await page.getByRole('button', { name: '文字格式', exact: true }).click(); await page.getByRole('button', { name: '居中', exact: true }).click();
   await page.locator('.markdown-preview-body .cherry-align').first().waitFor(); await screenshot('alignment-dark');
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
-  await page.getByRole('button', { name: '数学公式', exact: true }).click(); await page.getByRole('button', { name: '独立公式', exact: true }).click();
+  await page.getByRole('button', { name: '插入', exact: true }).click(); await page.getByRole('button', { name: '独立公式', exact: true }).click();
   await page.locator('.markdown-preview-body .katex-display').waitFor(); await screenshot('formula-dark');
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
-  await page.getByRole('button', { name: '数据图表', exact: true }).click(); await screenshot('charts-menu-dark');
+  await page.getByRole('button', { name: '插入', exact: true }).click(); await screenshot('charts-menu-dark');
   await page.getByRole('button', { name: '柱状图', exact: true }).click();
   check('drawing preserves selected prose', await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('格式目标\n\n```mermaid\nxychart-beta')));
   // Undo the insertion, then exercise insertion at the end of the same document.
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
   await body.click(); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: '数据图表', exact: true }).click(); await page.getByRole('button', { name: '柱状图', exact: true }).click();
+  await page.getByRole('button', { name: '插入', exact: true }).click(); await page.getByRole('button', { name: '柱状图', exact: true }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.markdown-mermaid img')].length >= 2, { timeout: 30000 });
   check('inserted Mermaid chart renders', await page.locator('.markdown-mermaid img').count() >= 2);
   templates = await page.evaluate(async () => {
@@ -240,17 +245,15 @@ try {
   });
   check('invalid diagrams leave no error SVG outside the preview', failureCleanup);
   await page.evaluate(() => document.documentElement.dataset.theme = 'light');
-  await page.getByRole('button', { name: '分栏', exact: true }).click();
+  await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(() => { document.querySelector('.markdown-preview-pane').scrollTop = 0; }); await screenshot('split-light');
   await page.getByRole('button', { name: '插入', exact: true }).click(); await screenshot('insert-options-light');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '画图', exact: true }).click(); await screenshot('drawing-options-light');
-  await page.keyboard.press('Escape');
   await page.evaluate(async () => window.editorAcceptance.settings.getState().change({ inputMode: 'compatible' }));
-  await page.getByRole('button', { name: '即时编辑', exact: true }).click();
+  await selectMarkdownDisplay(page, '即时编辑');
   await page.locator('textarea.markdown-native-input').waitFor(); await screenshot('compatible-live-light');
-  await page.getByRole('button', { name: '阅读预览', exact: true }).click();
-  check('preview disables mutation commands', await page.getByRole('button', { name: '加粗', exact: true }).isDisabled());
+  await selectMarkdownDisplay(page, '阅读预览');
+  check('preview hides mutation commands', await page.getByRole('button', { name: '加粗', exact: true }).count() === 0);
   await screenshot('reading-light');
   await checkMarkdownAppearance(page, check, screenshot);
   await checkTitleBackdrop(page, check, screenshot);

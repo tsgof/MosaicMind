@@ -28,9 +28,8 @@
 
 .cm-live-image button { font: inherit; font-size: .85em; color: var(--accent); border: 1px solid var(--border); background: var(--surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.cm-live-task:focus-visible, .cm-live-image button:focus-visible, .markdown-reading:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cm-live-task:focus-visible, .cm-live-image button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.markdown-statistics .markdown-reading { font: inherit; color: var(--accent); border: 0; background: transparent; padding: 0 4px; }
 
 .markdown-preview-pane { min-height: 0; min-width: 0; overflow: auto; border-left: 1px solid var(--border); }
 

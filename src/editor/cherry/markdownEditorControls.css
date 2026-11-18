@@ -1,0 +1,29 @@
+.cherry-markdown-panel .editor-toolbar > .markdown-tool-group > button { display: inline-flex; align-items: center; gap: 3px; }
+.markdown-mode-buttons { display: flex; gap: 3px; }
+.markdown-mode-select { display: none; }
+.cherry-markdown-panel .markdown-display-modes button[aria-pressed="true"] { background: var(--hover); color: var(--accent); }
+@container (max-width: 700px) {
+  .markdown-mode-buttons { display: none; }
+  .markdown-mode-select { display: block; }
+  .cherry-markdown-panel .source-label { display: none; }
+}
+.cherry-markdown-panel .markdown-panes[data-mode="split"] {
+  position: relative;
+  grid-template-columns: minmax(0, var(--markdown-split-drag, var(--markdown-split, 50%))) minmax(0, 1fr);
+}
+.markdown-split-handle {
+  position: absolute;
+  inset-block: 0;
+  width: 12px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.markdown-split-handle:hover::after, .markdown-split-handle:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 5px;
+  border-inline-start: 2px solid var(--accent);
+}

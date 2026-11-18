@@ -1,3 +1,4 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 
@@ -24,7 +25,7 @@ export async function splitScrollbarCases(page, check, out, { imageReady = false
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('.markdown-adaptive-glass')?.dataset.status === 'adaptive');
   }
-  await button('分栏').click();
+  await selectMarkdownDisplay(page, '分栏');
   if (!imageReady) await page.locator('.cm-content').evaluate(n => {
     const view = n.cmTile.root.view;
     view.dispatch({ changes: { from: 0, to: view.state.doc.length,

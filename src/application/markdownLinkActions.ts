@@ -1,0 +1,113 @@
+﻿import { parser } from '@lezer/markdown';
+import type { Link, Nodes } from 'mdast';
+import { z } from 'zod';
+import { externalMarkdownUrl } from '../services/markdownLinks';
+import { analyzeMarkdown } from '../services/markdownPipeline';
+import { validateSourcePatches, type SourcePatch } from './markdownPatch';
+
+const offset = z.number().int().nonnegative();
+export const linkActionSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('set'), url: z.string().min(1).max(4096) }),
+  z.strictObject({ kind: z.literal('unlink') }),
+]);
+export const linkPlanSchema = z.strictObject({
+  source: z.string().max(262144),
+  linkFrom: offset,
+  action: linkActionSchema,
+});
+export type MarkdownLinkAction = z.infer<typeof linkActionSchema>;
+
+function parse(source: string) {
+  if (source.length > 262144) throw new Error('链接编辑支持不超过262144个 UTF-16 单元的文档，较大文档请使用源码。');
+  return analyzeMarkdown(source, 'references').ast;
+}
+
+function linkNodes(tree: Nodes) {
+  const links: Link[] = [];
+  const visit = (node: Nodes) => {
+    if (node.type === 'link') links.push(node);
+    if (
+      node.type === 'textDirective' ||
+      node.type === 'leafDirective' ||
+      (node.type === 'containerDirective' && !node.data?.hName)
+    )
+      return;
+    if ('children' in node) node.children.forEach(visit);
+  };
+  visit(tree);
+  return links;
+}
+
+// mdast establishes the real instance and URL; the existing Lezer parser only
+// supplies exact punctuation boundaries, never serializes the label or title.
+function inlineLink(source: string, link: Link) {
+  const from = link.position?.start.offset,
+    to = link.position?.end.offset;
+  const url = externalMarkdownUrl(link.url);
+  if (from === undefined || to === undefined || !url || url.length > 4096) return null;
+  const original = source.slice(from, to);
+  if (!original.startsWith('[') || /[\r\n]/u.test(original)) return null;
+  const node = parser.parse(original).topNode.firstChild?.firstChild;
+  if (node?.name !== 'Link' || node.from !== 0 || node.to !== original.length) return null;
+  const marks = node.getChildren('LinkMark'),
+    destination = node.getChild('URL');
+  if (marks.length !== 4 || !destination || original[marks[1]!.from] !== ']' || original[marks[2]!.from] !== '(')
+    return null;
+  return {
+    from,
+    to,
+    url,
+    labelTo: from + marks[1]!.from,
+    urlFrom: from + destination.from,
+    urlTo: from + destination.to,
+  };
+}
+function query(source: string, tree: Nodes) {
+  return linkNodes(tree).flatMap((link) => {
+    const target = inlineLink(source, link);
+    return target ? [target] : [];
+  });
+}
+export function queryMarkdownLinks(source: string) {
+  return query(source, parse(source));
+}
+
+type Shape = { type: string; value?: unknown; [key: string]: unknown };
+// Validate derived trees only. Dropping the brackets can expose a heading,
+// list, autolink or adjacent inline markup; in those cases leave source intact.
+function linkShape(node: Nodes, change?: { from: number; url: string | null }): Shape[] {
+  const { position, ...props } = node;
+  const selected = node.type === 'link' && position?.start.offset === change?.from && !!change;
+  if (!('children' in node)) return [props];
+  const children: Shape[] = [];
+  for (const child of node.children) {
+    for (const next of linkShape(child, change)) {
+      const prev = children.at(-1);
+      if (prev?.type === 'text' && next.type === 'text') prev.value = String(prev.value) + String(next.value);
+      else children.push(next);
+    }
+  }
+  if (selected && !change.url) return children;
+  return [{ ...props, children, ...(selected ? { url: change.url } : {}) }];
+}
+export function planMarkdownLink(input: z.infer<typeof linkPlanSchema>): SourcePatch[] {
+  const { source, linkFrom, action } = linkPlanSchema.parse(input);
+  const tree = parse(source);
+  const target = query(source, tree).find((item) => item.from === linkFrom);
+  if (!target) throw new Error('只支持当前快照中的单行 HTTP/HTTPS 行内链接；引用链接与自动链接请使用源码。');
+  const url = action.kind === 'set' ? externalMarkdownUrl(action.url) : null;
+  if (action.kind === 'set' && !url) throw new Error('请填写不含凭据的有效 HTTP/HTTPS 地址。');
+  if (url === target.url) throw new Error('链接地址没有改变。');
+  const from = url ? target.urlFrom : target.from,
+    to = url ? target.urlTo : target.to;
+  const insert = url
+    ? `<${url.replaceAll('&', '&amp;').replaceAll('<', '%3C').replaceAll('>', '%3E')}>`
+    : source.slice(from + 1, target.labelTo);
+  const patch = { from, to, expected: source.slice(from, to), insert };
+  validateSourcePatches(source, [patch]);
+  const next = source.slice(0, from) + insert + source.slice(to);
+  if (JSON.stringify(linkShape(tree, { from: target.from, url })) !== JSON.stringify(linkShape(parse(next)))) {
+    throw new Error('当前链接语法不能安全调整，请使用源码。');
+  }
+  return [patch];
+}

@@ -1,3 +1,4 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 // The directory is an expanded view of the left quick-navigation rail.
 export async function checkMarkdownOutline(page, check, screenshot) {
   const button = name => page.getByRole('button', { name, exact: true });
@@ -43,7 +44,7 @@ export async function checkMarkdownOutline(page, check, screenshot) {
       await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '插件化与可扩展性');
       check(inputMode + '/' + mode + ': active heading follows and editor/source survive', await current('插件化与可扩展性') === 'location' && await source() === fixture && await page.evaluate(() => window.editorAcceptance.view() === window.outlineAcceptanceView));
     }
-    await button('源码').click(); await open();
+    await selectMarkdownDisplay(page, '源码'); await open();
     await page.evaluate(() => window.editorAcceptance.view().dispatch({ selection: { anchor: 0 } }));
     await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '开发约定');
     check(inputMode + ': caret updates the heading section', await current('开发约定') === 'location');
@@ -54,7 +55,7 @@ export async function checkMarkdownOutline(page, check, screenshot) {
     await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '插件化与可扩展性');
     check(inputMode + ': actual source scrolling follows heading section', await current('插件化与可扩展性') === 'location');
   }
-  await button('阅读预览').click(); await open();
+  await selectMarkdownDisplay(page, '阅读预览'); await open();
   await page.locator('.markdown-preview-pane').evaluate(node => node.scrollTop = 0);
   await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '开发约定');
   check('preview scrolling follows current heading', await current('开发约定') === 'location');
@@ -79,7 +80,7 @@ export async function checkMarkdownOutline(page, check, screenshot) {
   check('narrow left directory stays inside viewport', await rail.evaluate(node => { const box = node.getBoundingClientRect(); return box.width >= 220 && box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
   await capture('outline-left-narrow'); await page.keyboard.press('Escape');
   // Escape is handled by the focused directory control; toolbar offers another way to reopen.
-  await page.setViewportSize({ width: 1280, height: 850 }); await button('分栏').click();
+  await page.setViewportSize({ width: 1280, height: 850 }); await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(() => window.editorAcceptance.settings.getState().change({ inputMode: 'standard', sync: true })); await open();
   await page.evaluate(() => { const view = window.editorAcceptance.view(); view.dispatch({ changes: { from: view.state.doc.length, insert: '\n## 自动新增章节' } }); });
   await nav.getByRole('button', { name: '自动新增章节', exact: true }).waitFor();

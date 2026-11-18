@@ -1,0 +1,20 @@
+.markdown-reading-find {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.markdown-reading-find input { width: min(13rem, 100%); min-height: 32px; padding-inline: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
+.markdown-reading-find button { min-width: 32px; min-height: 32px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
+.markdown-reading-find button:hover:not(:disabled) { background: var(--hover); }
+.markdown-reading-find button[aria-pressed="true"] { background: var(--hover); color: var(--accent); }
+.markdown-reading-find [role="status"] { color: var(--muted); font-size: 12px; min-inline-size: 5em; }
+.markdown-preview-body::highlight(mosaic-reading-matches) { background-color: #ffe093; color: #291c00; }
+.markdown-preview-body::highlight(mosaic-reading-current) { background-color: #ffba48; color: #191100; text-decoration: underline; }
+@media (forced-colors: active) {
+  .markdown-preview-body::highlight(mosaic-reading-matches) { color: MarkText; background-color: Mark; }
+  .markdown-preview-body::highlight(mosaic-reading-current) { color: HighlightText; background-color: Highlight; }
+}

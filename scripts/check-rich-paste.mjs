@@ -8,13 +8,13 @@ export async function checkRichPaste(page, check, screenshot) {
     '<table><tr><td>项目</td><td>值</td></tr><tr><td>甲 | 乙</td><td>42</td></tr></table><img src="https://paste.invalid/tracker" alt="合成图片">';
   const requests = [];
   page.on('request', request => { if (request.url().includes('paste.invalid')) requests.push(request.url()); });
-  const paste = async (html, selector = '.cm-content', extra = false) => page.evaluate(({ html, selector, extra }) => {
+  const paste = async (html, selector = '.cm-content', extra = false) => page.locator(selector).evaluate((target, { html, extra }) => {
     const clipboard = new DataTransfer();
     clipboard.setData('text/html', html); clipboard.setData('text/plain', '纯文本后备');
     if (extra) clipboard.items.add(new File(['synthetic'], 'word-image.png', { type: 'image/png' }));
-    const target = document.querySelector(selector); target.focus();
+    target.focus();
     target.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }));
-  }, { html, selector, extra });
+  }, { html, extra });
   for (const mode of ['standard', 'compatible']) {
     await page.evaluate(async mode => window.editorAcceptance.settings.getState().change({ inputMode: mode }), mode);
     await button(mode === 'standard' ? '分栏' : '即时编辑').click();

@@ -10,8 +10,11 @@ import { type CSSProperties } from 'react';
 import { redo,undo } from '@codemirror/commands';
 import { Redo2,Undo2 } from 'lucide-react';
 import { focusMarkdownInput } from '../nativeMarkdownInput';
+import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
 import { MarkdownPreview } from '../MarkdownPreview';
 import { MarkdownToolbar } from './MarkdownToolbar';
+import { AppearancePopover } from './AppearancePopover';
+import { MarkdownDisplayModes, MarkdownSplitHandle } from './MarkdownDisplayModes';
 import { editorFonts } from '../markdownSettings';
 import { backdropStyle } from '../markdownBackdrop';
 import { readingPlateStyle } from '../markdownReadingPlate';
@@ -31,17 +34,21 @@ const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, out
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card')) event.preventDefault();
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit')) event.preventDefault();
     }}
     onClickCapture={event => {
-      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card')) { event.preventDefault(); event.stopPropagation(); }
+      if ((composing.current || view.current?.compositionStarted) && (event.target as HTMLElement).closest('.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-statistics,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit')) { event.preventDefault(); event.stopPropagation(); }
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
       const target = event.target as HTMLElement;
       const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
       if (key === 'v') plainPaste.current = mod && event.shiftKey;
+      if (key === 'escape' && target.closest('.preview-link-actions:has([aria-expanded="true"]),.markdown-reading-find')) return;
       if (key === 'escape' && (settingsOpen || outlineOpen || helpOpen)) { event.preventDefault(); event.stopPropagation(); setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); return; }
+      if (mod && event.altKey && key === 'enter' && canEdit.current && target.closest('.markdown-source')) {
+        event.preventDefault(); event.stopPropagation(); model.openObjectAtCaret(); return;
+      }
       if (mod && !event.altKey && ['f', 'h'].includes(key)) { event.preventDefault(); event.stopPropagation(); find(key === 'h'); }
       else if (mod && event.shiftKey && (key === '?' || key === '/')) { event.preventDefault(); event.stopPropagation(); setHelpOpen(value => !value); }
       else if (mod && ['b', 'i', 'z', 'y'].includes(key) && !canEdit.current && !target.matches('input,textarea,select')) {
@@ -64,27 +71,25 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       <VectorCopy as="span" className="source-label">Cherry Markdown{compatibleInput ? ' · 兼容输入' : ''}</VectorCopy>
       <VectorButton type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); focusMarkdownInput(view.current); } }}><Undo2 size={16} /></VectorButton>
       <VectorButton type="button" aria-label="重做编辑" title="重做 Ctrl+Shift+Z / Ctrl+Y" disabled={disabled || mode === 'preview' || !depth.redo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { redo(view.current); focusMarkdownInput(view.current); } }}><Redo2 size={16} /></VectorButton>
-      <VectorButton type="button" aria-label="查找替换" title="当前文档 Ctrl+F / Ctrl+H" onClick={() => find()}>查找</VectorButton>
+      <VectorButton type="button" aria-label="查找替换" title={mode === 'preview' ? '阅读查找 Ctrl+F' : '当前文档 Ctrl+F / Ctrl+H'} onClick={() => find()}>查找</VectorButton>
       <VectorButton type="button" aria-label="文档目录" aria-expanded={outlineOpen} onClick={() => { setOutlineOpen(value => !value); setSettingsOpen(false); setHelpOpen(false); }}>目录</VectorButton>
       <VectorButton type="button" aria-label="编辑外观" aria-expanded={settingsOpen} onClick={() => { setSettingsOpen(value => !value); setOutlineOpen(false); setHelpOpen(false); }}>外观</VectorButton>
+      <AppearancePopover settings={settings} disabled={(disabled || mode === 'preview') && selectionStats !== null} hasSelection={selectionStats !== null} run={run} />
       <VectorButton type="button" aria-label="快捷键帮助" aria-expanded={helpOpen} onClick={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }}>?</VectorButton>
-      <VectorButton type="button" aria-label="可视表格" aria-expanded={tableOpen !== null} onClick={() => openTable()}>表格</VectorButton>
-      <VectorButton type="button" aria-label="图片调整" aria-expanded={imageOpen !== null} onClick={() => openImage()}>图片调整</VectorButton>
-      <div className="markdown-display-modes" role="group" aria-label="Markdown 显示方式">
-        <VectorButton type="button" aria-pressed={mode === 'source'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode('source')}>源码</VectorButton>
-        <VectorButton type="button" className="markdown-split-button" aria-pressed={mode === 'split'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode('split')}>分栏</VectorButton>
-        <VectorButton type="button" aria-pressed={mode === 'live'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode('live')}>即时编辑</VectorButton>
-      </div>
+      {mode !== 'preview' && <VectorButton type="button" aria-label="可视表格" aria-expanded={tableOpen !== null} onClick={() => openTable()}>表格</VectorButton>}
+      {mode !== 'preview' && <VectorButton type="button" aria-label="图片调整" aria-expanded={imageOpen !== null} onClick={() => openImage()}>图片调整</VectorButton>}
+      <MarkdownDisplayModes mode={mode} change={changeMode} />
     </VectorBox>
-    <MarkdownToolbar settings={settings} disabled={disabled || mode === 'preview'} hasSelection={selectionStats !== null} run={run} resources={() => {
+    {mode !== 'preview' && <MarkdownToolbar disabled={disabled} run={run} resources={() => {
       if (canEdit.current && !composing.current && !view.current?.compositionStarted) {
         const tasks = store.getState().resourceTasks.getState();
         if (tasks.phase === 'idle') void tasks.choose(); else tasks.show();
       }
-    }} find={() => find()} help={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }} />
+    }} />}
+    {mode === 'preview' && model.readingFind > 0 && <MarkdownReadingSearch request={model.readingFind} pane={pane} close={model.closeReadingFind} />}
     {tableOpen !== null && <MarkdownTableEditor store={store} disabled={disabled || mode === 'preview'} preferred={tableOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setTableOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
     {imageOpen !== null && <MarkdownImageEditor store={store} disabled={disabled || mode === 'preview'} preferred={imageOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setImageOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
-    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本。图片须通过插入资源确认。查找框 Enter：下一项，Shift+Enter：换行，Escape：返回正文。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。工具栏“表格”打开可视编辑，支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
+    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。工具栏“表格”打开可视编辑，支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
     {settingsOpen && <VectorCopy as="div" className="markdown-settings" role="group" aria-label="Markdown 外观设置">
       <VectorCopy as="label">输入方式<VectorSelect aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></VectorSelect></VectorCopy>
       {compatibleInput && <VectorCopy as="span">中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</VectorCopy>}
@@ -121,7 +126,9 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
         data-text-color={appearance.textColor ? 'custom' : undefined}
         style={appearance.textColor ? { '--text': appearance.textColor } as CSSProperties : undefined}>
       <div ref={parent} className="markdown-source" />
+      {mode === 'split' && <MarkdownSplitHandle settings={settings} split={displayAppearance.split} composing={() => composing.current || !!view.current?.compositionStarted} />}
       <div ref={pane} className="markdown-preview-pane" tabIndex={0}><MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} codeLineNumbers={appearance.codeLineNumbers} onEditTable={!disabled && mode !== 'preview' ? openTable : undefined} onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
+        resolveLinkEditor={!disabled && mode === 'split' ? model.resolveLinkEditor : undefined}
         onNavigateHeading={(offset, version) => {
           if (version !== store.getState().session?.localVersion) { setNotice('目录正在更新，请稍后定位。'); return; }
           const entry = analysisRef.current?.analysis.derived?.outline.find(item => item.start === offset);
@@ -131,7 +138,6 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
       </div>
     </div>
     <VectorCopy as="div" className="markdown-statistics" title="源码统计：包含 Markdown 标记和空白；CRLF/CR 按一个 LF 计；字符为 Unicode 码点（Emoji 序列可能多个）；中文为 Han 字符；英文为连续 A–Z 词，可含内部撇号或连字符。多选区合计，不含选区间的分隔。">
-      <VectorButton type="button" className="markdown-reading" aria-pressed={mode === 'preview'} onMouseDown={event => event.preventDefault()} onClick={() => changeMode(mode === 'preview' ? 'live' : 'preview')}>阅读预览</VectorButton>
       <VectorCopy as="span">{analysis?.analysis.derived ? `源码 ${analysis.analysis.derived.stats.characters} 字符 · 中文 ${analysis.analysis.derived.stats.han} · 英文 ${analysis.analysis.derived.stats.english} 词` : '源码统计更新中…'}</VectorCopy>
       {selectionStats && <VectorCopy as="span">选区 {selectionStats.characters} 字符 · 中文 {selectionStats.han} · 英文 {selectionStats.english} 词</VectorCopy>}
       <details><VectorCopy as="summary">统计规则</VectorCopy>统计源码，含语法与空白；换行算一个字符，字符按 Unicode 码点；中文计 Han 字符，英文计 A–Z 连续词（可含内部撇号/连字符）。多选区分别统计后相加；不等于渲染后的字数。</details>

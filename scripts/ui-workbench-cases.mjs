@@ -1,9 +1,10 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { syntheticArticle } from './ui-workbench-fixture.mjs';
 
 export async function checkWritingAndCommands(page, check, shot) {
   const button = name => page.getByRole('button', { name, exact: true });
   const body = page.getByRole('textbox', { name: '笔记正文', exact: true });
-  await button('源码').click();
+  await selectMarkdownDisplay(page, '源码');
   await body.focus();
   const inspector = page.locator('#object-inspector'), sidebar = page.locator('#workspace-navigation');
   if (!await inspector.isVisible()) await button('显示检视器').click();

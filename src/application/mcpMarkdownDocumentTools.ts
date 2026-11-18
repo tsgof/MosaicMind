@@ -1,0 +1,152 @@
+import { z } from 'zod';
+import { resultSchema } from './contracts';
+import { toolContent } from './mcpFrame';
+import type { createApplicationService } from './service';
+import {
+  markdownLinkTool,
+  markdownLinkQueryTool,
+  markdownLinkDescriptors,
+  runMarkdownLinkTool,
+  runMarkdownLinkQueryTool,
+} from './markdownLinkTool';
+import { markdownFormatDescriptor, markdownFormatTool, runMarkdownFormatTool } from './markdownFormatTool';
+import { markdownColorDescriptor, markdownColorTool, runMarkdownColorTool } from './markdownColorTool';
+import { markdownTableDescriptor, markdownTableTool, runMarkdownTableTool } from './markdownTableTool';
+import {
+  markdownTableQueryDescriptor,
+  markdownTableQueryTool,
+  runMarkdownTableQueryTool,
+} from './markdownTableQueryTool';
+import { markdownImageDescriptor, markdownImageTool, runMarkdownImageTool } from './markdownImageTool';
+import {
+  markdownImageQueryDescriptor,
+  markdownImageQueryTool,
+  runMarkdownImageQueryTool,
+} from './markdownImageQueryTool';
+import { markdownRichPasteDescriptor, markdownRichPasteTool, runMarkdownRichPasteTool } from './markdownRichPasteTool';
+import {
+  markdownTocDescriptor,
+  markdownTocQueryDescriptor,
+  markdownTocTool,
+  markdownTocQueryTool,
+  runMarkdownTocTool,
+  runMarkdownTocQueryTool,
+} from './markdownTocTool';
+
+export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.ZodObject<T>) {
+  const formatCallSchema = callSchema.extend({ name: z.literal('markdown_format_v1') });
+  const colorCallSchema = callSchema.extend({ name: z.literal('markdown_color_v1') });
+  const tableCallSchema = callSchema.extend({ name: z.literal('markdown_table_v1') });
+  const tableQueryCallSchema = callSchema.extend({ name: z.literal('markdown_tables_v1') });
+  const imageCallSchema = callSchema.extend({ name: z.literal('markdown_image_v1') });
+  const imageQueryCallSchema = callSchema.extend({ name: z.literal('markdown_images_v1') });
+  const richPasteCallSchema = callSchema.extend({ name: z.literal('markdown_rich_paste_v1') });
+  const tocCallSchema = callSchema.extend({ name: z.literal('markdown_toc_v1') });
+  const tocQueryCallSchema = callSchema.extend({ name: z.literal('markdown_toc_query_v1') });
+  return [
+    formatCallSchema,
+    colorCallSchema,
+    tableCallSchema,
+    tableQueryCallSchema,
+    imageCallSchema,
+    imageQueryCallSchema,
+    richPasteCallSchema,
+    tocCallSchema,
+    tocQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownLinkTool.name) }),
+    callSchema.extend({ name: z.literal(markdownLinkQueryTool.name) }),
+  ];
+}
+export const markdownDocumentDescriptors = () => [
+  markdownFormatDescriptor(),
+  markdownColorDescriptor(),
+  markdownTableDescriptor(),
+  markdownTableQueryDescriptor(),
+  markdownImageDescriptor(),
+  markdownImageQueryDescriptor(),
+  markdownRichPasteDescriptor(),
+  markdownTocDescriptor(),
+  markdownTocQueryDescriptor(),
+  ...markdownLinkDescriptors(),
+];
+
+const invalid = (message: string) => ({ kind: 'invalid' as const, message });
+const resultOf = (value: unknown) => ({ kind: 'result' as const, value });
+export async function dispatchMarkdownDocumentTool(
+  run: ReturnType<typeof createApplicationService>['run'],
+  call: { name: string; arguments?: unknown },
+  signal: AbortSignal,
+) {
+  if (call.name === markdownTocTool.name) {
+    if (!markdownTocTool.input.safeParse(call.arguments).success) return invalid('Invalid automatic TOC parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTocTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownTocQueryTool.name) {
+    if (!markdownTocQueryTool.input.safeParse(call.arguments).success) return invalid('Invalid TOC query parameters');
+    const result = await runMarkdownTocQueryTool(run, call.arguments, signal);
+    return resultOf({
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: result,
+      isError: result.result.error !== null,
+    });
+  }
+  if (call.name === markdownRichPasteTool.name) {
+    if (!markdownRichPasteTool.input.safeParse(call.arguments).success) return invalid('Invalid rich paste parameters');
+    const result = await runMarkdownRichPasteTool(run, call.arguments, signal);
+    return resultOf({
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: result,
+      isError: result.result.error !== null,
+    });
+  }
+  if (call.name === markdownColorTool.name) {
+    if (!markdownColorTool.input.safeParse(call.arguments).success) return invalid('Invalid custom color parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownColorTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownTableTool.name) {
+    if (!markdownTableTool.input.safeParse(call.arguments).success) return invalid('Invalid table parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTableTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownImageTool.name) {
+    if (!markdownImageTool.input.safeParse(call.arguments).success) return invalid('Invalid image parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownImageTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownImageQueryTool.name) {
+    if (!markdownImageQueryTool.input.safeParse(call.arguments).success)
+      return invalid('Invalid image query parameters');
+    const result = await runMarkdownImageQueryTool(run, call.arguments, signal);
+    return resultOf({
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: result,
+      isError: result.result.error !== null,
+    });
+  }
+  if (call.name === markdownTableQueryTool.name) {
+    if (!markdownTableQueryTool.input.safeParse(call.arguments).success)
+      return invalid('Invalid table query parameters');
+    const result = await runMarkdownTableQueryTool(run, call.arguments, signal);
+    return resultOf({
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: result,
+      isError: result.result.error !== null,
+    });
+  }
+  if (call.name === markdownFormatTool.name) {
+    if (!markdownFormatTool.input.safeParse(call.arguments).success) return invalid('Invalid formatting parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownFormatTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownLinkTool.name) {
+    if (!markdownLinkTool.input.safeParse(call.arguments).success) return invalid('Invalid link parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownLinkTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownLinkQueryTool.name) {
+    if (!markdownLinkQueryTool.input.safeParse(call.arguments).success) return invalid('Invalid link query parameters');
+    const result = await runMarkdownLinkQueryTool(run, call.arguments, signal);
+    return resultOf({
+      content: [{ type: 'text', text: JSON.stringify(result) }],
+      structuredContent: result,
+      isError: result.result.error !== null,
+    });
+  }
+  return null;
+}

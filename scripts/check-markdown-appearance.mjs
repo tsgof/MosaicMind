@@ -1,8 +1,9 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
 // Reuses check-cherry-workbench's isolated Edge/profile and memory-only synthetic workspace.
 export async function checkMarkdownAppearance(page, check, screenshot) {
-  await page.getByRole('button', { name: '源码', exact: true }).click();
+  await selectMarkdownDisplay(page, '源码');
   await page.evaluate(async () => window.editorAcceptance.settings.getState().change({ inputMode: 'standard' }));
   const original = await page.evaluate(() => {
     window.appearanceView = window.editorAcceptance.view();
@@ -109,14 +110,14 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
   await page.keyboard.press('Escape');
   check('background operations preserve the editor instance and original source', await page.evaluate(original => window.appearanceView === window.editorAcceptance.view() && window.editorAcceptance.store.getState().draft.content.source === original, original));
   for (const inputMode of ['standard', 'compatible']) {
-    await page.getByRole('button', { name: '源码', exact: true }).click();
+    await selectMarkdownDisplay(page, '源码');
     await page.evaluate(async inputMode => window.editorAcceptance.settings.getState().change({ inputMode }), inputMode);
     const input = page.getByRole('textbox', { name: '笔记正文', exact: true });
     await input.click(); await page.keyboard.press('Control+Home');
     await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
     await page.getByRole('button', { name: '红色', exact: true }).click();
     check(inputMode + ' no-selection color changes actual editor text without inserting a placeholder', await input.evaluate(node => getComputedStyle(node).color === 'rgb(255, 0, 0)') && await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
-    await page.getByRole('button', { name: '阅读预览', exact: true }).click();
+    await selectMarkdownDisplay(page, '阅读预览');
     await page.locator('.markdown-preview-body').waitFor();
     check(inputMode + ' default color reaches rendered reading text', await page.locator('.markdown-preview-body > p').first().evaluate(node => getComputedStyle(node).color === 'rgb(255, 0, 0)'));
     await open(); await page.getByRole('button', { name: '蓝色', exact: true }).click();
