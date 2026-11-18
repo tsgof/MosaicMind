@@ -50,6 +50,11 @@ try {
     if (expected.includes('- [x] 合成任务')) {
       check('normal restart restores visible checked task state', await page.getByRole('checkbox', { name: /\uff1a\u5408\u6210\u4efb\u52a1$/u }).isChecked());
     }
+    if (expected.includes('粘贴尾部原文')) {
+      const cell = page.locator('.markdown-preview-body table').last().getByRole('cell', { name: '井|然', exact: true });
+      await cell.waitFor();
+      check('normal restart shows the saved pasted table', await cell.isVisible());
+    }
     if (expected.includes('A01 | -3')) {
       await page.getByRole('cell', { name: 'A01', exact: true }).waitFor();
       check('normal restart shows the saved sorted table', await page.locator('.markdown-preview-body table').last().locator('tbody tr').first().getByRole('cell', { name: 'A01', exact: true }).isVisible());
@@ -146,6 +151,10 @@ try {
   await shot('close-protected');
   await button('放弃修改并重新载入').click(); await button('关闭表格编辑').click();
   if (process.argv[3] === 'chart') await checkNativeTableChart(page, { call, tools, noteId, body, button, check, shot });
+  if (process.argv[3] === 'paste') {
+    const { checkNativeMarkdownTablePaste } = await import('./check-markdown-table-paste-desktop.mjs');
+    await checkNativeMarkdownTablePaste(page, { call, tools, noteId, body, button, check, shot });
+  }
   if (process.argv[3] === 'sort') {
     const { checkNativeMarkdownTableSort } = await import('./check-markdown-table-sort-desktop.mjs');
     await checkNativeMarkdownTableSort(page, { call, tools, noteId, body, button, check, shot });

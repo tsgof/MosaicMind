@@ -1,4 +1,4 @@
-from mcp_capability_markdown_objects import CHART_WIRED, TASK_WIRED, update_markdown_object_evidence
+from mcp_capability_markdown_objects import TABLE_OBJECT_WIRED, TASK_WIRED, update_markdown_object_evidence
 from mcp_capability_evidence import update_evidence
 """Action inventory. Current code is the source of truth; no historical archive scanning.
 Run with --check in CI to detect a stale CSV. Unknown schemas remain explicitly unimplemented.
@@ -27,10 +27,9 @@ WIRED.update({'connection.operation_capacity': 'operations_capacity', 'connectio
     'file.markdown.export_source':'documents_export_source', 'mindmap.file.export_source':'documents_export_source'})
 WIRED.update({f'note.{key}': 'markdown_format_v1' for key in ['bold', 'italic', 'strike', 'code', 'heading', 'bullet', 'ordered', 'quote', 'fence', 'task', 'rule', 'table', 'link']})
 WIRED.update({f'note.format.{key}': 'markdown_format_v1' for key in ['underline', 'superscript', 'subscript', 'highlight', 'color', 'size', 'align', 'panel', 'math', 'diagram', 'chart', 'indent', 'outdent']})
-WIRED.update(CHART_WIRED)
+WIRED.update(TABLE_OBJECT_WIRED)
 WIRED.update(TASK_WIRED)
 WIRED.update({f'note.table.{key}': 'markdown_table_v1' for key in ['set_cell', 'insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment', 'delete_table']})
-WIRED['note.table.sort'] = 'markdown_table_sort_v1'
 WIRED.update({'note.table.query': 'markdown_tables_v1', 'note.table.create': 'markdown_format_v1', 'note.table.status': 'operations_get', 'note.table.cancel': 'operations_cancel', 'note.table.retry': 'operations_retry'})
 WIRED.update({f'note.link_object.{key}': tool for key, tool in {
     'query':'markdown_links_v1', 'set':'markdown_link_v1', 'unlink':'markdown_link_v1',

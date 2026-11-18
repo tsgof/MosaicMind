@@ -2,7 +2,7 @@ import { VectorField } from '../../ui/VectorField';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { useStore } from 'zustand';
 import type { WorkspaceStore } from '../../state/workspace';
 import type { SourcePatch } from '../../application/markdownPatch';
@@ -16,6 +16,8 @@ import {
   type TableAction,
 } from '../markdownTables';
 import './markdownTables.css';
+import { pasteMarkdownTableCells } from '../markdownTablePaste';
+import { parseMarkdownTableClipboard } from '../parseMarkdownTableClipboard';
 import { sortMarkdownTable } from '../markdownTableSort';
 import { MarkdownTableSort } from './MarkdownTableSort';
 import { MarkdownTableChart } from './MarkdownTableChart';
@@ -103,9 +105,10 @@ export function MarkdownTableEditor({
       const sorted = action.kind === 'sort_rows' ? sortMarkdownTable(table, action) : null;
       const order = sorted?.order;
       if (order?.every((index, row) => index === row)) { setError('当前列已是该顺序。'); return; }
-      const next = action.kind === 'sort_rows' ? sorted!.table : changeMarkdownTable(table, action);
+      const next = action.kind === 'sort_rows' ? sorted!.table : action.kind === 'paste_cells' ? pasteMarkdownTableCells(table, action) : changeMarkdownTable(table, action);
+      if (next === table) { setError('粘贴区域没有变化。'); return; }
       setTable(next);
-      setError('');
+      setError(action.kind === 'paste_cells' ? `已暂存 ${action.cells.length} 行 × ${action.cells[0]!.length} 列，应用后才写入正文。` : '');
       setConfirmClose(false);
       setActions((previous) => {
         const last = previous.at(-1);
@@ -123,6 +126,18 @@ export function MarkdownTableEditor({
         }));
     } catch (reason) {
       setError(String(reason instanceof Error ? reason.message : reason));
+    }
+  };
+  const pasteCells = (event: ClipboardEvent<HTMLInputElement>, row: number, column: number) => {
+    if (event.defaultPrevented || blocked || composing.current || store.getState().session?.composing || event.clipboardData.files.length) return;
+    try {
+      const cells = parseMarkdownTableClipboard(event.clipboardData.getData('text/plain'));
+      if (!cells) return;
+      event.preventDefault();
+      update({ kind: 'paste_cells', row, column, cells });
+    } catch (reason) {
+      event.preventDefault();
+      setError(reason instanceof Error ? reason.message : String(reason));
     }
   };
   const refresh = () => {
@@ -165,7 +180,7 @@ export function MarkdownTableEditor({
       const patches = planMarkdownTableEdits({ source: snapshot.source, tableFrom: selected, actions });
       if (!patches.length) {
         refresh();
-        setError('行顺序没有改变，未写入正文。');
+        setError('表格内容没有改变，未写入正文。');
         return;
       }
       if (!applyPatches(patches)) {
@@ -252,7 +267,7 @@ export function MarkdownTableEditor({
         </VectorButton>
       </div>
       <VectorCopy as="p" className="table-editor-hint">
-        单元格支持行内 Markdown。Tab 切换单元格；Ctrl+Enter 应用，一次撤销。表头固定；换行请在源码中使用 &lt;br&gt;。
+        单元格支持行内 Markdown。Tab 切换单元格；可从当前格粘贴矩形数据；Ctrl+Enter 应用，一次撤销。表头固定；换行请在源码中使用 &lt;br&gt;。
       </VectorCopy>
       {stale && (
         <VectorCopy as="p" role="alert">
@@ -351,6 +366,7 @@ export function MarkdownTableEditor({
                         style={{ textAlign: table.align[column] === 'default' ? 'start' : table.align[column] }}
                         onFocus={() => setActive({ row: 0, column })}
                         onChange={(event) => editCell(0, column, event.target.value)}
+                        onPaste={(event) => pasteCells(event, 0, column)}
                       />
                     </th>
                   ))}
@@ -369,6 +385,7 @@ export function MarkdownTableEditor({
                           style={{ textAlign: table.align[column] === 'default' ? 'start' : table.align[column] }}
                           onFocus={() => setActive({ row: index + 1, column })}
                           onChange={(event) => editCell(index + 1, column, event.target.value)}
+                          onPaste={(event) => pasteCells(event, index + 1, column)}
                         />
                       </td>
                     ))}

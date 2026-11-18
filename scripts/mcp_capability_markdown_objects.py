@@ -3,6 +3,7 @@ CHART_WIRED = {f'note.table_chart.{op}': tool for op, tool in {
     'update': 'notes_patch', 'delete': 'notes_patch', 'status': 'operations_get',
     'cancel': 'operations_cancel', 'retry': 'operations_retry',
 }.items()}
+TABLE_OBJECT_WIRED = {**CHART_WIRED, 'note.table.sort': 'markdown_table_sort_v1', 'note.table.paste': 'markdown_table_paste_v1'}
 
 
 TASK_WIRED = {f'note.gfm_task.{op}': tool for op, tool in {
@@ -19,6 +20,13 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownLinkActions.test.ts；src/application/markdownLinkTool.test.ts；scripts/check-markdown-object-actions.mjs',
             hostEvidence='领域、进程内 JSON-RPC 及隔离浏览器合成会话；见 docs/verification/markdown-object-actions.md',
             gap='partial：仅单行 HTTP(S) 行内链接；创建沿 markdown_format_v1 / notes_patch；自动、引用及歧义写入保留源码。完整模型与人工验收待补。')
+    if cid == 'note.table.paste':
+        row.update(inputSchema='src/application/markdownTablePasteTool.ts:markdownTablePasteTool.input', outputSchema='src/application/markdownTablePasteTool.ts:markdownTablePasteTool.output',
+            permission='read + draft_read 固定原文、edit 写入；MCP 不访问系统剪贴板，只收调用者提供的矩形数据',
+            concurrency_undo='固定表格起点、锚点/会话/版本/revision；矩形整批校验；单补丁与一次撤销；原 operationId 回执',
+            tests='src/application/markdownTablePasteTool.test.ts；scripts/check-markdown-table-paste.mjs；scripts/check-markdown-table-paste-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-table-paste.md',
+            gap='partial：顶层 GFM 现有范围内覆盖；不新增行列。不对外读系统剪贴板；替代入口：调用者传 cells。验收人：产品负责人；复查条件：可信系统剪贴板授权与人工验收。')
     if cid == 'note.table.sort':
         row.update(inputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.input', outputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.output',
             permission='read + draft_read 核对固定活动原文；edit 写入；不开网络',

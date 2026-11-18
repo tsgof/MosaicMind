@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pasteMarkdownTableCells, tableCellValueSchema, type TablePasteAction } from './markdownTablePaste';
 import { sortMarkdownTable, type TableSortAction } from './markdownTableSort';
 import { analyzeMarkdown } from '../services/markdownPipeline';
 import { sourceBoundary, validateSourcePatches, type SourcePatch } from '../application/markdownPatch';
@@ -6,7 +7,7 @@ import { sourceBoundary, validateSourcePatches, type SourcePatch } from '../appl
 const index = z.number().int().nonnegative().max(200);
 const alignment = z.enum(['default', 'left', 'center', 'right']);
 export const tableActionSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('set_cell'), row: index, column: index, value: z.string().max(8192).refine(value => !/[\r\n]/u.test(value) && !value.includes(String.fromCharCode(0))) }),
+  z.strictObject({ kind: z.literal('set_cell'), row: index, column: index, value: tableCellValueSchema }),
   z.strictObject({ kind: z.literal('insert_row'), row: index }),
   z.strictObject({ kind: z.literal('delete_row'), row: index }),
   z.strictObject({ kind: z.literal('insert_column'), column: index }),
@@ -15,7 +16,7 @@ export const tableActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('delete_table') }),
 ]);
 export type TableAction = z.infer<typeof tableActionSchema>;
-export type TableEdit = TableAction | TableSortAction;
+export type TableEdit = TableAction | TableSortAction | TablePasteAction;
 export interface MarkdownTable {
   from: number; to: number; line: number; expected: string; indent: string;
   rows: string[][]; align: z.infer<typeof alignment>[];
@@ -103,7 +104,8 @@ export function planMarkdownTableEdits({ source, tableFrom, actions }: { source:
   if (!sourceBoundary(source, tableFrom) || /\r(?!\n)/u.test(source) || /\r\n/u.test(source) && /(?<!\r)\n/u.test(source)) fail();
   const original = queryMarkdownTables(source).find(table => table.from === tableFrom);
   if (!original) fail();
-  let table: MarkdownTable | null = editableTable(original);
+  const initial = editableTable(original);
+  let table: MarkdownTable | null = initial;
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   // Sort-only batches move original physical lines, including their indentation,
   // escapes, optional delimiters and per-row whitespace. Mixed edits retain the
@@ -115,8 +117,9 @@ export function planMarkdownTableEdits({ source, tableFrom, actions }: { source:
       const sorted = sortMarkdownTable(table, action);
       table = sorted.table;
       if (lineOrder) { const previous = lineOrder; lineOrder = sorted.order.map(i => previous[i]!); }
-    } else table = changeMarkdownTable(table, action);
+    } else table = action.kind === 'paste_cells' ? pasteMarkdownTableCells(table, action) : changeMarkdownTable(table, action);
   }
+  if (table && actions.every(action => action.kind === 'paste_cells') && JSON.stringify(table.rows) === JSON.stringify(initial.rows)) return [];
   let insert = '';
   if (table && lineOrder) {
     if (lineOrder.every((position, index) => position === index)) return [];
