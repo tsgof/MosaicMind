@@ -7,6 +7,7 @@ import { createMarkdownAnalyzer } from '../services/markdownPreviewClient';
 import type { ResolveVersionedImageResize } from './usePreviewImageWidth';
 import type { ResolveVersionedLinkEditor } from './PreviewObjectActions';
 import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
+import { headingNumbers, PreviewHeadingNumbers } from './previewHeadingNumbers';
 import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
@@ -41,6 +42,7 @@ export function MarkdownPreview({
   onAnalysis,
   renderContent = true,
   codeLineNumbers = false,
+  numberHeadings = false,
   onEditTable,
   onEditImage,
   resolveImageResize,
@@ -53,6 +55,7 @@ export function MarkdownPreview({
   onAnalysis?: (result: MarkdownParseResult | null) => void;
   renderContent?: boolean;
   codeLineNumbers?: boolean;
+  numberHeadings?: boolean;
   onEditTable?: ((offset: number, version: number) => void) | undefined;
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
@@ -114,6 +117,8 @@ export function MarkdownPreview({
 
   const currentResult = result && result.sessionId === session?.sessionId ? result.parsed : null;
   const updating = currentResult?.localVersion !== localVersion;
+  const outline = currentResult?.analysis.derived?.outline;
+  const numbers = useMemo(() => numberHeadings && outline ? headingNumbers(outline) : null, [numberHeadings, outline]);
   const resize = useMemo(() => resolveImageResize && !updating
     ? (offset: number) => resolveImageResize(offset, localVersion) : undefined,
     [resolveImageResize, localVersion, updating]);
@@ -167,23 +172,25 @@ export function MarkdownPreview({
         currentResult && (
           <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}>
             <MermaidSourceNavigation value={locateMermaid}>
-              <PreviewTaskEditing value={editTask}>
-                <MarkdownPreviewContent
-                  analysis={currentResult.analysis}
-                  noteId={session?.noteId}
-                  accessAllowed={accessAllowed.current}
-                  codeLineNumbers={codeLineNumbers}
-                  resolveLinkEditor={resolveLink}
-                  resolveImageResize={resize}
-                  onEditImage={editImage}
-                  onNavigateHeading={
-                    onNavigateHeading
-                      ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
-                      : undefined
-                  }
-                  onEditTable={editTable}
-                />
-              </PreviewTaskEditing>
+              <PreviewHeadingNumbers value={numbers}>
+                <PreviewTaskEditing value={editTask}>
+                  <MarkdownPreviewContent
+                    analysis={currentResult.analysis}
+                    noteId={session?.noteId}
+                    accessAllowed={accessAllowed.current}
+                    codeLineNumbers={codeLineNumbers}
+                    resolveLinkEditor={resolveLink}
+                    resolveImageResize={resize}
+                    onEditImage={editImage}
+                    onNavigateHeading={
+                      onNavigateHeading
+                        ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
+                        : undefined
+                    }
+                    onEditTable={editTable}
+                  />
+                </PreviewTaskEditing>
+              </PreviewHeadingNumbers>
             </MermaidSourceNavigation>
           </PreviewBoundary>
         )

@@ -21,6 +21,7 @@ const appearanceFields = z.object({
   indentSize: z.number().int().min(1).max(8).catch(2),
   indentSpaces: z.boolean().catch(true),
   codeLineNumbers: z.boolean().catch(false),
+  previewHeadingNumbers: z.boolean().catch(false),
   quickNavigation: z.boolean().catch(true),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),

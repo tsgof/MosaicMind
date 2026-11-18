@@ -1,4 +1,4 @@
-param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'selection', 'tasks', 'sort', 'paste')][string]$Scenario = 'chart')
+param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers')][string]$Scenario = 'chart')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp = Get-Date -Format yyyyMMddHHmmss

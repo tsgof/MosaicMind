@@ -1,5 +1,6 @@
 import { PreviewCodeActions, PreviewLinkActions, type ResolveLinkEditor } from './PreviewObjectActions';
 import { MarkdownMetadata } from './MarkdownMetadata';
+import { PreviewHeadingNumber } from './PreviewHeadingNumber';
 import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
@@ -285,7 +286,8 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
           ? { align: properties.align }
           : {}),
       },
-      ['br', 'hr'].includes(node.tagName) ? undefined : children,
+      ['br', 'hr'].includes(node.tagName) ? undefined : id && /^h[1-6]$/u.test(node.tagName) && node.position?.start.offset !== undefined
+        ? <><PreviewHeadingNumber offset={node.position.start.offset} />{children}</> : children,
     );
   }
   const nextCache = new Map<string, ReactNode>();

@@ -59,6 +59,11 @@ try {
       await page.getByRole('cell', { name: 'A01', exact: true }).waitFor();
       check('normal restart shows the saved sorted table', await page.locator('.markdown-preview-body table').last().locator('tbody tr').first().getByRole('cell', { name: 'A01', exact: true }).isVisible());
     }
+    if (expected.includes('末尾原文  \n')) {
+      const { correctHeadingNumbers, readHeadingNumbers } = await import('./markdown-heading-number-fixture.mjs');
+      await page.locator('.preview-heading-number').last().waitFor();
+      check('normal restart preserves heading numbering preference and original Markdown', correctHeadingNumbers(await readHeadingNumbers(page)));
+    }
     await shot('restart-restored');
     check('restart console contains no errors', errors.length === 0);
     fs.writeFileSync(path.join(m.out, 'tables-restart-results.json'), JSON.stringify({ checks, errors }, null, 2));
@@ -151,6 +156,10 @@ try {
   await shot('close-protected');
   await button('放弃修改并重新载入').click(); await button('关闭表格编辑').click();
   if (process.argv[3] === 'chart') await checkNativeTableChart(page, { call, tools, noteId, body, button, check, shot });
+  if (process.argv[3] === 'heading-numbers') {
+    const { checkNativeHeadingNumbers } = await import('./check-markdown-heading-numbers-desktop.mjs');
+    await checkNativeHeadingNumbers(page, { body, button, call, noteId, check, shot });
+  }
   if (process.argv[3] === 'paste') {
     const { checkNativeMarkdownTablePaste } = await import('./check-markdown-table-paste-desktop.mjs');
     await checkNativeMarkdownTablePaste(page, { call, tools, noteId, body, button, check, shot });

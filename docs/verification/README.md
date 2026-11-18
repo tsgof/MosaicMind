@@ -16,6 +16,7 @@
 | Markdown 图片调整与 AI/MCP | [尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |
+| Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
 | 文档左侧快速导航、书签与 AI/MCP | [交互、位置校验、持久化/备份及实测](quick-navigation.md) |
 | Markdown 关闭/性能/内存归因 | [历史摘要](markdown-performance.md)：保留四轮结果 JSON 与旧锚点；完整旧稿按维护记录恢复。Cherry/CM 本轮同机 A/B 见[渲染性能](rendering-performance.md)：100k P95 低于 50ms、1MiB 热打开低于 2000ms；1MiB 多段输入仍明显延迟 |
 | 独立导图功能/交互/导出 | [统一参考](mindmap.md) |

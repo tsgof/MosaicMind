@@ -1,0 +1,6 @@
+.preview-heading-number::before {
+  content: attr(data-heading-number);
+  margin-inline-end: .55em;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}

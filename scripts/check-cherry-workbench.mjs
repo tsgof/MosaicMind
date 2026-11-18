@@ -121,6 +121,8 @@ try {
     await checkMarkdownToc(page, check, screenshot);
   } else if (process.argv.includes('--rich-paste-only')) {
     await checkRichPaste(page, check, screenshot);
+  } else if (process.argv.includes('--heading-numbers-only')) {
+    await (await import('./check-markdown-heading-numbers.mjs')).checkMarkdownHeadingNumbers(page, check, screenshot);
   } else if (process.argv.includes('--table-paste-only')) {
     await (await import('./check-markdown-table-paste.mjs')).checkMarkdownTablePaste(page, check, screenshot);
   } else if (process.argv.includes('--table-sort-only')) {

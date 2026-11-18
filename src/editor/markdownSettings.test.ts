@@ -30,16 +30,17 @@ describe('typed SQLite appearance settings', () => {
     }
     expect(appearanceSchema.parse({ fontSize: 18 }).backdrop.kind).toBe('none');
   });
-  it('defaults old settings to hidden code line numbers and persists changes', async () => {
+  it('defaults old settings to hidden line and heading numbers and persists changes', async () => {
     let stored: unknown = { fontSize: 18 };
     const backend = { get: async <T,>() => stored as T, set: async (_key: string, value: unknown) => { stored = structuredClone(value); } };
     const settings = createMarkdownSettings(async () => backend);
     await settings.getState().load();
-    expect(settings.getState().value).toMatchObject({ fontSize: 18, codeLineNumbers: false });
-    await settings.getState().change({ codeLineNumbers: true });
+    expect(settings.getState().value).toMatchObject({ fontSize: 18, codeLineNumbers: false, previewHeadingNumbers: false });
+    await settings.getState().change({ codeLineNumbers: true, previewHeadingNumbers: true });
     const reopened = createMarkdownSettings(async () => backend);
     await reopened.getState().load();
-    expect(reopened.getState().value.codeLineNumbers).toBe(true);
+    expect(reopened.getState().value).toMatchObject({ codeLineNumbers: true, previewHeadingNumbers: true });
+    expect(appearanceSchema.parse({ previewHeadingNumbers: 1 }).previewHeadingNumbers).toBe(false);
     expect(appearanceSchema.parse({ codeLineNumbers: 'yes' }).codeLineNumbers).toBe(false);
   });
   it('does not allow asynchronous loading to overwrite an already applied setting', async () => {

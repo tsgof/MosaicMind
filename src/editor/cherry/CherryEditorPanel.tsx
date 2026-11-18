@@ -1,9 +1,6 @@
 import { ImageThemeForeground } from '../../theme/ImageThemeForeground';
 import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
-import { VectorPaintInput } from '../../ui/VectorPaintInput';
-import { VectorToggle } from '../../ui/VectorToggle';
-import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { type CSSProperties } from 'react';
@@ -13,6 +10,7 @@ import { focusMarkdownInput } from '../nativeMarkdownInput';
 import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
 import { MarkdownPreview } from '../MarkdownPreview';
 import { MarkdownSelectionToolbar } from './MarkdownSelectionToolbar';
+import { MarkdownEditorSettings } from './MarkdownEditorSettings';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { AppearancePopover } from './AppearancePopover';
 import { MarkdownDisplayModes, MarkdownSplitHandle } from './MarkdownDisplayModes';
@@ -31,7 +29,7 @@ import type { useCherryController } from './useCherryController';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
-const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, resolveImageResize, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
+const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, resolveImageResize, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump }=model;
 return <section ref={panel} className="editor-panel markdown-panel cherry-markdown-panel" data-editor="cherry" aria-label="Markdown 源码编辑器"
     style={{ '--markdown-width': `${displayAppearance.width}px`, '--markdown-font': editorFonts[displayAppearance.font], '--markdown-size': `${displayAppearance.fontSize}px`, '--markdown-split': `${displayAppearance.split}%` } as CSSProperties}
     onMouseDownCapture={event => {
@@ -91,19 +89,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
     {tableOpen !== null && <MarkdownTableEditor store={store} disabled={disabled || mode === 'preview'} preferred={tableOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setTableOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
     {imageOpen !== null && <MarkdownImageEditor store={store} disabled={disabled || mode === 'preview'} preferred={imageOpen} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setImageOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
     {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Alt+F10：打开源码选区浮条，Esc 回正文。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。工具栏“表格”打开可视编辑，支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
-    {settingsOpen && <VectorCopy as="div" className="markdown-settings" role="group" aria-label="Markdown 外观设置">
-      <VectorCopy as="label">输入方式<VectorSelect aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></VectorSelect></VectorCopy>
-      {compatibleInput && <VectorCopy as="span">中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</VectorCopy>}
-      <VectorCopy as="label">字体<VectorSelect aria-label="编辑字体" value={appearance.font} onChange={event => { void settings.getState().change({ font: event.target.value as typeof appearance.font }); }}><option value="mono">等宽</option><option value="sans">无衬线</option><option value="serif">衬线</option></VectorSelect></VectorCopy>
-      <VectorCopy as="label">字号<VectorSelect aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</VectorSelect></VectorCopy>
-      <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</VectorCopy>
-      <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.quickNavigation} onChange={event => { void settings.getState().change({ quickNavigation: event.target.checked }); }} />左侧快速导航</VectorCopy>
-      <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.codeLineNumbers} onChange={event => { void settings.getState().change({ codeLineNumbers: event.target.checked }); }} />代码块行号</VectorCopy>
-      <VectorCopy as="label">编辑宽度<VectorPaintInput aria-label="编辑宽度" type="range" min="480" max="1200" step="10" value={appearance.width} onChange={event => { void settings.getState().change({ width: Number(event.target.value) }); }} />{appearance.width}px</VectorCopy>
-      <VectorCopy as="label">源码比例<VectorPaintInput aria-label="分栏比例" type="range" min="30" max="70" value={appearance.split} onChange={event => { void settings.getState().change({ split: Number(event.target.value) }); }} />{appearance.split}%</VectorCopy>
-      <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.sync} onChange={event => { void settings.getState().change({ sync: event.target.checked }); }} />双向滚动同步（仅分栏）</VectorCopy>
-      <VectorCopy as="span" role="status">{settingsStatus === 'saved' ? '外观已保存' : settingsStatus === 'saving' ? '外观保存中…' : settingsStatus === 'loading' ? '正在读取外观…' : ''}</VectorCopy>
-    </VectorCopy>}
+    {settingsOpen && <MarkdownEditorSettings {...model} />}
     {settingsError && <VectorCopy as="div" className="markdown-setting-error" role="alert">{settingsError}<VectorButton type="button" onClick={() => { void settings.getState().retry(); }}>重试保存外观</VectorButton></VectorCopy>}
     {notice && <VectorCopy as="div" className="markdown-notice" role="status">{notice}<VectorButton type="button" aria-label="关闭编辑提示" onClick={() => setNotice('')}>×</VectorButton></VectorCopy>}
     <div className="markdown-document" data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
@@ -131,7 +117,7 @@ return <section ref={panel} className="editor-panel markdown-panel cherry-markdo
           <MarkdownSelectionToolbar key={compatibleInput ? 'compatible' : 'standard'} {...model} />}
       </div>
       {mode === 'split' && <MarkdownSplitHandle settings={settings} split={displayAppearance.split} composing={() => composing.current || !!view.current?.compositionStarted} />}
-      <div ref={pane} className="markdown-preview-pane" tabIndex={0}><MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} codeLineNumbers={appearance.codeLineNumbers} onEditTable={!disabled && mode !== 'preview' ? openTable : undefined} onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
+      <div ref={pane} className="markdown-preview-pane" tabIndex={0}><MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} codeLineNumbers={appearance.codeLineNumbers} numberHeadings={(mode === 'split' || mode === 'preview') && appearance.previewHeadingNumbers} onEditTable={!disabled && mode !== 'preview' ? openTable : undefined} onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
         resolveImageResize={!disabled && mode === 'split' && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}
         resolveLinkEditor={!disabled && mode === 'split' ? model.resolveLinkEditor : undefined}
         onNavigateMermaid={model.locateMermaidSource}

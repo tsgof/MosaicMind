@@ -23,6 +23,8 @@ GROUPS = [
      'query:固定快照链接查询,set:修改地址,unlink:取消链接并保留标签,status:原任务结果,cancel:原任务取消,retry:原任务重试,copy:复制链接地址,open:系统浏览器打开'),
     ('note.reading_ui', 'src/editor/MarkdownReadingSearch.tsx;src/editor/PreviewObjectActions.tsx;src/editor/cherry/MarkdownDisplayModes.tsx', 'Markdown 本地阅读操作', '当前窗口/活动 Markdown', 2,
      'find:阅读正文高亮与跳转,split_ratio:调整分栏比例,copy_code:复制渲染代码'),
+    ('note.heading_number_ui', 'src/editor/cherry/MarkdownEditorSettings.tsx;src/editor/PreviewHeadingNumber.tsx;src/editor/previewHeadingNumbers.ts', 'Markdown 预览标题编号', '本机工作台外观偏好；不写文档', 2,
+     'set:开启或关闭预览标题编号'),
     ('note.selection_ui', 'src/editor/cherry/MarkdownSelectionToolbar.tsx;src/editor/cherry/markdownSelectionTarget.ts', 'Markdown 选区浮条', '当前窗口/活动源码选区', 2,
      'show:打开浮条与移动焦点'),
     ('note.mermaid_ui', 'src/editor/MermaidViewer.tsx;src/editor/mermaidSourceNavigation.ts', 'Mermaid 本地查看', '当前窗口/活动 Markdown 预览快照', 2,

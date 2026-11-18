@@ -57,6 +57,7 @@ def update_markdown_object_evidence(row, tool, cid):
     local = {
         'note.link_object.copy': ('系统剪贴板写入仅由用户触发', 'UI 复制链接或授权 markdown_links_v1 返回地址', '独立剪贴板写授权和可信确认验收'),
         'note.link_object.open': ('用户明确触发才交给系统浏览器；工具不访问外链', 'UI 激活链接或授权 markdown_links_v1 返回地址', '独立外链操作授权及可信确认验收'),
+        'note.heading_number_ui.set': ('跨文档的本机显示偏好，不随文档读写授权开放', '编辑外观 → 预览标题编号；授权 markdown_toc_query_v1 查询固定标题层级', '单独定义本机视图偏好授权并完成宿主和人工验收'),
         'note.selection_ui.show': ('选区浮条与键盘焦点属于用户当前窗口，不外部控制', '鼠标选中或 Alt+F10；格式写入用授权 markdown_format_v1 和显式 UTF-16 选区', '独立版本视图/焦点控制授权、IME 与窗口隔离验收'),
         'note.mermaid_ui.zoom': ('弹窗缩放和滚动只改变本地窗口状态，不对外开放', 'UI 放大图表；授权 notes_read 读取原文', '版本化视图控制授权与隔离验收'),
         'note.mermaid_ui.locate_source': ('切换模式与移动键盘焦点须由当前窗口用户操作', 'UI 返回 Mermaid 源码；授权 notes_read 读取原文', '版本化视图控制、焦点与 IME 验收'),
@@ -68,6 +69,9 @@ def update_markdown_object_evidence(row, tool, cid):
         reason, fallback, revisit = local
         row.update(command='无外部命令', status='system_limited', confirmation='可信用户主动操作',
             gap=f'{reason}；替代入口：{fallback}；验收人：产品负责人；复查条件：{revisit}。')
+    if cid == 'note.heading_number_ui.set':
+        row.update(tests='scripts/check-markdown-heading-numbers.mjs；scripts/check-markdown-heading-numbers-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-preview-heading-numbers.md；不算 MCP 工具覆盖')
     if cid == 'note.selection_ui.show':
         row.update(tests='scripts/check-markdown-selection-toolbar.mjs；scripts/check-markdown-selection-desktop.mjs',
             hostEvidence='见 docs/verification/markdown-selection-toolbar.md；不算 MCP 工具覆盖')
