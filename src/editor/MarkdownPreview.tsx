@@ -423,7 +423,7 @@ export function MarkdownPreview({
   return (
     <section className="markdown-preview" aria-label="Markdown 预览" aria-busy={!error && updating}>
       <div className="preview-status" role="status">
-        {error ? '预览不可用' : updating ? '正在更新预览…' : '预览已更新'}
+        <span className="preview-state">{error ? '预览不可用' : updating ? '正在更新预览…' : '预览已更新'}</span>
         <span>CommonMark / GFM · 任务状态只读</span>
       </div>
       <details className="preview-limits">

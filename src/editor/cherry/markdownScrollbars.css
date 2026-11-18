@@ -11,7 +11,22 @@
 .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-corner { background: transparent; }
 .cherry-markdown-panel .cm-native-live .markdown-native-input { scrollbar-width: none; }
+.cherry-markdown-panel :is(.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar { width: 2px; height: 2px; }
+.markdown-document[data-reading-enhancement="glass"] :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane)::-webkit-scrollbar-track { margin-block: 12px; }
 @media (forced-colors: active) {
   .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list) { scrollbar-color: auto; }
   .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb { background: ButtonText; }
+}
+
+/* Reuse the preview border as a focus cue without moving its scroll edge. */
+.markdown-panes[data-mode="split"]:has(> .markdown-source :is(.cm-content,.markdown-native-input):focus) > .markdown-preview-pane {
+  border-left-color: var(--focus, var(--accent));
+  box-shadow: inset 1px 0 var(--focus, var(--accent));
+}
+@media (forced-colors: active) {
+  .markdown-panes[data-mode="split"]:has(> .markdown-source :is(.cm-content,.markdown-native-input):focus) > .markdown-preview-pane {
+    border-left-color: Highlight;
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
 }

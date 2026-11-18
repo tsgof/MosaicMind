@@ -17,7 +17,7 @@ export async function checkQuickNavigation(page, check, shot) {
     await button('源码').click(); await setSource(fixture);
     if (inputMode === 'standard') {
       await checkNavigationFeedback(page, check, shot);
-      denseThickness = await rail.locator('[data-quick-id] i').first().evaluate(node => node.getBoundingClientRect().height);
+      denseThickness = await rail.locator('[data-quick-id]:not([aria-current]) i').first().evaluate(node => node.getBoundingClientRect().height);
       denseSpacing = await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height);
     }
     check(`${inputMode}: fixture retains raw CRLF authority`, await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source.includes('\r\n')));
@@ -26,7 +26,7 @@ export async function checkQuickNavigation(page, check, shot) {
       await page.waitForTimeout(350);
       const target = rail.locator('[data-kind="paragraph"]').nth(15);
       const expectedPrefix = (await target.locator('span').textContent()).match(/^段落 \d+：/)[0];
-      check(`${inputMode}/${mode}: bounded clickable group`, await rail.locator('[data-quick-id]').count() <= 48);
+      check(`${inputMode}/${mode}: continuous navigation includes every paragraph without paging`, await rail.locator('[data-quick-id]').count() === 132 && await rail.locator('.quick-navigation-pages').count() === 0);
       await target.scrollIntoViewIfNeeded();
       const before = await page.evaluate(() => { const c = window.editorAcceptance; return { head: c.view().state.selection.main.head, source: c.store.getState().draft.content.source, top: document.querySelector('.markdown-preview-pane').scrollTop }; });
       await target.hover(); const card = page.getByRole('dialog', { name: '段落摘要' }); await card.waitFor();
@@ -92,7 +92,7 @@ export async function checkQuickNavigation(page, check, shot) {
   await button('文档目录').click(); await page.getByRole('navigation', { name: '当前文档目录' }).getByText('正文没有标题。').waitFor();
   check('merged directory truthfully handles a document without headings', true);
   await button('收起文档目录').click();
-  const sparseThickness = await rail.locator('[data-quick-id] i').first().evaluate(node => node.getBoundingClientRect().height);
+  const sparseThickness = await rail.locator('[data-quick-id]:not([aria-current]) i').first().evaluate(node => node.getBoundingClientRect().height);
   check('line thickness decreases with document item count and stays in aesthetic bounds', denseThickness >= 1.25 && denseThickness < sparseThickness && sparseThickness <= 2.75);
   const sparseSpacing = await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height);
   check('spacing grows for sparse documents within 10–22px bounds', denseSpacing >= 10 && sparseSpacing > denseSpacing && sparseSpacing < 22);
@@ -114,13 +114,15 @@ export async function checkQuickNavigation(page, check, shot) {
   await page.evaluate(() => { const view = window.editorAcceptance.view(); view.dispatch({ changes: { from: 0, insert: '新增前言 🧩\n\n' } }); });
   await page.waitForFunction(async () => (await window.editorAcceptance.navigation({ action: 'query' })).bookmarks[0]?.status === 'valid');
   await button('查看书签').click(); await rail.getByRole('button', { name: /^定位书签/ }).click();
+  check('bookmark page has its own header and no directory or rail tools', await rail.locator('.quick-navigation-tools').count() === 0 && await rail.getByRole('navigation', { name: '当前文档书签' }).isVisible() && await button('收起书签').isVisible());
+  await shot('bookmark-page');
   check('bookmark relocates after insertion', await page.evaluate(() => { const view = window.editorAcceptance.view(); return view.state.doc.lineAt(view.state.selection.main.head).text === '末尾书签 🧩。'; }));
   await page.evaluate(() => { const view = window.editorAcceptance.view(), line = view.state.doc.lineAt(view.state.selection.main.head); view.dispatch({ changes: { from: line.from, to: line.to, insert: '' } }); });
   await rail.getByText(/位置已失效/).waitFor();
   check('deleted bookmark target is invalid rather than guessed', await rail.getByRole('button', { name: /^定位书签/ }).isDisabled());
   await shot('invalid-bookmark');
   await rail.getByRole('button', { name: /^删除书签/ }).click(); await rail.getByText('暂无书签').waitFor();
-  await button('查看全部段落').click();
+  await button('收起书签').click();
   await setSource('左侧。\n\n重复。\n\n右侧。\n\n重复。\n\n尾部。');
   await rail.locator('[data-quick-id]').nth(1).hover(); await card.waitFor();
   await card.getByRole('button', { name: '添加书签' }).click(); await card.getByRole('button', { name: '取消书签' }).waitFor();
@@ -129,7 +131,7 @@ export async function checkQuickNavigation(page, check, shot) {
   await button('查看书签').click(); await rail.getByText(/位置已失效/).waitFor();
   check('deleting original duplicate never adopts the remaining identical paragraph', await rail.getByRole('button', { name: /^定位书签/ }).isDisabled());
   await rail.getByRole('button', { name: /^删除书签/ }).click(); await rail.getByText('暂无书签').waitFor();
-  await button('查看全部段落').click();
+  await button('收起书签').click();
   const original = await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
   const editorBody = page.getByRole('textbox', { name: '笔记正文' }); await editorBody.focus(); await editorBody.press('Control+End'); await editorBody.press('End'); await editorBody.press('!');
   await page.evaluate(() => { window.editorAcceptance.view().dom.dataset.navigationInstance = 'retained'; });

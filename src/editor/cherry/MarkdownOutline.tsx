@@ -1,7 +1,7 @@
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { NavigationPanelHeader } from './NavigationPanelHeader';
 import type { OutlineEntry } from '../markdownDerived';
 import './markdownOutline.css';
 
@@ -35,19 +35,7 @@ export function MarkdownOutline({
   }, [active, open]);
   return (
     <aside className="markdown-outline" data-expanded={open} data-embedded={embedded} aria-label="目录面板">
-      <VectorCopy as="div" className="markdown-outline-header">
-        {open && <VectorCopy as="span">目录</VectorCopy>}
-        <VectorButton
-          type="button"
-          aria-label={open ? '收起文档目录' : '展开文档目录'}
-          title={open ? '收起目录' : '展开目录'}
-          aria-expanded={open}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={toggle}
-        >
-          {open !== embedded ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
-        </VectorButton>
-      </VectorCopy>
+      <NavigationPanelHeader title="目录" controlLabel={open ? '收起文档目录' : '展开文档目录'} open={open} embedded={embedded} toggle={toggle} />
       {open && (
         <nav aria-label="当前文档目录" aria-busy={updating}>
           <VectorCopy as="div" ref={list} className="markdown-outline-list">

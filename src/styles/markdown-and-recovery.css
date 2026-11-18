@@ -42,7 +42,11 @@
 
 .preview-status { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted); font-size: 11px; }
 
-.preview-status span { margin-left: auto; }
+.preview-status > :last-child { margin-left: auto; }
+
+/* Keep pending/ready text in the same slot so typing cannot wrap the format
+   label onto another row and shift every preview block. */
+.preview-status .preview-state { flex: 0 0 8em; white-space: nowrap; }
 
 .preview-limits { margin: 7px 0 18px; color: var(--muted); font-size: 11px; }
 

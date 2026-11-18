@@ -32,8 +32,9 @@ export function AdaptiveGlass({ appearance }: { appearance: MarkdownAppearance }
         if (!clip.width || !clip.height) { region.hidden = true; return; }
         let content = target.querySelector<HTMLElement>('.cm-content,.markdown-preview-body') ?? target;
         if (!content.getBoundingClientRect().width) content = target.querySelector<HTMLElement>('.markdown-native-input') ?? target;
-        const rect = content.getBoundingClientRect();
-        const left = Math.max(clip.left, rect.left - 12), right = Math.min(clip.right, rect.right + 12);
+        // Material belongs to the viewport, including its native scroll track.
+        // Reading width only constrains text; it must not detach the scrollbar.
+        const left = clip.left + parseFloat(getComputedStyle(target).paddingLeft), right = clip.right;
         const box = { x: left - bounds.left, y: clip.top - bounds.top, width: right - left, height: clip.height };
         const foreground = rgb(getComputedStyle(content).color, [29, 41, 39]);
         const material = glassMaterial(thumbnail ? sampleRegion(thumbnail, hostBox, box, backdrop, theme) : [], foreground, theme, clarity.current);

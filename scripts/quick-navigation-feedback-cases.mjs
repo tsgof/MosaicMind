@@ -6,7 +6,8 @@ export async function checkNavigationFeedback(page, check, shot) {
   const card = page.getByRole('dialog', { name: '段落摘要' });
   const sample = item => item.locator('i').evaluate(line => {
     const style = getComputedStyle(line), row = line.parentElement.getBoundingClientRect();
-    return { width: line.getBoundingClientRect().width, height: row.height, opacity: Number(style.opacity), color: style.backgroundColor };
+    const rect = line.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, width: rect.width, height: row.height, opacity: Number(style.opacity), color: style.backgroundColor };
   });
   const before = await page.evaluate(() => {
     const c = window.editorAcceptance;
@@ -20,15 +21,16 @@ export async function checkNavigationFeedback(page, check, shot) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme);
     const bars = await page.evaluate(() => ['.cm-scroller', '.quick-navigation-items'].map(selector => {
       const node = document.querySelector(selector);
-      return { gutter: node.offsetWidth - node.clientWidth, overflows: node.scrollHeight > node.clientHeight, width: getComputedStyle(node, '::-webkit-scrollbar').width, arrows: getComputedStyle(node, '::-webkit-scrollbar-button').display };
+      return { expected: selector === '.cm-scroller' ? 7 : 2, gutter: node.offsetWidth - node.clientWidth, stable: getComputedStyle(node).scrollbarGutter === 'stable', overflows: node.scrollHeight > node.clientHeight, width: getComputedStyle(node, '::-webkit-scrollbar').width, arrows: getComputedStyle(node, '::-webkit-scrollbar-button').display };
     }));
-    check(`${theme}: Cherry scrollbar uses 7px when needed without reserving an empty gutter`, bars.every(bar => bar.gutter === (bar.overflows ? 7 : 0) && bar.width === '7px' && bar.arrows === 'none'));
+    check(`${theme}: sidebar scrollbars stay 2px while body scrollbars remain 7px`, bars.every(bar => bar.gutter === (bar.overflows || bar.stable ? bar.expected : 0) && bar.width === `${bar.expected}px` && bar.arrows === 'none'));
     await page.mouse.move(1300, 30); await page.waitForTimeout(250);
     const first = items.nth(2), next = items.nth(3), idle = await sample(first);
     await first.hover(); await card.waitFor(); await page.waitForTimeout(160);
     const highlighted = await sample(first);
     check(`${theme}: hovering visibly strengthens the selected mark`, highlighted.opacity > idle.opacity && highlighted.color !== idle.color);
     check(`${theme}: hovered mark more than doubles its length without moving targets`, highlighted.width > idle.width * 2 && highlighted.width <= 28 && highlighted.height === idle.height);
+    check(`${theme}: mark grows only to the right with its left endpoint fixed`, Math.abs(highlighted.left - idle.left) < .1 && highlighted.right > idle.right + 12);
     check(`${theme}: stretched marks fit inside the rail without horizontal overflow`, await items.evaluateAll(nodes => nodes.every(node => {
       const line = node.querySelector('i').getBoundingClientRect(), box = node.getBoundingClientRect();
       return line.left >= box.left && line.right <= box.right + .1 && node.parentElement.scrollWidth <= node.parentElement.clientWidth;

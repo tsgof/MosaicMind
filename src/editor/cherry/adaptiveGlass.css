@@ -5,12 +5,27 @@
    Size containment gives cqh the available document height, not its content. */
 .cherry-markdown-panel .markdown-document { container-type: size; }
 .cherry-markdown-panel .markdown-editor-layout {
-  margin-block: clamp(12px, 4cqh, 48px) clamp(8px, 2.5cqh, 32px);
+  --markdown-viewport-top: clamp(12px, 4cqh, 48px);
+  --markdown-viewport-bottom: clamp(8px, 2.5cqh, 32px);
+  margin-block: var(--markdown-viewport-top) var(--markdown-viewport-bottom);
 }
 /* Percentages resolve against each grid area, including unequal split panes.
    The user's reading width still limits the centered text inside these gutters. */
 .cherry-markdown-panel :is(.markdown-source, .markdown-preview-pane) {
   margin-inline: clamp(8px, 2%, 32px);
+}
+/* Share one boundary for the scroll track and the visible preview border.
+   Preview spacing is inside that border, never between it and the scroll track. */
+.cherry-markdown-panel .markdown-panes[data-mode="split"] .markdown-source {
+  margin-inline-end: 0;
+}
+.cherry-markdown-panel .markdown-panes[data-mode="split"] .markdown-preview-pane {
+  margin-inline-start: 0;
+  padding-inline-start: clamp(8px, 2%, 32px);
+}
+.cherry-markdown-panel .markdown-panes[data-mode="split"] .cm-native-input:not(.cm-native-live) .markdown-native-input {
+  max-width: none;
+  padding-inline: max(12px, calc((100% - var(--markdown-width, 800px)) / 2 + 12px));
 }
 .markdown-document[data-reading-enhancement="glass"] :is(.markdown-source,.markdown-preview-pane,.cm-editor,.markdown-native-input) { background-color: transparent; }
 /* No transition: a new image/theme must never inherit the preceding material's

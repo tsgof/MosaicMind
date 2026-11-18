@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { glassDesktopContext } from './glass-desktop-context.mjs';
 import { glassPixels, materialCapture } from './glass-pixels.mjs';
+import { captureGlyphs, compareGlyphs, previewForeground } from './glass-glyphs.mjs';
 import { glassClarityCases } from './glass-clarity-cases.mjs';
 const { m, page, browser } = await glassDesktopContext(process.argv[2]), phase = process.argv[3] ?? 'initial';
 const checks = [], errors = [], metrics = [];
@@ -13,7 +14,7 @@ const button = name => page.getByRole('button', { name, exact: true });
 const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click(); };
 const mode = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强' }).selectOption(value); await page.keyboard.press('Escape'); await settle(); };
-const foreground = () => page.locator('.markdown-preview-body').evaluate(n => getComputedStyle(n).color.match(/[\d.]+/g).slice(0, 3).map(Number));
+const foreground = () => previewForeground(page);
 const source = () => page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString());
 try {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -26,7 +27,17 @@ try {
     const text = '# 桌面自适应柔光玻璃 · Sharp\n\n隔离身份与合成文档，原图只在本机处理。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 清晰表格 | 42 |\n\n```ts\nconst sharp = true;\n```\n\n' + Array.from({ length: 80 }, (_, i) => `第 ${i + 1} 段。${'真实 WebView2 阅读和连续滚动。'.repeat(7)}`).join('\n\n');
     await page.locator('.markdown-native-input').fill(text); fs.writeFileSync(path.join(m.out, 'expected-source.md'), text);
     await mode('glass'); await open(); await button('图片').click();
-    const fixture = path.join(m.out, 'authorized-original.png'); fs.copyFileSync('C:/Users/LCX/Downloads/image-1.png', fixture);
+    const fixture = path.join(m.out, 'authorized-original.png');
+    const synthetic = await page.evaluate(() => {
+      const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      for (let y = 0; y < 800; y += 6) for (let x = 0; x < 1200; x += 6) {
+        ctx.fillStyle = x < 600 ? ((x+y)%12 ? '#425051' : '#d1bda8') : ((x+y)%12 ? '#21615c' : '#e1d8ca');
+        ctx.fillRect(x,y,6,6);
+      }
+      return canvas.toDataURL().split(',')[1];
+    });
+    fs.writeFileSync(fixture, Buffer.from(synthetic, 'base64'));
     const picker = new Promise((resolve, reject) => execFile('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/appearance-native-picker.ps1', '-Manifest', path.resolve(process.argv[2]), '-Image', fixture], { windowsHide: true }, (e, stdout, stderr) => e ? reject(Error(stderr || stdout || e.message)) : resolve()));
     void picker.catch(() => {}); await page.getByRole('button', { name: /^(选择|更换)本地图片$/ }).click(); await picker;
     await page.locator('.appearance-image-name').filter({ hasText: 'authorized-original.png' }).waitFor(); await page.keyboard.press('Escape');
@@ -53,10 +64,10 @@ try {
   const bytes = await materialCapture(page, m.out, `desktop-${phase}-material`), pixel = await glassPixels(page, bytes, null, await foreground()); metrics.push(pixel);
   check('actual WebView2 interior material contrasts with actual body foreground >=4.5', pixel.regions.every(r => r.min >= 4.5 && r.count > 0));
   if (phase === 'initial') {
-    await mode('off'); const off = await page.locator('.markdown-document').screenshot(); fs.writeFileSync(path.join(m.out, 'desktop-off.png'), off);
-    await mode('glass'); const on = await page.locator('.markdown-document').screenshot(); fs.writeFileSync(path.join(m.out, 'desktop-on.png'), on);
-    const p = await glassPixels(page, on, off, await foreground()); metrics.push(p);
-    check('WebView2 opaque glyph cores remain exact and material visibly changes', p.cores > 100 && p.changedCore === 0 && p.regions.some(r => r.changed > 10000));
+    await mode('off'); const off = await captureGlyphs(page, m.out, 'desktop-off');
+    await mode('glass'); const on = await captureGlyphs(page, m.out, 'desktop-on');
+    const p = await glassPixels(page, on.visible, off.visible, await foreground()); metrics.push(p);
+    check('WebView2 title and paragraph cores stay sharp while material visibly changes', await compareGlyphs(page, off, on, m.out, 'desktop') && p.regions.some(r => r.changed > 10000));
   }
   const persisted = await page.evaluate(async () => { const rows = await window.__TAURI_INTERNALS__.invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT value_json FROM app_settings WHERE key=$1', values: ['markdown.editor.appearance.v1'] }); return JSON.parse(rows[0].value_json); });
   check('native SQLite restores/persists glass as sole mode with original parameters', persisted.readingEnhancement.mode === 'glass' && persisted.backdrop.name === 'authorized-original.png');

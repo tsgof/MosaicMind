@@ -16,6 +16,12 @@
 
 | 回归规则 | 验证入口 |
 |---|---|
+| 字形采样来自可见标题与正文，柔光不滤文字；分栏焦点仅改变分隔线前景 | `node scripts/check-adaptive-glass.mjs --quick`；`--glyph-negative-control`（字形模糊）及 `--spacing-only --split-focus-negative-control`（移除焦点）必须各命中对应断言 |
+| 标题输入时预览更新状态不得换行推移正文；保持窗格、滚动、玻璃、编辑器与焦点稳定 | `node scripts/check-heading-input.mjs`；`--negative-control` 恢复旧状态宽度后必须失败 |
+| 侧栏36px靠左、细条固定左端只向右延长、图标贴顶部、滑条2px；超高连续滚动能到末段，不移动正文或分页 | `scripts/check-quick-navigation.mjs --rail-layout-only` + 完整导航；`--rail-scroll-negative-control`／`--direction-negative-control` 必须拒绝，保留四模式／双输入及书签验证 |
+| 书签与目录为独立页面，共用退出标题栏；书签页无目录/细条入口，退出返回导航，不抢后续编辑焦点 | `scripts/check-quick-navigation.mjs --rail-layout-only` + 完整导航；`--bookmark-panel-negative-control` 恢复混合入口后必须拒绝 |
+| 收起细条栏用高通透玻璃、展开目录/书签保留实色；覆盖四模式、双输入、主题、窄窗，真实像素验证透图与模糊且不改变正文 | `node scripts/check-adaptive-glass.mjs --navigation-background-only`；负例附加 `--navigation-background-negative-control` 恢复实色或 `--navigation-blur-negative-control` 移除模糊必须失败 |
+| 分栏左侧滑条紧贴实际可见预览边框，不以网格列宽推算代替；双输入、明暗主题、2560×1440与不同比例均须真实滚动，恢复预览外边距必须失败 | `node scripts/check-adaptive-glass.mjs --spacing-only` + `--split-scrollbar-negative-control`；隔离桌面 `scripts/check-split-scrollbar-desktop.mjs <manifest>` |
 | 自动目录合并到左侧短线导航，无需正文标记；须验证无右侧目录、当前项随滚动/选区高亮、折叠与真实跳转；不能用正文 `[toc]` 代替 | `scripts/check-cherry-workbench.mjs --outline-only`（`--outline-negative-control` 必须拒绝）+ `src/editor/cherry/markdownToc.test.tsx` |
 | 文字/背景覆盖无选区、兼容输入、阅读实色、真实系统选图和可见像素变化，不能只验证设置值 | `scripts/check-cherry-workbench.mjs` + `scripts/check-appearance-desktop.mjs`（独立身份/合成数据） |
 | 可视表格校验固定快照，保留未应用修改，共用原文撤销；应用后行列/对齐目标须跟随当前单元格 | `src/editor/cherry/markdownTables.test.tsx` + `scripts/check-cherry-workbench.mjs --tables-only` + `scripts/check-markdown-tables-desktop.mjs`（独立身份） |

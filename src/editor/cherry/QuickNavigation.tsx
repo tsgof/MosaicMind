@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
-import { Bookmark, List, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { Bookmark, List, PanelLeftClose, PanelLeftOpen, MapPin } from 'lucide-react';
 import { useStore } from 'zustand';
 import { navigationHandler, trustedNavigationGrant, type NavigationResult } from '../../application/navigationHandler';
 import type { NavigationEntry } from '../quickNavigation';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 import { useQuickNavigation } from './useQuickNavigation';
 import { MarkdownOutline } from './MarkdownOutline';
+import { NavigationPanelHeader } from './NavigationPanelHeader';
 import './quickNavigation.css';
 
 export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
@@ -15,11 +16,22 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
   const handler = navigationHandler(store);
   const version = useStore(store, s => `${s.session?.sessionId}/${s.session?.localVersion}/${s.session?.baseRevision}`);
   const [result, setResult] = useState<NavigationResult | null>(null), [message, setMessage] = useState('');
-  const [hovered, setHovered] = useState<string | null>(null), [expanded, setExpanded] = useState(false), [onlyBookmarks, setOnlyBookmarks] = useState(false);
-  const [page, setPage] = useState(0), [label, setLabel] = useState(''), [busy, setBusy] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [navigationView, setNavigationView] = useState<'rail' | 'expanded' | 'bookmarks'>('rail');
+  const expanded = navigationView !== 'rail', onlyBookmarks = navigationView === 'bookmarks' && !model.outlineOpen;
+  const [label, setLabel] = useState(''), [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState<unknown>(null);
   const cardId = useId();
   const rail = useRef<HTMLElement>(null), closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), request = useRef(0);
+  const bookmarkToggle = useRef<HTMLButtonElement>(null);
+  const previousView = useRef(navigationView);
+  useLayoutEffect(() => {
+    const leavingBookmarks = previousView.current === 'bookmarks' && navigationView === 'rail';
+    previousView.current = navigationView;
+    if (!leavingBookmarks || model.outlineOpen) return;
+    const trigger = bookmarkToggle.current;
+    (trigger?.getClientRects().length ? trigger : rail.current?.querySelector<HTMLElement>('.quick-navigation-entry'))?.focus({ preventScroll: true });
+  }, [navigationView, model.outlineOpen]);
   const floating = useFloating({ open: hovered !== null, placement: 'right-start', middleware: [offset(6), flip(), shift({ padding: 8 })], whileElementsMounted: autoUpdate });
   const refresh = useCallback(() => {
     const id = ++request.current;
@@ -27,7 +39,7 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
   }, [handler, store]);
   useEffect(() => { refresh(); return handler.subscribe(refresh); }, [handler, refresh, version, entries]);
   useEffect(() => { setHovered(null); setRetry(null); setMessage(''); }, [version]);
-  useEffect(() => { setHovered(null); }, [model.outlineOpen]);
+  useEffect(() => { setHovered(null); if (model.outlineOpen) setNavigationView('rail'); }, [model.outlineOpen]);
   useEffect(() => () => { clearTimeout(closing.current); request.current++; }, []);
   const keep = () => clearTimeout(closing.current);
   const closeLater = () => { keep(); closing.current = setTimeout(() => setHovered(null), 200); };
@@ -39,7 +51,9 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
     setBusy(true); setMessage('');
     try {
       const value = await handler.run(input, () => trustedNavigationGrant(store));
-      setMessage(value.error?.message ?? (value.state === 'located' ? '已定位' : '书签已保存'));
+      setMessage(value.error ? '' : value.state === 'located' ? '已定位' : '书签已保存');
+      if (value.error) model.setNotice(value.error.message);
+      if (value.state === 'unknown') setNavigationView(view => view === 'rail' ? 'expanded' : view);
       setRetry(value.state === 'unknown' ? input : null);
       if (value.state === 'committed') refresh();
     } finally { setBusy(false); }
@@ -52,39 +66,45 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
     keep(); floating.refs.setReference(element); setHovered(entry.id);
     setLabel(bookmarks.find(b => b.entryId === entry.id)?.bookmark.label ?? entry.text.slice(0, 100));
   };
-  const visible = entries.slice(page * 48, page * 48 + 48);
-  const hoveredIndex = visible.findIndex(entry => entry.id === hovered);
+  const hoveredIndex = entries.findIndex(entry => entry.id === hovered);
   const thickness = Math.max(1.25, Math.min(2.75, 3 - Math.log2(Math.max(1, entries.length)) * .25));
   const spacing = Math.max(10, Math.min(22, 22 - Math.log2(Math.max(1, entries.length)) * 1.75));
   const headingActive = headings.filter(entry => active !== null && entry.start <= Number(active)).at(-1)?.key ?? null;
   useEffect(() => {
-    if (!active || onlyBookmarks) return;
-    const index = entries.findIndex(e => e.id === active);
-    if (index >= 0) setPage(Math.floor(index / 48));
-  }, [active, entries, onlyBookmarks]);
-  useEffect(() => {
+    if (onlyBookmarks || model.outlineOpen) return;
     const current = rail.current?.querySelector<HTMLElement>('[aria-current="location"]');
     if (!current) return;
     const list = current.parentElement!;
-    if (current.offsetTop < list.scrollTop || current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = current.offsetTop - list.offsetTop;
-  }, [active, page]);
+    const item = current.getBoundingClientRect(), viewport = list.getBoundingClientRect();
+    if (item.top < viewport.top) list.scrollTop += item.top - viewport.top;
+    else if (item.bottom > viewport.bottom) list.scrollTop += item.bottom - viewport.bottom;
+  }, [active, expanded, onlyBookmarks, model.outlineOpen]);
   const mutation = () => ({ operationId: crypto.randomUUID(), snapshot: result!.snapshot });
+  const closeBookmarks = () => setNavigationView('rail');
   const escape = (event: React.KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
     if (event.currentTarget.closest('.quick-navigation-card')) (floating.refs.domReference.current as HTMLElement | null)?.focus({ preventScroll: true });
-    setHovered(null); setExpanded(false); model.setOutlineOpen(false); } };
+    setHovered(null); if (onlyBookmarks) closeBookmarks(); else setNavigationView('rail'); model.setOutlineOpen(false); } };
   if (!model.appearance.quickNavigation && !model.outlineOpen) return null;
-  return <nav ref={rail} className="quick-navigation" aria-label="文档左侧快速导航" data-expanded={expanded || model.outlineOpen}
+  return <nav ref={rail} className="quick-navigation" aria-label="文档左侧快速导航" data-expanded={expanded || model.outlineOpen} data-outline={model.outlineOpen} data-page={model.outlineOpen || onlyBookmarks}
     style={{ '--quick-line-thickness': `${thickness}px`, '--quick-row-height': `${spacing}px` } as CSSProperties} onKeyDown={escape}>
-    <button className="quick-navigation-entry" aria-label="展开快速导航" aria-expanded={expanded || model.outlineOpen} onClick={() => { setExpanded(!(expanded || model.outlineOpen)); model.setOutlineOpen(false); }}><List size={18} /></button>
-    {!model.outlineOpen && <button className="quick-navigation-outline-toggle" aria-label="展开文档目录" aria-expanded={false} onClick={() => { model.setOutlineOpen(true); setHovered(null); }}><List size={16} /></button>}
-    <button aria-label={onlyBookmarks ? '查看全部段落' : '查看书签'} aria-pressed={onlyBookmarks} onClick={() => { setOnlyBookmarks(v => !v); model.setOutlineOpen(false); setExpanded(true); setHovered(null); setPage(0); }}><Bookmark size={16} /></button>
-    {model.outlineOpen ? <MarkdownOutline embedded open entries={headings} active={headingActive} updating={!valid} toggle={() => { model.setOutlineOpen(false); setExpanded(false); }}
-      jump={entry => { setHovered(null); locate(String(entry.start)); }} /> : <div className="quick-navigation-items" onMouseEnter={keep} onMouseLeave={closeLater} onBlur={closeLater}>
-      {onlyBookmarks ? bookmarks.map(({ bookmark, entryId }) => <div className="quick-bookmark-row" key={bookmark.id}>
+    {!model.outlineOpen && !onlyBookmarks && <div className="quick-navigation-tools">
+    <button className="quick-navigation-entry" aria-label="展开快速导航" title={expanded ? '收起快速导航' : '展开快速导航'} aria-expanded={expanded} onClick={() => { setNavigationView(expanded ? 'rail' : 'expanded'); }}>{expanded ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}</button>
+    <button className="quick-navigation-outline-toggle" aria-label="展开文档目录" title="文档目录" aria-expanded={false} onClick={() => { model.setOutlineOpen(true); setHovered(null); }}><List size={16} /></button>
+    <button ref={bookmarkToggle} aria-label="查看书签" title="查看书签" onClick={() => { setNavigationView('bookmarks'); model.setOutlineOpen(false); setHovered(null); }}><Bookmark size={16} /></button>
+    </div>}
+    {model.outlineOpen ? <MarkdownOutline embedded open entries={headings} active={headingActive} updating={!valid} toggle={() => { model.setOutlineOpen(false); setNavigationView('rail'); }}
+      jump={entry => { setHovered(null); locate(String(entry.start)); }} /> : onlyBookmarks ? <aside className="markdown-outline quick-bookmarks" data-expanded="true" data-embedded="true" aria-label="书签面板">
+      <NavigationPanelHeader title="书签" controlLabel="收起书签" open embedded toggle={closeBookmarks} />
+      <nav aria-label="当前文档书签" aria-busy={!valid}><div className="quick-navigation-items quick-bookmarks-list">
+      {bookmarks.map(({ bookmark, entryId }) => <div className="quick-bookmark-row" key={bookmark.id}>
         <button disabled={!valid || !entryId} aria-label={`定位书签：${bookmark.label}`} onClick={() => entryId && locate(entryId)}><Bookmark size={14} /><span>{bookmark.label || '书签'}{!entryId && ' · 位置已失效/需重新定位'}</span></button>
         {!entryId && <button disabled={!valid || !active || busy} onClick={() => void operate({ action: 'update', ...mutation(), id: bookmark.id, expectedVersion: bookmark.version, label: bookmark.label, entryId: active! })}>绑定当前段落</button>}
         <button disabled={!valid || busy} aria-label={`删除书签：${bookmark.label}`} onClick={() => void operate({ action: 'delete', ...mutation(), id: bookmark.id, expectedVersion: bookmark.version })}>删除</button>
-      </div>) : visible.map((entry, index) => <button key={entry.id} data-quick-id={entry.id} data-kind={entry.type} data-preview={hovered === entry.id}
+      </div>)}
+      {!bookmarks.length && <p role="status">暂无书签</p>}
+      </div></nav>
+    </aside> : <div className="quick-navigation-items" onScroll={() => setHovered(null)} onMouseEnter={keep} onMouseLeave={closeLater} onBlur={closeLater}>
+      {entries.map((entry, index) => <button key={entry.id} data-quick-id={entry.id} data-kind={entry.type} data-preview={hovered === entry.id}
         style={{ '--quick-proximity': hoveredIndex < 0 ? 0 : Math.max(0, 1 - Math.abs(index - hoveredIndex) / 4),
           '--quick-stretch': hoveredIndex < 0 ? 1 : [26 / 12, 22 / 12, 18 / 12, 15 / 12][Math.abs(index - hoveredIndex)] ?? 1 } as CSSProperties}
         aria-haspopup="dialog" aria-expanded={hovered === entry.id} aria-controls={hovered === entry.id ? cardId : undefined}
@@ -93,13 +113,7 @@ export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
         onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); floating.refs.floating.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }); } }}>
         <i aria-hidden="true" />{bookmarks.some(b => b.entryId === entry.id) && <Bookmark size={12} aria-label="已加书签" />}<span>{entry.text}</span>
       </button>)}
-      {onlyBookmarks && !bookmarks.length && <p>暂无书签</p>}
-      {!onlyBookmarks && !entries.length && <p>没有可导航的标题或段落</p>}
-    </div>}
-    {!model.outlineOpen && !onlyBookmarks && entries.length > 48 && <div className="quick-navigation-pages">
-      <button aria-label="上一组段落" disabled={page === 0} onClick={() => { setPage(p => p - 1); setHovered(null); }}><ChevronLeft size={14} /></button>
-      <span>{page + 1}/{Math.ceil(entries.length / 48)}</span>
-      <button aria-label="下一组段落" disabled={(page + 1) * 48 >= entries.length} onClick={() => { setPage(p => p + 1); setHovered(null); }}><ChevronRight size={14} /></button>
+      {!entries.length && <p>没有可导航的标题或段落</p>}
     </div>}
     {(!valid || message) && <p className="quick-navigation-status" role="status">{message || '导航更新中'}</p>}
     {retry !== null && <button disabled={busy} onClick={() => void operate(retry)}>重试原书签操作</button>}

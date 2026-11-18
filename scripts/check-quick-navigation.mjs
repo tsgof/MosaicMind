@@ -7,14 +7,15 @@ import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { checkQuickNavigation } from './quick-navigation-browser-cases.mjs';
+import { checkNavigationRail } from './quick-navigation-rail-cases.mjs';
 const out = path.resolve('docs/audit/quick-navigation-' + Date.now());
 fs.mkdirSync(out, { recursive: true });
-const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES;
+const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules';
 const require = createRequire(runtime ? path.resolve(runtime, '__navigation__.cjs') : import.meta.url);
 const { chromium } = require('playwright');
 fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry('第一段。\r\n\r\n第二段。'));
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="zh"><meta charset="UTF-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
-const server = await createServer({ optimizeDeps: { include: ['@floating-ui/react'], entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19881, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+const server = await createServer({ optimizeDeps: { include: ['@floating-ui/react'], entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
 const executable = process.env.MOSAICMIND_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const profile = path.join(out, 'browser-profile');
@@ -41,21 +42,26 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text() + " " + message.location().url); });
   const negative = process.argv.includes('--locate-negative-control') ? ['useQuickNavigation.ts', 'const side =', 'return true; const side =']
-    : process.argv.includes('--validation-negative-control') ? ['../quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;'] : null;
+    : process.argv.includes('--validation-negative-control') ? ['../quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;']
+    : process.argv.includes('--bookmark-panel-negative-control') ? ['QuickNavigation.tsx', '!model.outlineOpen && !onlyBookmarks', '!model.outlineOpen'] : null;
   if (negative) await page.route('**/src/editor/**/' + path.basename(negative[0]), async route => {
     const response = await route.fetch(), original = await response.text();
     assert.ok(original.includes(negative[1]), 'negative control intercepts production logic');
     await route.fulfill({ response, body: original.replace(negative[1], negative[2]) });
   });
   await page.setViewportSize({ width: 1360, height: 920 });
-  await page.goto('http://127.0.0.1:19881/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/` + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
   if (process.argv.includes('--spacing-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button { min-height: 14px !important; }' });
   if (process.argv.includes('--feedback-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { opacity: .55 !important; background: var(--muted) !important; }' });
   if (process.argv.includes('--stretch-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { transform: none !important; }' });
+  if (process.argv.includes('--direction-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { transform-origin: center !important; }' });
   if (process.argv.includes('--scrollbar-negative-control')) await page.addStyleTag({ content: '.cherry-markdown-panel .cm-scroller::-webkit-scrollbar { width: 18px !important; }' });
   if (process.argv.includes('--neighbor-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button:not([data-preview="true"]) i { transform: none !important; }' });
-  await checkQuickNavigation(page, (name, value) => { assert.ok(value, name); checks.push(name); }, name => page.screenshot({ path: path.join(out, name + '.png') }));
+  const check = (name, value) => { assert.ok(value, name); checks.push(name); };
+  const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
+  const feedbackControl = ['--direction-negative-control', '--feedback-negative-control'].some(flag => process.argv.includes(flag));
+  await (process.argv.includes('--rail-layout-only') && !feedbackControl ? checkNavigationRail : checkQuickNavigation)(page, check, shot);
   assert.deepEqual(errors, []);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
   console.log(`${checks.length} browser checks passed; ${out}`);

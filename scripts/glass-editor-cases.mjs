@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { glassPixels, materialCapture } from './glass-pixels.mjs';
+import { captureGlyphs, compareGlyphs, previewForeground } from './glass-glyphs.mjs';
 import { checkGlassMapping } from './glass-mapping-pixels.mjs';
 
 export async function checkAdaptiveGlass(page, check, out, { negative = false, quick = false } = {}) {
@@ -13,7 +14,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   const upload = async (name, buffer) => { await open(); await button('图片').click(); await page.getByLabel('上传背景图片', { exact: true }).setInputFiles({ name: name + '.png', mimeType: 'image/png', buffer });
     await page.locator('.appearance-image-name').filter({ hasText: name + '.png' }).waitFor(); await page.keyboard.press('Escape'); await waitMaterial(); };
   const metrics = [];
-  const actualForeground = () => page.locator('.markdown-preview-body').evaluate(n => getComputedStyle(n).color.match(/[\d.]+/g).slice(0, 3).map(Number));
+  const actualForeground = () => previewForeground(page);
   await button('源码').click(); await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
   const source = '# 自适应柔光玻璃 · Sharp 清晰\n\n这是合成文档，用于核对正文、标题、表格和代码，背景材质只在正文列绘制。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 玻璃 | 42 |\n\n```ts\nconst sharp = true;\n```\n\n' + Array.from({ length: 90 }, (_, i) => `第 ${i + 1} 段：正文不进入滤镜。${'连续滚动和长段落。'.repeat(8)}`).join('\n\n');
   await page.locator('.markdown-native-input').fill(source);
@@ -41,10 +42,19 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   const initialMetrics = await glassPixels(page, initial, null, await actualForeground()); metrics.push({ name: 'split', ...initialMetrics });
   fs.writeFileSync(path.join(out, 'pixels.json'), JSON.stringify(metrics, null, 2));
   check('actual split background material reaches 4.5 contrast in reading column', initialMetrics.regions.every(r => r.count > 0 && r.min >= 4.5));
-  const on = await shot('split-on'); await mode('off'); const off = await shot('split-off'); await mode('glass');
-  const pixel = await glassPixels(page, on, off, await actualForeground()); metrics.push({ name: 'foreground', ...pixel });
+  await page.locator('.markdown-preview-pane').evaluate(n => n.blur());
+  const damage = process.argv.includes('--glyph-negative-control') ? await page.addStyleTag({
+    content: '.markdown-preview-body > h1:first-child,.markdown-preview-body > h1:first-child + p{filter:blur(1.25px)!important}',
+  }) : null;
+  const on = await captureGlyphs(page, out, 'split-on');
+  await damage?.evaluate(n => n.remove());
+  await mode('off');
+  const off = await captureGlyphs(page, out, 'split-off');
+  const offMaterial = await materialCapture(page, out, 'split-off-material');
+  await mode('glass'); await waitMaterial();
+  const pixel = await glassPixels(page, initial, offMaterial, await actualForeground()); metrics.push({ name: 'foreground', ...pixel });
   fs.writeFileSync(path.join(out, 'pixels.json'), JSON.stringify(metrics, null, 2));
-  check('opaque glyph cores stay sharp and unchanged', pixel.cores > 100 && pixel.changedCore === 0);
+  check('visible title and paragraph glyph cores stay sharp', await compareGlyphs(page, off, on, out, 'split'));
   check('outside column margins remain clear', pixel.outside > 1000 && pixel.outsideChanged === 0);
   check('glass produces a visible material change', pixel.regions.some(r => r.changed > 1000));
   for (const input of ['standard', 'compatible']) {
@@ -112,9 +122,15 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
       check(`${fit}/${position}: local samples match the actual CSS background image coordinates`, mapping.every(m => m.maximumMeanChannelError < 5));
     }
   }
+  let originalMaterial;
   for (const width of [480, 1200]) {
     await button('编辑外观').click(); const slider = page.getByRole('slider', { name: '编辑宽度', exact: true }); await slider.focus(); await slider.press(width === 480 ? 'Home' : 'End'); await button('编辑外观').click(); await settle();
-    check(`${width}px reading width is reflected by actual material`, await page.locator('.markdown-adaptive-glass > [data-region="preview"]').evaluate((n, width) => n.getBoundingClientRect().width <= width + 25 && n.getBoundingClientRect().width > 100, width));
+    const geometry = await page.locator('.markdown-document').evaluate(n => ({
+      column: n.querySelector('.markdown-preview-body').getBoundingClientRect().width,
+      material: n.querySelector('[data-region="preview"]').getBoundingClientRect().toJSON(),
+    }));
+    originalMaterial ??= geometry.material;
+    check(`${width}px reading width constrains text without moving viewport material`, Math.abs(geometry.column - width) < 2 && JSON.stringify(geometry.material) === JSON.stringify(originalMaterial));
   }
   await page.setViewportSize({ width: 560, height: 700 }); await open();
   check('narrow settings keep keyboard-accessible selection in bounds', await page.getByRole('combobox', { name: '阅读增强' }).evaluate(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
