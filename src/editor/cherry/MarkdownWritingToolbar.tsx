@@ -1,0 +1,148 @@
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { ArrowLeft, Bold, ChartNoAxesColumn, FileSearch, Heading, ImagePlus, Italic, Link2, List, Plus, Table2, Type, Workflow } from 'lucide-react';
+import { VectorButton } from '../../ui/VectorButton';
+import { analyzeMarkdown } from '../../services/markdownPipeline';
+import { queryMarkdownTables } from '../markdownTables';
+import type { CherryEditorPanelModel } from './CherryEditorPanel';
+import { WritingDiagramPreview } from './WritingDiagramPreview';
+import { WritingMenu } from './WritingMenu';
+import { prepareWritingLink } from './writingLink';
+import { bold, italic, headings, lists, newTable, textFormats, insertFormats, diagramGroups, canApplyWritingFormat, type WritingEntry, type WritingFormat } from './writingFormats';
+import './markdownWritingToolbar.css';
+
+const names = { heading: '标题', list: '列表', table: '表格', diagram: '图示', insert: '插入', text: '文字与段落', link: '链接' };
+type Menu = keyof typeof names;
+const icons = { heading: Heading, list: List, table: Table2, diagram: Workflow, insert: Plus, text: Type, link: Link2 };
+type ObjectKind = 'table' | 'diagram' | 'chart';
+
+export type WritingToolbarHandle = { openEntry(entry: WritingEntry): void };
+
+export function MarkdownWritingToolbar({ model, resources, openChart, ref }: {
+  ref: Ref<WritingToolbarHandle>;
+  model: CherryEditorPanelModel; resources(): void; openChart(offset: number, version: number): void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<Menu | null>(null);
+  const [objects, setObjects] = useState<{ kind: ObjectKind; choices: { label: string; invoke(): void }[] }>();
+  const returnTo = useRef<ObjectKind | null>(null);
+  useLayoutEffect(() => {
+    if (objects || !returnTo.current) return;
+    root.current?.querySelector<HTMLButtonElement>(`[data-writing-object-entry="${returnTo.current}"]`)?.focus();
+    returnTo.current = null;
+  }, [objects]);
+  const [search, setSearch] = useState('');
+  const groups = diagramGroups.map(group => ({ ...group, entries: group.entries.filter(item => (group.label + item.label).includes(search.trim())) }));
+  const [link, setLink] = useState<ReturnType<typeof prepareWritingLink>>();
+  const [address, setAddress] = useState(''), [error, setError] = useState('');
+  const { view, composing, canEdit, store, run, setNotice } = model;
+  const blocked = () => !canEdit.current || !view.current || view.current.state.readOnly || composing.current || view.current.compositionStarted ||
+    store.getState().closing || !!store.getState().session?.composing || !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]');
+  const close = () => { returnTo.current = null; setOpen(null); setObjects(undefined); setLink(undefined); setSearch(''); };
+  const invoke = (action: () => void) => { if (!blocked()) { close(); action(); } };
+  const format = ({ action }: WritingFormat) => {
+    const instance = view.current;
+    if (instance && canApplyWritingFormat(instance.state)) run(action);
+    else setNotice('写作栏仅操作单一选区，代码和 HTML 范围请使用源码。');
+  };
+  const actions = (items: WritingFormat[]) => items.map(item => <VectorButton key={item.id} type="button" onClick={() => invoke(() => format(item))}>{item.label}</VectorButton>);
+  const pick = (kind: ObjectKind) => {
+    const session = store.getState().session, content = session?.draft.content;
+    if (blocked() || !session || content?.format !== 'markdown') return;
+    const { source } = content, version = session.localVersion;
+    const fixed = (callback: () => void) => () => {
+      if (store.getState().session !== session || session.localVersion !== version || session.draft.content !== content) {
+        setNotice('对象清单已过期，请重新打开后选择。'); return;
+      }
+      callback();
+    };
+    try {
+      const choices = kind !== 'diagram' ? queryMarkdownTables(source).map(table => ({
+        label: `第 ${table.line} 行 · ${table.rows[0]?.join(' / ').slice(0, 60) || '无表头'}`,
+        invoke: fixed(() => kind === 'chart' ? openChart(table.from, version) : model.openTable(table.from, version)),
+      })) : analyzeMarkdown(source, 'references').ast.children.flatMap(node => {
+        if (node.type !== 'code' || node.lang?.toLowerCase() !== 'mermaid' || !node.position) return [];
+        const { line, column } = node.position.start;
+        return [{ label: `第 ${line} 行 · 查看源码 · ${node.value.split('\n')[0]?.slice(0, 45) ?? ''}`,
+          invoke: fixed(() => model.locateMermaidSource({ line, column })) }];
+      });
+      setObjects({ kind, choices });
+    } catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); }
+  };
+  const picker = () => <>
+    <VectorButton type="button" ref={focusWhenMounted} onClick={back}><ArrowLeft size={14} aria-hidden="true" />返回</VectorButton>
+    <p className="writing-group-label">{objects?.kind === 'chart' ? '选择制图数据来源' : objects?.kind === 'diagram' ? '文中图示' : '文中表格'}</p>
+    {objects?.choices.length ? objects.choices.map(item => <VectorButton type="button" key={item.label} onClick={() => invoke(item.invoke)}>{item.label}</VectorButton>) :
+      <p>{objects?.kind === 'diagram' ? '没有可定位的顶层 Mermaid 图示。' : '没有可编辑的顶层 GFM 表格。'}</p>}
+  </>;
+  function back() {
+    returnTo.current = objects?.kind ?? null;
+    setObjects(undefined);
+  }
+  const show = (key: Menu) => {
+    if (blocked()) return false;
+    close();
+    if (key === 'link') {
+      try { const next = prepareWritingLink(model); setLink(next); setAddress(next.address); setError(''); }
+      catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); return false; }
+    }
+    setOpen(key);
+    return true;
+  };
+  useImperativeHandle(ref, () => ({ openEntry(entry) {
+    if (blocked()) return;
+    if (entry === 'resources') { invoke(resources); return; }
+    const key = entry === 'chart' ? 'diagram' : entry;
+    if (!show(key)) return;
+    root.current?.querySelector<HTMLButtonElement>(`[data-writing-trigger="${names[key]}"]`)?.focus({ preventScroll: true });
+    if (entry !== 'link') pick(entry);
+  } }));
+  const menu = (key: Menu, children: React.ReactNode) => <WritingMenu label={names[key]} icon={icons[key]} maxHeight={key === 'diagram' ? 500 : undefined} open={open === key}
+    toggle={() => { if (blocked()) return false; if (open !== key) return show(key); close(); return true; }} close={() => { if (open === key) close(); }} back={objects ? back : key === 'link' && link ? () => { close(); link.focus(); } : undefined}>{children}</WritingMenu>;
+  const icon = (item: WritingFormat, children: React.ReactNode) => <span className="writing-icon-action">
+    <VectorButton type="button" aria-label={item.label} onMouseDown={event => event.preventDefault()} onClick={() => invoke(() => format(item))}>{children}</VectorButton>
+    <span className="writing-icon-hint" aria-hidden="true">{item.label}</span>
+  </span>;
+  if (model.disabled || model.mode === 'preview') return null;
+  return <div ref={root} className="markdown-writing-tools" role="group" aria-label="Markdown 写作工具">
+    <div className="writing-tool-group">
+      {menu('heading', actions(headings))}
+      {menu('list', actions(lists))}
+    </div>
+    <div className="writing-tool-group">
+      {icon(bold, <Bold size={15} aria-hidden="true" />)}{icon(italic, <Italic size={15} aria-hidden="true" />)}
+      {menu('link', link && <form className="markdown-writing-link" onSubmit={event => {
+        event.preventDefault(); event.stopPropagation();
+        if (blocked()) return;
+        try { link.apply(address); close(); link.focus(); }
+        catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+      }}>
+        <label>链接地址<input ref={focusWhenMounted} value={address} maxLength={4096} onChange={event => { setAddress(event.target.value); setError(''); }} /></label>
+        <div><VectorButton type="submit"><Link2 size={14} aria-hidden="true" />{link.label}</VectorButton>
+          <VectorButton type="button" onClick={() => { close(); link.focus(); }}>取消</VectorButton></div>
+        {error && <p role="alert">{error}</p>}
+      </form>)}
+    </div>
+    <div className="writing-tool-group writing-tool-objects">
+      {menu('table', objects?.kind === 'table' ? picker() : <>{actions([newTable])}<VectorButton type="button" data-writing-object-entry="table" onClick={() => pick('table')}><FileSearch size={14} aria-hidden="true" />文中表格…</VectorButton></>)}
+      {menu('diagram', objects ? picker() : <>
+        <div className="writing-diagram-actions">
+          <VectorButton type="button" data-writing-object-entry="diagram" onClick={() => pick('diagram')}><FileSearch size={14} aria-hidden="true" />文中图示…</VectorButton>
+          <VectorButton type="button" data-writing-object-entry="chart" onClick={() => pick('chart')}><ChartNoAxesColumn size={14} aria-hidden="true" />选择来源表格制图…</VectorButton>
+        </div>
+        <label className="writing-diagram-search">搜索图型<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        {search.trim() && !groups.some(group => group.entries.length) && <p role="status">没有匹配的图型</p>}
+        {groups.map(group => group.entries.length > 0 && <div className="writing-diagram-group" key={group.label} role="group" aria-label={group.label}>
+          <p className="writing-group-label" aria-hidden="true">{group.label}</p>
+          <div className="writing-diagram-grid">
+            {group.entries.map(item => <VectorButton key={item.id} type="button" className="writing-diagram-template" onClick={() => invoke(() => format(item))}>
+              <WritingDiagramPreview type={item.action.diagram} />{item.label}
+            </VectorButton>)}
+          </div>
+        </div>)}
+      </>)}
+      {menu('insert', <><VectorButton type="button" onClick={() => invoke(resources)}><ImagePlus size={14} aria-hidden="true" />图片或附件…</VectorButton>{actions(insertFormats)}</>)}
+      {menu('text', <>{actions(textFormats)}<VectorButton type="button" onClick={() => invoke(() => model.openImage())}>图片调整</VectorButton></>)}
+    </div>
+  </div>;
+}
+function focusWhenMounted(node: HTMLElement | null) { node?.focus({ preventScroll: true }); }

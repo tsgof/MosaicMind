@@ -1,4 +1,4 @@
-﻿import { parser } from '@lezer/markdown';
+import { parser } from '@lezer/markdown';
 import type { Link, Nodes } from 'mdast';
 import { z } from 'zod';
 import { externalMarkdownUrl } from '../services/markdownLinks';
@@ -90,6 +90,10 @@ function linkShape(node: Nodes, change?: { from: number; url: string | null }): 
   if (selected && !change.url) return children;
   return [{ ...props, children, ...(selected ? { url: change.url } : {}) }];
 }
+function markdownDestination(url: string) {
+  return `<${url.replaceAll('&', '&amp;').replaceAll('<', '%3C').replaceAll('>', '%3E')}>`;
+}
+
 export function planMarkdownLink(input: z.infer<typeof linkPlanSchema>): SourcePatch[] {
   const { source, linkFrom, action } = linkPlanSchema.parse(input);
   const tree = parse(source);
@@ -101,7 +105,7 @@ export function planMarkdownLink(input: z.infer<typeof linkPlanSchema>): SourceP
   const from = url ? target.urlFrom : target.from,
     to = url ? target.urlTo : target.to;
   const insert = url
-    ? `<${url.replaceAll('&', '&amp;').replaceAll('<', '%3C').replaceAll('>', '%3E')}>`
+    ? markdownDestination(url)
     : source.slice(from + 1, target.labelTo);
   const patch = { from, to, expected: source.slice(from, to), insert };
   validateSourcePatches(source, [patch]);
@@ -110,4 +114,29 @@ export function planMarkdownLink(input: z.infer<typeof linkPlanSchema>): SourceP
     throw new Error('当前链接语法不能安全调整，请使用源码。');
   }
   return [patch];
+}
+
+/** Confirmed link insertion uses a local source patch, never the v1 example-link command. */
+export function planMarkdownLinkInsertion(source: string, from: number, to: number, address: string): SourcePatch[] {
+  const url = externalMarkdownUrl(address.trim());
+  if (!url || url.length > 4096) throw new Error('请输入有效的 HTTP/HTTPS 链接地址。');
+  const text = source.slice(from, to);
+  if (from !== to && (!text.trim() || /[\r\n]/u.test(text))) throw new Error('请选择同一行内的链接文字。');
+  const insert = `[${text || '链接文字'}](${markdownDestination(url)})`;
+  const patches = [{ from, to, expected: text, insert }];
+  validateSourcePatches(source, patches);
+  const original = parse(source);
+  const intersectsLink = (node: Nodes): boolean => {
+    if (node.type === 'link' || node.type === 'linkReference') {
+      const start = node.position?.start.offset, end = node.position?.end.offset;
+      if (start !== undefined && end !== undefined && (from === to ? start < from && from < end : start < to && from < end)) return true;
+    }
+    return 'children' in node && node.children.some(intersectsLink);
+  };
+  if (intersectsLink(original)) throw new Error('不能在已有链接内插入链接，请修改原链接或编辑源码。');
+  const updated = parse(source.slice(0, from) + insert + source.slice(to));
+  const target = linkNodes(updated).find(node => node.position?.start.offset === from && node.position?.end.offset === from + insert.length);
+  if (!target || target.url !== url || (text && JSON.stringify(linkShape(original)) !== JSON.stringify(linkShape(updated, { from, url: null }))))
+    throw new Error('此处无法无损插入链接，请换一个选区或编辑源码。');
+  return patches;
 }

@@ -1,11 +1,12 @@
-export function cherryWorkbenchEntry(fixture, { app = false, title = false } = {}) {
-const context = title ? ' context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}' : '';
+export function cherryWorkbenchEntry(fixture, { app = false, title = false, writing = false } = {}) {
+const context = writing ? ' context={<div className="document-context"><span title={store.getState().draft.title}>{store.getState().draft.title}</span></div>} writingPrototype={prototype}' : title ? ' context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}' : '';
 const editor = app ? '<App store={store}/>' : `<CherryMarkdownHost store={store} settings={settings} disabled={disabled}${context}/>`;
 const entry = `import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {EditorView} from '@codemirror/view';
 import {EditorSelection} from '@codemirror/state';
 ${app ? "import {App} from '/src/App';" : "import {CherryMarkdownHost} from '/src/editor/cherry/CherryMarkdownHost';"}
+${writing ? "import {DocumentResourceControl} from '/src/DocumentResourceDialog'; import {CommandPaletteControl} from '/src/workbench/CommandPalette'; import {EditorCommandRegistry,createEditorCommandRegistry} from '/src/workbench/editorCommandRegistry';" : ''}
 import {createWorkspaceStore} from '/src/state/workspace';
 import {createMarkdownSettings} from '/src/editor/markdownSettings';
 import {markdownContent} from '/src/domain/noteContent';
@@ -27,7 +28,16 @@ class Repo extends MemoryOrganization {
 }
 const repo=new Repo(),id=crypto.randomUUID(),source=${JSON.stringify(fixture)};
 repo.records.set(id,{id,title:'Cherry Markdown · 合成文档',projectId:null,revision:1,createdAt:'',updatedAt:'',deletedAt:null,content:markdownContent(source),plainText:source,excerpt:''});
-const store=createWorkspaceStore(repo,60000,undefined,undefined,undefined,{port:new MemoryDrafts()});
+${writing ? `const receipts=new Map();
+const resources={backend:{commitResource:async request=>{
+ const receipt={id:request.id,noteId:request.noteId,assetId:request.file.storageId,name:request.file.name,image:true};
+ receipts.set(request.id,receipt);return receipt;
+},inspectResource:async request=>receipts.get(request.id)??null},files:{
+ select:async()=>[{token:'synthetic-image',name:'合成图.png',size:12}],
+ prepare:async(item,id)=>({storageId:id,source:'mosaicmind-asset://'+id,name:item.name,mime:'image/png',kind:'image',sha256:'a'.repeat(64),size:item.size,dimensions:{width:1,height:1}}),
+ inspect:async()=>null,verify:async()=>{},discard:async()=>{},
+}};` : 'const resources=undefined;'}
+const store=createWorkspaceStore(repo,60000,undefined,resources,undefined,{port:new MemoryDrafts()});
 await store.getState().openNote(id);
 const settings=createMarkdownSettings(async()=>({get:async()=>null,set:async()=>undefined}));
 await settings.getState().load(); await settings.getState().change({inputMode:'standard'});
@@ -37,8 +47,9 @@ await mcp.handle({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion
 await mcp.handle({jsonrpc:'2.0',method:'notifications/initialized'});
 window.editorAcceptance={store,settings,mcp,navigation:input=>navigationHandler(store).run(input,()=>trustedNavigationGrant(store)),view:()=>EditorView.findFromDOM(document.querySelector('.cm-editor'))};
 const root=createRoot(document.getElementById('root'));
-window.editorAcceptance.renderEditor=(disabled=false)=>root.render(${editor});
+${writing ? 'const commands=createEditorCommandRegistry();' : ''}
+window.editorAcceptance.renderEditor=(disabled=false,prototype=false)=>root.render(${writing ? `<EditorCommandRegistry.Provider value={commands}><div className="synthetic-resource-control"><DocumentResourceControl store={store}/><CommandPaletteControl registry={commands} store={store} visibleObject="document" showDocument={()=>{}} prepareDocument={async()=>true} openExport={()=>{}}/></div>${editor}</EditorCommandRegistry.Provider>` : editor});
 window.editorAcceptance.multiSelect=()=>window.editorAcceptance.view().dispatch({selection:EditorSelection.create([EditorSelection.range(0,2),EditorSelection.range(3,4)])});
-window.editorAcceptance.renderEditor();`;
+window.editorAcceptance.renderEditor(false, ${writing} && new URLSearchParams(location.search).get('layout')==='writing');`;
 return entry;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planMarkdownLink, queryMarkdownLinks, type MarkdownLinkAction } from './markdownLinkActions';
+import { planMarkdownLink, planMarkdownLinkInsertion, queryMarkdownLinks, type MarkdownLinkAction } from './markdownLinkActions';
 
 const address = 'https://example.test/path?q=1&v=2';
 function apply(source: string, linkFrom: number, action: MarkdownLinkAction) {
@@ -45,4 +45,23 @@ describe('inline link source transactions', () => {
       ).toThrow();
     },
   );
+});
+
+
+describe('confirmed inline link insertion', () => {
+  it('wraps exactly the selected span without changing EOL, surrounding text or inline formatting', () => {
+    const source = '🧩\r\n\r\n甲 **文字** 乙\r\n';
+    const from = source.indexOf('**');
+    expect(planMarkdownLinkInsertion(source, from, from + '**文字**'.length, address)).toEqual([
+      { from, to: from + '**文字**'.length, expected: '**文字**', insert: '[**文字**](<https://example.test/path?q=1&amp;v=2>)' },
+    ]);
+  });
+  it.each(['`代码`', '[现有](https://example.test/)', '第一行\n第二行', '<https://example.test/>'])('rejects ambiguous selection %s', source => {
+    const from = source.startsWith('`') ? 1 : 0;
+    const to = source.startsWith('`') ? source.length - 1 : source.length;
+    expect(() => planMarkdownLinkInsertion(source, from, to, address)).toThrow();
+  });
+  it('rejects an unsafe destination before creating a patch', () => {
+    expect(() => planMarkdownLinkInsertion('链接', 0, 2, 'javascript:alert(1)')).toThrow('HTTP/HTTPS');
+  });
 });

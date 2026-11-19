@@ -54,8 +54,9 @@ tablePatch: React.RefObject<((patches: readonly { from: number; to: number; expe
 appliedInput: React.RefObject<boolean | null>;
 pane: React.RefObject<HTMLDivElement | null>;
 analysisRef: React.RefObject<MarkdownParseResult | null>;
+scrollSyncHeld: React.RefObject<boolean>;
 }
-export function useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef}: CherryEditorLifecycleContext) {
+export function useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef, scrollSyncHeld}: CherryEditorLifecycleContext) {
 useEffect(() => {
     const session = store.getState().session;
     if (!parent.current || !session || session.draft.content.format !== 'markdown') return;
@@ -134,7 +135,7 @@ useEffect(() => {
     store.getState().resourceTasks.getState().setEditor(resourceEditor);
     const stopScroll = pane.current ? connectMarkdownScroll(instance, pane.current, () => {
       const session = store.getState().session;
-      return { result: analysisRef.current, noteId: session?.noteId ?? '', version: session?.localVersion ?? -1, enabled: settings.getState().value.sync && modeRef.current === 'split' };
+      return { result: analysisRef.current, noteId: session?.noteId ?? '', version: session?.localVersion ?? -1, enabled: !scrollSyncHeld.current && settings.getState().value.sync && modeRef.current === 'split' };
     }) : () => undefined;
     return () => { detachExternal(); stopScroll(); store.getState().documentExport.getState().setGuard(null); if (store.getState().resourceTasks.getState().editor === resourceEditor) store.getState().resourceTasks.getState().setEditor(null); analysisRef.current = null; view.current = null; tablePatch.current = null; adapter.destroy(); };
     // Each EditorHost is keyed by session ID. Save receipts never recreate or replace this state.

@@ -6,6 +6,7 @@
 |---|---|
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |
 | 工作台 UI：分栏焦点、专注写作、章节路径、阅读预设、命令面板 | [P0–P2 实现与验收](ui-workbench.md) |
+| Markdown 新写作栏（隔离候选，不替代默认） | [对照入口、工具边界及验证](markdown-writing-prototype.md) |
 | Cherry / Markdown 正文、会话、保存、恢复、版本与附件 | [当前集成与验证](cherry-document-subsystem.md)；背景/底板/柔光以[统一阅读增强](markdown-reading-enhancement.md)为当前规则 |
 | Markdown 四模式、阅读查找、代码复制和对象入口 | [范围、MCP 与专项验收](markdown-object-actions.md) |
 | 输入 `#` 创建标题时预览闪动 | [状态栏布局修复与逐帧回归](markdown-heading-input.md) |

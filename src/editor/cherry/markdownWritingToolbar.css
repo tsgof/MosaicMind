@@ -1,0 +1,109 @@
+.markdown-writing-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  min-inline-size: 0;
+}
+.cherry-markdown-panel[data-writing-prototype] > .editor-toolbar {
+  gap: 3px;
+}
+.cherry-markdown-panel[data-writing-prototype] .document-context { flex: 0 1 auto; }
+.cherry-markdown-panel[data-writing-prototype] .document-context :is([data-document-title], span) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cherry-markdown-panel .markdown-display-modes[data-compact] { margin-inline-start: auto; white-space: nowrap; }
+.markdown-display-modes[data-compact] .markdown-mode-buttons { display: none; }
+.markdown-display-modes[data-compact] .markdown-mode-select { display: block; font-size: 12px; }
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-tools button { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.markdown-writing-options {
+  z-index: 45;
+  inline-size: max-content;
+  min-inline-size: 130px;
+  max-inline-size: calc(100vw - 16px);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 5px 18px #0003;
+  font-size: 12px;
+}
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-options button { display: flex; inline-size: 100%; text-align: start; white-space: normal; justify-content: flex-start; min-height: 30px; height: auto; padding-block: 5px; }
+.markdown-writing-options :is(input, button):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.markdown-writing-options p { margin: 5px; }
+.writing-group-label { font-weight: 600; padding-block-start: 5px; }
+.markdown-writing-options label { display: grid; gap: 5px; margin: 5px; }
+.markdown-writing-options input { inline-size: min(250px, 65vw); min-block-size: 30px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding-inline: 6px; }
+.markdown-writing-link > div { display: flex; gap: 5px; }
+.writing-readonly { font-size: 12px; white-space: nowrap; }
+[data-compact-writing] .markdown-writing-tools { flex: 1 0 100%; }
+[data-compact-writing] .markdown-display-modes[data-compact] { margin-inline-start: 0; }
+@container (max-width: 460px) {
+  [data-compact-writing] .markdown-display-modes[data-compact] { margin-inline-end: 10px; }
+}
+.writing-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.writing-tool-objects { display: contents; }
+.writing-tool-group:not(:last-child) { border-inline-end: 1px solid var(--border); padding-inline-end: 5px; }
+.markdown-writing-menu > button[aria-expanded="true"] { background: var(--hover); }
+.markdown-writing-menu > button[aria-expanded="true"] .writing-chevron { transform: rotate(180deg); }
+
+.writing-diagram-actions {
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--border);
+  margin-block-end: 8px;
+}
+.markdown-writing-options .writing-diagram-search input { inline-size: 100%; box-sizing: border-box; }
+.writing-diagram-group { padding-inline: 4px; padding-block-end: 6px; }
+.markdown-writing-options .writing-group-label { margin-inline: 4px; }
+.writing-diagram-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  inline-size: min(280px, calc(100vw - 48px));
+  gap: 4px;
+}
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-diagram-template {
+  min-block-size: 42px;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.writing-diagram-preview { inline-size: 36px; block-size: 24px; flex: 0 0 auto; }
+.writing-icon-action { position: relative; display: inline-flex; }
+.writing-icon-hint {
+  display: none;
+  position: absolute;
+  z-index: 44;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  padding: 3px 7px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.writing-icon-action:hover .writing-icon-hint,
+.writing-icon-action:has(:focus-visible) .writing-icon-hint { display: block; }
+@container (max-width: 600px) {
+  .markdown-writing-tools { column-gap: 2px; }
+  .writing-tool-group:not(.writing-tool-objects) .markdown-writing-menu > button > svg:first-child,
+  .markdown-writing-menu > [data-writing-trigger="文字与段落"] > svg:first-child { display: none; }
+}
+@media (max-width: 290px) {
+  .writing-diagram-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .writing-icon-hint, .markdown-writing-options, .cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-diagram-template { border-color: ButtonText; }
+  .markdown-writing-menu > button[aria-expanded="true"] { border-color: Highlight; }
+  .markdown-writing-options :is(input, button):focus-visible { outline-color: Highlight; }
+}
+
+.markdown-object-editors:not([hidden]) { display: contents; }

@@ -5,13 +5,14 @@ import type { markdownSettings } from '../markdownSettings';
 import { markdownDisplayModes, type DisplayMode } from './markdownDisplayModeOptions';
 import './markdownEditorControls.css';
 
-export function MarkdownDisplayModes({ mode, change }: { mode: DisplayMode; change(mode: DisplayMode): void }) {
-  return <div className="markdown-display-modes" role="group" aria-label="Markdown 显示方式">
+export function MarkdownDisplayModes({ mode, change, compact = false }: { mode: DisplayMode; change(mode: DisplayMode): void; compact?: boolean }) {
+  return <div className="markdown-display-modes" data-compact={compact || undefined} role="group" aria-label="Markdown 显示方式">
     <div className="markdown-mode-buttons">
       {markdownDisplayModes.map(([value, label]) => <VectorButton key={value} type="button" aria-pressed={mode === value}
         onMouseDown={event => event.preventDefault()} onClick={() => change(value)}>{label}</VectorButton>)}
     </div>
     <div className="markdown-mode-select">
+      {compact && <span aria-hidden="true">显示 </span>}
       <VectorSelect aria-label="Markdown 显示方式" value={mode} onChange={event => {
         const next = markdownDisplayModes.find(([id]) => id === event.target.value);
         if (next) change(next[0]);

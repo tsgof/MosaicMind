@@ -8,11 +8,11 @@ import type { MarkdownTable } from '../markdownTables';
 import { renderMermaidDataUrl } from '../../services/mermaidRender';
 import './markdownTableChart.css';
 
-export function MarkdownTableChart({ source, table, disabled, apply }: {
-  source: string; table: MarkdownTable; disabled: boolean; apply(patch: SourcePatch): boolean;
+export function MarkdownTableChart({ source, table, disabled, apply, initiallyOpen = false, writingPrototype = false }: {
+  source: string; table: MarkdownTable; disabled: boolean; initiallyOpen?: boolean; writingPrototype?: boolean; apply(patch: SourcePatch): boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [options, setOptions] = useState<TableChartOptions>({ kind: 'bar', category: 0, value: 1 });
   const [rendered, setRendered] = useState<Awaited<ReturnType<typeof planTableChart>> & { url: string; source: string }>();
   const [pending, setPending] = useState(false);
@@ -34,7 +34,7 @@ export function MarkdownTableChart({ source, table, disabled, apply }: {
     <VectorButton type="button" ref={trigger} aria-expanded={open} disabled={pending || table.align.length < 2 || !open && disabled} onClick={() => {
       setOpen(!open);
       if (open) { setError(''); setRendered(undefined); }
-    }}>从表格生成图表</VectorButton>
+    }}>{writingPrototype ? '由此表制图' : '从表格生成图表'}</VectorButton>
     {open && <section aria-label="表格图表">
       <VectorCopy as="p" className="table-editor-hint">预览已应用的表格数据。图表插在表格下方，是独立快照，不随表格更新。</VectorCopy>
       <div className="table-chart-options">
@@ -47,7 +47,7 @@ export function MarkdownTableChart({ source, table, disabled, apply }: {
         <VectorButton type="button" disabled={disabled || pending || !ready} onClick={() => {
           if (!ready || !apply(ready.patch)) setError('未插入：请核对活动正文并结束输入或弹窗后重试。');
           else { setOpen(false); setRendered(undefined); setError(''); trigger.current?.focus({ preventScroll: true }); }
-        }}>在表格下方插入图表</VectorButton>
+        }}>{writingPrototype ? '插入独立图表' : '在表格下方插入图表'}</VectorButton>
       </div>
       {pending && <VectorCopy as="p" role="status">正在渲染预览…</VectorCopy>}
       {error && <VectorCopy as="p" role="alert">{error}</VectorCopy>}

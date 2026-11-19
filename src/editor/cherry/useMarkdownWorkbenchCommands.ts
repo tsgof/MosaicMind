@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import { navigationHandler, trustedNavigationGrant, type NavigationResult } from '../../application/navigationHandler';
 import type { NavigationEntry } from '../quickNavigation';
 import { documentCommandAvailability } from '../../workbench/documentCommands';
@@ -6,11 +6,12 @@ import { useRegisterEditorCommands } from '../../workbench/editorCommandRegistry
 import type { WorkbenchCommand } from '../../workbench/commands';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 
+import { writingFormats, canApplyWritingFormat, writingEntryCommands, type WritingEntry } from './writingFormats';
 import { markdownDisplayModes } from './markdownDisplayModeOptions';
 
 export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entries: readonly (NavigationEntry & { sectionPath: string })[],
-  result: NavigationResult | null, report: (message: string) => void) {
-  const { store, mode, changeMode, openObjectAtCaret, disabled } = model;
+  result: NavigationResult | null, report: (message: string) => void, openWritingEntry?: (entry: WritingEntry) => void) {
+  const { store, mode, changeMode, openObjectAtCaret, disabled, writingPrototype, view, run, composing } = model;
   const commands = useMemo<WorkbenchCommand[]>(() => {
     const display = markdownDisplayModes.map(([id, label]): WorkbenchCommand => ({ id: `display-${id}`, label: `切换编辑模式 · ${label}`,
       canExecute: context => {
@@ -41,7 +42,22 @@ export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entr
         return available !== true ? available : disabled || mode === 'preview' ? '请返回可编辑模式' : true;
       }, execute: openObjectAtCaret,
     };
-    return [...display, object, ...entries.filter(entry => entry.type === 'heading').map(locate)];
-  }, [store, mode, changeMode, entries, result, report, openObjectAtCaret, disabled]);
+    const writingAvailable: WorkbenchCommand['canExecute'] = context => {
+      const available = documentCommandAvailability(store, context);
+      return available !== true ? available : disabled || mode === 'preview' ? '请返回可编辑模式' : true;
+    };
+    const entryCommands = writingPrototype && openWritingEntry ? writingEntryCommands.map(([entry, label]): WorkbenchCommand => ({
+      id: `markdown-writing-open-${entry}`, label, canExecute: writingAvailable, execute: () => openWritingEntry(entry),
+    })) : [];
+    const formats = writingPrototype ? writingFormats.map((item): WorkbenchCommand => ({
+      id: `markdown-writing-${item.id}`, label: item.label,
+      canExecute: writingAvailable,
+      execute() {
+        if (view.current && !composing.current && !view.current.compositionStarted && canApplyWritingFormat(view.current.state)) run(item.action);
+        else report('当前位置不支持此写作命令。');
+      },
+    })) : [];
+    return [...display, object, ...formats, ...entryCommands, ...entries.filter(entry => entry.type === 'heading').map(locate)];
+  }, [store, mode, changeMode, entries, result, report, openObjectAtCaret, disabled, writingPrototype, view, run, composing, openWritingEntry]);
   useRegisterEditorCommands(commands);
 }

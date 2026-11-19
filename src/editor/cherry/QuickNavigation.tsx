@@ -1,3 +1,4 @@
+import type { WritingEntry } from './writingFormats';
 import { useMarkdownWorkbenchCommands } from './useMarkdownWorkbenchCommands';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,12 +13,12 @@ import { MarkdownOutline } from './MarkdownOutline';
 import { NavigationPanelHeader } from './NavigationPanelHeader';
 import './quickNavigation.css';
 
-export function QuickNavigation({ model }: { model: CherryEditorPanelModel }) {
+export function QuickNavigation({ model, openWritingEntry }: { model: CherryEditorPanelModel; openWritingEntry?: (entry: WritingEntry) => void }) {
   const { store } = model, { active, entries, headings } = useQuickNavigation(model);
   const handler = navigationHandler(store);
   const version = useStore(store, s => `${s.session?.sessionId}/${s.session?.localVersion}/${s.session?.baseRevision}`);
   const [result, setResult] = useState<NavigationResult | null>(null), [message, setMessage] = useState('');
-  useMarkdownWorkbenchCommands(model, entries, result, model.setNotice);
+  useMarkdownWorkbenchCommands(model, entries, result, model.setNotice, openWritingEntry);
   const [hovered, setHovered] = useState<string | null>(null);
   const [navigationView, setNavigationView] = useState<'rail' | 'expanded' | 'bookmarks'>('rail');
   const expanded = navigationView !== 'rail', onlyBookmarks = navigationView === 'bookmarks' && !model.outlineOpen;

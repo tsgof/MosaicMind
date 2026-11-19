@@ -1,3 +1,4 @@
+import { checkMarkdownWritingPrototype, writingFixture } from './check-markdown-writing-prototype.mjs';
 import { configureCherryNegativeControls } from './cherry-negative-controls.mjs';
 import { checkMarkdownMermaidViewer, mermaidFixture } from './check-markdown-mermaid-viewer.mjs';
 import { checkMarkdownObjectActions } from './check-markdown-object-actions.mjs';
@@ -69,11 +70,20 @@ ${'`'.repeat(3)}
 :::
 `;
 const mermaidOnly = process.argv.includes('--mermaid-only');
-const entry = cherryWorkbenchEntry(mermaidOnly ? mermaidFixture(fixture) : fixture, { title: true });
+const serveWriting = process.argv.includes('--serve-writing-prototype');
+const writing = serveWriting || process.argv.includes('--writing-prototype');
+const entry = cherryWorkbenchEntry(writing ? writingFixture : mermaidOnly ? mermaidFixture(fixture) : fixture, { title: true, writing });
 fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
-fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
+fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}.synthetic-resource-control>button{display:none}</style></html>');
 const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
+const address = 'http://127.0.0.1:19880/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/');
+if (serveWriting) {
+  console.log(`Writing prototype: ${address}?layout=writing\nCurrent layout: ${address}\nSynthetic in-memory note. Ctrl+C to stop.`);
+  await new Promise(resolve => process.once('SIGINT', resolve));
+  await server.close();
+  process.exit(0);
+}
 const executable = process.env.MOSAICMIND_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const profile = path.join(out, 'browser-profile');
 const child = spawn(executable, ['--headless=new', '--disable-gpu', '--disable-extensions', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
@@ -96,13 +106,15 @@ try {
   page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
   await configureCherryNegativeControls(page, { mermaidOnly });
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto('http://127.0.0.1:19880/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
+  await page.goto(address);
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
   await page.locator('.markdown-preview-body sup').waitFor();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
   let templates = [];
-  if (process.argv.includes('--blur-scroll-only')) {
+  if (writing) {
+    await checkMarkdownWritingPrototype(page, check, screenshot);
+  } else if (process.argv.includes('--blur-scroll-only')) {
     await checkLocalBlurScroll(page, check, screenshot, (name, bytes, ext) => fs.writeFileSync(path.join(out, name + '.' + ext), bytes));
   } else if (process.argv.includes('--range-pointer-only')) {
     await page.getByRole('button', { name: '文字颜色', exact: true }).click();

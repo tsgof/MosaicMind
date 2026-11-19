@@ -27,12 +27,16 @@ export function MarkdownTableEditor({
   store,
   disabled,
   preferred,
+  initialChart = false,
+  writingPrototype = false,
   close,
   applyPatches,
 }: {
   store: WorkspaceStore;
   disabled: boolean;
   preferred: number;
+  initialChart?: boolean;
+  writingPrototype?: boolean;
   close(): void;
   applyPatches(patches: readonly SourcePatch[]): boolean;
 }) {
@@ -400,10 +404,10 @@ export function MarkdownTableEditor({
         <VectorCopy as="p">
           {actions.at(-1)?.kind === 'delete_table'
             ? '应用后将删除此表格。可放弃修改，或应用后撤销。'
-            : '当前表格不在支持范围内，或正文中没有顶层 GFM 表格。可从“插入 → 表格”创建，再打开此面板。'}
+            : '当前表格不在支持范围内，或正文中没有顶层 GFM 表格。可从写作栏的表格插入命令创建，再打开此面板。'}
         </VectorCopy>
       )}
-      {table && !actions.length && <MarkdownTableChart key={selected} source={snapshot.source} table={table} disabled={blocked} apply={patch => {
+      {table && !actions.length && <MarkdownTableChart key={selected} initiallyOpen={initialChart && selected === preferred} writingPrototype={writingPrototype} source={snapshot.source} table={table} disabled={blocked} apply={patch => {
         const session = store.getState().session;
         if (blocked || composing.current || session?.composing || session?.sessionId !== snapshot.sessionId ||
             session.localVersion !== snapshot.version || session.draft.content.format !== 'markdown' ||

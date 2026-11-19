@@ -26,7 +26,8 @@ import { useMarkdownObjectActions } from './useMarkdownObjectActions';
 import './markdownToc.css';
 
 import type { DisplayMode } from './markdownDisplayModeOptions';
-export function useCherryController({ store, disabled, settings = markdownSettings, context }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode }) {
+import { captureWritingScroll, restoreWritingScroll, type WritingScroll } from './writingReaderScroll';
+export function useCherryController({ store, disabled, settings = markdownSettings, context, writingPrototype = false }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode; writingPrototype?: boolean }) {
 
   const parent = useRef<HTMLDivElement>(null);
 
@@ -111,16 +112,25 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const objects = useMarkdownObjectActions({ store, view, composing, canEdit, mode: modeRef, patch: tablePatch, report: setNotice });
 
-  const changeMode = useCallback((next: DisplayMode) => {
+  const resumingWriting = useRef(false);
+  const scrollSyncHeld = useRef(false);
+  const writingScroll = useRef<WritingScroll | null>(null);
+  const writingMode = useRef<Exclude<DisplayMode, 'preview'>>('split');
+  const changeMode = useCallback((next: DisplayMode, resume = false) => {
     const instance = view.current;
     if (!instance || modeRef.current === next) return;
     if (composing.current || instance.compositionStarted) { setNotice('请完成当前候选输入后切换显示方式。'); return; }
-    if (modeRef.current !== 'preview') scrollAnchor.current = instance.scrollSnapshot();
+    if (modeRef.current !== 'preview') {
+      scrollAnchor.current = instance.scrollSnapshot();
+      writingMode.current = modeRef.current;
+    }
+    if (resume) { resumingWriting.current = true; focusSource.current = instance; }
     if (next === 'preview') {
+      if (writingPrototype) writingScroll.current = captureWritingScroll(instance, modeRef.current === 'split' ? pane.current : null);
       closeSearchPanel(instance);
       readingAnchor.current = instance.lineBlockAtHeight(instance.scrollDOM.scrollTop).from;
     } else setReadingFind(0);
-    if (modeRef.current === 'preview' && pane.current) {
+    if (!resume && modeRef.current === 'preview' && pane.current) {
       const top = pane.current.getBoundingClientRect().top;
       const blocks = analysisRef.current?.analysis.derived?.blocks;
       const session = store.getState().session;
@@ -135,7 +145,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       }
     }
     setMode(next); setNotice('');
-  }, [store]);
+  }, [store, writingPrototype]);
 
   const run = (action: MarkdownFormatAction) => {
     const instance = view.current;
@@ -227,7 +237,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     return markdownTab(shift, () => ({ onList: value.tabOnList, unit: indentString(value) }))(target);
   };
 
-  useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef});
+  useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef, scrollSyncHeld});
 
   useEffect(() => {
     view.current?.dispatch({ effects: editable.current.reconfigure([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]) });
@@ -236,7 +246,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
   useEffect(() => {
     const instance = view.current;
     if (!instance) return;
-    let pending: ReturnType<typeof setTimeout> | undefined;
+    let pending: ReturnType<typeof setTimeout> | undefined, cancelRestore: (() => void) | undefined;
     const configure = () => {
       if (composing.current || instance.compositionStarted) { pending = setTimeout(configure, 20); return; }
       const effects: StateEffect<unknown>[] = [];
@@ -249,17 +259,22 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       ]));
       effects.push(indentConfig.current.reconfigure(indentUnit.of(indentString(editorAppearance))));
       if (scrollAnchor.current && mode !== 'preview') { effects.push(scrollAnchor.current); scrollAnchor.current = null; }
-      const revealSource = mode === 'source' && focusSource.current === instance;
-      instance.dispatch({ effects, scrollIntoView: revealSource });
+      const revealSource = mode !== 'preview' && focusSource.current === instance;
+      instance.dispatch({ effects, scrollIntoView: revealSource && !resumingWriting.current });
       if (revealSource) {
+        if (resumingWriting.current && writingScroll.current)
+          cancelRestore = restoreWritingScroll(instance, mode === 'split' ? pane.current : null, writingScroll.current, scrollSyncHeld);
         focusSource.current = null;
+        resumingWriting.current = false;
         focusMarkdownInput(instance);
       }
       appliedInput.current = compatibleInput;
       setDisplayAppearance(editorAppearance);
     };
     configure();
-    return () => clearTimeout(pending);
+    return () => {
+      clearTimeout(pending); cancelRestore?.();
+    };
   }, [compatibleInput, settings, editorAppearance, mode]);
 
   useEffect(() => {
@@ -307,5 +322,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
+return { writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
 }
