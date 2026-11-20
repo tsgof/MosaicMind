@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`freezes the new move descriptor independently and rejects authority injection and header movement 1`] = `
+{
+  "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+  },
+  "input": "8b58b245718e583e5c1693d71637ea898b4baf90573c7951378cdafae502246f",
+  "name": "markdown_table_move_v1",
+  "output": "f6d749f15de5b2f77c06e72efb251ef5545608399f78450e71b16b00bb6b231a",
+}
+`;

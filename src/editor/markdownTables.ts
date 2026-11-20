@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { Table } from 'mdast';
+import { moveMarkdownTableSource, type TableMoveAction } from './markdownTableMove';
 import { pasteMarkdownTableCells, tableCellValueSchema, type TablePasteAction } from './markdownTablePaste';
 import { sortMarkdownTable, type TableSortAction } from './markdownTableSort';
 import { analyzeMarkdown } from '../services/markdownPipeline';
@@ -34,7 +36,7 @@ function bounded(table: Pick<MarkdownTable, 'rows' | 'align'>) {
 
 /** Derive exact ranges with the production GFM parser; never stringify the AST.
  * Nested/list/quote/directive tables stay available in source, outside this UI. */
-export function queryMarkdownTables(source: string): MarkdownTable[] {
+function readMarkdownTables(source: string): { table: MarkdownTable; node: Table }[] {
   if (source.length > 262144) throw new Error('可视表格当前支持不超过 262144 个 UTF-16 单元的文档；较大文档请使用源码编辑。');
   return analyzeMarkdown(source, 'references').ast.children.flatMap(node => {
     if (node.type !== 'table' || !node.position) return [];
@@ -53,9 +55,35 @@ export function queryMarkdownTables(source: string): MarkdownTable[] {
       if (source[end - 1] === '|' && (end - 2 - slash) % 2 === 0) end--;
       return source.slice(start, end).trim();
     }));
-    return [{ from, to, line: node.position.start.line, expected: source.slice(from, to), indent,
-      rows, align: (node.align ?? rows[0]!.map(() => null)).map(value => value ?? 'default') }];
+    return [{ node, table: { from, to, line: node.position.start.line, expected: source.slice(from, to), indent,
+      rows, align: (node.align ?? rows[0]!.map(() => null)).map(value => value ?? 'default') } }];
   });
+}
+
+export function queryMarkdownTables(source: string): MarkdownTable[] {
+  return readMarkdownTables(source).map(({ table }) => table);
+}
+
+export function planMarkdownTableMove({ source, tableFrom, action }: { source: string; tableFrom: number; action: TableMoveAction }): SourcePatch[] {
+  const eol = tableSourceEol(source, tableFrom);
+  const target = readMarkdownTables(source).find(({ table }) => table.from === tableFrom);
+  if (!target) fail();
+  const { table, node } = target;
+  bounded(table);
+  const moved = moveMarkdownTableSource(table, node, eol, action);
+  if (!moved || moved.source === table.expected) return [];
+  const verified = queryMarkdownTables(moved.source)[0];
+  if (!verified || verified.from !== 0 || verified.to !== moved.source.length ||
+    JSON.stringify(verified.rows) !== JSON.stringify(moved.rows) || JSON.stringify(verified.align) !== JSON.stringify(moved.align))
+    throw new Error('移动会改变表格的 Markdown 解析结果；请先在源码中规范行的首尾分隔符。');
+  const patches = [{ from: table.from, to: table.to, expected: table.expected, insert: moved.source }];
+  validateSourcePatches(source, patches);
+  return patches;
+}
+
+function tableSourceEol(source: string, tableFrom: number) {
+  if (!sourceBoundary(source, tableFrom) || /\r(?!\n)/u.test(source) || /\r\n/u.test(source) && /(?<!\r)\n/u.test(source)) fail();
+  return source.includes('\r\n') ? '\r\n' : '\n';
 }
 
 export function editableTable(table: MarkdownTable) {
@@ -101,12 +129,11 @@ export function planMarkdownTable(input: z.infer<typeof tablePlanSchema>): Sourc
 
 export function planMarkdownTableEdits({ source, tableFrom, actions }: { source: string; tableFrom: number; actions: readonly TableEdit[] }): SourcePatch[] {
   if (!actions.length || actions.length > 512) fail();
-  if (!sourceBoundary(source, tableFrom) || /\r(?!\n)/u.test(source) || /\r\n/u.test(source) && /(?<!\r)\n/u.test(source)) fail();
+  const eol = tableSourceEol(source, tableFrom);
   const original = queryMarkdownTables(source).find(table => table.from === tableFrom);
   if (!original) fail();
   const initial = editableTable(original);
   let table: MarkdownTable | null = initial;
-  const eol = source.includes('\r\n') ? '\r\n' : '\n';
   // Sort-only batches move original physical lines, including their indentation,
   // escapes, optional delimiters and per-row whitespace. Mixed edits retain the
   // existing visual-table serializer for cells/structure explicitly modified.

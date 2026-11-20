@@ -3,7 +3,8 @@ CHART_WIRED = {f'note.table_chart.{op}': tool for op, tool in {
     'update': 'notes_patch', 'delete': 'notes_patch', 'status': 'operations_get',
     'cancel': 'operations_cancel', 'retry': 'operations_retry',
 }.items()}
-TABLE_OBJECT_WIRED = {**CHART_WIRED, 'note.table.sort': 'markdown_table_sort_v1', 'note.table.paste': 'markdown_table_paste_v1'}
+TABLE_OBJECT_WIRED = {**CHART_WIRED, 'note.table.sort': 'markdown_table_sort_v1', 'note.table.paste': 'markdown_table_paste_v1',
+    **{f'note.table_move.{axis}': 'markdown_table_move_v1' for axis in ('row', 'column')}}
 
 
 TASK_WIRED = {f'note.gfm_task.{op}': tool for op, tool in {
@@ -27,6 +28,13 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownTablePasteTool.test.ts；scripts/check-markdown-table-paste.mjs；scripts/check-markdown-table-paste-desktop.mjs',
             hostEvidence='见 docs/verification/markdown-table-paste.md',
             gap='partial：顶层 GFM 现有范围内覆盖；不新增行列。不对外读系统剪贴板；替代入口：调用者传 cells。验收人：产品负责人；复查条件：可信系统剪贴板授权与人工验收。')
+    if cid.startswith('note.table_move.'):
+        row.update(inputSchema='src/application/markdownTableMoveTool.ts:markdownTableMoveTool.input', outputSchema='src/application/markdownTableMoveTool.ts:markdownTableMoveTool.output',
+            permission='read + draft_read 核对固定活动原文；edit 写入，不外发',
+            concurrency_undo='固定表格/原文/会话/版本/revision，一次事务/撤销，原 operationId 回执',
+            tests='src/editor/markdownTableMove.test.ts；src/application/markdownTableMoveTool.test.ts；scripts/check-markdown-table-move.mjs',
+            hostEvidence='见 docs/verification/markdown-table-move.md',
+            gap='partial：顶层 GFM；不可无损移动列的保留源码入口；拖动为本地指针捷径，外部使用最终索引；真实模型/人工验收待补。')
     if cid == 'note.table.sort':
         row.update(inputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.input', outputSchema='src/application/markdownTableSortTool.ts:markdownTableSortTool.output',
             permission='read + draft_read 核对固定活动原文；edit 写入；不开网络',

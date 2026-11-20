@@ -150,6 +150,10 @@ try {
     await checkMarkdownObjectActions(page, check, screenshot);
   } else if (process.argv.includes('--images-only')) {
     await checkMarkdownImages(page, check, screenshot);
+  } else if (process.argv.includes('--table-move-only')) {
+    await (await import('./check-markdown-table-move.mjs')).checkMarkdownTableMove(page, check, screenshot);
+  } else if (process.argv.includes('--table-actions-only')) {
+    await (await import('./check-preview-table-actions.mjs')).checkPreviewTableActions(page, check, screenshot);
   } else if (process.argv.includes('--tables-only')) {
     await checkMarkdownTables(page, check, screenshot);
   } else if (process.argv.includes('--title-backdrop-only')) {

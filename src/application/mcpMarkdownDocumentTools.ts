@@ -1,3 +1,4 @@
+import { markdownTableMoveDescriptor, markdownTableMoveTool, runMarkdownTableMove } from './markdownTableMoveTool';
 import { markdownTablePasteDescriptor, markdownTablePasteTool, runMarkdownTablePaste } from './markdownTablePasteTool';
 import { markdownTableSortDescriptor, markdownTableSortTool, runMarkdownTableSort } from './markdownTableSortTool';
 import { z } from 'zod';
@@ -54,6 +55,7 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     tableCallSchema,
     tableQueryCallSchema,
     callSchema.extend({ name: z.literal(markdownTableSortTool.name) }),
+    callSchema.extend({ name: z.literal(markdownTableMoveTool.name) }),
     callSchema.extend({ name: z.literal(markdownTablePasteTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartPreviewTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartInsertTool.name) }),
@@ -74,6 +76,7 @@ export const markdownDocumentDescriptors = () => [
   markdownTableDescriptor(),
   markdownTableQueryDescriptor(),
   markdownTableSortDescriptor(),
+  markdownTableMoveDescriptor(),
   markdownTablePasteDescriptor(),
   ...markdownTableChartDescriptors(),
   markdownImageDescriptor(),
@@ -130,6 +133,10 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownTablePasteTool.name) {
     if (!markdownTablePasteTool.input.safeParse(call.arguments).success) return invalid('Invalid table paste parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownTablePaste(run, call.arguments, signal))));
+  }
+  if (call.name === markdownTableMoveTool.name) {
+    if (!markdownTableMoveTool.input.safeParse(call.arguments).success) return invalid('Invalid table move parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTableMove(run, call.arguments, signal))));
   }
   if (call.name === markdownTableSortTool.name) {
     if (!markdownTableSortTool.input.safeParse(call.arguments).success) return invalid('Invalid table sort parameters');

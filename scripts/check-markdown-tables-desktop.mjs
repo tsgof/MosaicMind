@@ -172,6 +172,14 @@ try {
     const { checkNativeMarkdownTasks } = await import('./check-markdown-tasks-desktop.mjs');
     await checkNativeMarkdownTasks(page, { call, noteId, body, button, check, shot });
   }
+  if (process.argv[3] === 'table-move') {
+    const { checkNativeMarkdownTableMove } = await import('./check-markdown-table-move-desktop.mjs');
+    await checkNativeMarkdownTableMove(page, { call, tools, noteId, body, button, check, shot });
+  }
+  if (process.argv[3] === 'table-actions') {
+    const { checkNativePreviewTableActions } = await import('./check-preview-table-actions-desktop.mjs');
+    await checkNativePreviewTableActions(page, { body, button, check, shot });
+  }
   if (process.argv[3] === 'selection') {
     const { checkNativeSelectionToolbar } = await import('./check-markdown-selection-desktop.mjs');
     await checkNativeSelectionToolbar(page, { call, noteId, body, check, shot });

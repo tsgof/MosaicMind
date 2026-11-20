@@ -9,6 +9,7 @@ import type { ResolveVersionedLinkEditor } from './PreviewObjectActions';
 import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
 import { headingNumbers, PreviewHeadingNumbers } from './previewHeadingNumbers';
 import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
+import type { ResolveVersionedTableActions } from './PreviewTableActions';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
 
@@ -44,6 +45,7 @@ export function MarkdownPreview({
   codeLineNumbers = false,
   numberHeadings = false,
   onEditTable,
+  resolveTableActions,
   onEditImage,
   resolveImageResize,
   resolveLinkEditor,
@@ -56,6 +58,7 @@ export function MarkdownPreview({
   renderContent?: boolean;
   codeLineNumbers?: boolean;
   numberHeadings?: boolean;
+  resolveTableActions?: ResolveVersionedTableActions | undefined;
   onEditTable?: ((offset: number, version: number) => void) | undefined;
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
@@ -134,6 +137,10 @@ export function MarkdownPreview({
       if (!state.closing && state.session === session && session.localVersion === localVersion) onNavigateMermaid(position);
     } : null, [store, onNavigateMermaid, session, localVersion, updating]);
   const renderedVersion = currentResult?.localVersion;
+  const sessionId = session?.sessionId;
+  const tableActions = useMemo(() => resolveTableActions && sessionId && renderedVersion !== undefined
+    ? (offset: number) => resolveTableActions(offset, renderedVersion, sessionId) : undefined,
+    [resolveTableActions, renderedVersion, sessionId]);
   const editTask = useMemo(() => onSetTask && session && renderedVersion !== undefined && source.length <= 262144
     ? (task: Parameters<SetPreviewTask>[0]) => {
       if (store.getState().session === session) onSetTask(task, renderedVersion);
@@ -188,6 +195,7 @@ export function MarkdownPreview({
                         : undefined
                     }
                     onEditTable={editTable}
+                    resolveTableActions={tableActions}
                   />
                 </PreviewTaskEditing>
               </PreviewHeadingNumbers>

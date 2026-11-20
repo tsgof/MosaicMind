@@ -52,3 +52,26 @@ node scripts/check-markdown-tables-desktop.mjs <隔离身份manifest.json> resta
 ```
 
 真人微软/百度 IME 候选窗、读屏、100行大表长期交互与真实模型会话仍待验。合成 composition 事件、SDK 和浏览器测试不替代这些人工验收；既有安装/升级/卸载及正式发布阻断保持。
+
+## 分栏行列操作（T01）
+
+可写分栏中的顶层 GFM 表格，指针移到行列交界线会出现高亮线和「＋」，点「＋」直接在该处分隔插入。悬停不写正文；键盘插入、删除和对齐仍可通过「行列操作」选择目标后显式执行。不删除表头，不在表头前插行，不可删最后一列。批量与暂存仍走「编辑表格」；对象面板打开时就地入口不会抢写。阅读预览、只读、候选输入、过期快照不写入。
+
+位置来自预览源码偏移，提交前复核会话、版本和原文；分栏、面板与外部工具复用 `planMarkdownTableEdits`，不增加正文写入路径。每次确认只提交一次编辑器事务，表外不重排，支持一次撤销。交互借鉴清单固定的 Cherry 事件分派；没有引入上游代码或运行时依赖。AI/MCP 仍用 `markdown_tables_v1` 查询、`markdown_table_v1` 写入并查询原回执，参数和授权未变。行列选中、滚动及焦点是本地 UI 状态，不新增模拟界面工具；外部调用用固定快照参数表达目标，产品负责人在确有独立窗口控制需求时复查。
+
+```powershell
+npx vitest run src/editor/cherry/markdownTables.test.tsx src/editor/markdownTables.test.ts src/application/markdownTableTool.test.ts src/application/service.test.ts
+$env:MOSAICMIND_BROWSER_NODE_MODULES = "$PWD/docs/audit/browser-runtime/node_modules"
+node scripts/check-cherry-workbench.mjs --table-actions-only
+# 预期非零：隔离浏览器移除快照防护，必须被同长度外部修改用例抓住。
+node scripts/check-cherry-workbench.mjs --table-actions-only --table-actions-negative-control
+# 预期非零：注入错误的边线行号，必须被精确插入位置断言抓住。
+node scripts/check-cherry-workbench.mjs --table-actions-only --table-edge-negative-control
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-markdown-chart-desktop.ps1 -Scenario table-actions
+```
+
+全量 Vitest 1327 项通过，类型、lint 和生产构建通过。隔离 Edge T01 26 项、原表格回归 42 项均通过，控制台无错误；三个负向注入均在目标断言失败。覆盖两张同文表、精确 CRLF 撤销、键盘与焦点、双输入、560 px 宽表、浅深色、模拟强制颜色/减少动效、暂存保护与过期拒绝。浏览器截图与结果见 `docs/audit/cherry-workbench-1795166918731/`，日志见 `docs/audit/t01-checks/`。独立 appId 的 Release/WebView2 + 真实 SDK/stdio 共 34 项，正常关闭重启 5 项通过。覆盖就地对齐、精确撤销/重做、焦点返回、SQLite 回读，以及原工具权限、过期、幂等、待应用保护；两次退出均无强退。证据见 `docs/audit/cherry-table-actions-desktop-20261120173000/`；前两轮定位器失败保留，未降低业务断言。
+
+完整 Cherry 浏览器套件复跑仍在阅读增强的局部模糊像素阈值断言失败（29.44 → 19.24），见 `docs/audit/t01-checks/cherry-workbench-full.log`；不记作全套通过。真实 IME 候选窗、读屏、长时大表和正式发布仍需人工或发布环境验收。
+
+交界线入口复验：全量 Vitest 1327 项、T01 隔离 Edge 37 项、原表格 42 项、独立 Release/WebView2 + SDK 37 项和重启 5 项均通过，类型、lint 和生产构建通过。覆盖直接插行/列、表头上边不插入、重复表精确定位、一次撤销、窄栏横滚、高对比和暂存保护；错误行下标和过期快照注入均在对应断言失败（预期）。截图和结果见 `docs/audit/cherry-workbench-1795168239604/`、`docs/audit/cherry-table-actions-desktop-20261120174934/` 与 `docs/audit/t01-edge-checks/`。本次未复跑完整 Cherry 浏览器套件；上述模糊断言、真实 IME 与读屏不记为通过。

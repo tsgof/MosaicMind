@@ -1,4 +1,4 @@
-import { useCallback, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { WorkspaceStore } from '../../state/workspace';
 import { planMarkdownLink, queryMarkdownLinks } from '../../application/markdownLinkActions';
@@ -9,7 +9,8 @@ import type { SourcePatch } from '../../application/markdownPatch';
 import type { ResolveVersionedLinkEditor } from '../PreviewObjectActions';
 import type { ResolveVersionedImageResize } from '../usePreviewImageWidth';
 import { planMarkdownImage, queryMarkdownImages } from '../markdownImages';
-import { queryMarkdownTables } from '../markdownTables';
+import type { ResolveVersionedTableActions } from '../PreviewTableActions';
+import { editableTable, planMarkdownTableEdits, planMarkdownTableMove, queryMarkdownTables } from '../markdownTables';
 
 function sourceCaret(instance: EditorView, source: string) {
   const position = instance.state.selection.main.head;
@@ -92,6 +93,35 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, mode
       return null;
     }
   }, [busy, canEdit, patch, report, store, view]);
+  const objectPanelOpen = useRef(false);
+  objectPanelOpen.current = tableOpen !== null || imageOpen !== null;
+  const resolveTableActions = useCallback<ResolveVersionedTableActions>((offset, version, sessionId) => {
+    const ensureWritable = () => {
+      if (objectPanelOpen.current) throw new Error('请先完成或关闭当前对象面板；未修改正文。');
+      if (busy() || !canEdit.current || mode.current !== 'split' || !view.current || view.current.state.readOnly ||
+        document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]'))
+        throw new Error('只读、非分栏、候选输入或弹窗期间不能就地修改表格。');
+    };
+    ensureWritable();
+    const session = store.getState().session, content = session?.draft.content;
+    if (!session || session.sessionId !== sessionId || session.localVersion !== version || content?.format !== 'markdown')
+      throw new Error('表格预览已过期，请等待更新后重试。');
+    const { source } = content;
+    const target = queryMarkdownTables(source).find(table => table.from === offset);
+    if (!target) throw new Error('无法定位表格，请在更新后的预览中重试。');
+    const table = editableTable(target);
+    return { rows: table.rows.length, align: table.align, apply(action) {
+      ensureWritable();
+      const active = store.getState().session;
+      if (active !== session || active.localVersion !== version || active.draft.content.format !== 'markdown' || active.draft.content.source !== source)
+        throw new Error('正文已改变，未修改表格；请重新打开行列操作。');
+      const patches = action.kind === 'move_row' || action.kind === 'move_column' ? planMarkdownTableMove({ source, tableFrom: offset, action }) :
+        planMarkdownTableEdits({ source, tableFrom: offset, actions: [action] });
+      if (!patches.length) { report('表格顺序没有改变。'); return; }
+      if (!patch.current?.(patches)) throw new Error('当前编辑器暂不可修改，未改变原文。');
+      report('表格已更新，可撤销一次还原。');
+    } };
+  }, [busy, canEdit, mode, patch, report, store, view]);
   const setPreviewTask = useCallback<SetPreviewTask>((task, version) => {
     const session = store.getState().session, content = session?.draft.content;
     if (busy() || !canEdit.current || mode.current !== 'split' || view.current?.state.readOnly || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
@@ -101,6 +131,6 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, mode
       report('');
     } catch (error) { report(error instanceof Error ? error.message : String(error)); }
   }, [busy, canEdit, mode, patch, report, store, view]);
-  return { setPreviewTask, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
+  return { setPreviewTask, resolveTableActions, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
     openTable, openImage };
 }

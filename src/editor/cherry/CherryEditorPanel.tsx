@@ -145,6 +145,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       </div>
       {mode === 'split' && <MarkdownSplitHandle settings={settings} split={displayAppearance.split} composing={() => composing.current || !!view.current?.compositionStarted} />}
       <div ref={pane} className="markdown-preview-pane" tabIndex={0}><MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} codeLineNumbers={appearance.codeLineNumbers} numberHeadings={(mode === 'split' || mode === 'preview') && appearance.previewHeadingNumbers} onEditTable={!disabled && mode !== 'preview' ? openTable : undefined} onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
+        resolveTableActions={!disabled && mode === 'split' ? model.resolveTableActions : undefined}
         resolveImageResize={!disabled && mode === 'split' && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}
         resolveLinkEditor={!disabled && mode === 'split' ? model.resolveLinkEditor : undefined}
         onNavigateMermaid={model.locateMermaidSource}

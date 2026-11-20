@@ -136,6 +136,9 @@ def inventory():
                     tests='src/editor/markdownTables.test.ts；src/editor/cherry/markdownTables.test.tsx；src/application/service.test.ts；src/application/markdownTableTool.test.ts；scripts/check-markdown-tables.mjs',
                     hostEvidence='领域/协议和隔离 Edge 合成 UI/MCP 事务；原生桌面与跨进程结果见可视表格专项；真实模型会话待验',
                     gap='partial：顶层 GFM，最多100行/32列/2000格，原文<=262144 UTF-16；嵌套表格及超限保留源码入口。创建和任务控制复用原工具；完整模型/人工 IME 与读屏待验，不登记全功能完成。')
+            if cid in {f'note.table.{action}' for action in ('insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment')}:
+                rows[-1]['entry'] += ';src/editor/PreviewTableActions.tsx;src/editor/cherry/useMarkdownObjectActions.ts'
+                rows[-1]['tests'] += '；scripts/check-preview-table-actions.mjs'
             if cid in ['note.mode_source', 'note.mode_live', 'note.mode_split', 'note.mode_preview']:
                 rows[-1]['gap'] = '模式为本地窗口展示状态；已有 v1 不含展示授权。替代入口：编辑器模式按钮；验收人：产品负责人；复查条件：独立版本窗口查询/控制契约与授权验收。正文修改可用 markdown_format_v1/notes_patch。'
             update_markdown_object_evidence(rows[-1], tool, cid)

@@ -40,6 +40,42 @@ export async function configureCherryNegativeControls(page, { mermaidOnly }) {
       await route.fulfill({ response, body: original.slice(0, start) + 'function cellSource(value) { return value.trim();' + original.slice(end) });
     });
   }
+  if (process.argv.includes('--table-drag-negative-control')) {
+    await page.route('**/src/editor/usePreviewTableDrag.tsx', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = /\bto:\s*target\.to\b/u;
+      assert.match(original, marker, 'Negative control must intercept the final drag index');
+      await route.fulfill({ response, body: original.replace(marker, 'to: current.handle.from') });
+    });
+  }
+  if (process.argv.includes('--table-move-negative-control')) {
+    await page.route('**/src/editor/markdownTableMove.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'align: move(table.align, from, to)';
+      assert.ok(original.includes(marker), 'Negative control must intercept the column alignment move');
+      // Keep the raw and expected alignment in the original order, isolating the UI/source oracle.
+      const delimiter = 'index === 1 ? alignmentLine(line, size, from, to)';
+      assert.ok(original.includes(delimiter), 'Negative control must intercept the alignment delimiter rendering');
+      await route.fulfill({ response, body: original.replace(marker, 'align: table.align').replace(delimiter, 'index === 1 ? line') });
+    });
+  }
+  if (process.argv.includes('--table-edge-negative-control')) {
+    await page.route('**/src/editor/usePreviewTableEdge.tsx', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'row: row.rowIndex + 1';
+      assert.ok(original.includes(marker), 'Negative control must intercept the rendered row boundary');
+      await route.fulfill({ response, body: original.replace(marker, 'row: row.rowIndex + 2') });
+    });
+  }
+  if (process.argv.includes('--table-actions-negative-control')) {
+    await page.route('**/src/editor/cherry/useMarkdownObjectActions.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = 'if (active !== session || active.localVersion !== version || active.draft.content.format !== "markdown" || active.draft.content.source !== source)';
+      const start = original.indexOf(marker, original.indexOf('const resolveTableActions'));
+      assert.ok(start >= 0, 'Negative control must intercept the direct action snapshot check');
+      await route.fulfill({ response, body: original.slice(0, start) + 'if (false)' + original.slice(start + marker.length) });
+    });
+  }
   if (process.argv.includes('--table-focus-negative-control')) {
     await page.route('**/src/editor/cherry/MarkdownTableEditor.tsx', async route => {
       const response = await route.fetch(), original = await response.text();

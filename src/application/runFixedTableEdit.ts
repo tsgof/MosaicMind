@@ -1,13 +1,14 @@
 import type { z } from 'zod';
 import { commandRegistry, type requests, type ApplicationResult } from './contracts';
-import { planMarkdownTableEdits, type TableEdit } from '../editor/markdownTables';
+import { planMarkdownTableEdits, planMarkdownTableMove, type TableEdit } from '../editor/markdownTables';
+import type { TableMoveAction } from '../editor/markdownTableMove';
 import { canReplayStaleMarkdownPatch, readActiveMarkdownSnapshot } from './readActiveMarkdownSnapshot';
 
 export type RunTableEditTool = (name: 'notes_state' | 'notes_read' | 'notes_patch', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>;
 type Request = Omit<z.infer<typeof requests.notes_patch>, 'patches'>;
 
 export async function runFixedTableEdit(run: RunTableEditTool, request: Request,
-  plan: { source: string; tableFrom: number; action: TableEdit; unchanged: string }, signal?: AbortSignal) {
+  plan: { source: string; tableFrom: number; action: TableEdit | TableMoveAction; unchanged: string }, signal?: AbortSignal) {
   const { operationId, ...snapshot } = request, output = commandRegistry.notes_patch!.output;
   const { result, source } = await readActiveMarkdownSnapshot(run, snapshot, signal);
   if (source === null) {
@@ -19,7 +20,11 @@ export async function runFixedTableEdit(run: RunTableEditTool, request: Request,
     error: { code: 'invalid_arguments', next: 'correct_arguments', retryable: false, message } });
   if (source !== null && source !== plan.source) return invalid('提供的原文与固定活动快照不一致。');
   let patches;
-  try { patches = planMarkdownTableEdits({ source: plan.source, tableFrom: plan.tableFrom, actions: [plan.action] }); }
+  try {
+    const { source, tableFrom, action } = plan;
+    patches = action.kind === 'move_row' || action.kind === 'move_column' ? planMarkdownTableMove({ source, tableFrom, action }) :
+      planMarkdownTableEdits({ source, tableFrom, actions: [action] });
+  }
   catch (reason) { return invalid(reason instanceof Error ? reason.message : String(reason)); }
   if (!patches.length) return invalid(plan.unchanged);
   return output.parse(await run('notes_patch', { ...request, patches }, signal));

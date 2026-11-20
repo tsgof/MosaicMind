@@ -2,8 +2,9 @@ import { PreviewCodeActions, PreviewLinkActions, type ResolveLinkEditor } from '
 import { MarkdownMetadata } from './MarkdownMetadata';
 import { PreviewHeadingNumber } from './PreviewHeadingNumber';
 import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
-import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
+import { VectorDocument } from '../ui/VectorDocument';
+import { PreviewTableActions, type ResolveTableActions } from './PreviewTableActions';
 import { createElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Element, RootContent } from 'hast';
 import type { MarkdownAnalysis } from '../services/markdownPipeline';
@@ -53,6 +54,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   accessAllowed,
   codeLineNumbers = false,
   onEditTable,
+  resolveTableActions,
   onEditImage,
   resolveImageResize,
   resolveLinkEditor,
@@ -63,6 +65,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   noteId?: string | undefined;
   accessAllowed?: (() => boolean) | undefined;
   codeLineNumbers?: boolean;
+  resolveTableActions?: ResolveTableActions | undefined;
   onEditTable?: ((offset: number) => void) | undefined;
   resolveLinkEditor?: ResolveLinkEditor | undefined;
   resolveImageResize?: ResolveImageResize | undefined;
@@ -77,6 +80,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     accessAllowed: typeof accessAllowed;
     codeLineNumbers: boolean;
     onEditTable: typeof onEditTable;
+    resolveTableActions: typeof resolveTableActions;
     onEditImage: typeof onEditImage;
     resolveImageResize: typeof resolveImageResize;
     resolveLinkEditor: typeof resolveLinkEditor;
@@ -89,11 +93,12 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     cache.current.accessAllowed !== accessAllowed ||
     cache.current.codeLineNumbers !== codeLineNumbers ||
     cache.current.onEditTable !== onEditTable ||
+    cache.current.resolveTableActions !== resolveTableActions ||
     cache.current.onEditImage !== onEditImage ||
     cache.current.resolveImageResize !== resolveImageResize ||
     cache.current.resolveLinkEditor !== resolveLinkEditor
   )
-    cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
+    cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, resolveTableActions, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
   function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return null;
@@ -227,17 +232,14 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     if (node.tagName === 'table') {
       const offset = node.position?.start.offset;
       const editable =
-        onEditTable &&
+        (onEditTable || resolveTableActions) &&
         offset !== undefined &&
         analysis.ast.children.some((child) => child.type === 'table' && child.position?.start.offset === offset);
       return (
         <div key={key} {...location} className="preview-table">
-          {editable && (
-            <VectorButton type="button" className="preview-table-edit" onClick={onEditTable.bind(null, offset)}>
-              编辑表格
-            </VectorButton>
-          )}
-          <table>{children}</table>
+          {editable ? <PreviewTableActions offset={offset} onEditTable={onEditTable} resolve={resolveTableActions}>
+            {children}
+          </PreviewTableActions> : <table>{children}</table>}
         </div>
       );
     }

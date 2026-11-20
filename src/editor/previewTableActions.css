@@ -1,0 +1,82 @@
+.preview-table-tools, .preview-table-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.preview-table-tools { margin-block-end: 6px; }
+.preview-table-scroll { overflow-x: auto; }
+.preview-table-actions {
+  display: grid;
+  gap: 6px;
+  margin-block-end: 8px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+}
+.preview-table-actions label { display: inline-flex; align-items: center; gap: 4px; }
+.preview-table-edit, .preview-table-actions :is(button, select) {
+  min-height: 30px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.preview-table-actions button[aria-pressed='true'] { border-color: var(--accent); }
+.preview-table-actions button:disabled:not([aria-pressed='true']) { color: var(--muted); }
+.preview-table-controls :is(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.preview-table-controls [data-table-action-target] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.preview-table-error { color: var(--text); font-size: 13px; }
+@media (forced-colors: active) {
+  .preview-table-controls [data-table-action-target] { outline-color: Highlight; }
+}
+.preview-table-edge-frame { position: relative; }
+.preview-table-edge-line {
+  position: absolute;
+  z-index: 1;
+  background: var(--accent);
+  pointer-events: none;
+}
+.preview-table-edge-frame > .preview-table-edge-insert {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  .preview-table-edge-line { forced-color-adjust: none; background: Highlight; }
+  .preview-table-edge-frame > .preview-table-edge-insert { border-color: ButtonText; }
+}
+/* Mouse shortcut only: the visible row/column menu provides the keyboard and touch equivalent. */
+.preview-table-edge-frame[data-movable='true'] { padding: 20px 0 0 20px; }
+.preview-table-drag-handle {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.preview-table-drag-handle[data-dragging='true'] { cursor: grabbing; pointer-events: none; }
+.preview-table-drop-line { z-index: 3; }
