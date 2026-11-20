@@ -67,6 +67,7 @@ def update_markdown_object_evidence(row, tool, cid):
         'note.link_object.open': ('用户明确触发才交给系统浏览器；工具不访问外链', 'UI 激活链接或授权 markdown_links_v1 返回地址', '独立外链操作授权及可信确认验收'),
         'note.heading_number_ui.set': ('跨文档的本机显示偏好，不随文档读写授权开放', '编辑外观 → 预览标题编号；授权 markdown_toc_query_v1 查询固定标题层级', '单独定义本机视图偏好授权并完成宿主和人工验收'),
         'note.selection_ui.show': ('选区浮条与键盘焦点属于用户当前窗口，不外部控制', '鼠标选中或 Alt+F10；格式写入用授权 markdown_format_v1 和显式 UTF-16 选区', '独立版本视图/焦点控制授权、IME 与窗口隔离验收'),
+        'note.image_viewer_ui.open_zoom': ('图片原字节与窗口缩放不随文档授权暴露给外部主体', '分栏或阅读点击图片；授权 markdown_images_v1 查询图片元数据', '独立定义资源字节授权或窗口查询/控制契约并完成隔离与人工验收'),
         'note.mermaid_ui.zoom': ('弹窗缩放和滚动只改变本地窗口状态，不对外开放', 'UI 放大图表；授权 notes_read 读取原文', '版本化视图控制授权与隔离验收'),
         'note.mermaid_ui.locate_source': ('切换模式与移动键盘焦点须由当前窗口用户操作', 'UI 返回 Mermaid 源码；授权 notes_read 读取原文', '版本化视图控制、焦点与 IME 验收'),
         'note.reading_ui.copy_code': ('系统剪贴板写入仅由用户触发', '代码块复制按钮或授权 notes_read 读取原文', '独立剪贴板写授权和可信确认验收'),
@@ -83,6 +84,12 @@ def update_markdown_object_evidence(row, tool, cid):
     if cid == 'note.selection_ui.show':
         row.update(tests='scripts/check-markdown-selection-toolbar.mjs；scripts/check-markdown-selection-desktop.mjs',
             hostEvidence='见 docs/verification/markdown-selection-toolbar.md；不算 MCP 工具覆盖')
+    if cid == 'note.image_viewer_ui.open_zoom':
+        row.update(permission='原生核实当前文档资源绑定；不开放外部能力',
+            concurrency_undo='只读查看；关闭或快照失效不采纳迟到结果，无正文撤销',
+            async_cancel_retry='可关闭本地查看；原生核验完成后不重开，不提供外部任务',
+            tests='scripts/check-managed-image-viewer.mjs；scripts/check-markdown-images-desktop.mjs',
+            hostEvidence='见 docs/verification/markdown-image-viewer.md；不算 MCP 工具覆盖')
     if cid.startswith('note.mermaid_ui.'):
         row.update(tests='scripts/check-cherry-workbench.mjs --mermaid-only；scripts/check-markdown-table-chart-desktop.mjs',
             hostEvidence='见 docs/verification/markdown-mermaid-viewer.md；不算 MCP 工具覆盖')

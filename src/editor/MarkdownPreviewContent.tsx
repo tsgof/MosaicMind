@@ -52,6 +52,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   openLink = openMarkdownLink,
   noteId,
   accessAllowed,
+  imageViewerScope,
   codeLineNumbers = false,
   onEditTable,
   resolveTableActions,
@@ -64,6 +65,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   openLink?: (url: string) => Promise<void>;
   noteId?: string | undefined;
   accessAllowed?: (() => boolean) | undefined;
+  imageViewerScope?: string | undefined;
   codeLineNumbers?: boolean;
   resolveTableActions?: ResolveTableActions | undefined;
   onEditTable?: ((offset: number) => void) | undefined;
@@ -78,6 +80,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     noteId: typeof noteId;
     openLink: typeof openLink;
     accessAllowed: typeof accessAllowed;
+    imageViewerScope: typeof imageViewerScope;
     codeLineNumbers: boolean;
     onEditTable: typeof onEditTable;
     resolveTableActions: typeof resolveTableActions;
@@ -91,6 +94,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     cache.current.noteId !== noteId ||
     cache.current.openLink !== openLink ||
     cache.current.accessAllowed !== accessAllowed ||
+    cache.current.imageViewerScope !== imageViewerScope ||
     cache.current.codeLineNumbers !== codeLineNumbers ||
     cache.current.onEditTable !== onEditTable ||
     cache.current.resolveTableActions !== resolveTableActions ||
@@ -98,8 +102,8 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     cache.current.resolveImageResize !== resolveImageResize ||
     cache.current.resolveLinkEditor !== resolveLinkEditor
   )
-    cache.current = { noteId, openLink, accessAllowed, codeLineNumbers, onEditTable, resolveTableActions, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
-  function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }): ReactNode {
+    cache.current = { noteId, openLink, accessAllowed, imageViewerScope, codeLineNumbers, onEditTable, resolveTableActions, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
+  function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }, inLink = false): ReactNode {
     if (node.type === 'text') return node.value;
     if (node.type !== 'element') return null;
     inMath ||= isMathRoot(node.properties);
@@ -112,7 +116,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
     const children = node.children
       .filter((child) => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
-      .map((child, index) => nodeView(child, index, inMath, taskItem));
+      .map((child, index) => nodeView(child, index, inMath, taskItem, inLink || node.tagName === 'a'));
     const location = {
       'data-source-start': node.position?.start.offset,
       'data-source-end': node.position?.end.offset,
@@ -129,7 +133,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         return (
           <span key={key} {...location} className="preview-managed-image">
             <ManagedImage
+              key={`${noteId}:${id}`}
               noteId={noteId}
+              viewerScope={inLink ? undefined : imageViewerScope}
               id={id}
               label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}
               beginResize={resolveImageResize && offset !== undefined ? resolveImageResize.bind(null, offset) : undefined}

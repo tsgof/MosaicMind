@@ -69,6 +69,17 @@ try {
     const original = await body.inputValue(); fs.writeFileSync(path.join(m.out, 'images-original-source.md'), original);
     await selectMarkdownDisplay(page, '分栏'); await img.waitFor(); await img.evaluate(n => n.decode());
     check('production native reader decodes the exact authorized 640x320 PNG', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.src.startsWith('blob:')));
+    const viewerTrigger = page.getByRole('button', { name: /^查看图片：/u }).first();
+    const viewer = page.getByRole('dialog', { name: '查看图片', exact: true });
+    await viewerTrigger.press('Enter');
+    const enlarged = viewer.getByRole('img');
+    await enlarged.waitFor(); await enlarged.evaluate(node => node.decode());
+    await viewer.getByRole('button', { name: '200%', exact: true }).click();
+    check('native authorization opens a real managed image and 200% uses original pixels', await enlarged.evaluate(node => node.naturalWidth === 640 && node.getBoundingClientRect().width === 1280));
+    await shot('viewer-native');
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({ state: 'detached' });
+    check('native image viewer restores focus without changing the body', await viewerTrigger.evaluate(node => node === document.activeElement) && await body.inputValue() === original);
     await shot('original'); await button('调整图片').first().click();
     const width = page.getByRole('spinbutton', { name: '图片宽度' });
     await width.fill('240'); await page.getByRole('combobox', { name: '图片对齐' }).selectOption('center');
@@ -105,7 +116,7 @@ try {
     check('SDK width visibly changes real native image pixels', await img.evaluate(n => n.getBoundingClientRect().height === 90)); await shot('sdk-applied');
     await button('撤销编辑').click(); check('SDK edit is one undo', await body.inputValue() === applied);
     check('SDK stale source/version cannot overwrite the draft', (await call('markdown_image_v1', { ...args, operationId: crypto.randomUUID() })).state === 'conflict');
-    await button('图片调整').click(); await width.fill('200');
+    await button('调整图片').first().click(); await width.fill('200');
     await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' }));
     await page.getByRole('alert').filter({ hasText: '图片有待应用修改' }).waitFor();
     check('normal window close keeps staged size and synthetic window alive', await width.inputValue() === '200'); await shot('close-protected');

@@ -4,6 +4,11 @@ import { resourceId } from '../domain/resourceReferences';
 export interface ManagedImage { bytes: number[]; mime: string; name: string }
 export const readManagedImage = (noteId: string, id: string): Promise<ManagedImage> => invoke('read_document_resource', { noteId, id });
 const pendingAccess = new Set<Promise<unknown>>();
+export async function verifyManagedImage(noteId: string, id: string): Promise<void> {
+  const task = invoke<void>('verify_document_resource', { noteId, id });
+  pendingAccess.add(task);
+  try { await task; } finally { pendingAccess.delete(task); }
+}
 export async function saveManagedAttachment(noteId: string, id: string): Promise<boolean> {
   if (!resourceId(`mosaicmind-resource:${id}`)) throw new Error('资源逻辑身份无效。');
   const task = invoke<boolean>('save_document_attachment', { noteId, id }); pendingAccess.add(task);

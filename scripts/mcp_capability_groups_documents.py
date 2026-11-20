@@ -31,6 +31,8 @@ GROUPS = [
      'show:打开浮条与移动焦点'),
     ('note.mermaid_ui', 'src/editor/MermaidViewer.tsx;src/editor/mermaidSourceNavigation.ts', 'Mermaid 本地查看', '当前窗口/活动 Markdown 预览快照', 2,
      'zoom:放大及滚动图表,locate_source:返回围栏源码'),
+    ('note.image_viewer_ui', 'src/editor/ManagedImageViewer.tsx;src/services/resourceResolver.ts', 'Markdown 本地图片查看器', '活动文档、当前预览快照及原生资源绑定', 2,
+     'open_zoom:打开与缩放受管图片'),
     ('note.image', 'src/editor/markdownImages.ts;src/editor/cherry/MarkdownImageEditor.tsx;src/editor/cherry/useMarkdownObjectActions.ts;src/application/markdownImageTool.ts;src/application/markdownImageQueryTool.ts', 'Markdown 图片调整', 'projectId/noteId/sessionId/localVersion/imageFrom/operationId', 2,
      'query:固定快照图片查询,set:宽度与对齐（UI 含分栏拖宽）,reset:恢复原尺寸行内,delete:删除此处引用,create:人工确认插入,replace:人工确认替换,crop:原图裁剪,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('note.paste', 'src/editor/richPaste.ts;src/editor/richPasteConversion.ts;src/editor/cherry/richPasteEvent.ts;src/application/markdownRichPasteTool.ts', 'Word/网页富内容粘贴', 'projectId/noteId/sessionId/localVersion/operationId', 2,

@@ -8,7 +8,8 @@
 |---|---|---|
 | 1 · 已接入 | **直接在分栏表格上增删行列、设置对齐**：不先打开面板，复用现有规则 | [T01](CHERRY_BACKLOG_TABLES.md#t01-表格行列就地菜单) |
 | 2 · 已接入 | **手动移动行列**：分栏拖动／行列菜单与工具；不同于排序 | [T02](CHERRY_BACKLOG_TABLES.md#t02-手工移动行或列) |
-| 可并行立项 | **贴完再选格式、图片点开看大图、选中全部查找匹配**。独立于表格写入，可单独验收和发布 | [W01/W02](CHERRY_BACKLOG_WRITING.md)、[R01](CHERRY_BACKLOG_READING.md#r01-正文图片查看器) |
+| 独立阶段 · 已接入 | **图片点开看大图**：分栏和阅读均支持，不写正文 | [R01](CHERRY_BACKLOG_READING.md#r01-正文图片查看器) |
+| 可并行立项 | **贴完再选格式、选中全部查找匹配**。独立于表格写入，可单独验收和发布 | [W01/W02](CHERRY_BACKLOG_WRITING.md) |
 | 下一批 | 单元格原位输入、插表尺寸网格、普通列表项就地改字、长代码块折叠、脚注卡、富文本复制 | [表格与列表](CHERRY_BACKLOG_TABLES.md)、[写作与剪贴板](CHERRY_BACKLOG_WRITING.md)、[阅读与互操作](CHERRY_BACKLOG_READING.md) |
 | 需求触发 | 新格式、文档布局写入、外部文件编辑和附加渲染器，先定格式、权限、导出和恢复边界 | [后续候选](CHERRY_BACKLOG_READING.md#后续候选与非目标) |
 

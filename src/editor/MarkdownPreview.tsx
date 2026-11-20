@@ -48,6 +48,7 @@ export function MarkdownPreview({
   resolveTableActions,
   onEditImage,
   resolveImageResize,
+  enableImageViewer = false,
   resolveLinkEditor,
   onNavigateHeading,
   onNavigateMermaid,
@@ -62,6 +63,7 @@ export function MarkdownPreview({
   onEditTable?: ((offset: number, version: number) => void) | undefined;
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
+  enableImageViewer?: boolean;
   onEditImage?: ((offset: number, version: number) => void) | undefined;
   onSetTask?: SetPreviewTask | undefined;
   onNavigateMermaid?: ((position: Parameters<LocateMermaidSource>[0]) => void) | undefined;
@@ -71,6 +73,7 @@ export function MarkdownPreview({
   const source = useStore(store, (state) =>
     state.draft?.content.format === 'markdown' ? state.draft.content.source : '',
   );
+  const closing = useStore(store, (state) => state.closing);
   const localVersion = useStore(store, (state) => state.session?.localVersion ?? 0);
   const [result, setResult] = useState<{ sessionId: string; parsed: MarkdownParseResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -185,6 +188,7 @@ export function MarkdownPreview({
                     analysis={currentResult.analysis}
                     noteId={session?.noteId}
                     accessAllowed={accessAllowed.current}
+                    imageViewerScope={enableImageViewer && !closing && !updating && session ? `${session.sessionId}:${currentResult.localVersion}` : undefined}
                     codeLineNumbers={codeLineNumbers}
                     resolveLinkEditor={resolveLink}
                     resolveImageResize={resize}

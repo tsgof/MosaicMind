@@ -15,6 +15,7 @@
 | Markdown 格式转换导出 | [格式范围、授权与验证](markdown-conversion-export.md) |
 | Markdown 可视表格与 AI/MCP | [原文范围、事务、限制与验证](markdown-visual-tables.md) |
 | Markdown 图片调整与 AI/MCP | [尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |
+| Markdown 正文图片查看 | [授权、缩放和验证](markdown-image-viewer.md) |
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |

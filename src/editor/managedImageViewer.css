@@ -1,0 +1,27 @@
+﻿.preview-image-view-trigger {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.preview-image-view-trigger:focus-visible { outline: 2px solid var(--focus); }
+.workspace-dialog.managed-image-viewer { width: min(1060px, calc(100vw - 24px)); }
+.managed-image-viewer-actions, .managed-image-viewer-actions [role='group'] { display: flex; flex-wrap: wrap; gap: 6px; }
+.managed-image-viewer-actions { margin-block-end: 10px; }
+.managed-image-viewer-actions [aria-pressed='true'] { border-color: var(--accent); }
+.managed-image-viewer-scroll {
+  display: grid;
+  justify-items: safe center;
+  overflow: auto;
+  max-height: max(96px, calc(100dvh - 225px));
+  border: 1px solid var(--border);
+}
+.managed-image-viewer-scroll img { display: block; max-width: none; height: auto; margin: 0; }
+.managed-image-viewer-scroll img[data-fit='true'] { max-width: 100%; max-height: max(96px, calc(100dvh - 230px)); object-fit: contain; }
+.managed-image-viewer-caption { margin-block: 8px 0; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .preview-image-view-trigger:focus-visible, .managed-image-viewer-actions [aria-pressed='true'] { outline: 2px solid Highlight; }
+}

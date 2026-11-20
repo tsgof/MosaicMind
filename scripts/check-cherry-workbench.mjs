@@ -148,6 +148,8 @@ try {
     await checkMarkdownMermaidViewer(page, check, screenshot);
   } else if (process.argv.includes('--objects-only')) {
     await checkMarkdownObjectActions(page, check, screenshot);
+  } else if (process.argv.includes('--image-viewer-only')) {
+    await (await import('./check-managed-image-viewer.mjs')).checkManagedImageViewer(page, check, screenshot);
   } else if (process.argv.includes('--images-only')) {
     await checkMarkdownImages(page, check, screenshot);
   } else if (process.argv.includes('--table-move-only')) {

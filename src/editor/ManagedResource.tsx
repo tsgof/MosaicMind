@@ -1,3 +1,4 @@
+import { ManagedImageViewer } from './ManagedImageViewer';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { usePreviewImageWidth, type BeginImageResize } from './usePreviewImageWidth';
@@ -15,18 +16,25 @@ export function ManagedImage({
   label,
   presentation = defaultImagePresentation,
   beginResize,
+  viewerScope,
 }: {
   noteId: string;
   id: string;
   label: string;
   presentation?: ImagePresentation;
   beginResize?: BeginImageResize | undefined;
+  viewerScope?: string | undefined;
 }) {
   const host = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [opened, setOpened] = useState<string | null>(null);
+  const scope = viewerScope === undefined ? null : `${viewerScope}:${noteId}:${id}`;
+  const viewing = scope !== null && opened === scope && !!url && !error;
+  const retained = visible || viewing;
+  useEffect(() => { if (opened !== null && opened !== scope) setOpened(null); }, [opened, scope]);
   const resize = usePreviewImageWidth(host, presentation.align, url && !error ? beginResize : undefined);
   const width = resize.width ?? presentation.width;
   const release = useRef<(() => void) | undefined>(undefined);
@@ -46,7 +54,7 @@ export function ManagedImage({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!visible) {
+    if (!retained) {
       setUrl(null);
       return;
     }
@@ -58,7 +66,18 @@ export function ManagedImage({
       dispose();
       if (release.current === dispose) release.current = undefined;
     };
-  }, [noteId, id, visible, attempt]);
+  }, [noteId, id, retained, attempt]);
+  const image = url && !error && <img
+    src={url}
+    alt={label}
+    decoding="async"
+    style={{ width: width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }}
+    onError={() => {
+      release.current?.();
+      setOpened(null);
+      setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。');
+    }}
+  />;
   return (
     <VectorCopy
       as="span"
@@ -69,16 +88,10 @@ export function ManagedImage({
     >
       {url && !error ? (
         <>
-          <img
-            src={url}
-            alt={label}
-            decoding="async"
-            style={{ width: width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }}
-            onError={() => {
-              release.current?.();
-              setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。');
-            }}
-          />
+          {viewerScope !== undefined ? <VectorButton type="button" className="preview-image-view-trigger"
+            aria-label={`查看图片：${label}`} title="查看大图" aria-haspopup="dialog"
+            style={{ width: width ? '100%' : undefined }} onClick={() => setOpened(scope)}>{image}</VectorButton> : image}
+          {viewing && <ManagedImageViewer noteId={noteId} id={id} label={label} url={url} close={() => setOpened(null)} />}
           {resize.handle}
         </>
       ) : (
