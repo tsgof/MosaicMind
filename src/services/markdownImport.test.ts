@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createMarkdownImport, decodeMarkdownBytes, IMPORT_LIMITS, importTitle, type ImportBackend, type MarkdownFilePort } from './markdownImport';
+import { createMarkdownImport, decodeMarkdownBytes, IMPORT_LIMITS, importTitle, type ImportBackend, type ImportTarget, type MarkdownFilePort } from './markdownImport';
 import type { Note } from '../domain/notes';
 
 const samples = ['', '\uFEFF', '\uFEFF\uFEFF正文', '\uFEFF---\r\ntitle: 原块\r\n---\r\n\r\n# 中文 🧩 e\u0301  \r\n\t缩进  \r\n```custom\r\n# literal\r\n```\r\n[引用][id]\r\n[id]: ./其他.md\r\n<script>保留</script>\r\n:::未知语法\r\n', 'LF\n\n尾随  \n', '无末尾换行 🧩', '\n', '只有\uFEFF正文中的标记'];
@@ -87,4 +87,46 @@ describe('batch import state, receipts and cancellation', () => {
     vi.mocked(backend.inspectImport).mockImplementation(async (draft, id) => ({ ...draft, id } as Note));
     expect(await store.getState().flush()).toBe(true); expect(refresh).toHaveBeenCalledOnce(); expect(backend.create).toHaveBeenCalledOnce();
   });
+});
+
+it('preflights a single OS offer without writing; confirmation uses the frozen bytes and target once', async () => {
+  const { store, files, backend } = setup(1);
+  files.acceptOffer = async () => files.pick();
+  vi.mocked(files.read).mockResolvedValueOnce('\uFEFF# 原始预检\r\n尾空格  \r\n');
+  const location: ImportTarget = { ...target };
+  await store.getState().preflightOffer('1', location, '原固定目标');
+  const { operationId, draft, size } = store.getState().items[0]!;
+  expect(size).toBe(new TextEncoder().encode('\uFEFF# 原始预检\r\n尾空格  \r\n').byteLength);
+  expect(draft?.content).toMatchObject({ source: '# 原始预检\r\n尾空格  \r\n', textFormat: { eol: 'crlf', bom: true } });
+  expect(backend.create).not.toHaveBeenCalled(); expect(files.release).toHaveBeenCalledOnce();
+  location.projectId = crypto.randomUUID();
+  vi.mocked(files.read).mockResolvedValue('文件后来变化');
+  await Promise.all([store.getState().run(), store.getState().run()]);
+  expect(backend.create).toHaveBeenCalledExactlyOnceWith(draft, operationId, { ...target, source: 'windows_open' });
+  expect(files.read).toHaveBeenCalledOnce();
+});
+it.each(['invalid', 'cancel'] as const)('does not allow import after a rejected OS preflight (%s)', async cause => {
+  const { store, files, backend } = setup(1);
+  files.acceptOffer = async () => files.pick();
+  const read = gate<string>(); vi.mocked(files.read).mockReturnValue(read.promise);
+  const preflighting = store.getState().preflightOffer('2', target, '固定目标');
+  await vi.waitFor(() => expect(files.read).toHaveBeenCalled());
+  if (cause === 'cancel') store.getState().cancel();
+  read.resolve(cause === 'invalid' ? '混合\r\n和\n' : '已取消');
+  await preflighting;
+  expect(store.getState().phase).toBe('results');
+  await store.getState().run();
+  expect(backend.create).not.toHaveBeenCalled(); expect(files.read).toHaveBeenCalledOnce();
+  expect(files.release).toHaveBeenCalledOnce();
+});
+
+it('does not let confirmation overtake cancellation of an OS preflight', async () => {
+  const { store, files, backend } = setup(1);
+  files.acceptOffer = async () => files.pick();
+  await store.getState().preflightOffer('3', target, '固定目标');
+  const release = gate<void>(); vi.mocked(files.release).mockReturnValueOnce(release.promise);
+  const dismiss = store.getState().dismiss(); await store.getState().run();
+  expect(backend.create).not.toHaveBeenCalled();
+  release.resolve(undefined); await dismiss;
+  expect(store.getState().phase).toBe('idle');
 });

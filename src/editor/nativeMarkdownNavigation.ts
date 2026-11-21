@@ -48,6 +48,19 @@ export function withNativeTextGeometry<T>(input: HTMLTextAreaElement, measure: (
     } finally { mirror.remove(); }
 }
 
+/** The actual top wrapped row, in textarea-local UTF-16 offsets. */
+export function nativeViewportPosition(input: HTMLTextAreaElement, top = input.getBoundingClientRect().top + input.clientTop) {
+  if (!input.value.length) return { position: 0, inset: 0 };
+  return withNativeTextGeometry(input, at => {
+    let low = 0, high = input.value.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (at(mid, mid + 1).bottom <= top) low = mid + 1; else high = mid;
+    }
+    return { position: low, inset: top - at(low, low + 1).top };
+  });
+}
+
 export function moveNativePage(input: HTMLTextAreaElement, view: EditorView, from: number, direction: number, extend: boolean) {
     // A textarea can be taller than the viewport. Its native PageDown would
     // move by that entire height. Use the real text geometry and pane height.

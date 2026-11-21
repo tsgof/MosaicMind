@@ -114,13 +114,19 @@ describe('desktop workspace UI', () => {
     await store.getState().createNote();
     const target = store.getState().active!.id;
     render(<App store={store} />);
-    await user.click(screen.getByRole('button', { name: /^重命名文档 / }));
+    await user.type(within(screen.getByRole('tablist', { name: '已打开文档' })).getByRole('tab', { selected: true }), '{F2}');
     await user.clear(screen.getByRole('textbox', { name: '新文档名称' }));
     await user.type(screen.getByRole('textbox', { name: '新文档名称' }), '删除目标');
     await user.click(screen.getByRole('button', { name: '保存名称' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '重命名文档' })).not.toBeInTheDocument());
-    const trigger = screen.getByRole('button', { name: '移到回收站' });
-    await user.click(trigger);
+    const trigger = screen.getByRole('button', { name: '文件' });
+    const requestDelete = async () => {
+      await user.click(trigger);
+      await user.click(screen.getByRole('menuitem', { name: '文档详情…' }));
+      const details = screen.getByRole('dialog', { name: '文档详情' });
+      await user.click(within(details).getByRole('button', { name: '移到回收站' }));
+    };
+    await requestDelete();
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(/删除目标/)).toBeVisible();
     expect(within(dialog).getByRole('button', { name: '取消' })).toHaveFocus();
@@ -134,7 +140,7 @@ describe('desktop workspace UI', () => {
     expect(within(dialog).getByRole('button', { name: '取消' })).toHaveFocus();
     await user.click(within(dialog).getByRole('button', { name: '取消' }));
     expect(trigger).toHaveFocus();
-    await user.click(trigger);
+    await requestDelete();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '移到回收站' }));
     await waitFor(() => expect(repository.records.get(target)?.deletedAt).not.toBeNull());
     expect(repository.records.get(target)?.title).toBe('删除目标');
@@ -150,7 +156,7 @@ describe('desktop workspace UI', () => {
 
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     await user.keyboard('{Control>}n{/Control}');
-    await user.click(await screen.findByRole('button', { name: /^重命名文档 / }));
+    await user.type(await within(await screen.findByRole('tablist', { name: '已打开文档' })).findByRole('tab', { selected: true }), '{F2}');
     const title = screen.getByRole('textbox', { name: '新文档名称' });
     await user.clear(title);
     await user.type(title, '星港世界观');

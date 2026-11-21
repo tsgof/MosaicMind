@@ -1,0 +1,36 @@
+﻿.preview-list-text {
+  cursor: text;
+}
+.preview-list-text-editor {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview-list-text-controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 4px 6px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  margin-block: 4px;
+}
+.preview-list-text-controls :is(p, textarea) {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.preview-list-text-controls textarea {
+  min-width: 0;
+  resize: vertical;
+}
+@media (forced-colors: active) {
+  .preview-list-text-editor {
+    outline-color: Highlight;
+  }
+}

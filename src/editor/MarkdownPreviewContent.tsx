@@ -1,9 +1,14 @@
+import { PreviewFormula } from './PreviewFormula';
+import { PreviewListText } from './PreviewListText';
+import type { MarkdownListTextTarget } from '../application/markdownListText';
 import { PreviewCodeActions, PreviewLinkActions, type ResolveLinkEditor } from './PreviewObjectActions';
+import { FoldablePreviewCode } from './PreviewCodeFold';
 import { MarkdownMetadata } from './MarkdownMetadata';
 import { PreviewHeadingNumber } from './PreviewHeadingNumber';
 import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
 import { VectorButton } from '../ui/VectorButton';
-import { VectorDocument } from '../ui/VectorDocument';
+import { PreviewFootnoteDocument } from './PreviewFootnoteDocument';
+import { footnoteDefinition, isPreviewAnchorId } from './previewFootnotes';
 import { PreviewTableActions, type ResolveTableActions } from './PreviewTableActions';
 import { createElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Element, RootContent } from 'hast';
@@ -49,11 +54,14 @@ async function activatePreviewLink(
 }
 export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   analysis,
+  listTextTargets,
   openLink = openMarkdownLink,
   noteId,
   accessAllowed,
   imageViewerScope,
   codeLineNumbers = false,
+  foldLongCode = false,
+  previewFootnotes = false,
   onEditTable,
   resolveTableActions,
   onEditImage,
@@ -62,11 +70,14 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   onNavigateHeading,
 }: {
   analysis: MarkdownAnalysis;
+  listTextTargets?: ReadonlyMap<number, MarkdownListTextTarget> | undefined;
   openLink?: (url: string) => Promise<void>;
   noteId?: string | undefined;
   accessAllowed?: (() => boolean) | undefined;
   imageViewerScope?: string | undefined;
   codeLineNumbers?: boolean;
+  foldLongCode?: boolean;
+  previewFootnotes?: boolean;
   resolveTableActions?: ResolveTableActions | undefined;
   onEditTable?: ((offset: number) => void) | undefined;
   resolveLinkEditor?: ResolveLinkEditor | undefined;
@@ -78,10 +89,13 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   usePreviewImages(noteId);
   const cache = useRef<{
     noteId: typeof noteId;
+    listTextTargets: typeof listTextTargets;
     openLink: typeof openLink;
     accessAllowed: typeof accessAllowed;
     imageViewerScope: typeof imageViewerScope;
     codeLineNumbers: boolean;
+    foldLongCode: boolean;
+    previewFootnotes: boolean;
     onEditTable: typeof onEditTable;
     resolveTableActions: typeof resolveTableActions;
     onEditImage: typeof onEditImage;
@@ -92,19 +106,26 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   if (
     !cache.current ||
     cache.current.noteId !== noteId ||
+    cache.current.listTextTargets !== listTextTargets ||
     cache.current.openLink !== openLink ||
     cache.current.accessAllowed !== accessAllowed ||
     cache.current.imageViewerScope !== imageViewerScope ||
     cache.current.codeLineNumbers !== codeLineNumbers ||
+    cache.current.foldLongCode !== foldLongCode ||
+    cache.current.previewFootnotes !== previewFootnotes ||
     cache.current.onEditTable !== onEditTable ||
     cache.current.resolveTableActions !== resolveTableActions ||
     cache.current.onEditImage !== onEditImage ||
     cache.current.resolveImageResize !== resolveImageResize ||
     cache.current.resolveLinkEditor !== resolveLinkEditor
   )
-    cache.current = { noteId, openLink, accessAllowed, imageViewerScope, codeLineNumbers, onEditTable, resolveTableActions, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
-  function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }, inLink = false): ReactNode {
-    if (node.type === 'text') return node.value;
+    cache.current = { noteId, listTextTargets, openLink, accessAllowed, imageViewerScope, codeLineNumbers, foldLongCode, previewFootnotes, onEditTable, resolveTableActions, onEditImage, resolveImageResize, resolveLinkEditor, nodes: new Map() };
+  function nodeView(node: RootContent, key: number, inMath = false, taskItem?: { from: number; label: string }, inLink = false, inFootnoteCard = false, prefix?: ReactNode): ReactNode {
+    if (node.type === 'text') {
+      const offset = node.position?.start.offset;
+      const target = !inFootnoteCard && offset !== undefined ? listTextTargets?.get(offset) : undefined;
+      return target ? <PreviewListText key={key} target={target} text={node.value} /> : node.value;
+    }
     if (node.type !== 'element') return null;
     inMath ||= isMathRoot(node.properties);
     if (!allowedTags.has(node.tagName) && !(inMath && mathTags.has(node.tagName))) return null;
@@ -116,14 +137,19 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
     const children = node.children
       .filter((child) => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
-      .map((child, index) => nodeView(child, index, inMath, taskItem, inLink || node.tagName === 'a'));
+      .map((child, index) => nodeView(child, index, inMath, taskItem, inLink || node.tagName === 'a', inFootnoteCard));
     const location = {
-      'data-source-start': node.position?.start.offset,
-      'data-source-end': node.position?.end.offset,
+      'data-source-start': inFootnoteCard ? undefined : node.position?.start.offset,
+      'data-source-end': inFootnoteCard ? undefined : node.position?.end.offset,
     };
     const properties = node.properties;
+    if (node.tagName === 'span' && properties.role === 'math' && typeof properties.ariaLabel === 'string') {
+      return <PreviewFormula key={key} label={properties.ariaLabel} from={inLink ? undefined : location['data-source-start']}
+        to={location['data-source-end']}>{children}</PreviewFormula>;
+    }
     if (node.tagName === 'span' && noteId && typeof properties.dataResource === 'string') {
       const id = resourceId(properties.dataResource);
+      if (id && inFootnoteCard) return <span key={key}>{typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}</span>;
       if (id) {
         const parsed = imagePresentationSchema.safeParse({
           width: properties.dataImageWidth || null,
@@ -152,30 +178,25 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     }
     if (node.tagName === 'a') {
       const id = typeof properties.href === 'string' ? resourceId(properties.href) : null;
+      if (id && inFootnoteCard) return <span key={key}>{children}</span>;
       if (id && noteId)
         return (
           <ManagedAttachment key={key} noteId={noteId} id={id} allowed={accessAllowed}>
             {children}
           </ManagedAttachment>
         );
-      if (typeof properties.href === 'string' && /^#markdown-preview-[\w-]+$/.test(properties.href)) {
-        const targetId =
-          typeof properties.id === 'string' && /^markdown-preview-[\w-]+$/.test(properties.id)
-            ? properties.id
-            : undefined;
+      if (typeof properties.href === 'string' && properties.href.startsWith('#') && isPreviewAnchorId(properties.href.slice(1))) {
+        const targetId = !inFootnoteCard && isPreviewAnchorId(properties.id) ? properties.id : undefined;
+        const backref = Array.isArray(properties.className) && properties.className.includes('data-footnote-backref');
+        if (inFootnoteCard && backref) return null;
+        const footnoteLabel = !inFootnoteCard && previewFootnotes && targetId && typeof properties.dataFootnoteLabel === 'string'
+          ? properties.dataFootnoteLabel : undefined;
         return (
-          <a
-            key={key}
-            {...location}
-            id={targetId}
-            href={properties.href}
-            aria-label={typeof properties.ariaLabel === 'string' ? properties.ariaLabel : undefined}
-            className={
-              Array.isArray(properties.className) && properties.className.includes('data-footnote-backref')
-                ? 'data-footnote-backref'
-                : undefined
-            }
-          >
+          <a key={key} {...location} id={targetId} href={properties.href}
+            aria-label={footnoteLabel !== undefined ? `脚注 ${textValue(node)}` : typeof properties.ariaLabel === 'string' ? properties.ariaLabel : undefined}
+            className={backref ? 'data-footnote-backref' : undefined}
+            data-preview-footnote-label={footnoteLabel}
+            aria-keyshortcuts={footnoteLabel !== undefined ? 'ArrowDown' : undefined}>
             {children}
           </a>
         );
@@ -195,7 +216,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         >
           {children}
         </VectorButton>
-        <PreviewLinkActions key={`${offset}:${url}`} url={url} allowed={accessAllowed} resolve={offset === undefined ? undefined : resolveLinkEditor?.bind(null, offset)} />
+        {!inFootnoteCard && <PreviewLinkActions key={`${offset}:${url}`} url={url} allowed={accessAllowed} resolve={offset === undefined ? undefined : resolveLinkEditor?.bind(null, offset)} />}
         </span>
       ) : (
         <span key={key} {...location} className="preview-disabled-link">
@@ -203,9 +224,11 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         </span>
       );
     }
+    if (node.tagName === 'input' && inFootnoteCard) return <input key={key} type="checkbox" checked={properties.checked === true} disabled />;
     if (node.tagName === 'input')
       return <PreviewTaskCheckbox key={key} itemFrom={taskItem?.from} label={taskItem?.label} checked={properties.checked === true} />;
     if (node.tagName === 'pre') {
+      if (inFootnoteCard) return <pre key={key}>{children}</pre>;
       const code = node.children.find(
         (child): child is Element => child.type === 'element' && child.tagName === 'code',
       );
@@ -216,14 +239,12 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)
         return (
           <div key={key} {...location}>
-            <MermaidDiagram source={code.children.map(textValue).join('')} position={node.position?.start} />
+            <MermaidDiagram key={noteId} source={code.children.map(textValue).join('')} position={node.position?.start} />
           </div>
         );
       const text = code?.children.map(textValue).join('') ?? '';
       const lines = codeLineNumbers ? text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').length : 0;
-      return (
-        <div key={key} {...location} className="preview-code">
-          {code && <PreviewCodeActions value={text} language={language} allowed={accessAllowed} />}
+      const body = (
           <pre className={codeLineNumbers ? 'preview-numbered-code' : undefined}>
             {codeLineNumbers && (
               <span className="preview-line-numbers" aria-hidden="true">
@@ -232,13 +253,20 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
             )}
             {children}
           </pre>
-        </div>
       );
+      if (foldLongCode && properties.dataFoldableCode === true) {
+        return <FoldablePreviewCode key={`${noteId}:${key}:${location['data-source-start']}`} location={location}
+          value={text} language={language} allowed={accessAllowed}>{body}</FoldablePreviewCode>;
+      }
+      return <div key={key} {...location} className="preview-code">
+        {code && <PreviewCodeActions blockFrom={location['data-source-start']} value={text} language={language} allowed={accessAllowed} />}
+        {body}
+      </div>;
     }
     if (node.tagName === 'table') {
       const offset = node.position?.start.offset;
       const editable =
-        (onEditTable || resolveTableActions) &&
+        !inFootnoteCard && (onEditTable || resolveTableActions) &&
         offset !== undefined &&
         analysis.ast.children.some((child) => child.type === 'table' && child.position?.start.offset === offset);
       return (
@@ -263,8 +291,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
             )
             .join(' ')
         : undefined;
-    const id =
-      typeof properties.id === 'string' && /^markdown-preview-[\w-]+$/.test(properties.id) ? properties.id : undefined;
+    const id = !inFootnoteCard && isPreviewAnchorId(properties.id) ? properties.id : undefined;
     return createElement(
       node.tagName,
       {
@@ -295,7 +322,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
           : {}),
       },
       ['br', 'hr'].includes(node.tagName) ? undefined : id && /^h[1-6]$/u.test(node.tagName) && node.position?.start.offset !== undefined
-        ? <><PreviewHeadingNumber offset={node.position.start.offset} />{children}</> : children,
+        ? <><PreviewHeadingNumber offset={node.position.start.offset} />{children}</> : prefix ? <>{prefix}{children}</> : children,
     );
   }
   const nextCache = new Map<string, ReactNode>();
@@ -314,7 +341,14 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   return (
     <>
       {linkError && <p role="alert">链接打开失败：{linkError}</p>}
-      <VectorDocument as="article"
+      <PreviewFootnoteDocument snapshot={analysis} renderFootnote={previewFootnotes ? (hash, backlink) => {
+        const target = footnoteDefinition(analysis.tree, hash);
+        if (!target) return null;
+        const first = target.children.findIndex(node => node.type === 'element' || node.type === 'text' && /\S/u.test(node.value));
+        const inlineBacklink = target.children[first]?.type === 'element' && target.children[first].tagName === 'p';
+        return <>{!inlineBacklink && backlink}{target.children.map((node, index) =>
+          nodeView(node, index, false, undefined, false, true, inlineBacklink && index === first ? backlink : undefined))}</>;
+      } : undefined}
         className="markdown-preview-body"
         data-cache-entries={nextCache.size}
         data-cache-bytes={cacheBytes}
@@ -338,7 +372,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         }}
       >
         {children}
-      </VectorDocument>
+      </PreviewFootnoteDocument>
     </>
   );
 });

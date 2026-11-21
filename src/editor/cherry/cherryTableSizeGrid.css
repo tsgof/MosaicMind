@@ -1,0 +1,38 @@
+/* Copyright (C) 2021 Tencent. Apache-2.0 (vendor/cherry-editor/LICENSE).
+ * Cherry 0.11.13 sass/cherry.scss table grid; scoped positioning and accessible focus added. */
+.cherry-table-size-layer { z-index: 46; width: max-content; }
+.cherry-table-size-layer .cherry-insert-table-menu {
+  --base-border-color: #339af0;
+  --toolbar-btn-hover-bg: #e7f5ff;
+  --dropdown-bg: #fff;
+  display: block;
+  border-collapse: separate;
+  border-spacing: 2px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  padding: 4px;
+  border: 1px solid var(--base-border-color);
+  border-radius: 4px;
+  width: auto;
+  height: auto;
+  background: var(--dropdown-bg);
+}
+:root[data-theme="dark"] .cherry-table-size-layer .cherry-insert-table-menu {
+  --base-border-color: #adb5bd;
+  --toolbar-btn-hover-bg: #868e96;
+  --dropdown-bg: #495057;
+}
+.cherry-table-size-layer .cherry-insert-table-menu-item {
+  padding: 7px;
+  border: 1px solid var(--base-border-color);
+  cursor: pointer;
+}
+.cherry-table-size-layer .cherry-insert-table-menu-item.active { background-color: var(--toolbar-btn-hover-bg); }
+.cherry-table-size-layer .cherry-insert-table-menu-item:focus { outline: none; }
+.cherry-table-size-layer .cherry-insert-table-menu-item:focus-visible {
+  outline: 2px solid var(--focus, #228be6); outline-offset: -2px;
+}
+.cherry-size-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (forced-colors: active) {
+  .cherry-table-size-layer .cherry-insert-table-menu-item.active { outline: 1px solid Highlight; outline-offset: -1px; }
+  .cherry-table-size-layer .cherry-insert-table-menu-item:focus-visible { outline: 2px dashed CanvasText; outline-offset: -2px; }
+}

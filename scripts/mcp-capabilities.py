@@ -1,5 +1,8 @@
+from mcp_capability_code_language import CODE_LANGUAGE_GROUPS, CODE_LANGUAGE_WIRED, update_code_language_evidence
+from mcp_capability_list_text import LIST_TEXT_GROUPS, LIST_TEXT_WIRED, update_list_text_evidence
 from mcp_capability_markdown_objects import TABLE_OBJECT_WIRED, TASK_WIRED, update_markdown_object_evidence
 from mcp_capability_evidence import update_evidence
+from mcp_capability_formula import FORMULA_UI_GROUP, update_formula_evidence
 """Action inventory. Current code is the source of truth; no historical archive scanning.
 Run with --check in CI to detect a stale CSV. Unknown schemas remain explicitly unimplemented.
 """
@@ -11,11 +14,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 from mcp_capability_groups_documents import GROUPS as DOCUMENTS
 from mcp_capability_groups_knowledge import GROUPS as KNOWLEDGE
-GROUPS = DOCUMENTS + KNOWLEDGE + [
+GROUPS = DOCUMENTS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORMULA_UI_GROUP,
     ('settings.reading_preset', 'src/application/markdownReadingPresetTool.ts;src/editor/cherry/AppearancePopover.tsx', '实色阅读预设', '本机外观', 2,
      'get:查询,change:应用浅色或深色,reset:恢复原外观,retry:重试保存'),
     ('workbench.local_view', 'src/AppTopbar.tsx;src/workbench/CommandPalette.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
-     'focus:进入或退出专注写作,palette:命令面板显示与搜索,section_path:细条卡片章节路径'),
+     'focus:进入或退出专注写作,palette:命令面板显示与搜索,section_path:细条卡片章节路径,mobile_preview:切换当前 Markdown 手机画布'),
 ]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
@@ -29,6 +32,8 @@ WIRED.update({f'note.{key}': 'markdown_format_v1' for key in ['bold', 'italic', 
 WIRED.update({f'note.format.{key}': 'markdown_format_v1' for key in ['underline', 'superscript', 'subscript', 'highlight', 'color', 'size', 'align', 'panel', 'math', 'diagram', 'chart', 'indent', 'outdent']})
 WIRED.update(TABLE_OBJECT_WIRED)
 WIRED.update(TASK_WIRED)
+WIRED.update(LIST_TEXT_WIRED)
+WIRED.update(CODE_LANGUAGE_WIRED)
 WIRED.update({f'note.table.{key}': 'markdown_table_v1' for key in ['set_cell', 'insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment', 'delete_table']})
 WIRED.update({'note.table.query': 'markdown_tables_v1', 'note.table.create': 'markdown_format_v1', 'note.table.status': 'operations_get', 'note.table.cancel': 'operations_cancel', 'note.table.retry': 'operations_retry'})
 WIRED.update({f'note.link_object.{key}': tool for key, tool in {
@@ -100,15 +105,6 @@ def inventory():
                 if tool in ['markdown_toc_v1', 'markdown_toc_query_v1']:
                     rows[-1].update(inputSchema=f'src/application/markdownTocTool.ts:{symbol}.input', outputSchema=f'src/application/markdownTocTool.ts:{symbol}.output',
                         permission='draft_read 查询；edit 插入；notes_read/notes_patch 原主体与活动会话授权', concurrency_undo='固定sessionId/localVersion/revision/原文；原operationId回执与一次正文撤销')
-            if prefix == 'note.paste':
-                rows[-1].update(tests='src/editor/richPaste.test.ts；src/editor/cherry/richPaste.test.tsx；scripts/check-rich-paste.mjs',
-                    hostEvidence='见 docs/verification/markdown-rich-paste.md；隔离浏览器合成剪贴板不是实际 Word/系统剪贴板或跨进程模型验收',
-                    gap='partial：HTML转换与当前快照事务；读取沿notes_read、修改/删除沿notes_patch及UI撤销。图片占位、复杂表格降级；RTF-only不解析，实际Word/IME/桌面待验。')
-                if cid == 'note.paste.clipboard':
-                    rows[-1]['gap'] = '系统剪贴板只接收用户主动粘贴事件；AI不读取系统剪贴板，避免扩大既有v1授权。替代：调用者明确提供HTML给markdown_rich_paste_v1，或用户在正文Ctrl+V；验收人：用户；复查条件：独立系统剪贴板读取授权、范围与确认契约验收。'
-                if tool == 'markdown_rich_paste_v1':
-                    rows[-1].update(inputSchema='src/application/markdownRichPasteTool.ts:markdownRichPasteTool.input', outputSchema='src/application/markdownRichPasteTool.ts:markdownRichPasteTool.output',
-                        permission='edit；沿notes_patch当前主体/活动对象/会话/version/revision；不读系统剪贴板、不外发', concurrency_undo='固定source/from/to；原notes_patch操作回执与一次撤销')
             if cid == 'file.markdown.export_convert':
                 rows[-1]['gap'] = 'v1 documents_export_source 冻结为 .md/.mosaicmap，不能扩展旧枚举；桌面可信 UI 提供 HTML/RTF/TeX/MediaWiki/reST/Textile/OPML/DOCX/PDF/PNG/EPUB，ODT 未支持；Windows PDF 保留文字层，仅嵌入同笔记已授权受管图片；本地系统选址需人工确认。替代入口：Markdown 导出对话框；验收人：产品负责人；复查条件：独立版本化外部导出信封、资源授权、进度/取消/原任务重试和发布回执验收完成。详见 docs/verification/markdown-conversion-export.md。'
             if cid == 'settings.code_line_numbers':
@@ -142,7 +138,11 @@ def inventory():
             if cid in ['note.mode_source', 'note.mode_live', 'note.mode_split', 'note.mode_preview']:
                 rows[-1]['gap'] = '模式为本地窗口展示状态；已有 v1 不含展示授权。替代入口：编辑器模式按钮；验收人：产品负责人；复查条件：独立版本窗口查询/控制契约与授权验收。正文修改可用 markdown_format_v1/notes_patch。'
             update_markdown_object_evidence(rows[-1], tool, cid)
+            update_list_text_evidence(rows[-1], tool, cid)
+            update_code_language_evidence(rows[-1], tool, cid)
             update_evidence(rows, tool, cid, prefix, key)
+            if cid == 'note.formula_ui.copy_latex':
+                update_formula_evidence(rows[-1])
     return rows
 
 

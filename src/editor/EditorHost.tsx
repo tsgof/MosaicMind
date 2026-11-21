@@ -1,3 +1,4 @@
+import type { OpenDocumentTab } from '../state/workspaceDocumentTabs';
 import { VectorCopy } from '../ui/VectorCopy';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useStore } from 'zustand';
@@ -10,17 +11,19 @@ export function EditorHost({
   store,
   disabled,
   context,
+  legacyTab,
 }: {
   store: WorkspaceStore;
   disabled: boolean;
   context?: ReactNode;
+  legacyTab?: OpenDocumentTab;
 }) {
   const note = useStore(store, (state) => state.active);
   const format = useStore(store, (state) => state.draft?.content.format);
   const sessionId = useStore(store, (state) => state.session?.sessionId);
-  if (!note) return null;
-  return format === 'markdown' ? (
-    <CherryMarkdownHost key={sessionId} store={store} disabled={disabled} context={context} />
+  if (!note && !legacyTab) return null;
+  return !legacyTab && format === 'markdown' ? (
+    <CherryMarkdownHost key={sessionId} store={store} disabled={disabled} context={context} writingPrototype />
   ) : (
     <Suspense
       fallback={
@@ -29,7 +32,7 @@ export function EditorHost({
         </VectorCopy>
       }
     >
-      <LegacySession store={store} disabled={disabled} context={context} />
+      <LegacySession store={store} disabled={disabled} context={context} tab={legacyTab} />
     </Suspense>
   );
 }
@@ -38,16 +41,21 @@ function LegacySession({
   store,
   disabled,
   context,
+  tab,
 }: {
   store: WorkspaceStore;
   disabled: boolean;
   context?: ReactNode;
+  tab: OpenDocumentTab | undefined;
 }) {
-  const note = useStore(store, (state) => state.active);
-  const draft = useStore(store, (state) => state.draft);
-  if (!note || !draft || draft.content.format !== 'tiptap') return null;
+  const activeSession = useStore(store, state => state.session);
+  const session = tab?.session ?? activeSession;
+  const note = useStore(store, state => session === state.session ? state.active : tab?.note);
+  const draft = useStore(store, state => session === state.session ? state.draft : tab?.session.draft);
+  if (!session || !note || !draft || draft.content.format !== 'tiptap') return null;
   return (
     <RichTextEditor
+      session={session}
       store={store}
       note={note}
       draft={{ ...draft, content: draft.content }}

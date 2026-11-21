@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { PreviewTableCellEditing, type TableCellIntent } from './previewTableCellEditing';
+import { usePreviewCellKeyboard } from './usePreviewCellKeyboard';
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { VectorButton } from '../ui/VectorButton';
 import type { TableMoveAction } from './markdownTableMove';
 import type { TableAction } from './markdownTables';
@@ -9,7 +11,7 @@ import { usePreviewTableEdge } from './usePreviewTableEdge';
 type DirectAction = Extract<TableAction, { kind: 'insert_row' | 'delete_row' | 'insert_column' | 'delete_column' | 'set_alignment' }> | TableMoveAction;
 export type TableInsert = Extract<DirectAction, { kind: 'insert_row' | 'insert_column' }>;
 type Align = Extract<DirectAction, { kind: 'set_alignment' }>['align'];
-type TableSnapshot = { rows: number; align: readonly Align[]; apply(action: DirectAction): void };
+type TableSnapshot = { rows: number; align: readonly Align[]; apply(action: DirectAction): void; cell?(row: number, column: number): TableCellIntent };
 export type ResolveTableActions = (offset: number) => TableSnapshot;
 export type ResolveVersionedTableActions = (offset: number, version: number, sessionId: string) => TableSnapshot;
 
@@ -29,6 +31,18 @@ export function PreviewTableActions({ offset, onEditTable, resolve, children }: 
   const [cell, setCell] = useState({ row: 0, column: 0 });
   const [error, setError] = useState('');
   const open = snapshot !== null;
+  const beginCell = useContext(PreviewTableCellEditing);
+  usePreviewCellKeyboard(table, !!beginCell && !!resolve, children);
+  function editCell(target: HTMLTableCellElement) {
+    if (!beginCell || !resolve) return;
+    const row = (target.parentElement as HTMLTableRowElement).rowIndex, column = target.cellIndex;
+    edge.clear(); drag.clearIdle();
+    beginCell(target, () => {
+      const intent = resolve(offset).cell?.(row, column);
+      if (!intent) throw new Error('此单元格不支持原位编辑，请使用表格面板。');
+      return intent;
+    });
+  }
   const drag = usePreviewTableDrag(open ? undefined : resolve, offset, reason => setError(message(reason)));
   const edge = usePreviewTableEdge(open ? undefined : resolve, (action, resolveAtPointer) => {
     setError('');
@@ -136,15 +150,31 @@ export function PreviewTableActions({ offset, onEditTable, resolve, children }: 
       }} onPointerUp={drag.up} onLostPointerCapture={drag.onCancel}
         onPointerLeave={() => { edge.clear(); drag.clearIdle(); }} onPointerCancel={event => { edge.clear(); drag.onCancel(event); }}>
       <table ref={table} onClick={event => {
-      if (!snapshot || !(event.target instanceof Element) || event.target.closest('a, button, input, select, textarea, [role="button"]') ||
-        String(window.getSelection())) return;
-      const target = event.target.closest<HTMLTableCellElement>('th, td');
-      const targetRow = target?.parentElement;
-      if (!(targetRow instanceof HTMLTableRowElement) || target?.closest('table') !== event.currentTarget ||
-        targetRow.rowIndex >= snapshot.rows || target.cellIndex >= snapshot.align.length) return;
-      setCell({ row: targetRow.rowIndex, column: target.cellIndex });
-      rowPicker.current?.focus({ preventScroll: true });
-    }}>{children}</table>
+        if (!(event.target instanceof Element) || event.target.closest('a, button, input, select, textarea, [role="button"]') ||
+          String(window.getSelection())) return;
+        const target = event.target.closest<HTMLTableCellElement>('th, td');
+        const targetRow = target?.parentElement;
+        if (!(targetRow instanceof HTMLTableRowElement) || !target || target.closest('table') !== event.currentTarget) return;
+        if (snapshot) {
+          if (targetRow.rowIndex >= snapshot.rows || target.cellIndex >= snapshot.align.length) return;
+          setCell({ row: targetRow.rowIndex, column: target.cellIndex });
+          rowPicker.current?.focus({ preventScroll: true });
+        } else if (event.target === target) editCell(target);
+      }} onKeyDown={event => {
+        if (snapshot || !beginCell || !resolve || !(event.target instanceof HTMLTableCellElement) ||
+          event.target.closest('table') !== event.currentTarget || event.nativeEvent.isComposing || event.keyCode === 229 ||
+          event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        const target = event.target;
+        if (event.key === 'Enter' || event.key === 'F2') {
+          event.preventDefault(); event.stopPropagation(); editCell(target); return;
+        }
+        const directions = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+        const direction = directions[event.key as keyof typeof directions];
+        if (!direction) return;
+        const row = (target.parentElement as HTMLTableRowElement).rowIndex;
+        event.preventDefault();
+        event.currentTarget.rows[row + direction[0]!]?.cells[target.cellIndex + direction[1]!]?.focus();
+      }}>{children}</table>
       {edge.overlay}
       {drag.overlay}
       </div>

@@ -1,8 +1,8 @@
-import { ManagedImageViewer } from './ManagedImageViewer';
+import { ManagedImageViewer, type ViewerImage } from './ManagedImageViewer';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { usePreviewImageWidth, type BeginImageResize } from './usePreviewImageWidth';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { managedImageLease, saveManagedAttachment } from '../services/resourceResolver';
 import {
   defaultImagePresentation,
@@ -30,11 +30,27 @@ export function ManagedImage({
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [opened, setOpened] = useState<string | null>(null);
-  const scope = viewerScope === undefined ? null : `${viewerScope}:${noteId}:${id}`;
-  const viewing = scope !== null && opened === scope && !!url && !error;
-  const retained = visible || viewing;
-  useEffect(() => { if (opened !== null && opened !== scope) setOpened(null); }, [opened, scope]);
+  const [opened, setOpened] = useState<{ scope: string; selected: ViewerImage; candidates: ViewerImage[] } | null>(null);
+  const scope = viewerScope === undefined ? null : `${viewerScope}:${noteId}`;
+  const viewing = opened && opened.scope === scope && opened.selected.url === url && !error ? opened : null;
+  const retained = visible || viewing !== null;
+  const closeViewer = useCallback(() => setOpened(null), []);
+  useEffect(() => { if (opened && !viewing) closeViewer(); }, [opened, viewing, closeViewer]);
+  const openViewer = (trigger: HTMLButtonElement) => {
+    if (!scope || !url) return;
+    const selected = { id, label, url };
+    const buttons = Array.from(trigger.closest('.markdown-preview-body')?.querySelectorAll<HTMLButtonElement>('button[data-viewer-image]') ?? [])
+      .filter(button => button.dataset.viewerScope === scope);
+    const index = buttons.indexOf(trigger);
+    // Only already mounted images near the selected reference, never a document-wide fetch.
+    const candidates = index < 0 ? [selected] : buttons.slice(Math.max(0, index - 2), index + 3).flatMap(button => {
+      if (button === trigger) return [selected];
+      const image = button.querySelector('img');
+      return image?.src.startsWith('blob:') && button.dataset.viewerImage
+        ? [{ id: button.dataset.viewerImage, label: image.alt, url: image.src }] : [];
+    });
+    setOpened({ scope, selected, candidates });
+  };
   const resize = usePreviewImageWidth(host, presentation.align, url && !error ? beginResize : undefined);
   const width = resize.width ?? presentation.width;
   const release = useRef<(() => void) | undefined>(undefined);
@@ -90,8 +106,9 @@ export function ManagedImage({
         <>
           {viewerScope !== undefined ? <VectorButton type="button" className="preview-image-view-trigger"
             aria-label={`查看图片：${label}`} title="查看大图" aria-haspopup="dialog"
-            style={{ width: width ? '100%' : undefined }} onClick={() => setOpened(scope)}>{image}</VectorButton> : image}
-          {viewing && <ManagedImageViewer noteId={noteId} id={id} label={label} url={url} close={() => setOpened(null)} />}
+            data-viewer-image={id} data-viewer-scope={scope}
+            style={{ width: width ? '100%' : undefined }} onClick={event => openViewer(event.currentTarget)}>{image}</VectorButton> : image}
+          {viewing && <ManagedImageViewer noteId={noteId} selected={viewing.selected} candidates={viewing.candidates} close={closeViewer} />}
           {resize.handle}
         </>
       ) : (

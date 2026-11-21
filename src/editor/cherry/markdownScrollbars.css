@@ -18,15 +18,13 @@
   .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb { background: ButtonText; }
 }
 
-/* Reuse the preview border as a focus cue without moving its scroll edge. */
-.markdown-panes[data-mode="split"]:has(> .markdown-source :is(.cm-content,.markdown-native-input):focus) > .markdown-preview-pane {
-  border-left-color: var(--focus, var(--accent));
-  box-shadow: inset 1px 0 var(--focus, var(--accent));
-}
-@media (forced-colors: active) {
-  .markdown-panes[data-mode="split"]:has(> .markdown-source :is(.cm-content,.markdown-native-input):focus) > .markdown-preview-pane {
-    border-left-color: Highlight;
-    outline: 1px solid Highlight;
-    outline-offset: -2px;
-  }
+/* Keep the focus cue inside the source pane, away from the split axis. */
+.markdown-panes[data-mode="split"] > .markdown-source:has(:is(.cm-content,.markdown-native-input):focus)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 12px;
+  border-block-start: 2px solid var(--focus, var(--accent));
+  pointer-events: none;
+  z-index: 1;
 }

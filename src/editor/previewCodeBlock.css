@@ -1,0 +1,51 @@
+/* Tencent Cherry Markdown 0.11.13, Apache-2.0 (sass/cherry.scss).
+   Original mask, 240px clip and 25px controls; host surface tokens and native focus. */
+.preview-code-fold-body { position: relative; }
+.preview-code-fold-body[data-code-folded] > pre {
+  box-sizing: content-box;
+  height: 240px;
+  overflow: clip;
+}
+.preview-code-foldable .cherry-mask-code-block {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  padding-top: 50px;
+  text-align: center;
+  background-image: linear-gradient(-180deg, transparent 0%, var(--surface) 100%);
+  pointer-events: none;
+}
+.preview-code-foldable .preview-code-actions > .preview-code-controls { display: inline-flex; gap: 8px; align-items: center; }
+.preview-code-foldable .preview-code-fold-toggle {
+  box-sizing: content-box;
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  background-color: var(--surface);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.preview-code-foldable .expand-btn { border-color: transparent; }
+.preview-code-foldable .cherry-unExpand-code-block { box-shadow: 5px 0 5px rgba(0, 0, 0, 0.05); }
+.preview-code-foldable .preview-code-fold-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--hover); }
+.preview-code-foldable .preview-code-fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.preview-code-foldable .preview-code-fold-toggle[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .preview-code-foldable .cherry-unExpand-code-block { opacity: 0; }
+  .preview-code-foldable:hover .cherry-unExpand-code-block,
+  .preview-code-foldable:has(:focus-visible) .cherry-unExpand-code-block { opacity: 1; }
+}
+@media (forced-colors: active) {
+  .preview-code-foldable .preview-code-fold-toggle { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .preview-code-foldable .preview-code-fold-toggle:focus-visible { outline-color: Highlight; }
+}
+@media print {
+  .preview-code-fold-body[data-code-folded] > pre { height: auto; overflow: visible; }
+  .preview-code-foldable .cherry-mask-code-block, .preview-code-foldable .preview-code-fold-toggle { display: none; }
+}

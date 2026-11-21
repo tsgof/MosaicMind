@@ -1,5 +1,6 @@
-param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move')][string]$Scenario = 'chart')
+param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'images-replace', 'images-crop', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move', 'paste-switch', 'source-search', 'table-size', 'table-cell', 'list-text', 'code-language', 'code-body', 'mermaid-tabs', 'formula-copy', 'history-diff', 'mobile-preview')][string]$Scenario = 'chart', [switch]$DisposableClipboardSession)
 $ErrorActionPreference = 'Stop'
+if ($Scenario -eq 'formula-copy' -and !$DisposableClipboardSession) { throw 'Formula copy requires a disposable Windows session with an isolated OS clipboard.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp = Get-Date -Format yyyyMMddHHmmss
 $appId = "com.mosaicmind.releasesmoke.appearance$stamp"
@@ -22,7 +23,7 @@ try {
     Copy-Item -LiteralPath 'src-tauri/target/release/mosaicmind.exe' -Destination $exe
     if (-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)) { throw 'Independent EXE identity missing' }
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$CdpPort"
-    $check = if ($Scenario -eq 'images') { 'scripts/check-markdown-images-desktop.mjs' } else { 'scripts/check-markdown-tables-desktop.mjs' }
+    $check = if ($Scenario -in @('images','images-replace','images-crop')) { 'scripts/check-markdown-images-desktop.mjs' } else { 'scripts/check-markdown-tables-desktop.mjs' }
     foreach ($phase in @($Scenario,'restart')) {
         $process = Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -PassThru
         $manifest = Join-Path $out "manifest-$phase.json"

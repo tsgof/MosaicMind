@@ -36,8 +36,10 @@ export function nativeMarkdownInput(wrap: () => boolean = () => true, live: () =
     provide: field => EditorView.decorations.from(field),
   });
   return [Prec.highest(EditorView.editable.of(false)), EditorView.contentAttributes.of(() => ({ 'aria-hidden': live() ? 'false' : 'true', role: live() ? 'presentation' : 'textbox' })),
-    EditorView.scrollHandler.of((view, range) => {
-      if (!live() || composing()) return false;
+    EditorView.scrollHandler.of((view, range, options) => {
+      // Explicit viewport anchors belong to CodeMirror; an active textarea
+      // must not reinterpret them as a request to reveal the current caret.
+      if (!live() || composing() || options.y !== 'nearest' || range.head !== view.state.selection.main.head) return false;
       const window = liveInputRange(view.state);
       if (range.head < window.from || range.head > window.to) return false;
       view.plugin(host)?.scrollToSelection(); return true;

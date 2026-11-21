@@ -1,0 +1,11 @@
+﻿.document-details[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  max-block-size: min(48rem, calc(100dvh - 32px));
+  box-sizing: border-box;
+}
+.document-details-body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.document-details .dialog-actions { flex-shrink: 0; }
+.document-details .inspector-section { padding-inline: 0; }
+.document-details :where(button, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

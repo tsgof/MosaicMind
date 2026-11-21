@@ -22,8 +22,9 @@ export class NativeMarkdownSession {
   private focused = false;
   private reveal = false;
   private layoutKey = '';
+  private liveWidth = 0;
   private blockTop = 0;
-  private expectedScroll: number | null = null;
+  private syncedScroll: number | null = null;
   private focusAfterMouse: ReturnType<typeof setTimeout> | undefined;
 
   private source() {
@@ -143,9 +144,11 @@ export class NativeMarkdownSession {
   private outerScroll = () => { if (this.live && !this.composing) this.measure(); };
   private nativeScroll = () => {
     if (!this.live || this.composing || this.applying) return;
-    if (this.expectedScroll !== null && Math.abs(this.expectedScroll - this.input.scrollTop) < 1) { this.expectedScroll = null; return; }
-    this.expectedScroll = null;
     const top = this.input.scrollTop;
+    // Relocating/resizing the textarea can queue a scroll from the full-source
+    // host. Until live geometry is applied, that event cannot drive the scroller.
+    if (this.syncedScroll === null || Math.abs(this.syncedScroll - top) < 1) return;
+    this.syncedScroll = top;
     this.view.scrollDOM.scrollTop = top > 0 ? this.blockTop + top : Math.min(this.view.scrollDOM.scrollTop, this.blockTop);
     this.measure();
   };
@@ -259,6 +262,9 @@ export class NativeMarkdownSession {
       else restoreScroll = true;
       this.live = live;
       this.layoutKey = '';
+      this.liveWidth = 0;
+      this.syncedScroll = null;
+      view.dom.style.removeProperty('--native-live-height');
       this.mount(live ? view.scrollDOM : view.dom);
       input.removeAttribute('style');
       // CM applies the new editor attributes after plugin updates. In a real
@@ -267,10 +273,13 @@ export class NativeMarkdownSession {
       this.document = undefined;
     }
     const window = live ? liveInputRange(view.state) : { from: 0, to: view.state.doc.length };
-    if (window.from !== this.window.from || window.to !== this.window.to) { this.window = window; this.document = undefined; }
+    if (window.from !== this.window.from || window.to !== this.window.to) {
+      this.window = window; this.document = undefined;
+      if (live) view.dom.style.removeProperty('--native-live-height');
+    }
     input.dataset.sourceFrom = String(window.from);
     input.dataset.sourceTo = String(window.to);
-    if (live && this.document !== view.state.doc) input.style.height = '0px';
+    if (live && this.document !== view.state.doc) { this.syncedScroll = null; input.style.height = '0px'; }
     const source = this.source();
     if (input.value !== source) { input.value = source; if (live) input.style.height = '0px'; }
     const range = view.state.selection.main, direction = range.anchor > range.head ? 'backward' : 'forward';
@@ -307,16 +316,22 @@ export class NativeMarkdownSession {
       },
       write: value => {
         if (!this.live || this.composing) return;
-        if (!value.box) return;
-        const resized = parseFloat(this.input.style.width) !== value.width;
+        if (!value.box?.height || value.width <= 0) return;
+        // Keep the measured width, not the rounded CSSOM serialization. Otherwise
+        // fractional geometry can reset the textarea height on every measure.
+        const resized = this.liveWidth !== value.width;
+        this.liveWidth = value.width;
         Object.assign(this.input.style, { left: `${value.left}px`, top: `${value.top}px`, width: `${value.width}px` });
-        if (resized || this.layoutKey !== value.key) { this.layoutKey = value.key; this.input.style.height = '0px'; this.measure(); return; }
+        if (resized || this.layoutKey !== value.key) { this.layoutKey = value.key; this.syncedScroll = null; this.input.style.height = '0px'; this.measure(); return; }
         this.blockTop = value.blockTop;
         const height = `${Math.max(value.minimum, Math.min(value.height - value.offset, value.available))}px`;
         if (this.input.style.height !== height) { this.input.style.height = height; this.view.requestMeasure(); }
         const fullHeight = `${value.height}px`;
-        if (this.view.dom.style.getPropertyValue('--native-live-height') !== fullHeight) { this.view.dom.style.setProperty('--native-live-height', fullHeight); this.view.requestMeasure(); }
-        if (Math.abs(this.input.scrollTop - value.offset) >= 1) { this.expectedScroll = value.offset; this.input.scrollTop = value.offset; }
+        if (this.view.dom.style.getPropertyValue('--native-live-height') !== fullHeight) {
+          this.view.dom.style.setProperty('--native-live-height', fullHeight); this.measure(); return;
+        }
+        if (Math.abs(this.input.scrollTop - value.offset) >= 1) this.input.scrollTop = value.offset;
+        this.syncedScroll = this.input.scrollTop;
         if (this.reveal) { this.reveal = false; revealLiveSelection(this.input, this.view, this.window.from, this.blockTop); }
       },
     });

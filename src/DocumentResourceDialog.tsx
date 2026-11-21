@@ -51,6 +51,7 @@ function DocumentResourceDialog({ store }: { store: WorkspaceStore }) {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, []);
+  const label = state.imageAction === 'crop' ? '裁剪当前图片' : state.imageAction ? '替换当前图片引用' : '插入文档图片与附件';
   const running = state.phase === 'running' || state.phase === 'selecting';
   const processed = state.items.filter((item) =>
     ['就绪', '已插入草稿', '失败', '未确认', '已取消'].includes(item.status),
@@ -59,23 +60,32 @@ function DocumentResourceDialog({ store }: { store: WorkspaceStore }) {
     <VectorDialog
       ref={dialog}
       className="dialog markdown-import-dialog resource-dialog"
-      aria-label="插入文档图片与附件"
+      aria-label={label}
       onKeyDown={keepDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         state.hide();
       }}
     >
-      <VectorCopy as="h2">插入文档图片与附件</VectorCopy>
+      <VectorCopy as="h2">{label}</VectorCopy>
       <VectorCopy as="p">固定目标：{state.target?.title || '未命名笔记'}。资源写入受管副本，原文件只读。</VectorCopy>
-      <VectorCopy as="p" className="import-policy">
-        PNG/JPEG 最长边 8192、最多 1600 万像素；附件支持 UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx。单项 8
-        MiB，每批 16 项 / 32 MiB。SVG、HTML、可执行内容拒绝；不下载远程或相邻资源。
-      </VectorCopy>
-      <VectorCopy as="p" className="import-policy">
-        准备后请明确插入到目标文档的<strong>当前光标处</strong>
-        （保留所选正文）。可先返回编辑调整光标，资源完成不会自动插入。就绪仅表示文件和关联已核实，正文仍需保存；撤销后资源仍保留。
-      </VectorCopy>
+      {state.imageAction ? (
+        <VectorCopy as="p" className="import-policy">
+          {state.imageAction === 'crop' ? '将裁剪为新的 PNG。' : '仅准备一张 PNG/JPEG。'}
+          确认替换只改变选中的这一处引用，保留替代文本、标题、宽度和对齐；不会覆盖原图。
+        </VectorCopy>
+      ) : (
+        <>
+          <VectorCopy as="p" className="import-policy">
+            PNG/JPEG 最长边 8192、最多 1600 万像素；附件支持 UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx。单项 8
+            MiB，每批 16 项 / 32 MiB。SVG、HTML、可执行内容拒绝；不下载远程或相邻资源。
+          </VectorCopy>
+          <VectorCopy as="p" className="import-policy">
+            准备后请明确插入到目标文档的<strong>当前光标处</strong>
+            （保留所选正文）。可先返回编辑调整光标，资源完成不会自动插入。就绪仅表示文件和关联已核实，正文仍需保存；撤销后资源仍保留。
+          </VectorCopy>
+        </>
+      )}
       <VectorCopy as="p" role="status" aria-live="polite">
         {running ? '正在处理' : state.phase === 'ready' ? '等待确认，尚未写入' : '逐项结果'} · 已处理 {processed} /{' '}
         {state.items.length}
@@ -88,7 +98,7 @@ function DocumentResourceDialog({ store }: { store: WorkspaceStore }) {
       )}
       {state.target?.noteId !== currentId && (
         <VectorCopy as="p" role="status">
-          已切换文档。资源保留在固定目标；打开目标后才能确认插入。
+          {state.imageAction ? '已切换文档，本次引用不能再替换。' : '已切换文档。资源保留在固定目标；打开目标后才能确认插入。'}
         </VectorCopy>
       )}
       <ol className="markdown-import-results" aria-label="逐项资源结果">
@@ -143,14 +153,14 @@ function DocumentResourceDialog({ store }: { store: WorkspaceStore }) {
                 {state.phase === 'ready' ? '确认准备资源' : '重试失败 / 核实未确认资源'}
               </VectorButton>
             )}
-            {state.items.some((item) => item.status === '就绪') && (
+            {(!state.imageAction || !state.cancelRequested) && state.items.some((item) => item.status === '就绪') && (
               <VectorButton
                 className="primary-button"
                 type="button"
                 disabled={closing || state.target?.noteId !== currentId}
                 onClick={state.insert}
               >
-                插入就绪项到当前光标
+                {state.imageAction ? '确认替换此处引用' : '插入就绪项到当前光标'}
               </VectorButton>
             )}
           </>

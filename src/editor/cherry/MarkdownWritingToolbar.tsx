@@ -17,9 +17,9 @@ type ObjectKind = 'table' | 'diagram' | 'chart';
 
 export type WritingToolbarHandle = { openEntry(entry: WritingEntry): void };
 
-export function MarkdownWritingToolbar({ model, resources, openChart, ref }: {
+export function MarkdownWritingToolbar({ model, resources, openChart, openTableSize, ref }: {
   ref: Ref<WritingToolbarHandle>;
-  model: CherryEditorPanelModel; resources(): void; openChart(offset: number, version: number): void;
+  model: CherryEditorPanelModel; resources(): void; openTableSize(anchor: HTMLElement): void; openChart(offset: number, version: number): void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Menu | null>(null);
@@ -123,7 +123,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, ref }: {
       </form>)}
     </div>
     <div className="writing-tool-group writing-tool-objects">
-      {menu('table', objects?.kind === 'table' ? picker() : <>{actions([newTable])}<VectorButton type="button" data-writing-object-entry="table" onClick={() => pick('table')}><FileSearch size={14} aria-hidden="true" />文中表格…</VectorButton></>)}
+      {menu('table', objects?.kind === 'table' ? picker() : <><VectorButton type="button" onClick={() => { const anchor = root.current?.querySelector<HTMLElement>(`[data-writing-trigger="表格"]`); if (anchor) invoke(() => openTableSize(anchor)); }}>新建表格</VectorButton>{actions([{ ...newTable, label: '快速插表' }])}<VectorButton type="button" data-writing-object-entry="table" onClick={() => pick('table')}><FileSearch size={14} aria-hidden="true" />文中表格…</VectorButton></>)}
       {menu('diagram', objects ? picker() : <>
         <div className="writing-diagram-actions">
           <VectorButton type="button" data-writing-object-entry="diagram" onClick={() => pick('diagram')}><FileSearch size={14} aria-hidden="true" />文中图示…</VectorButton>

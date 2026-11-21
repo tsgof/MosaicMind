@@ -140,3 +140,65 @@ describe('logical resource grammar and AST boundaries', () => {
     expect(JSON.stringify(analysis.tree)).not.toContain('"tagName":"img"');
   });
 });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+it('rejects a replacement whose project changes while the native picker is pending', async () => {
+  const h = harness();
+  const picker = deferred<SelectedResource[]>();
+  vi.mocked(h.files.select).mockReturnValueOnce(picker.promise);
+  const choosing = h.tasks.getState().choose({ snapshot: { source: '', localVersion: 0, imageFrom: 0, ...target }, isActive: () => true, onApplied: () => {} });
+  h.switch({ ...target, projectId: crypto.randomUUID() });
+  picker.resolve([selected()]); await choosing;
+  expect(h.tasks.getState()).toMatchObject({ items: [], error: expect.stringContaining('所选引用已过期') });
+  await h.tasks.getState().run(); h.tasks.getState().insert();
+  expect(h.backend.commitResource).not.toHaveBeenCalled(); expect(h.insert).not.toHaveBeenCalled();
+});
+it('closing a prepared replacement prevents confirmation even before async cleanup finishes', async () => {
+  const h = harness();
+  const close = deferred<void>(); h.files.release = () => close.promise;
+  const replaceImage = vi.fn(() => true);
+  h.tasks.getState().setEditor({ noteId: target.noteId, sessionId: target.sessionId, insert: h.insert, replaceImage });
+  await h.tasks.getState().choose({ snapshot: { source: '', localVersion: 0, imageFrom: 0, ...target }, isActive: () => true, onApplied: () => {} });
+  await h.tasks.getState().run();
+  const dismissal = h.tasks.getState().dismiss(); h.tasks.getState().insert();
+  close.resolve(); await dismissal;
+  expect(replaceImage).not.toHaveBeenCalled(); expect(h.insert).not.toHaveBeenCalled(); expect(h.files.discard).not.toHaveBeenCalled();
+  expect(h.tasks.getState().phase).toBe('idle');
+});
+
+it('does not commit a prepared resource when the document snapshot expires during import', async () => {
+  const h = harness();
+  const preparing = deferred<PreparedResource>();
+  let active = true;
+  vi.mocked(h.files.prepare).mockReturnValueOnce(preparing.promise);
+  await h.tasks.getState().choose({ snapshot: { source: '', localVersion: 0, imageFrom: 0, ...target }, isActive: () => active, onApplied: () => {} });
+  const task = h.tasks.getState().run();
+  const id = h.tasks.getState().items[0]!.id;
+  active = false; preparing.resolve(prepared(id)); await task;
+  expect(h.backend.commitResource).not.toHaveBeenCalled(); expect(h.files.discard).toHaveBeenCalledWith(id);
+  expect(h.tasks.getState().items[0]).toMatchObject({ status: '已取消', problem: expect.stringContaining('已过期') });
+});
+
+it('reports a crop encoding failure without preparing or associating any file', async () => {
+  const h = harness();
+  await h.tasks.getState().prepareCrop({ snapshot: { source: '', localVersion: 0, imageFrom: 0, ...target }, isActive: () => true, onApplied: () => {} }, async () => { throw Error('PNG encoding failure'); });
+  expect(h.tasks.getState()).toMatchObject({ phase: 'results', error: expect.stringContaining('PNG encoding failure') });
+  expect(h.files.prepare).not.toHaveBeenCalled(); expect(h.backend.commitResource).not.toHaveBeenCalled();
+});
+it.each(['expired', 'cancelled'] as const)('does not write or retarget an unfinished crop (%s)', async failure => {
+  const h = harness();
+  const encoding = deferred<File>();
+  let active = true;
+  const task = h.tasks.getState().prepareCrop({ snapshot: { source: '', localVersion: 0, imageFrom: 0, ...target }, isActive: () => active, onApplied: () => {} }, () => encoding.promise);
+  expect(h.tasks.getState().phase).toBe('selecting');
+  if (failure === 'expired') active = false;
+  else h.tasks.getState().cancel();
+  encoding.resolve(new File(['synthetic'], 'crop.png')); await task;
+  h.tasks.getState().insert();
+  expect(h.files.prepare).not.toHaveBeenCalled(); expect(h.backend.commitResource).not.toHaveBeenCalled(); expect(h.insert).not.toHaveBeenCalled();
+});

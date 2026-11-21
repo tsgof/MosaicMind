@@ -1,10 +1,10 @@
 import type { z } from 'zod';
 import { commandRegistry, type requests, type ApplicationResult } from './contracts';
 
-type Snapshot = Omit<z.infer<typeof requests.notes_patch>, 'patches' | 'operationId'>;
+export type ActiveMarkdownSnapshot = Omit<z.infer<typeof requests.notes_patch>, 'patches' | 'operationId'>;
 /** A bounded read of one authorized, fixed active draft. No partial body leaves
  * this helper after a conflict, cancellation, revocation or inconsistent page. */
-export async function readActiveMarkdownSnapshot(run: (name: 'notes_read', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>, snapshot: Snapshot, signal?: AbortSignal): Promise<{ result: ApplicationResult; source: string | null }> {
+export async function readActiveMarkdownSnapshot(run: (name: 'notes_read', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>, snapshot: ActiveMarkdownSnapshot, signal?: AbortSignal): Promise<{ result: ApplicationResult; source: string | null }> {
   let source = '', offset = 0;
   for (let page = 0; page < 18; page++) {
     const result = await run('notes_read', { ...snapshot, source: 'draft', offset, limit: 16384 }, signal);
@@ -27,7 +27,7 @@ export async function readActiveMarkdownSnapshot(run: (name: 'notes_read', args:
  * current before dispatch and bypass the fixed-source verification. */
 export async function canReplayStaleMarkdownPatch(
   run: (name: 'notes_state', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>,
-  snapshot: Snapshot, failure: ApplicationResult, signal?: AbortSignal,
+  snapshot: ActiveMarkdownSnapshot, failure: ApplicationResult, signal?: AbortSignal,
 ): Promise<ApplicationResult | null> {
   if (failure.error?.code !== 'version_conflict') return failure;
   const current = await run('notes_state', { projectId: snapshot.projectId, noteId: snapshot.noteId }, signal);

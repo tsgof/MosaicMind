@@ -33,9 +33,7 @@
 
 .markdown-preview-pane { min-height: 0; min-width: 0; overflow: auto; border-left: 1px solid var(--border); }
 
-.markdown-display-modes { margin-left: auto; display: flex; gap: 3px; }
 
-.markdown-display-modes button { width: auto; padding: 0 9px; font-size: 12px; }
 
 .markdown-preview { padding: 12px 20px 60px; overflow-wrap: anywhere; line-height: 1.75; font-size: 14px; }
 
@@ -166,7 +164,6 @@
 
 .markdown-panel > .editor-toolbar button { width: auto; min-width: 28px; padding: 0 5px; font-size: 12px; }
 
-.markdown-panel .markdown-display-modes { margin-left: auto; }
 
 .markdown-format-toolbar { display: flex; flex-wrap: wrap; align-items: center; flex: none; max-width: 100%; gap: 3px; padding: 4px 8px; border-bottom: 1px solid var(--border); z-index: 25; }
 
@@ -198,7 +195,7 @@
 
 .markdown-settings input[type="range"] { width: 88px; }
 
-.markdown-settings select, .markdown-find textarea { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
+.markdown-settings select { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
 
 .markdown-settings select { padding: 3px; }
 
@@ -214,23 +211,13 @@
 
 .markdown-preview-body > .footnotes, .markdown-preview-body > .footnotes * { content-visibility: visible; contain: none; contain-intrinsic-size: none; }
 
-.markdown-find { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 8px; max-height: 122px; overflow: auto; background: var(--panel); color: var(--text); }
-
-.markdown-find textarea { flex: 1 1 120px; width: 120px; min-width: 70px; min-height: 27px; max-height: 65px; padding: 4px; font: inherit; resize: vertical; }
-
-.markdown-find label { display: inline-flex; align-items: center; font-size: 11px; }
-
-.markdown-find button { border: 1px solid var(--border); border-radius: 4px; padding: 3px 6px; background: var(--surface); color: var(--text); font-size: 12px; }
-
-.markdown-find [role="status"] { font-size: 11px; }
-
 .markdown-panel .cm-panels { border-color: var(--border); background: var(--panel); }
 
 .markdown-panel .cm-searchMatch { background: #c0922744; outline: 1px solid #c0922777; }
 
 .markdown-panel .cm-searchMatch-selected { background: #db934e77; }
 
-.markdown-statistics { flex: none; display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 4px 10px; max-height: 85px; overflow: auto; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.markdown-statistics { flex: none; display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 4px 0; max-height: 85px; overflow: auto; color: var(--muted); font-size: 11px; }
 
 .markdown-statistics details { max-width: 100%; }
 

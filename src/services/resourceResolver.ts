@@ -82,11 +82,21 @@ export function createManagedImageCache(ports: ImagePorts, limits = { entries: 1
         }
       };
     },
+    retain(noteId: string, id: string, url: string) {
+      const entry = entries.get(`${noteId}:${id}`);
+      if (!entry?.url || entry.url !== url || entry.discard) return null;
+      return this.lease(noteId, id, () => {}, () => {});
+    },
     clear(noteId?: string) { for (const [key, entry] of entries) if (!noteId || entry.noteId === noteId) { entry.discard = true; if (!entry.listeners.size && !entry.pending) drop(key, entry); } },
     diagnostics: () => ({ entries: entries.size, bytes: bytes(), pending: [...entries.values()].filter(e => e.pending).length, leases: [...entries.values()].reduce((n,e) => n+e.listeners.size,0), created, revoked, reads, hits }),
   };
 }
 export const managedImageCache = createManagedImageCache(imagePorts);
+
+/** Pin an already mounted Blob without allocating bytes or rereading other images. */
+export function retainManagedImage(noteId: string, id: string, url: string) {
+  return managedImageCache.retain(noteId, id, url);
+}
 
 /** A lease owns exactly one object URL. Late reads after disposal never allocate an URL. */
 export function managedImageLease(noteId: string, id: string, ready: (url: string, name: string) => void, failed: (message: string) => void,

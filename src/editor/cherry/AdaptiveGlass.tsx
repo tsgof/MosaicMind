@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { DisplayMode } from './markdownDisplayModeOptions';
 import type { MarkdownAppearance } from '../markdownSettings';
 import { glassMaterial, rgb } from '../glass/color';
 import { acquireThumbnail, sampleRegion, type Box, type Thumbnail } from '../glass/imageSamples';
@@ -6,16 +7,17 @@ import './adaptiveGlass.css';
 
 /** A viewport-bounded sibling behind the foreground. No editor/content reads,
  * no scroll loop, no text-shaped mask, and no settings writes. */
-export function AdaptiveGlass({ appearance }: { appearance: MarkdownAppearance }) {
+export function AdaptiveGlass({ appearance, displayMode }: { appearance: MarkdownAppearance; displayMode: DisplayMode }) {
   const root = useRef<HTMLSpanElement>(null);
-  const clarity = useRef(appearance.glassClarity), refresh = useRef(() => {});
+  const clarity = useRef(appearance.glassClarity), refresh = useRef(() => {}), drawBeforePaint = useRef(() => {});
   useLayoutEffect(() => { clarity.current = appearance.glassClarity; refresh.current(); }, [appearance.glassClarity]);
   const { backdrop, width, inputMode, textColor, readingEnhancement: { mode } } = appearance;
   useLayoutEffect(() => {
     const layer = root.current, host = layer?.parentElement;
     if (mode !== 'glass' || !layer || !host) return;
-    let disposed = false, frame = 0, thumbnail: Thumbnail | null = null;
-    let status = backdrop.kind === 'image' && backdrop.image ? 'loading' : 'no_image';
+    const lease = backdrop.kind === 'image' && backdrop.image ? acquireThumbnail(backdrop.image) : null;
+    let disposed = false, frame = 0, thumbnail: Thumbnail | null = lease?.thumbnail ?? null;
+    let status = thumbnail ? 'adaptive' : lease ? 'loading' : 'no_image';
     const forced = matchMedia('(forced-colors: active)');
     const regions = [...layer.children] as HTMLElement[];
     const draw = () => {
@@ -46,6 +48,10 @@ export function AdaptiveGlass({ appearance }: { appearance: MarkdownAppearance }
     };
     const schedule = () => { if (!disposed && !frame) frame = requestAnimationFrame(draw); };
     refresh.current = schedule;
+    drawBeforePaint.current = () => {
+      cancelAnimationFrame(frame);
+      draw();
+    };
     const contentWidths = new WeakMap<Element, number>();
     const resize = new ResizeObserver(entries => {
       for (const entry of entries) {
@@ -61,17 +67,16 @@ export function AdaptiveGlass({ appearance }: { appearance: MarkdownAppearance }
     for (const node of host.querySelectorAll('.cm-content,.markdown-preview-body,.markdown-native-input')) resize.observe(node);
     mutation.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
     mutation.observe(host, { attributes: true, attributeFilter: ['style', 'data-tone', 'data-text-color'] });
-    const panes = host.querySelector('.markdown-panes');
-    if (panes) mutation.observe(panes, { attributes: true, attributeFilter: ['data-mode'] });
     document.fonts?.addEventListener('loadingdone', schedule); forced.addEventListener('change', schedule);
-    const lease = backdrop.kind === 'image' && backdrop.image ? acquireThumbnail(backdrop.image) : null;
-    void lease?.promise.then(image => { if (!disposed) { thumbnail = image; status = 'adaptive'; schedule(); } }, () => {
+    if (!thumbnail) void lease?.promise.then(image => { if (!disposed) { thumbnail = image; status = 'adaptive'; schedule(); } }, () => {
       if (!disposed) { thumbnail = null; status = 'fallback'; schedule(); }
     });
-    draw();
-    return () => { disposed = true; refresh.current = () => {}; cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); lease?.release(); thumbnail = null;
+    return () => { disposed = true; refresh.current = () => {}; drawBeforePaint.current = () => {}; cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); lease?.release(); thumbnail = null;
       document.fonts?.removeEventListener('loadingdone', schedule); forced.removeEventListener('change', schedule); };
   }, [mode, backdrop, width, inputMode, textColor]);
+  // Mode geometry is committed by React. Update the existing material before
+  // that layout can paint, without renewing its image lease or changing opacity.
+  useLayoutEffect(() => { drawBeforePaint.current(); }, [displayMode, mode, backdrop, width, inputMode, textColor]);
   return mode === 'glass' ? <span ref={root} className="markdown-adaptive-glass" aria-hidden="true">
     <span data-region="source" /><span data-region="preview" />
   </span> : null;

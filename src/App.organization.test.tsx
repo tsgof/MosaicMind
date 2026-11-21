@@ -1,11 +1,11 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { UiRepository,explorerStub,menuCommand } from './App.fixtures';
 // @vitest-environment jsdom
 import { richTextFixture } from './test/fixtures/noteFidelity';
 
 import '@testing-library/jest-dom/vitest';
 
-import { act,fireEvent,render,screen,waitFor } from '@testing-library/react';
+import { act,fireEvent,render,screen,waitFor,within } from '@testing-library/react';
 
 import userEvent from '@testing-library/user-event';
 
@@ -63,7 +63,7 @@ describe('desktop workspace UI', () => {
     expect(editor.state.selection).toBe(selection);
     expect(undoDepth(editor.state)).toBe(depth);
     expect(store.getState().draft).toBe(draft);
-    expect(knowledge).toHaveBeenCalledOnce();
+    expect(knowledge).not.toHaveBeenCalled();
     expect(store.getState().active!.revision).toBe(1);
     store.getState().dispose();
   });
@@ -92,7 +92,7 @@ describe('desktop workspace UI', () => {
     const repository = new UiRepository(), store = createWorkspaceStore(repository);
     await store.getState().setProjectId(null); await store.getState().createNote();
     render(<App store={store} />);
-    await userEvent.click(screen.getByRole('button', { name: /^重命名文档 / }));
+    await userEvent.type(within(screen.getByRole('tablist', { name: '已打开文档' })).getByRole('tab', { selected: true }), '{F2}');
     const title = screen.getByRole('textbox', { name: '新文档名称' });
     title.focus(); fireEvent.keyDown(title, { key: 'k', ctrlKey: true }); expect(title).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: '取消' }));
@@ -106,12 +106,13 @@ describe('desktop workspace UI', () => {
   });
 
   it('retains editor instance, exact source/metadata, selection and undo through preview updates, modes and receipts', async () => {
+    const user = userEvent.setup();
     const repository = new UiRepository();
     const content = { format: 'markdown' as const, schemaVersion: 1 as const, source: markdownSources[5], textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } };
     const note = await repository.create({ title: 'metadata title', content });
     const store = createWorkspaceStore(repository, 60000);
     await store.getState().openNote(note.id);
-    const knowledge = vi.fn().mockResolvedValue({ entities: [], relations: [], evidence: [] });
+    const knowledge = vi.fn().mockRejectedValueOnce(new Error('fixture offline')).mockResolvedValue({ entities: [], relations: [], evidence: [] });
     render(<App store={store} explorer={{ listKnowledgeForSource: knowledge } as unknown as ExplorerRepository} />);
     const body = screen.getByRole('textbox', { name: '笔记正文' });
     const editor = EditorView.findFromDOM(body)!;
@@ -122,7 +123,9 @@ describe('desktop workspace UI', () => {
     const depth = undoDepth(editor.state);
     await screen.findByRole('heading', { name: '实时预览' });
     for (const mode of ['阅读预览', '源码', '分栏', '即时编辑', '阅读预览', '源码']) {
-      await act(async () => screen.getByRole('button', { name: mode }).click());
+      const display = within(screen.getByRole('group', { name: 'Markdown 显示方式' })).getByRole('button', { name: mode });
+      await act(async () => { fireEvent.click(display); });
+      expect(display).toHaveAttribute('aria-pressed', 'true');
       expect(EditorView.findFromDOM(body)).toBe(editor);
       expect(editor.state.selection.eq(selection)).toBe(true);
       expect(undoDepth(editor.state)).toBe(depth);
@@ -133,7 +136,17 @@ describe('desktop workspace UI', () => {
     expect(EditorView.findFromDOM(body)).toBe(editor);
     expect(editor.state.selection.eq(selection)).toBe(true);
     expect(undoDepth(editor.state)).toBe(depth);
-    expect(knowledge).toHaveBeenCalledTimes(1);
+    expect(knowledge).not.toHaveBeenCalled();
+    const menu = screen.getByRole('button', { name: '文件' });
+    await user.click(menu);
+    await user.click(screen.getByRole('menuitem', { name: '文档详情…' }));
+    const details = screen.getByRole('dialog', { name: '文档详情' });
+    expect(await within(details).findByRole('alert')).toHaveTextContent('关联知识与来源证据读取失败');
+    await user.click(within(details).getByRole('button', { name: '重试读取' }));
+    expect(await within(details).findByRole('heading', { name: '来源证据' })).toBeVisible();
+    expect(knowledge.mock.calls).toEqual([[null, 'note', note.id], [null, 'note', note.id]]);
+    await user.click(within(details).getByRole('button', { name: '关闭' }));
+    expect(menu).toHaveFocus();
     await act(async () => screen.getByRole('button', { name: '撤销编辑' }).click());
     expect(store.getState().draft?.content).toEqual(content);
     await act(async () => screen.getByRole('button', { name: '重做编辑' }).click());
@@ -176,7 +189,7 @@ describe('desktop workspace UI', () => {
     await act(async () => { await store.getState().save(); });
     expect((await repository.get(store.getState().active!.id)).content).toMatchObject({ format: 'markdown', source: markdownSources[0] + '后续输入' });
     expect(EditorView.findFromDOM(body)).toBe(editor);
-    expect(knowledge).toHaveBeenCalledTimes(1);
+    expect(knowledge).not.toHaveBeenCalled();
     expect(undoDepth(editor.state)).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: '撤销编辑' }));
     expect(store.getState().draft?.content).toMatchObject({ source: markdownSources[0] });
@@ -234,10 +247,8 @@ describe('desktop workspace UI', () => {
     expect(screen.getByRole('tab', { name: '知识图谱' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: '隐藏导航' }));
     expect(screen.getByRole('button', { name: '显示导航' })).toHaveAttribute('aria-expanded', 'false');
-    await user.click(screen.getByRole('button', { name: '隐藏检视器' }));
     expect(screen.queryByLabelText('当前内容检视器')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '显示检视器' }));
-    expect(screen.getByLabelText('当前内容检视器')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /检视器/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '已同步' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '设置' }));
     expect(screen.getByRole('dialog', { name: '工作台设置' })).toBeVisible();

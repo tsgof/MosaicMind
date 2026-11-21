@@ -3,7 +3,8 @@ import { VectorDocument } from './ui/VectorDocument';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorDialog } from './ui/VectorDialog';
 import { VectorButton } from './ui/VectorButton';
-import { SourceDiff, HistoricalPreview } from './NoteHistoryPreview';
+import { HistoricalPreview } from './NoteHistoryPreview';
+import { SourceDiff } from './NoteHistoryDiff';
 import { useEffect, useMemo, useRef, useState, useImperativeHandle, type Ref } from 'react';
 import { useStore } from 'zustand';
 import { invoke } from '@tauri-apps/api/core';
@@ -184,9 +185,9 @@ function HistoryDialog({
         if (e.key !== 'Tab') return;
         const items = Array.from(
           e.currentTarget.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),select:not(:disabled),input:not(:disabled),[tabindex="0"]',
+            'button:not(:disabled),select:not(:disabled),input:not(:disabled),details > summary:first-of-type,[tabindex="0"]',
           ),
-        );
+        ).filter(item => item.getClientRects().length > 0);
         const first = items[0],
           last = items.at(-1);
         if (e.shiftKey && document.activeElement === first) {

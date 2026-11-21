@@ -11,17 +11,15 @@ import { VectorButton } from './ui/VectorButton';
 import { AssetTray,ConfirmDelete } from './AppDialogs';
 import { AppInspector } from './AppInspector';
 import { AppTopbar } from './AppTopbar';
-import { EditorHost } from './editor/EditorHost';
+import { DocumentTabWorkspace } from './workbench/DocumentTabWorkspace';
 import { SettingsDialog } from './workbench/SettingsDialog';
 import { ConnectionsPanel } from './application/ConnectionsPanel';
 import { TaskStatus } from './workbench/TaskStatus';
 import { PowerMonitor } from './workbench/PowerMonitor';
-import { DocumentContext } from './workbench/DocumentContext';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
 import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Search,Trash2,X } from 'lucide-react';
 import { NoteLibrary } from './NoteLibrary';
 import { MarkdownImportControl } from './MarkdownImportDialog';
-import { DocumentResourceControl } from './DocumentResourceDialog';
 import { DocumentExportControl } from './DocumentExportDialog';
 import { DraftRecoveryControl } from './DraftRecoveryPanel';
 import { NoteHistoryControl } from './NoteHistoryPanel';
@@ -38,6 +36,7 @@ export function AppShell(model: AppShellModel) {
 const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
 const [editorCommands] = useState(createEditorCommandRegistry);
 const focusWriting = useFocusWriting(store, noteVisible && !!active);
+const showInspector = inspectorOpen && !noteVisible && !mapVisible && !boardVisible;
 return (
     <EditorCommandRegistry.Provider value={editorCommands}><VectorCopy as="div" className="app-shell" data-search-open={searchOpen}>
       <input
@@ -63,7 +62,7 @@ return (
           <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
         </form>
       </WorkspaceDialog>}
-      <VectorCopy as="div" className="workspace-grid" data-focus-writing={focusWriting.active} data-collapsed={collapsed || focusWriting.active} data-inspector={inspectorOpen && !focusWriting.active} data-mindmap={mapVisible || boardVisible}>
+      <VectorCopy as="div" className="workspace-grid" data-focus-writing={focusWriting.active} data-collapsed={collapsed || focusWriting.active} data-inspector={showInspector} data-mindmap={mapVisible || boardVisible}>
         <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={focusWriting.active || collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
           <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
           <VectorBox as="label" className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></VectorBox>
@@ -115,7 +114,7 @@ return (
               </VectorButton>
             </VectorBox>
           )}
-          {active && <div className="editor-host-frame" hidden={!noteVisible}><EditorHost key={active.id} store={store} disabled={busy || !!active.deletedAt} context={<DocumentContext store={store} menu={anchor => filesRef.current?.menu(anchor)} rename={() => filesRef.current?.rename()}/>} /><VectorBox className="document-attachments"><DocumentResourceControl store={store}/></VectorBox></div>}
+          <DocumentTabWorkspace store={store} visible={noteVisible} busy={busy} />
           {navItem === 'review' && ai ? (
             <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
           ) : navItem === 'assets' || mapVisible || boardVisible ? null : activeTab !== 'notes' && activeTab !== 'standalone' && activeTab !== 'whiteboard' && explorer && viewStore ? (
@@ -130,9 +129,7 @@ return (
             <div className="view-empty"><VectorCopy as="h2"><VectorText>当前视图不可用</VectorText></VectorCopy><VectorCopy as="p">请返回文档或选择已连接的知识视图。</VectorCopy></div>
           )}
         </main>
-        {inspectorOpen && !mapVisible && !boardVisible && (
-          <AppInspector {...model} hidden={focusWriting.active}/>
-        )}
+        {showInspector && <AppInspector {...model} />}
 
       </VectorCopy>
       <footer className="statusbar vector-panel"><VectorSurface edge="top" />

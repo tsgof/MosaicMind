@@ -1,10 +1,8 @@
-import type { Element,Root as HastRoot,RootContent,Text } from 'hast';
+import type { Root as HastRoot } from 'hast';
+import { htmlNode } from './markdownHtml';
 import katexCss from 'katex/dist/katex.min.css?raw';
 import type { RootContent as MarkdownNode } from 'mdast';
-import { resourceId } from '../domain/resourceReferences';
-import { cherryStyle } from './cherryStyles';
 import { docxBlocks } from './markdownDocxExport';
-import { isMathRoot,mathClass,mathStyle,mathSvgAttributes,mathTags } from './markdownMath';
 import { analyzeMarkdown } from './markdownPipeline';
 import { escapeHtml,latex,markdownText,opml,outline,rtf } from './markdownTextExport';
 import { renderMermaidDataUrl,renderMermaidSvg } from './mermaidRender';
@@ -24,7 +22,6 @@ export const markdownExportFormats = [
   { id: 'epub', label: 'EPUB', extension: 'epub' },
 ] as const;
 export type MarkdownExportFormat = (typeof markdownExportFormats)[number]['id'];
-type Node = RootContent | Text;
 const tableCss = 'table{width:100%;table-layout:auto;border-collapse:collapse}th,td{padding:.35rem .4rem;border:1px solid #9aa;overflow-wrap:anywhere;vertical-align:top}th:first-child,td:first-child{min-width:3em}pre{white-space:pre-wrap;overflow-wrap:anywhere}';
 const extensionCss = '.markdown-alert{margin:1em 0;padding:8px 12px;border-left:3px solid #376da6;background:#f2f6fa}.markdown-alert-tip{border-color:#26734d}.markdown-alert-important{border-color:#8056a5}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400}.footnotes{border-top:1px solid #9aa;margin-top:2em;font-size:.9em}.katex-display{overflow-x:auto;overflow-y:hidden}.markdown-mermaid img{max-width:100%;height:auto}.markdown-mermaid{margin:1em 0;text-align:center}.markdown-render-error{color:#a12626}';
 const documentExportCss = 'article>*:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{line-height:1.3;margin:1.25em 0 .5em;break-after:avoid}h1{font-size:1.8em}h2{font-size:1.5em}h3{font-size:1.25em}p{margin:.7em 0}blockquote{margin:1em 0;padding:.1em 0 .1em 12px;border-left:3px solid #587eaa;color:#46515b}ul,ol{padding-left:1.6em}li{margin:.18em 0}hr{border:0;border-top:1px solid #aeb7be;margin:1.5em 0}a{color:#285eaa;text-decoration:underline}code{font-family:Consolas,"Microsoft YaHei",monospace;font-size:.9em;background:#f0f2f4;padding:1px 3px;border-radius:2px}pre{margin:1em 0;padding:9px 10px;background:#f1f3f5;border:1px solid #d9dee3;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{padding:0;background:transparent;border-radius:0;font-size:.92em}.preview-language{padding:3px 10px;background:#e9edf1;color:#53606b;font-size:.8em;border-bottom:1px solid #d9dee3}.preview-code{margin:1em 0;border:1px solid #d9dee3;border-radius:3px;background:#f1f3f5;overflow:hidden}.preview-code pre{margin:0;border:0;border-radius:0}.task-list-item{list-style:none}input[type=checkbox]{margin-right:.45em}th{background:#eef1f3;font-weight:600}.markdown-alert> :first-child{margin-top:0}.markdown-alert> :last-child{margin-bottom:0}.markdown-alert-note{border-color:#376da6;background:#f1f5fa}.markdown-alert-tip{border-color:#26734d;background:#f0f7f2}.markdown-alert-important{border-color:#8056a5;background:#f6f2f9}.markdown-alert-warning,.markdown-alert-caution{border-color:#9b6400;background:#fbf6eb}.hljs-keyword,.hljs-literal{color:#8056a5}.hljs-string,.hljs-attr{color:#176b45}.hljs-number,.hljs-title{color:#9b6400}.hljs-comment{color:#64717d}.md-image-placeholder{display:inline-block;padding:5px 7px;border:1px dashed #aeb7be;color:#64717d;font-size:.85em}.footnotes{padding-top:.7em}';
@@ -70,42 +67,10 @@ async function staticHtml(body: string): Promise<string> {
   await renderMermaidBlocks(host);
   return host.innerHTML;
 }
-function htmlNode(node: Node, inMath = false, images?: ReadonlyMap<string, string>): string {
-  if (node.type === 'text') return escapeHtml(node.value);
-  if (node.type !== 'element') return '';
-  const el = node as Element, tag = el.tagName, properties = el.properties;
-  inMath ||= isMathRoot(properties);
-  const body = el.children.map(child => htmlNode(child as Node, inMath, images)).join('');
-  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|sub|mark|u|aside|div|nav)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
-  const attributes: Record<string, string> = {};
-  const cherryStyles = Object.entries(cherryStyle(properties)).map(([name, value]) => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ':' + value).join(';');
-  if (cherryStyles) attributes.style = cherryStyles;
-  const id = typeof properties.dataResource === 'string' && resourceId(properties.dataResource);
-  const image = tag === 'span' && id ? images?.get(id) : undefined;
-  if (image) return `<img src="${escapeHtml(image)}" alt="${escapeHtml(String(properties.dataResourceLabel ?? ''))}" style="${escapeHtml(cherryStyles)}">`;
-  if (tag === 'a') attributes.href = String(properties.href ?? '');
-  if (typeof properties.id === 'string') attributes.id = properties.id;
-  if (typeof properties.ariaLabel === 'string') attributes['aria-label'] = properties.ariaLabel;
-  if (properties.role === 'math') attributes.role = 'math';
-  if (inMath) {
-    for (const name of mathSvgAttributes) if (properties[name] !== undefined) attributes[name === 'strokeWidth' ? 'stroke-width' : name] = String(properties[name]);
-    const styles = mathStyle(properties.style);
-    if (styles) attributes.style = Object.entries(styles).map(([name, value]) => name + ':' + value).join(';');
-  }
-  const classes = mathClass(properties.className);
-  if (classes) attributes.class = classes;
-  if (['th', 'td'].includes(tag) && ['left', 'center', 'right'].includes(String(properties.align))) attributes.align = String(properties.align);
-  if (tag === 'ol' && typeof properties.start === 'number') attributes.start = String(properties.start);
-  if (tag === 'pre' && el.children.some(child => child.type === 'element' && String(child.properties.dataLanguage).toLowerCase() === 'mermaid')) attributes['data-mermaid-source'] = 'true';
-  const attrs = Object.entries(attributes).map(([name, value]) => ' ' + name + '="' + escapeHtml(value) + '"').join('');
-  if (tag === 'input') return '<input type="checkbox" disabled' + (properties.checked === true ? ' checked' : '') + '>';
-  if (tag === 'hr' || tag === 'br') return '<' + tag + '>';
-  return '<' + tag + attrs + '>' + body + '</' + tag + '>';
-}
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
 
 function exportBody(tree: HastRoot, title: string, hasHeading: boolean, images?: ReadonlyMap<string, string>) {
-  return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node as Node, false, images)).join('')}`;
+  return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node, false, images)).join('')}`;
 }
 
 export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeading: boolean, images: ReadonlyMap<string, string>, signal?: AbortSignal) {
@@ -158,7 +123,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
   if (format === 'epub') {
-    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n'));
+    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'));
     const options = { title: title || 'MosaicMind 文档', lang: 'zh-CN', css: 'body{font-family:serif;line-height:1.6}' + tableCss + extensionCss + mathExportCss(body) };
     const chapters = [{ title: title || '正文', content: `<h1>${escapeHtml(title)}</h1>${body}` }];
     if (typeof process !== 'undefined' && process.versions?.node) {
@@ -196,7 +161,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
   switch (format) {
     case 'html':
     case 'html-plain': {
-      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node as Node)).join('\n'));
+      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'));
       const mathCss = mathExportCss(body);
       text = format === 'html-plain'
         ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title>${mathCss ? '<style>' + mathCss + '</style>' : ''}<body>${body}</body></html>`
@@ -228,5 +193,5 @@ export async function convertMarkdownExport(source: string, title: string, forma
   return { format: format === 'latex' ? 'tex' : format, data: new TextEncoder().encode(text) };
 }
 export function renderMarkdownHtml(tree: HastRoot) {
-  return tree.children.map((node) => htmlNode(node as Node)).join('\n');
+  return tree.children.map((node) => htmlNode(node)).join('\n');
 }

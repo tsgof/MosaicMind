@@ -32,7 +32,7 @@
 
 select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-@media (max-width: 1280px) { .global-views button { padding-inline: 8px; gap: 5px; }.topbar { gap: 6px; }.global-leading { gap: 4px; }.workspace-grid { grid-template-columns: 240px minmax(0,1fr) 280px; }.workspace-grid[data-collapsed="true"] { grid-template-columns: minmax(0,1fr) 280px; }.workspace-grid[data-inspector="false"] { grid-template-columns: 240px minmax(0,1fr); }.workspace-grid[data-collapsed="true"][data-inspector="false"] { grid-template-columns: minmax(0,1fr); }.document-context { max-width: 190px; }.source-label { display: none; } }
+@media (max-width: 1280px) { .global-views button { padding-inline: 8px; gap: 5px; }.topbar { gap: 6px; }.global-leading { gap: 4px; }.workspace-grid { grid-template-columns: 240px minmax(0,1fr) 280px; }.workspace-grid[data-collapsed="true"] { grid-template-columns: minmax(0,1fr) 280px; }.workspace-grid[data-inspector="false"] { grid-template-columns: 240px minmax(0,1fr); }.workspace-grid[data-collapsed="true"][data-inspector="false"] { grid-template-columns: minmax(0,1fr); }.source-label { display: none; } }
 
 @media (max-width: 1050px) {
   .global-views button { padding-inline: 9px; }.global-views button span { display: none; }
@@ -43,7 +43,7 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
   .workspace-grid[data-collapsed="false"] .nav-list { display: grid; grid-template-columns: 1fr; padding: 0 9px 8px; }.workspace-grid[data-collapsed="false"] .nav-list button { height: 34px; padding-inline: 10px; font-size: 13px; }
 }
 
-@media (max-width: 800px) { .topbar { padding-inline: 4px; gap: 3px; }.global-leading .project-control { width: 105px; }.global-leading { gap: 1px; }.global-views button { padding-inline: 7px; }.top-actions { gap: 0; }.top-actions .icon-button { width: 31px; }.file-menu-trigger { padding-inline: 5px; }.document-context { max-width: 145px; margin-right: 4px; }.editor-toolbar { gap: 3px; }.workspace-grid:has(.editor-host-frame:not([hidden]) .markdown-panel) > .inspector { max-height: none; } }
+@media (max-width: 800px) { .topbar { padding-inline: 4px; gap: 3px; }.global-leading .project-control { width: 105px; }.global-leading { gap: 1px; }.global-views button { padding-inline: 7px; }.top-actions { gap: 0; }.top-actions .icon-button { width: 31px; }.file-menu-trigger { padding-inline: 5px; }.editor-toolbar { gap: 3px; }.workspace-grid:has(.editor-host-frame:not([hidden]) .markdown-panel) > .inspector { max-height: none; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 

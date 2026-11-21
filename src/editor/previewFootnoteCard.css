@@ -1,0 +1,37 @@
+/* Tencent Cherry Markdown 0.11.13, Apache-2.0: sass/previewer.scss.
+   Original card geometry; fixed positioning, overflow and theme tokens adapted. */
+.mosaic-footnote-card {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(222px, calc(100vw - 10px));
+  max-width: min(522px, calc(100vw - 10px));
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  z-index: 11;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.mosaic-footnote-card .preview-footnote-backlink { color: var(--accent); }
+.mosaic-footnote-card :is(p, pre, blockquote, table) { margin: 0 0 16px; }
+.mosaic-footnote-card p { white-space: pre-line; }
+.mosaic-footnote-card :not(pre) > code {
+  padding: 1px 2px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--accent);
+  font-size: .85rem;
+}
+.mosaic-footnote-card pre { max-width: 100%; overflow-x: auto; }
+.mosaic-footnote-card :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .mosaic-footnote-card { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  .mosaic-footnote-card :focus-visible { outline-color: Highlight; }
+}
+@media print { .mosaic-footnote-card { display: none; } }

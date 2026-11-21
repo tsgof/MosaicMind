@@ -22,7 +22,7 @@ export function WorkspaceDialog({
     const previous = document.activeElement,
       node = ref.current;
     node?.showModal();
-    node?.querySelector<HTMLElement>('[data-autofocus],input,button')?.focus();
+    (node?.querySelector<HTMLElement>('[data-autofocus]') ?? node?.querySelector<HTMLElement>('input,button'))?.focus();
     return () => {
       if (node?.open) node.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();

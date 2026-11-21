@@ -4,7 +4,7 @@ import { VectorButton } from '../ui/VectorButton';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ChevronDown } from 'lucide-react';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from '../domain/core';
@@ -23,19 +23,19 @@ import {
   type WorkbenchCommand,
 } from './commands';
 import { DocumentPicker } from './DocumentPicker';
-import { CopyDialog, DocumentInformation } from './FileDialogs';
+import { CopyDialog } from './FileDialogs';
+import { DocumentDetailsDialog } from './DocumentDetailsDialog';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
 export interface FileWorkbenchHandle {
-  menu(anchor: HTMLElement): void;
   rename(): void;
   picker(): void;
   create(): Promise<string | null>;
-  copy(): void;
 }
 export function FileWorkbench({
   store,
   projects,
+  details,
   visibleObject,
   showDocument,
   openImport,
@@ -56,6 +56,7 @@ export function FileWorkbench({
 }: {
   store: WorkspaceStore;
   projects: Project[];
+  details?(close: () => void): ReactNode;
   visibleObject: CommandContext['visibleObject'];
   showDocument(): void;
   openImport(): void;
@@ -97,9 +98,13 @@ export function FileWorkbench({
   const [copy, setCopy] = useState<DocumentCopy | null>(null),
     [copyConfirmed, setCopyConfirmed] = useState(false);
   const [localError, setLocalError] = useState('');
+  const infoSession = useRef<string | null>(null);
   const [moveId, setMoveId] = useState('');
   const composing = useRef(false);
   const context = commandContext(store, visibleObject);
+  useEffect(() => {
+    if (dialog === 'info' && context.sessionId !== infoSession.current) setDialog(null);
+  }, [dialog, context.sessionId]);
   const closeMenu = useCallback((restore = true) => {
     setMenu(false);
     if (restore) trigger.current?.focus();
@@ -152,16 +157,14 @@ export function FileWorkbench({
     if (!current.active || current.error) return null;
     showDocument();
     requestAnimationFrame(() =>
-      document.querySelector<HTMLInputElement>('.editor-host-frame:not([hidden]) .title-input')?.focus(),
+      document.querySelector<HTMLButtonElement>('.document-tab-select[aria-selected="true"]')?.focus(),
     );
     return current.active.id;
   };
   useImperativeHandle(controlRef, () => ({
-    menu: showMenu,
     rename: () => startRename(commandContext(store, 'document')),
     picker: () => setDialog('picker'),
     create,
-    copy: () => newCopy(false),
   }));
   const newCopy = (conversion: boolean) => {
     const pending = store.getState().copyTask;
@@ -216,7 +219,13 @@ export function FileWorkbench({
     close: command(
       'close',
       visibleObject === 'mindmap' ? '关闭当前导图' : '关闭当前文档',
-      () => (visibleObject === 'mindmap' ? mindmaps?.close() : store.getState().closeNote()),
+      async () => {
+        if (visibleObject === 'mindmap') return mindmaps?.close();
+        const id = store.getState().active?.id;
+        if (id && await store.getState().closeDocumentTab(id)) requestAnimationFrame(() => {
+          (document.querySelector<HTMLElement>('.document-tab-select[aria-selected="true"]') ?? document.getElementById('file-menu-trigger'))?.focus();
+        });
+      },
       visibleObject === 'mindmap'
         ? () => (mindmaps?.get() && !mindmaps.get()?.composing ? true : '请先打开导图并完成候选输入')
         : available,
@@ -287,7 +296,7 @@ export function FileWorkbench({
     command('history', '查看版本历史…', openHistory, (ctx) =>
       available(ctx) !== true ? available(ctx) : hasHistory ? true : '当前历史后端不可用',
     ),
-    command('info', '文档信息…', () => setDialog('info'), available),
+    command('info', '文档详情…', ctx => { infoSession.current = ctx.sessionId; setDialog('info'); }, available),
     ...(context.format === 'tiptap'
       ? [command('markdown-copy', '新建 Markdown 副本…', () => newCopy(true), writable)]
       : []),
@@ -484,15 +493,9 @@ export function FileWorkbench({
           </form>
         </WorkspaceDialog>
       )}
-      {dialog === 'info' && state.active && (
-        <WorkspaceDialog title="文档信息" close={() => setDialog(null)}>
-          <DocumentInformation store={store} projects={projects} />
-          <div className="dialog-actions">
-            <VectorButton type="button" onClick={() => setDialog(null)}>
-              关闭
-            </VectorButton>
-          </div>
-        </WorkspaceDialog>
+      {dialog === 'info' && context.sessionId && context.sessionId === infoSession.current && (
+        <DocumentDetailsDialog store={store} projects={projects} close={() => setDialog(null)}
+          knowledge={details?.(() => setDialog(null))} copy={() => newCopy(false)} onDelete={onDelete} />
       )}
       {dialog === 'move' && (
         <WorkspaceDialog

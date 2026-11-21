@@ -1,4 +1,8 @@
-import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react';
+import { pendingDocumentEdit } from '../pendingDocumentEdits';
+import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
+import { parkedMarkdownView } from './parkedMarkdownView';
+import { useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
+import type { RichPastePatch } from './richPasteEvent';
 import { useCherryEditorLifecycle } from './useCherryEditorLifecycle';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -14,26 +18,27 @@ import { showMarkdownSearch } from '../markdownSearch';
 import { editorFonts,indentString,markdownSettings } from '../markdownSettings';
 import type { sourceStats} from '../markdownDerived';
 import {validMapping,type OutlineEntry } from '../markdownDerived';
-import { blockPosition,previewBlock,previewLocations } from '../markdownScroll';
+import { blockPosition,previewBlock } from '../markdownScroll';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
-import { invoke,isTauri } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
-import type { SelectedResource } from '../../services/documentResources';
+import { isTauri } from '@tauri-apps/api/core';
+import { useMobilePreview } from './useMobilePreview';
+import { useNativeMarkdownDrops } from './useNativeMarkdownDrops';
 import type { liveMarkdown } from '../markdownLive';
-import type { SourcePatch } from '../../application/markdownPatch';
+import type { HostMarkdownPatch } from './cherryAdapter';
 import type { LocateMermaidSource } from '../mermaidSourceNavigation';
 import { useMarkdownObjectActions } from './useMarkdownObjectActions';
-import './markdownToc.css';
 
 import type { DisplayMode } from './markdownDisplayModeOptions';
-import { captureWritingScroll, restoreWritingScroll, type WritingScroll } from './writingReaderScroll';
+import { captureEditorModeScroll, capturePreviewModeScroll, restoreEditorModeScroll, restorePreviewModeScroll, type EditorModeAnchor } from './editorModeScroll';
+import { captureWritingScroll, holdWritingScrollSync, restoreWritingScroll, type WritingScroll } from './writingReaderScroll';
 export function useCherryController({ store, disabled, settings = markdownSettings, context, writingPrototype = false }: { store: WorkspaceStore; disabled: boolean; settings?: typeof markdownSettings; context?: ReactNode; writingPrototype?: boolean }) {
 
   const parent = useRef<HTMLDivElement>(null);
 
   const view = useRef<EditorView | null>(null);
 
-  const tablePatch = useRef<((patches: readonly SourcePatch[]) => boolean) | null>(null);
+  const pastePatch = useRef<RichPastePatch | null>(null);
+  const tablePatch = useRef<HostMarkdownPatch | null>(null);
 
   const editable = useRef(new Compartment());
 
@@ -47,11 +52,14 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const liveExtension = useRef<ReturnType<typeof liveMarkdown>>([]);
 
-  const scrollAnchor = useRef<StateEffect<unknown> | null>(null);
+  const resumed = useRef(parkedMarkdownView(store.getState().session));
+  const scrollAnchor = useRef<StateEffect<unknown> | null>(resumed.current?.writingAnchor ?? null);
 
   const focusSource = useRef<EditorView | null>(null);
 
-  const readingAnchor = useRef<number | null>(null);
+  const readingAnchor = useRef<EditorModeAnchor | null>(null);
+  const modeAnchor = useRef<EditorModeAnchor | null>(null);
+  const splitPreviewActive = useRef(false);
 
   const appliedInput = useRef<boolean | null>(null);
 
@@ -99,10 +107,9 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const [depth, setDepth] = useState({ undo: 0, redo: 0 });
 
-  const [mode, setMode] = useState<DisplayMode>('split');
+  const paintBlurLayout = useRef<(() => void) | null>(null);
+  const [mode, setMode] = useState<DisplayMode>(() => store.getState().editorMode);
 
-
-  const title = useStore(store, state => state.draft?.title ?? '');
 
   canEdit.current = !disabled && mode !== 'preview';
 
@@ -114,38 +121,39 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const resumingWriting = useRef(false);
   const scrollSyncHeld = useRef(false);
-  const writingScroll = useRef<WritingScroll | null>(null);
-  const writingMode = useRef<Exclude<DisplayMode, 'preview'>>('split');
+  const writingScroll = useRef<WritingScroll | null>(resumed.current?.writingScroll ?? null);
+  const writingMode = useRef<Exclude<DisplayMode, 'preview'>>(resumed.current?.writingMode ?? 'split');
   const changeMode = useCallback((next: DisplayMode, resume = false) => {
     const instance = view.current;
     if (!instance || modeRef.current === next) return;
     if (composing.current || instance.compositionStarted) { setNotice('请完成当前候选输入后切换显示方式。'); return; }
-    if (modeRef.current !== 'preview') {
+    const pending = pendingDocumentEdit(store.getState().session, 'mode');
+    if (pending) { setNotice(pending); return; }
+    const previous = modeRef.current;
+    const session = store.getState().session;
+    const blocks = session && validMapping(analysisRef.current, session.noteId, session.localVersion)
+      ? analysisRef.current?.analysis.derived?.blocks : undefined;
+    const fromPreview = previous === 'preview' || (previous === 'split' && splitPreviewActive.current);
+    const source = previous === 'preview' ? null : captureEditorModeScroll(instance, previous === 'live');
+    const anchor = (fromPreview && pane.current && blocks ? capturePreviewModeScroll(instance, pane.current, blocks) : null) ?? source;
+    const writingAnchor = scrollAnchor.current;
+    if (source && previous !== 'preview' && next === 'preview') {
       scrollAnchor.current = instance.scrollSnapshot();
-      writingMode.current = modeRef.current;
+      writingMode.current = previous;
+      writingScroll.current = captureWritingScroll(instance, previous === 'split' ? pane.current : null);
+      closeSearchPanel(instance);
+    } else if (next !== 'preview') {
+      scrollAnchor.current = resume ? writingAnchor : null;
+      setReadingFind(0);
     }
     if (resume) { resumingWriting.current = true; focusSource.current = instance; }
-    if (next === 'preview') {
-      if (writingPrototype) writingScroll.current = captureWritingScroll(instance, modeRef.current === 'split' ? pane.current : null);
-      closeSearchPanel(instance);
-      readingAnchor.current = instance.lineBlockAtHeight(instance.scrollDOM.scrollTop).from;
-    } else setReadingFind(0);
-    if (!resume && modeRef.current === 'preview' && pane.current) {
-      const top = pane.current.getBoundingClientRect().top;
-      const blocks = analysisRef.current?.analysis.derived?.blocks;
-      const session = store.getState().session;
-      if (session && validMapping(analysisRef.current, session.noteId, session.localVersion)) {
-        const locations = previewLocations(pane.current);
-        const located = (blocks ?? []).flatMap(block => { const element = locations.get(block.start); return element ? [{ block, element }] : []; });
-        let low = 0, high = located.length;
-        while (low < high) { const middle = (low + high) >>> 1; if (located[middle]!.element.getBoundingClientRect().top <= top + 24) low = middle + 1; else high = middle; }
-        const block = located[Math.max(0, low - 1)]?.block;
-        const position = block ? blockPosition(instance, block) : null;
-        if (position !== null) scrollAnchor.current = EditorView.scrollIntoView(position, { y: 'start' });
-      }
-    }
+    modeAnchor.current = next === 'preview' || resume ? null : anchor;
+    readingAnchor.current = !resume && (next === 'preview' || next === 'split') ? anchor : null;
+    splitPreviewActive.current = false;
+    const state = store.getState();
+    if (state.session) state.setEditorMode(state.session.sessionId, next);
     setMode(next); setNotice('');
-  }, [store, writingPrototype]);
+  }, [store]);
 
   const run = (action: MarkdownFormatAction) => {
     const instance = view.current;
@@ -162,7 +170,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     focusMarkdownInput(instance);
   };
 
-  const find = (replace = false) => {
+  const find = (replace = false, toggle = false) => {
     if (!view.current || composing.current || view.current.compositionStarted) return;
     setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false);
     if (modeRef.current === 'preview') {
@@ -170,7 +178,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       if (replace) setNotice('阅读模式只查找，不替换。切换到编辑模式后可替换。');
       return;
     }
-    showMarkdownSearch(view.current, replace);
+    showMarkdownSearch(view.current, replace, toggle);
   };
 
   const jump = (entry: OutlineEntry) => {
@@ -197,6 +205,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const scroll = EditorView.scrollIntoView(offset, { y: 'center' });
     if (modeRef.current === 'preview') {
       changeMode('source');
+      modeAnchor.current = null;
       scrollAnchor.current = scroll;
       focusSource.current = instance;
       instance.dispatch({ selection: { anchor: offset } });
@@ -215,19 +224,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     }));
   };
 
-  useEffect(() => {
-    if (!isTauri()) return;
-    let stopped = false; let unlisten: (() => void) | undefined;
-    void listen<{ items?: SelectedResource[]; error?: string; position: { x: number; y: number } }>('document-resources-dropped', event => {
-      const rect = parent.current?.getBoundingClientRect(); const { x, y } = event.payload.position;
-      const px = x / window.devicePixelRatio, py = y / window.devicePixelRatio;
-      if (stopped || !rect || px < rect.left || px > rect.right || py < rect.top || py > rect.bottom) { void invoke('release_document_resources', { ids: [], tokens: (event.payload.items ?? []).map(item => item.token) }).catch(() => undefined); return; }
-      if (event.payload.error) setNotice(event.payload.error);
-      else if (canEdit.current && !composing.current && !view.current?.compositionStarted && !document.querySelector('dialog[open]')) store.getState().resourceTasks.getState().receive(event.payload.items ?? []);
-      else { void invoke('release_document_resources', {ids:[],tokens:(event.payload.items??[]).map(item=>item.token)}).catch(()=>undefined); setNotice('当前不可插入资源，请返回源码并结束组合输入后再拖入。'); }
-    }).then(stop => { if (stopped) stop(); else unlisten = stop; });
-    return () => { stopped = true; unlisten?.(); };
-  }, [store]);
+  useNativeMarkdownDrops(store, parent, view, canEdit, composing, setNotice);
 
   useEffect(() => { void settings.getState().load(); }, [settings]);
 
@@ -237,13 +234,14 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     return markdownTab(shift, () => ({ onList: value.tabOnList, unit: indentString(value) }))(target);
   };
 
-  useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef, scrollSyncHeld});
+  useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, pastePatch, appliedInput, pane, analysisRef, scrollSyncHeld, writingScroll, writingMode, scrollAnchor});
 
   useEffect(() => {
     view.current?.dispatch({ effects: editable.current.reconfigure([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]) });
   }, [disabled]);
 
-  useEffect(() => {
+  // Configure the projection and native input in the same paint as pane visibility.
+  useLayoutEffect(() => {
     const instance = view.current;
     if (!instance) return;
     let pending: ReturnType<typeof setTimeout> | undefined, cancelRestore: (() => void) | undefined;
@@ -258,16 +256,22 @@ export function useCherryController({ store, disabled, settings = markdownSettin
           '.cm-content': { maxWidth: `${editorAppearance.width}px`, margin: '0 auto', width: '100%' } }),
       ]));
       effects.push(indentConfig.current.reconfigure(indentUnit.of(indentString(editorAppearance))));
+      const anchor = modeAnchor.current;
+      modeAnchor.current = null;
+      if (anchor && mode === 'split') cancelRestore = holdWritingScrollSync(scrollSyncHeld);
       if (scrollAnchor.current && mode !== 'preview') { effects.push(scrollAnchor.current); scrollAnchor.current = null; }
       const revealSource = mode !== 'preview' && focusSource.current === instance;
       instance.dispatch({ effects, scrollIntoView: revealSource && !resumingWriting.current });
+      if (anchor && mode !== 'preview') restoreEditorModeScroll(instance, mode === 'live', anchor);
       if (revealSource) {
         if (resumingWriting.current && writingScroll.current)
-          cancelRestore = restoreWritingScroll(instance, mode === 'split' ? pane.current : null, writingScroll.current, scrollSyncHeld);
+          cancelRestore = restoreWritingScroll(instance, mode === 'split' ? pane.current : null,
+            { ...writingScroll.current, native: mode === 'live' ? null : writingScroll.current.native }, scrollSyncHeld);
         focusSource.current = null;
         resumingWriting.current = false;
         focusMarkdownInput(instance);
       }
+      paintBlurLayout.current?.();
       appliedInput.current = compatibleInput;
       setDisplayAppearance(editorAppearance);
     };
@@ -277,20 +281,20 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     };
   }, [compatibleInput, settings, editorAppearance, mode]);
 
-  useEffect(() => {
-    if (mode !== 'preview' || readingAnchor.current === null || !pane.current || !view.current) return;
+  useRestoreParkedMarkdownView(resumed, view, pane, scrollSyncHeld, analysis, mode);
+  const mobilePreview = useMobilePreview({ store, mode, view, pane, analysisRef, syncHeld: scrollSyncHeld,
+    composing, previewActive: splitPreviewActive, setNotice });
+
+  useLayoutEffect(() => {
+    const preview = pane.current, instance = view.current, anchor = readingAnchor.current;
+    if (!anchor || !preview || !instance || (mode !== 'preview' && mode !== 'split')) return;
     const session = store.getState().session;
     if (!session || !validMapping(analysisRef.current, session.noteId, session.localVersion)) return;
-    const anchor = readingAnchor.current, instance = view.current;
-    const blocks = analysisRef.current?.analysis.derived?.blocks ?? [];
-    const line = instance.state.doc.lineAt(anchor), column = anchor - line.from + 1;
-    let low = 0, high = blocks.length;
-    while (low < high) { const middle = (low + high) >>> 1, block = blocks[middle]!; if (block.line < line.number || block.line === line.number && block.column <= column) low = middle + 1; else high = middle; }
-    const block = blocks[Math.max(0, low - 1)];
-    const element = block && previewBlock(pane.current, block);
-    if (element) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
     readingAnchor.current = null;
-    if (!panel.current?.querySelector('.markdown-reading-find:focus-within')) pane.current.focus({ preventScroll: true });
+    const cancelPreview = restorePreviewModeScroll(instance, preview, analysisRef.current?.analysis.derived?.blocks ?? [], anchor);
+    if (mode === 'preview' && !panel.current?.querySelector('.markdown-reading-find:focus-within')) preview.focus({ preventScroll: true });
+    const releaseSync = mode === 'split' ? holdWritingScrollSync(scrollSyncHeld) : undefined;
+    return () => { cancelPreview(); releaseSync?.(); };
   }, [analysis, mode, store]);
 
   useEffect(() => {
@@ -312,15 +316,27 @@ export function useCherryController({ store, disabled, settings = markdownSettin
         store.getState().setComposition(false);
       }, 0);
     };
+    const paneInteraction = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (pane.current?.contains(target)) splitPreviewActive.current = true;
+      else if (parent.current?.contains(target)) splitPreviewActive.current = false;
+      else return;
+      readingAnchor.current = null;
+    };
+    const interaction = new AbortController();
+    for (const type of ['wheel', 'pointerdown', 'keydown', 'focusin'])
+      element.addEventListener(type, paneInteraction, { capture: true, passive: true, signal: interaction.signal });
     element.addEventListener('compositionstart', start, true);
     element.addEventListener('compositionend', end);
     return () => {
       clearTimeout(pendingEnd);
+      interaction.abort();
       element.removeEventListener('compositionstart', start, true);
       element.removeEventListener('compositionend', end);
       composing.current = false;
       session.composing = false;
     };
   }, [store]);
-return { writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, title, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
+return { mobilePreview, paintBlurLayout, writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, pastePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
 }

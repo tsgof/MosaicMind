@@ -2287,6 +2287,12 @@ Redistribution and use in source and binary forms, with or without modification,
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+
+
+
+
+Additional Apache-2.0 source adaptation: Tencent Cherry Markdown 0.11.13 paste bubble, search panel, table size grid and inline cell overlay, commit 3a5868d51ce28634cafbf4259e4ff6e3eb36fb57 (utils/pasteHelper.js, sass/components/bubble.scss, toolbars/searcher/panel-dom.js, sass/components/searcher.scss, toolbars/BubbleTable.js, sass/cherry.scss, utils/tableContentHandler.js, sass/previewer.scss and theme variables). Copyright (C) 2021 Tencent. MosaicMind adapts focus, lifetime, multiline fields, narrow layout, and host positioning; no additional runtime package, fonts or artwork for those adaptations. The preview code folding mask and controls also reuse the 0.11.13 sass/cherry.scss geometry and sass/icons/uEA75-expand.svg and uEA76-unExpand.svg paths. MosaicMind uses host theme colors, semantic keyboard buttons and local view state; no upstream runtime or icon font is added. The footnote preview card adapts the 0.11.13 footnoteHoverHandler.js and sass/previewer.scss card structure and styling. It uses the host sanitized preview, positioning and keyboard lifecycle instead of the upstream HTML-copying handler. Whole-document clipboard copy adapts the 0.11.13 toolbars/hooks/Copy.js toolbar state sequence and sass/icons/uEA51-copy.svg and uEA46-ok.svg paths. It uses the host snapshot and safe HTML serialization without the upstream image conversion or live preview HTML. The code language selector adapts utils/code-preview-language-setting.js option order and sass/cherry.scss native select styling, including the chevron. MosaicMind binds the selection to a fixed source range instead of using the upstream DOM write-back. Code body editing adapts the original CodeMirror overlay from utils/codeBlockContentHandler.js, sass/previewer.scss and the sass/icons/uEA5C-edit.svg pencil path. MosaicMind preserves source delimiters and uses its own checked typing and composition lifecycle. Mermaid read-only tabs adapt CodeBlock.js $buildMermaidSourceToolbarContainer and the sass/markdown.scss switch geometry and semantic theme values; MosaicMind retains its sanitized image pipeline and adds keyboard tab semantics. The formula copy bubble adapts the LaTeX branch of utils/formulaUtilsHandler.js and sass/formula_utils_bubble.scss; the host supplies parsed source, clipboard handling and keyboard focus. No image export or MathJax dependency is included. History line-diff rows, preview border and addition/removal summary styles adapt packages/client/src/components/ui/VersionHistoryDialog.tsx from desktop 0.5.3 at the same commit. MosaicMind uses existing snapshot and restore semantics, a bounded line comparison, responsive article and accessible text labels; no Vue or upstream file/history runtime is included. The mobile preview adapts Cherry Markdown 0.11.13 sass/cherry.scss sidebar and mobile canvas geometry and sass/icons/uEA52-phone.svg. The host keeps its preview tree, scroll owner and local mode controls.
+
 @mosaicmind/drawnix 0.4.0-0.mosaicmind.1 (MIT)
 MIT License
 
@@ -4985,6 +4991,37 @@ BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
 ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+diff 9.0.0 (BSD-3-Clause)
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 direction 1.0.4 (MIT)
 (The MIT License)
@@ -11951,6 +11988,29 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+viewerjs 1.11.8 (MIT)
+The MIT License (MIT)
+
+Copyright 2015-present Chen Fengyuan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 w3c-keyname 2.2.8 (MIT)
 Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others

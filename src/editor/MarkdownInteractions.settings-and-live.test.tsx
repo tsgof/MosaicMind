@@ -47,8 +47,8 @@ describe('selection, settings, TOC and input boundaries', () => {
     fireEvent.input(screen.getByLabelText('替换为'), { target: { value: '中文 e\u0301' } });
     fireEvent.click(screen.getByRole('button', { name: '全部替换（1 项）' }));
     expect(screen.getByRole('button', { name: '即时编辑' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: '关闭查找' }));
-    fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
+    fireEvent.keyDown(screen.getByLabelText('替换为'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: '展开文档目录' }));
     await waitFor(() => expect(screen.getByRole('navigation', { name: '当前文档目录' })).toHaveAttribute('aria-busy', 'false'));
     fireEvent.click(await screen.findByRole('button', { name: '标题 🧩' })); await waitFor(() => expect(editor.state.selection.main.head).toBe(0));
     expect(document.querySelector('.markdown-preview-body')).toBeNull();
@@ -117,8 +117,8 @@ describe('selection, settings, TOC and input boundaries', () => {
 
   it('uses AST headings for TOC and refuses a retained stale click before the next parse', async () => {
     const original = '# 同名\r\n\r\n## 同名\n\n```\n# false\n```\n';
-    const { editor, store, content } = await show(original, undefined, crypto.randomUUID()); expect(screen.getByRole('button', { name: '文档目录' })).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
+    const { editor, store, content } = await show(original, undefined, crypto.randomUUID()); expect(screen.getByRole('button', { name: '展开文档目录' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: '展开文档目录' }));
     const nav = screen.getByRole('navigation', { name: '当前文档目录' });
     await waitFor(() => expect(within(nav).getAllByRole('button', { name: '同名' })).toHaveLength(2));
     const second = within(nav).getAllByRole('button')[1]!; const depth = undoDepth(editor.state);
@@ -140,7 +140,9 @@ describe('selection, settings, TOC and input boundaries', () => {
       await waitFor(() => expect(store.getState().session!.composing).toBe(false));
       find(body); expect(screen.getByRole('search')).toBeInTheDocument();
       global.mockClear(); fireEvent.keyDown(screen.getByLabelText('查找文本'), { key: 'f', ctrlKey: true }); expect(global).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: '关闭查找' })); fireEvent.click(screen.getByRole('button', { name: '阅读预览' }));
+      expect(screen.queryByRole('search')).not.toBeInTheDocument(); expect(body).toHaveFocus();
+      find(body, true);
+      fireEvent.keyDown(screen.getByLabelText('替换为'), { key: 'Escape' }); fireEvent.click(screen.getByRole('button', { name: '阅读预览' }));
       expect(screen.queryByRole('button', { name: '加粗' })).not.toBeInTheDocument();
       fireEvent.keyDown(screen.getByLabelText('Markdown 预览'), { key: 'b', ctrlKey: true }); expect(store.getState().draft?.content).toEqual(content);
       find(screen.getByLabelText('Markdown 预览')); expect(screen.getByRole('search')).toBeInTheDocument(); expect(editor.state.doc.toString()).toBe('中文\n');

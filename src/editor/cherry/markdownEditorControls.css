@@ -1,46 +1,13 @@
 .cherry-markdown-panel .editor-toolbar > .markdown-tool-group > button { display: inline-flex; align-items: center; gap: 3px; }
-.markdown-mode-buttons { display: flex; gap: 2px; }
-.markdown-mode-select { display: none; }
-.cherry-markdown-panel .markdown-display-modes button { white-space: nowrap; }
-.cherry-markdown-panel .markdown-display-modes button[aria-pressed="true"] {
-  background: var(--hover);
-  color: var(--accent);
-  font-weight: 600;
-  border-block-end: 2px solid currentColor;
-}
-.markdown-mode-select select {
-  min-height: 30px;
-  padding-inline: 7px 3px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-}
-.markdown-mode-select select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (forced-colors: active) {
-  .markdown-mode-select select { border-color: ButtonText; }
-  .cherry-markdown-panel .markdown-display-modes button[aria-pressed="true"] { border-block-end-color: Highlight; }
-}
 @container (max-width: 700px) {
-  .markdown-mode-buttons { display: none; }
-  .markdown-mode-select { display: block; }
   .cherry-markdown-panel .source-label { display: none; }
-  .cherry-markdown-panel > .editor-toolbar .document-context {
-    min-width: 0;
-    max-width: 21%;
-    margin-inline-end: 4px;
-  }
-  .cherry-markdown-panel > .editor-toolbar .document-context > [data-document-title] {
-    display: block;
-    min-width: 0;
-  }
-  .cherry-markdown-panel > .editor-toolbar .document-context > .icon-button { flex: none; }
 }
 .cherry-markdown-panel .markdown-panes[data-mode="split"] {
   position: relative;
   grid-template-columns: minmax(0, var(--markdown-split-drag, var(--markdown-split, 50%))) minmax(0, 1fr);
+}
+.cherry-markdown-panel .markdown-panes[data-mode="split"] > .markdown-preview-pane {
+  border-inline-start: 0;
 }
 .markdown-split-handle {
   position: absolute;
@@ -51,10 +18,16 @@
   touch-action: none;
   z-index: 2;
 }
+/* The short grip replaces the full-height native focus outline. */
+.cherry-markdown-panel .markdown-panes > .markdown-split-handle:focus-visible { outline: none; }
 .markdown-split-handle:hover::after, .markdown-split-handle:focus-visible::after {
   content: '';
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 5px;
-  border-inline-start: 2px solid var(--accent);
+  inset-block-start: 50%;
+  inset-inline: 4px;
+  height: 32px;
+  transform: translateY(-50%);
+  border: 2px solid var(--focus, var(--accent));
+  border-radius: 4px;
+  pointer-events: none;
 }

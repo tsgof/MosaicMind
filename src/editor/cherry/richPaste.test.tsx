@@ -46,7 +46,7 @@ async function show(inputMode: 'standard' | 'compatible' = 'standard') {
   const editor = EditorView.findFromDOM(document.querySelector('.cm-editor')!)!;
   return { ...ui, editor, store, settings, repository, text: () => store.getState().session!.draft.content };
 }
-const paste = (target: HTMLElement, html: string, files: File[] = []) => fireEvent.paste(target, { clipboardData: { files, getData: (type: string) => type === 'text/html' ? html : '纯文本后备' } });
+const paste = (target: HTMLElement, html: string, files: File[] = [], plain = '纯文本后备') => fireEvent.paste(target, { clipboardData: { files, getData: (type: string) => type === 'text/html' ? html : plain } });
 
 it.each(['standard', 'compatible'] as const)('pastes rich content through %s input, renders it and undoes the complete patch across modes', async inputMode => {
   const c = await show(inputMode), body = screen.getByRole('textbox', { name: '笔记正文' });
@@ -66,6 +66,36 @@ it.each(['standard', 'compatible'] as const)('pastes rich content through %s inp
   act(() => { undo(c.editor); }); expect(c.text()).toMatchObject({ source });
   act(() => { redo(c.editor); }); expect(c.text()).toEqual(applied);
   expect(EditorView.findFromDOM(document.querySelector('.cm-editor')!)).toBe(c.editor);
+});
+
+it('switches only the pasted CRLF range and unwinds each user action without affecting original bytes', async () => {
+  const c = await show('compatible'), body = screen.getByRole('textbox', { name: '笔记正文' });
+  const from = c.editor.state.doc.toString().indexOf('目标');
+  act(() => { c.editor.dispatch({ selection: { anchor: from, head: from + 2 } }); });
+  paste(body, '<b>粘贴 🧩</b>', [], '第一行\r\n第二行\r尾行 🧩');
+  const rich = source.replace('目标', '**粘贴 🧩**');
+  const plain = source.replace('目标', '第一行\r\n第二行\r\n尾行 🧩');
+  expect(c.text()).toMatchObject({ source: rich });
+  fireEvent.click(screen.getByText('Markdown', { selector: 'button' }));
+  expect(undoDepth(c.editor.state)).toBe(1);
+  fireEvent.click(screen.getByText('TEXT', { selector: 'button' }));
+  expect(c.text()).toMatchObject({ source: plain });
+  expect(undoDepth(c.editor.state)).toBe(2);
+  act(() => { undo(c.editor); }); expect(c.text()).toMatchObject({ source: rich });
+  expect(screen.queryByText('TEXT', { selector: 'button' })).not.toBeInTheDocument();
+  act(() => { undo(c.editor); }); expect(c.text()).toMatchObject({ source });
+  act(() => { redo(c.editor); redo(c.editor); }); expect(c.text()).toMatchObject({ source: plain });
+});
+
+it('rejects a queued switch after the native selection moved, even before CM receives a selection event', async () => {
+  const c = await show('compatible'), body = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '笔记正文' });
+  paste(body, '<b>版本</b>', [], '版本');
+  const pasted = c.text();
+  // Moving the browser's selection does not immediately update the CodeMirror transaction.
+  body.setSelectionRange(1, 7);
+  fireEvent.click(screen.getByText('TEXT', { selector: 'button' }));
+  expect(c.text()).toEqual(pasted);
+  expect(screen.queryByText('TEXT', { selector: 'button' })).not.toBeInTheDocument();
 });
 
 it('leaves search, composition and plain-paste native; blocks read-only and oversized rich paste without editing', async () => {

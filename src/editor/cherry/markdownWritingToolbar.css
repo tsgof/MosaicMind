@@ -8,11 +8,6 @@
 .cherry-markdown-panel[data-writing-prototype] > .editor-toolbar {
   gap: 3px;
 }
-.cherry-markdown-panel[data-writing-prototype] .document-context { flex: 0 1 auto; }
-.cherry-markdown-panel[data-writing-prototype] .document-context :is([data-document-title], span) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cherry-markdown-panel .markdown-display-modes[data-compact] { margin-inline-start: auto; white-space: nowrap; }
-.markdown-display-modes[data-compact] .markdown-mode-buttons { display: none; }
-.markdown-display-modes[data-compact] .markdown-mode-select { display: block; font-size: 12px; }
 .cherry-markdown-panel > .editor-toolbar .markdown-writing-tools button { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .markdown-writing-options {
   z-index: 45;
@@ -37,10 +32,6 @@
 .markdown-writing-link > div { display: flex; gap: 5px; }
 .writing-readonly { font-size: 12px; white-space: nowrap; }
 [data-compact-writing] .markdown-writing-tools { flex: 1 0 100%; }
-[data-compact-writing] .markdown-display-modes[data-compact] { margin-inline-start: 0; }
-@container (max-width: 460px) {
-  [data-compact-writing] .markdown-display-modes[data-compact] { margin-inline-end: 10px; }
-}
 .writing-tool-group {
   display: flex;
   flex-wrap: wrap;

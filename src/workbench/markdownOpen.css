@@ -1,0 +1,9 @@
+.app-shell:has(> .markdown-open-notice) { grid-template-rows: 48px auto minmax(0, 1fr) minmax(30px, max-content); }
+.markdown-open-notice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.markdown-open-notice > span { overflow-wrap: anywhere; }
+.markdown-open-snippet { max-height: 18vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; background: var(--surface); }
+@media (max-width: 640px) { .app-shell:has(> .markdown-open-notice) { grid-template-rows: 50px auto minmax(0, 1fr) 30px; } }
+.markdown-open-notice button { min-height: 30px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); color: var(--text); }
+.markdown-open-notice button:not(:disabled):hover { background: var(--hover); }
+.markdown-open-notice button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.markdown-open-notice button:disabled { opacity: .5; }

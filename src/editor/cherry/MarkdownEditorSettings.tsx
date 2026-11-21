@@ -1,10 +1,11 @@
+import { VectorButton } from '../../ui/VectorButton';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorToggle } from '../../ui/VectorToggle';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 
-export function MarkdownEditorSettings({ appearance, compatibleInput, settings, settingsStatus }: Pick<CherryEditorPanelModel, 'appearance' | 'compatibleInput' | 'settings' | 'settingsStatus'>) {
+export function MarkdownEditorSettings({ appearance, compatibleInput, settings, settingsStatus, setOutlineOpen, setSettingsOpen }: Pick<CherryEditorPanelModel, 'appearance' | 'compatibleInput' | 'settings' | 'settingsStatus' | 'setOutlineOpen' | 'setSettingsOpen'>) {
   return <VectorCopy as="div" className="markdown-settings" role="group" aria-label="Markdown 外观设置">
       <VectorCopy as="label">输入方式<VectorSelect aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></VectorSelect></VectorCopy>
       {compatibleInput && <VectorCopy as="span">中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</VectorCopy>}
@@ -12,6 +13,7 @@ export function MarkdownEditorSettings({ appearance, compatibleInput, settings, 
       <VectorCopy as="label">字号<VectorSelect aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</VectorSelect></VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.wrap} onChange={event => { void settings.getState().change({ wrap: event.target.checked }); }} />自动换行</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.quickNavigation} onChange={event => { void settings.getState().change({ quickNavigation: event.target.checked }); }} />左侧快速导航</VectorCopy>
+      {!appearance.quickNavigation && <VectorButton type="button" onClick={() => { setSettingsOpen(false); setOutlineOpen(true); }}>展开文档目录</VectorButton>}
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.codeLineNumbers} onChange={event => { void settings.getState().change({ codeLineNumbers: event.target.checked }); }} />代码块行号</VectorCopy>
       <VectorCopy as="label"><VectorToggle type="checkbox" checked={appearance.previewHeadingNumbers} onChange={event => { void settings.getState().change({ previewHeadingNumbers: event.target.checked }); }} />预览标题编号</VectorCopy>
       <VectorCopy as="label">编辑宽度<VectorPaintInput aria-label="编辑宽度" type="range" min="480" max="1200" step="10" value={appearance.width} onChange={event => { void settings.getState().change({ width: Number(event.target.value) }); }} />{appearance.width}px</VectorCopy>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { convertMarkdownExport, markdownExportFormats } from './markdownFormatExport';
+import { convertMarkdownExport, markdownExportFormats, markdownPrintHtml } from './markdownFormatExport';
+import { analyzeMarkdown } from './markdownPipeline';
 import fixture from '../../docs/verification/fixtures/markdown-format-test.md?raw';
 import fullSuite from '../../markdown-test-suite.md?raw';
 
@@ -27,6 +28,25 @@ describe('permissive-license Markdown export formats', () => {
       }
     }
   });
+  it('exports exact table breaks to HTML, Word XML and print markup without enabling raw HTML', async () => {
+    const grid = '| 标题 | 值 |\n| --- | --- |\n| 真换行 | **上<br>下** |\n' +
+      '| 字面 | `<br>` \\<br> &lt;br&gt; <br onclick="x()"> <br/> |\n\n正文<br>字面';
+    for (const format of ['html', 'html-plain'] as const) {
+      const html = new TextDecoder().decode((await convertMarkdownExport(grid, '表格换行', format)).data);
+      const document = new DOMParser().parseFromString(html, 'text/html');
+      expect(document.querySelector('td strong br')).not.toBeNull();
+      expect(document.querySelectorAll('br')).toHaveLength(1);
+      expect(document.querySelector('[onclick]')).toBeNull();
+      expect(document.querySelector('p')?.textContent).toBe('正文<br>字面');
+    }
+    const print = await markdownPrintHtml(analyzeMarkdown(grid).tree, '表格换行', false, new Map());
+    expect(new DOMParser().parseFromString(print, 'text/html').querySelectorAll('td strong br')).toHaveLength(1);
+    const word = await convertMarkdownExport(grid, '表格换行', 'docx');
+    const xml = strFromU8(unzipSync(word.data)['word/document.xml']!);
+    expect(xml).toMatch(/<w:t[^>]*>上<\/w:t>.*?<w:br\/>.*?<w:t[^>]*>下<\/w:t>/u);
+    expect(xml.match(/<w:br\/>/gu)).toHaveLength(1);
+  });
+
   it('exports sanitized styled and unstyled HTML with GFM tables', async () => {
     const styled = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html')).data);
     const plain = new TextDecoder().decode((await convertMarkdownExport(source, 'A & B', 'html-plain')).data);

@@ -1,0 +1,34 @@
+/* Tencent Cherry Markdown 0.11.13 (Apache-2.0): original pencil and code editor
+ * overlay. Reuse native CodeMirror gutters, host tokens and the existing tray. */
+.preview-code-controls { display: inline-flex; align-items: center; }
+.preview-code .cherry-edit-code-block {
+  display: inline-grid; place-items: center; width: 26px; height: 26px;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+}
+.preview-code[data-code-body-editing] > .preview-code-actions { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) {
+  .preview-code .cherry-edit-code-block { opacity: 0; pointer-events: none; }
+  .preview-code:hover .cherry-edit-code-block,
+  .preview-code .cherry-edit-code-block:focus { opacity: 1; pointer-events: auto; }
+}
+.preview-code .cherry-edit-code-block:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.preview-code-body-input {
+  position: fixed; z-index: 35; visibility: hidden; box-sizing: border-box;
+  color: var(--text); background: var(--surface); border: 1px solid var(--accent);
+}
+.preview-code-body-cm, .preview-code-body-cm .cm-editor { height: 100%; }
+.preview-code-body-cm .cm-scroller { font-family: ui-monospace, Consolas, monospace; line-height: 1.8; overflow: auto; }
+.preview-code-body-cm .cm-gutters { color: var(--muted); background: var(--surface); border-color: var(--border); }
+.preview-code-body-cm .cm-content { caret-color: var(--text); }
+.preview-code-body-cm .cm-focused { outline: none; }
+.preview-code-body-error { position: absolute; inset-inline: 0; top: 0; transform: translateY(-100%); margin: 0; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .preview-code .cherry-edit-code-block { transition-property: none; }
+}
+@media (forced-colors: active) {
+  .preview-code-body-input, .preview-code-body-error { color: CanvasText; background: Canvas; border-color: Highlight; }
+  .preview-code .cherry-edit-code-block { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .preview-code .cherry-edit-code-block:focus-visible { outline-color: Highlight; }
+}
+@media print { .preview-code-body-input, .preview-code .cherry-edit-code-block { display: none; } }

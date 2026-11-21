@@ -75,7 +75,13 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
     constructor(readonly view: EditorView) {
       this.tree = syntaxTree(view.state); this.active = liveActiveRanges(view.state); this.opaque = opaquePrefix(view.state);
       this.rebuild(view.visibleRanges);
+      view.scrollDOM.addEventListener('scroll', this.measureScrolledViewport, { passive: true });
+      view.requestMeasure();
     }
+    // A visible scroller can move while CM's asynchronous visibility observer
+    // still describes the previous (hidden) layout. Do not leave its virtual
+    // spacer on screen waiting for the observer to catch up.
+    private measureScrolledViewport = () => this.view.requestMeasure();
     private rebuild(dirty: readonly Span[]) {
       const started = performance.now(), state = this.view.state, tree = syntaxTree(state);
       const ranges = merge(this.view.visibleRanges.flatMap(visible => dirty.flatMap(span => {
@@ -261,7 +267,10 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
         this.view.dispatch({ effects: refreshLiveMarkdown.of(null) });
       }, 30);
     }
-    destroy() { clearTimeout(this.timer); }
+    destroy() {
+      this.view.scrollDOM.removeEventListener('scroll', this.measureScrolledViewport);
+      clearTimeout(this.timer);
+    }
   }, { decorations: plugin => plugin.decorations,
     provide: plugin => EditorView.outerDecorations.of(view => view.plugin(plugin)?.cells ?? Decoration.none),
   }),

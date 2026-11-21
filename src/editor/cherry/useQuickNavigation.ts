@@ -9,6 +9,7 @@ import { useMarkdownOutline } from './useMarkdownOutline';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
 import { highlightQuickTarget } from './quickTargetHighlight';
+import { settleLiveNavigation } from './liveNavigationViewport';
 
 export function useQuickNavigation(model: Pick<CherryEditorPanelModel, 'analysis' | 'mode' | 'view' | 'pane' | 'store' | 'compatibleInput' | 'composing'>) {
   const { analysis, mode, view, pane, store, compatibleInput, composing } = model;
@@ -52,6 +53,8 @@ export function useQuickNavigation(model: Pick<CherryEditorPanelModel, 'analysis
         focusMarkdownInput(editor);
         const native = nativeMarkdownElement(editor);
         highlightQuickTarget(native ?? editor.contentDOM, editor, position);
+        if (mode === 'live') settleLiveNavigation(editor, position, () => view.current === editor && store.getState().session === session &&
+          !store.getState().closing && !session.composing && !composing.current);
       }
       return true;
     });

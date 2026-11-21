@@ -1,5 +1,5 @@
 import CherryEditor from '@mosaicmind/cherry-editor';
-import { EditorState, Transaction, type Extension } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Transaction, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { history, isolateHistory } from '@codemirror/commands';
 import type { DocumentSession } from '../documentSession';
@@ -7,7 +7,11 @@ import { sourceHistory } from '../sourceHistory';
 import { validateSourcePatches, type SourcePatch } from '../../application/markdownPatch';
 import { resourceReference } from '../../domain/resourceReferences';
 import type { ResourceReceipt } from '../../domain/documentResources';
+import { planMarkdownImageReplacement, type MarkdownImageReplacement } from '../markdownImages';
 import type { NoteDraft } from '../../domain/notes';
+
+type HostPatchInput = 'typing-start' | 'typing';
+export type HostMarkdownPatch = (patches: readonly SourcePatch[], input?: HostPatchInput) => boolean;
 
 /** Private Cherry integration. Only the host sees EditorView; AI/MCP retain the
  * existing typed patch port. All writers share one source field and undo stack. */
@@ -20,14 +24,17 @@ export function createCherryAdapter(options: {
   changed(draft: NoteDraft): void;
   failed(): void;
   extensions: Extension;
+  resume?: { state: EditorState; fields: ReturnType<typeof sourceHistory>; config: Compartment } | undefined;
 }) {
   const { session } = options;
   if (session.draft.content.format !== 'markdown') throw new Error('Cherry requires a Markdown session');
-  const source = sourceHistory(session.draft.content);
+  const resume = options.resume?.state.field(options.resume.fields.source) === session.draft.content.source ? options.resume : undefined;
+  const source = resume?.fields ?? sourceHistory(session.draft.content);
+  const config = resume?.config ?? new Compartment();
   const cherry = new CherryEditor({});
   let disposed = false;
   const ownsSession = () => !disposed && options.current() === session;
-  const instance = cherry.initHost(options.parent, session.draft.content.source, [
+  const extensions: Extension = [
     history(), source.extensions, EditorState.allowMultipleSelections.of(true),
     EditorState.changeFilter.of(transaction => !transaction.docChanged || ownsSession() &&
       (options.editable() || options.composing() && transaction.isUserEvent('input.type'))),
@@ -38,27 +45,44 @@ export function createCherryAdapter(options: {
         options.changed({ ...session.draft, content: { ...session.draft.content, source: update.state.field(source.source) } });
       } catch { options.failed(); }
     }),
-  ]);
+  ];
+  const instance = cherry.initHost(options.parent, session.draft.content.source, config.of(extensions));
+  if (resume) instance.setState(resume.state.update({ effects: config.reconfigure(extensions) }).state);
   const writable = (resourceConfirmation = false) => ownsSession() && options.editable() && !instance.state.readOnly &&
     !options.composing() && !instance.compositionStarted && !session.composing &&
     [...document.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"]')].every(dialog =>
       resourceConfirmation && dialog.matches('dialog.resource-dialog[open]'));
 
+  function patch(patches: readonly SourcePatch[], resourceConfirmation = false, paste?: { select: boolean }, input?: HostPatchInput) {
+    if (!writable(resourceConfirmation) || session.draft.content.format !== 'markdown') return false;
+    const original = instance.state.field(source.source);
+    if (original !== session.draft.content.source) return false;
+    validateSourcePatches(original, patches);
+    const eol = session.draft.content.textFormat.eol;
+    if (patches.some(p => eol === 'crlf' ? /(?<!\r)\n/u.test(p.insert) : p.insert.includes('\r'))) return false;
+    const offset = (n: number) => n - (original.slice(0, n).match(/\r\n/g)?.length ?? 0);
+    const changes = instance.state.changes(patches.map(p => ({ from: offset(p.from), to: offset(p.to), insert: p.insert.replace(/\r\n/g, '\n') })));
+    let selection = instance.state.selection.map(changes);
+    if (paste) changes.iterChanges((_from, _to, from, to) => {
+      selection = EditorSelection.single(paste.select ? from : to, to);
+    });
+    instance.dispatch({ changes, selection, scrollIntoView: !!paste,
+      annotations: input ? [Transaction.userEvent.of('input.type'), ...(input === 'typing-start' ? [isolateHistory.of('before')] : [])] :
+        [isolateHistory.of('full'), Transaction.userEvent.of(paste ? 'input.paste' : 'input.external')] });
+    return true;
+  }
   return {
     view: instance,
+    sourceFields: source,
+    config,
     source: () => instance.state.field(source.source),
-    patch(patches: readonly SourcePatch[]) {
-      if (!writable() || session.draft.content.format !== 'markdown') return false;
-      const original = instance.state.field(source.source);
-      if (original !== session.draft.content.source) return false;
-      validateSourcePatches(original, patches);
-      const eol = session.draft.content.textFormat.eol;
-      if (patches.some(p => eol === 'crlf' ? /(?<!\r)\n/u.test(p.insert) : p.insert.includes('\r'))) return false;
-      const offset = (n: number) => n - (original.slice(0, n).match(/\r\n/g)?.length ?? 0);
-      const changes = instance.state.changes(patches.map(p => ({ from: offset(p.from), to: offset(p.to), insert: p.insert.replace(/\r\n/g, '\n') })));
-      instance.dispatch({ changes, selection: instance.state.selection.map(changes),
-        annotations: [isolateHistory.of('full'), Transaction.userEvent.of('input.external')] });
-      return true;
+    patch: (patches: readonly SourcePatch[], input?: HostPatchInput) => patch(patches, false, undefined, input),
+    paste: (change: SourcePatch, select: boolean) => patch([change], false, { select }),
+    replaceImage(target: MarkdownImageReplacement, receipt: ResourceReceipt) {
+      if (!writable(true) || target.noteId !== session.noteId || target.sessionId !== session.sessionId ||
+        target.localVersion !== session.localVersion || session.draft.content.format !== 'markdown' ||
+        target.source !== session.draft.content.source) return false;
+      return patch(planMarkdownImageReplacement(target, receipt), true);
     },
     insertResources(resources: readonly ResourceReceipt[]) {
       // The resource task calls this port from its explicit confirmation dialog.

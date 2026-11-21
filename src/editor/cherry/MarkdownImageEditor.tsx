@@ -12,6 +12,7 @@ import {
   type ImagePresentation,
 } from '../../domain/markdownImagePresentation';
 import { planMarkdownImage, queryMarkdownImages, type MarkdownImage } from '../markdownImages';
+import { MarkdownImageCrop } from './MarkdownImageCrop';
 import { ManagedImage } from '../ManagedResource';
 import { holdDocumentEdit } from '../pendingDocumentEdits';
 import './markdownImages.css';
@@ -57,6 +58,10 @@ export function MarkdownImageEditor({
   const [deleting, setDeleting] = useState(false),
     [confirmClose, setConfirmClose] = useState(false),
     [message, setMessage] = useState('');
+  const tasks = store.getState().resourceTasks;
+  const resourcePhase = useStore(tasks, (state) => state.phase);
+  const replacement = useRef<object | null>(null);
+  const [crop, setCrop] = useState<ReturnType<typeof fixReplacement> | null>(null);
   const initial = fields(image);
   const dirty =
     deleting ||
@@ -83,6 +88,33 @@ export function MarkdownImageEditor({
     if (dirty && session?.sessionId === snapshot.sessionId)
       return holdDocumentEdit(session, '图片有待应用修改，请先在图片调整面板应用或放弃，再保存、切换文档或关闭窗口。');
   }, [dirty, snapshot.sessionId, store]);
+  useLayoutEffect(() => () => { replacement.current = null; }, [snapshot, selected, dirty, blocked]);
+  function fixReplacement(image: MarkdownImage) {
+    const token = {};
+    replacement.current = token;
+    return {
+      snapshot: Object.freeze({ source: snapshot.source, noteId: snapshot.noteId, sessionId: snapshot.sessionId,
+        localVersion: snapshot.version, imageFrom: image.from }),
+      isActive: () => {
+        const session = store.getState().session;
+        return replacement.current === token && !!root.current && !root.current.closest('[hidden]') && !isComposing() &&
+          session?.sessionId === snapshot.sessionId && session.localVersion === snapshot.version &&
+          session.draft.content.format === 'markdown' && session.draft.content.source === snapshot.source;
+      },
+      onApplied: close,
+    };
+  }
+  const startImageAction = (kind: 'crop' | 'replace') => {
+    if (blocked || dirty || !image || isComposing() || tasks.getState().phase !== 'idle') return;
+    const fixed = fixReplacement(image);
+    if (kind === 'crop') setCrop(fixed);
+    else void tasks.getState().choose(fixed);
+  };
+  const cancelCrop = () => {
+    replacement.current = null;
+    setCrop(null);
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('[data-open-image-crop]')?.focus());
+  };
   const refresh = () => {
     if (isComposing()) return;
     const next = capture(),
@@ -160,10 +192,16 @@ export function MarkdownImageEditor({
         if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          requestClose();
+          if (crop) cancelCrop();
+          else requestClose();
         }
       }}
     >
+      {crop && image ? (
+        <MarkdownImageCrop noteId={crop.snapshot.noteId} id={image.resourceId}
+          disabled={blocked || resourcePhase !== 'idle'} cancel={cancelCrop}
+          prepare={(encode) => { void tasks.getState().prepareCrop(crop, encode); }} />
+      ) : <>
       <div className="image-editor-heading">
         <VectorCopy as="strong">图片调整</VectorCopy>
         <VectorSelect
@@ -290,6 +328,13 @@ export function MarkdownImageEditor({
         <VectorButton type="button" disabled={blocked || !dirty || (!deleting && !parsed.success)} onClick={apply}>
           应用图片调整
         </VectorButton>
+        <VectorButton type="button" disabled={blocked || dirty || !image || resourcePhase !== 'idle'} onClick={() => startImageAction('replace')}
+          title={resourcePhase !== 'idle' ? '请先处理或关闭现有资源任务' : dirty ? '请先应用或放弃面板修改' : '保留此处的替代文本、标题、宽度和对齐'}>
+          替换图片
+        </VectorButton>
+        <VectorButton type="button" data-open-image-crop disabled={blocked || dirty || !image || resourcePhase !== 'idle'} onClick={() => startImageAction('crop')}>
+          裁剪图片
+        </VectorButton>
         <VectorButton type="button" onClick={refresh}>
           放弃图片修改并重新载入
         </VectorButton>
@@ -315,6 +360,7 @@ export function MarkdownImageEditor({
           </VectorButton>
         </div>
       )}
+      </>}
     </section>
   );
 }

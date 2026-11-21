@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { PreviewCodeLanguage } from './PreviewCodeLanguage';
+import { PreviewCopyAction } from './PreviewCopyAction';
+import { PreviewCodeBodyButton } from './PreviewCodeBodyButton';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { VectorButton } from '../ui/VectorButton';
 import type { MarkdownLinkAction } from '../application/markdownLinkActions';
@@ -8,53 +11,24 @@ export type LinkEditor = (action: MarkdownLinkAction) => void;
 export type ResolveLinkEditor = (offset: number) => LinkEditor | null;
 export type ResolveVersionedLinkEditor = (offset: number, version: number) => LinkEditor | null;
 
-function CopyAction({
-  value,
-  label,
-  allowed,
-}: {
-  value: string;
-  label: string;
-  allowed?: (() => boolean) | undefined;
-}) {
-  const [state, setState] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle');
-  return (
-    <span className="preview-copy" data-reading-search-ignore>
-      <VectorButton
-        type="button"
-        aria-label={label}
-        title={label}
-        disabled={state === 'copying'}
-        onClick={async () => {
-          if (allowed && !allowed()) return;
-          setState('copying');
-          try {
-            await navigator.clipboard.writeText(value);
-            setState('copied');
-          } catch {
-            setState('failed');
-          }
-        }}
-      >
-        {label}
-      </VectorButton>
-      <span role="status">{state === 'copied' ? '已复制' : state === 'failed' ? '复制失败，可重试' : ''}</span>
-    </span>
-  );
-}
 export function PreviewCodeActions({
   value,
   language,
   allowed,
+  beforeCopy,
+  blockFrom,
 }: {
   value: string;
   language: unknown;
   allowed?: (() => boolean) | undefined;
+  beforeCopy?: ReactNode;
+  blockFrom?: number | undefined;
 }) {
+  const copy = <PreviewCopyAction value={value} label="复制代码" allowed={allowed} />;
   return (
     <div className="preview-code-actions" data-reading-search-ignore>
-      <span className="preview-language">{(typeof language === 'string' && language) || '代码'}</span>
-      <CopyAction value={value} label="复制代码" allowed={allowed} />
+      <PreviewCodeLanguage blockFrom={blockFrom} language={language} />
+      <span className="preview-code-controls">{beforeCopy}{copy}<PreviewCodeBodyButton blockFrom={blockFrom} /></span>
     </div>
   );
 }
@@ -136,7 +110,7 @@ export function PreviewLinkActions({
       </VectorButton>
       {menu && (
         <span className="preview-link-menu" role="group" aria-label="链接操作">
-          <CopyAction key={url} value={url} label="复制链接" allowed={allowed} />
+          <PreviewCopyAction key={url} value={url} label="复制链接" allowed={allowed} />
           {menu.editor && (
             <>
               {!editing && (

@@ -1,3 +1,5 @@
+import type { DisplayMode } from '../editor/cherry/markdownDisplayModeOptions';
+import type { OpenDocumentTab } from './workspaceDocumentTabs';
 import type { DocumentCopy,DocumentOrigin } from '../domain/documentFiles';
 import type { NavigationRepository } from '../repositories/navigationRepository';
 import type { DraftPort,DraftRecord,SaveIntent } from '../domain/draftRecovery';
@@ -21,6 +23,13 @@ export interface WorkspaceState {
   listDocuments(filter: NoteListFilter, cursor?: NoteCursor | null): Promise<NotePage>;
   documentFolders(projectId: string | null): Promise<NoteFolder[]>;
   closeNote(): Promise<void>;
+  closeDocumentTab(noteId: string): Promise<boolean>;
+  enableDocumentTabs(): void;
+  documentTabsEnabled: boolean;
+  documentTabs: OpenDocumentTab[];
+  editorMode: DisplayMode;
+  setEditorMode(sessionId: string, mode: DisplayMode): void;
+  saveProblem: 'verify' | 'conflict' | null;
   captureCopy(conversion?: boolean): DocumentCopy | null;
   copyTask: { request: DocumentCopy; busy: boolean; note: Note | null; error: string | null; detail?: string } | null;
   copyDocument(request: DocumentCopy, canSubmit?: () => boolean): Promise<boolean>;

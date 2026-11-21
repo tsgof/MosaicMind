@@ -1,0 +1,90 @@
+/* Copyright (C) 2021 Tencent. Apache-2.0 (vendor/cherry-editor/LICENSE).
+ * Adapted from Cherry 0.11.13 sass/components/bubble.scss and its theme variables,
+ * commit 3a5868d51ce28634cafbf4259e4ff6e3eb36fb57. Scoped to the paste bubble.
+ * Host adaptations: actual buttons, narrow fallback, system colors and reduced motion. */
+.cherry-bubble.cherry-switch-paste {
+  --paste-fg: #212529;
+  --paste-bg: #fff;
+  --paste-border: #339af0;
+  --paste-hover: #e9ecef;
+  --paste-active: #e7f5ff;
+  --paste-active-fg: #228be6;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 10px);
+  min-height: 38px;
+  font:
+    14px Arial,
+    sans-serif;
+  padding: 4px;
+  border: 1px solid var(--paste-border);
+  border-radius: 8px;
+  background-color: var(--paste-bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  z-index: 8;
+  visibility: hidden;
+}
+:root[data-theme='dark'] .cherry-switch-paste {
+  --paste-fg: #ced4da;
+  --paste-bg: #495057;
+  --paste-border: #adb5bd;
+  --paste-hover: #212529;
+  --paste-active: #513838;
+  --paste-active-fg: #ff922b;
+}
+.cherry-switch-paste .cherry-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  width: 80px;
+  min-width: min-content;
+  height: 38px;
+  padding: 0 clamp(4px, 2vw, 12px);
+  cursor: pointer;
+  user-select: none;
+  font: inherit;
+  color: var(--paste-fg);
+  background: transparent;
+  border-radius: 8px;
+  border: none;
+  transition: background-color 0.2s;
+}
+.cherry-switch-paste .cherry-toolbar-button:hover {
+  background-color: var(--paste-hover);
+}
+.cherry-switch-paste .cherry-toolbar-button.active {
+  background-color: var(--paste-active);
+  color: var(--paste-active-fg);
+}
+.cherry-switch-paste .cherry-toolbar-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (prefers-contrast: more) {
+  .cherry-switch-paste .cherry-toolbar-button.active {
+    color: var(--paste-fg);
+    text-decoration: underline;
+  }
+}
+@media (forced-colors: active) {
+  .cherry-switch-paste .cherry-toolbar-button.active {
+    outline: 1px solid Highlight;
+    outline-offset: -3px;
+  }
+  .cherry-switch-paste .cherry-toolbar-button:focus-visible {
+    outline: 2px dashed CanvasText;
+    outline-offset: -1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cherry-switch-paste .cherry-toolbar-button {
+    transition: none;
+  }
+}

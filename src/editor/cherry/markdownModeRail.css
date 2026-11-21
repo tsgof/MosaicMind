@@ -1,0 +1,57 @@
+﻿.markdown-editor-footer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 8px 6px;
+  border-block-start: 1px solid var(--border);
+}
+.markdown-display-modes {
+  display: flex;
+  align-self: start;
+  gap: 2px;
+  padding-block: 2px;
+}
+.markdown-mode-option { position: relative; display: inline-flex; }
+.markdown-mode-option > button {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+.markdown-mode-option > button:hover { color: var(--text); background: var(--hover); }
+.markdown-mode-option > button[aria-pressed="true"] { color: var(--accent); background: var(--hover); border-color: currentColor; }
+.markdown-mode-option > button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.markdown-mode-option svg { inline-size: 18px; block-size: 18px; }
+.mode-glyph-accent { transform-origin: center; transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .mode-glyph-accent { transition: transform 130ms ease-out; }
+  .markdown-mode-option > button:is(:hover, :focus-visible) .mode-glyph-accent { transform: translateY(-1px); }
+}
+.markdown-mode-hint {
+  display: none;
+  position: absolute;
+  z-index: 44;
+  inset-block-end: calc(100% + 4px);
+  inset-inline-end: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  white-space: nowrap;
+  font-size: 12px;
+  pointer-events: none;
+}
+.markdown-mode-option:has(button:is(:hover, :focus-visible)) .markdown-mode-hint { display: block; }
+@media (forced-colors: active) {
+  .markdown-mode-option > button[aria-pressed="true"] { color: LinkText; border-color: LinkText; }
+  .markdown-mode-option > button:focus-visible { outline-color: Highlight; }
+  .markdown-mode-hint { border-color: CanvasText; }
+}

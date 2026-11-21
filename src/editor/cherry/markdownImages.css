@@ -13,3 +13,6 @@
 .image-editor-footer > button:first-child { border-color: var(--accent); }
 .preview-image-edit { display: inline-block; margin: 4px 8px; min-height: 28px; padding: 3px 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
 @media (max-width:600px) { .markdown-image-editor { padding: 10px; max-height: 60vh; } }
+.image-crop-preview { position: relative; overflow: hidden; max-width: 100%; margin-block: 8px; }
+.image-crop-preview img { display: block; width: 100%; height: auto; max-height: 200px; object-fit: contain; }
+.image-crop-region { position: absolute; box-shadow: 0 0 0 200vmax rgb(0 0 0 / 55%); outline: 1px solid white; outline-offset: -1px; pointer-events: none; }

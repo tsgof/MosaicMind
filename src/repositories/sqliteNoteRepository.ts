@@ -1,3 +1,4 @@
+import { listNotePage, summary, summarySchema, timestampSchema } from './sqliteNotePage';
 import { z } from 'zod';
 import { SqlOperationRepository } from '../application/operationRepository';
 import type { OperationRecord } from '../application/operationRepository';
@@ -18,20 +19,8 @@ export interface SqlClient {
   execute(sql: string, values?: unknown[]): Promise<{ rowsAffected: number }>;
 }
 
-const timestampSchema = z.string().refine(value => Number.isFinite(Date.parse(value)), 'Invalid timestamp');
-const summarySchema = z.object({
-  id: z.string().uuid(), project_id: z.string().uuid().nullable().optional(), title: z.string().max(200), excerpt: z.string(),
-  created_at: timestampSchema, updated_at: timestampSchema, deleted_at: timestampSchema.nullable(),
-  revision: z.number().int().positive(),
-});
 const rowSchema = summarySchema.extend({ content_json: z.string(), plain_text: z.string() });
 const columns = 'id, project_id, title, substr(plain_text, 1, 100) AS excerpt, created_at, updated_at, deleted_at, revision';
-
-function summary(row: z.infer<typeof summarySchema>): NoteSummary {
-  return { id: row.id, ...(row.project_id !== undefined ? { projectId: row.project_id } : {}), title: row.title, excerpt: row.excerpt, createdAt: row.created_at,
-    updatedAt: row.updated_at, deletedAt: row.deleted_at, revision: row.revision };
-}
-
 export class SqliteNoteRepository implements NoteRepository {
   readonly operations: SqlOperationRepository;
   constructor(private readonly db: SqlClient) { this.operations = new SqlOperationRepository(db); }
@@ -57,7 +46,9 @@ export class SqliteNoteRepository implements NoteRepository {
   }
   async documentOrigin(id: string): Promise<DocumentOrigin | null> {
     const rows = await this.db.select<{ origin_id: string; title: string; conversion: number }[]>('SELECT c.origin_id,n.title,c.conversion FROM document_copies c JOIN notes n ON n.id=c.origin_id WHERE c.note_id=$1', [id]);
-    return rows[0] ? { originId: rows[0].origin_id, title: rows[0].title, conversion: rows[0].conversion === 1 } : null;
+    if (rows[0]) return { originId: rows[0].origin_id, title: rows[0].title, conversion: rows[0].conversion === 1 };
+    const imported = await this.db.select<{ note_id: string }[]>('SELECT note_id FROM markdown_open_origins WHERE note_id=$1', [id]);
+    return imported.length ? { kind: 'windows_open' } : null;
   }
   async stageCopy(request: DocumentCopy): Promise<void> {
     const raw = JSON.stringify(documentCopySchema.parse(request));
@@ -100,50 +91,8 @@ export class SqliteNoteRepository implements NoteRepository {
     return (await this.listPage({ query, view, ...(projectId !== undefined ? { projectId } : {}) })).items;
   }
 
-  async listPage(filter: NoteListFilter, cursor: NoteCursor | null = null, limit = 30): Promise<NotePage> {
-    z.number().int().min(1).max(100).parse(limit);
-    if (cursor) z.object({ updatedAt: z.string(), id: z.string() }).parse(cursor);
-    // Literal substring: ASCII case-insensitive; Chinese/emoji/LIKE metacharacters stay literal.
-    // Only surrounding query whitespace is ignored. No full content is transferred or parsed here.
-    const rows = await this.db.select<Record<string, unknown>[]>(
-      `SELECT n.id,n.project_id,n.title,substr(n.plain_text,1,100) AS excerpt,
-        n.created_at,n.updated_at,n.deleted_at,n.revision,o.folder_id,(SELECT name FROM folders WHERE id=o.folder_id) AS folder_name,coalesce(o.favorite,0) AS favorite,
-        CASE WHEN json_valid(n.content_json) THEN CASE
-          WHEN json_extract(n.content_json,'$.type')='doc' AND json_type(n.content_json,'$.content')='array' THEN 'tiptap'
-          WHEN json_extract(n.content_json,'$.schemaVersion')=1 THEN CASE
-            WHEN json_extract(n.content_json,'$.format')='markdown' AND json_type(n.content_json,'$.source')='text'
-              AND json_extract(n.content_json,'$.textFormat.encoding')='utf-8'
-              AND json_type(n.content_json,'$.textFormat.bom') IN ('true','false')
-              AND json_extract(n.content_json,'$.textFormat.eol') IN ('lf','crlf') THEN 'markdown'
-            WHEN json_extract(n.content_json,'$.format')='tiptap' AND json_extract(n.content_json,'$.document.type')='doc'
-              AND json_type(n.content_json,'$.document.content')='array' THEN 'tiptap'
-            ELSE 'unknown' END ELSE 'unknown' END ELSE 'unknown' END AS format
-       FROM notes n LEFT JOIN note_organization o ON o.note_id=n.id
-       WHERE n.deleted_at IS ${filter.view === 'trash' ? 'NOT ' : ''}NULL
-       AND ($1='' OR instr(lower(n.title),lower($1))>0 OR instr(lower(n.plain_text),lower($1))>0)
-       AND ($2=0 OR n.project_id IS $3) AND ($4=0 OR o.folder_id IS $5)
-       AND ($6=0 OR o.favorite=1)
-       AND ($7=0 OR n.updated_at < $8 OR (n.updated_at=$8 AND n.id>$9))
-       ORDER BY n.updated_at DESC,n.id ASC LIMIT $10`,
-      [filter.query.trim(), filter.projectId === undefined ? 0 : 1, filter.projectId ?? null,
-        filter.folderId === undefined ? 0 : 1, filter.folderId ?? null, filter.favoritesOnly ? 1 : 0,
-        cursor ? 1 : 0, cursor?.updatedAt ?? '', cursor?.id ?? '', limit + 1],
-    );
-    const selected = rows.slice(0, limit);
-    const items = selected.map((row): NoteSummary => {
-      const parsed = summarySchema.safeParse(row);
-      const organization = z.object({ folder_id: z.string().uuid().nullable(), favorite: z.union([z.literal(0), z.literal(1)]) }).safeParse(row);
-      const format = row.format === 'markdown' || row.format === 'tiptap' ? row.format : 'unknown';
-      if (!parsed.success || !organization.success) return {
-        id: String(row.id), title: typeof row.title === 'string' ? row.title.slice(0, 200) : '无法读取的记录', excerpt: '',
-        createdAt: '', updatedAt: '', deletedAt: filter.view === 'trash' ? 'unknown' : null, revision: 0,
-        format: 'unknown' as const, issue: '字段校验失败；原始记录已保留。',
-      };
-      return { ...summary(parsed.data), folderId: organization.data.folder_id, folderName: typeof row.folder_name === 'string' ? row.folder_name : null, favorite: organization.data.favorite === 1, format,
-        ...(format === 'unknown' ? { issue: '正文损坏或格式/版本不受支持；原始记录已保留。' } : {}) };
-    });
-    const last = selected.at(-1);
-    return { items, nextCursor: rows.length > limit && last ? { updatedAt: String(last.updated_at), id: String(last.id) } : null };
+  listPage(filter: NoteListFilter, cursor: NoteCursor | null = null, limit = 30): Promise<NotePage> {
+    return listNotePage(this.db, filter, cursor, limit);
   }
 
   async listFolders(projectId: string | null): Promise<NoteFolder[]> {
@@ -239,10 +188,10 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   private importRequest(draft: NoteDraft, operationId: string, target: ImportTarget) {
-    z.object({ projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable() }).strict().parse(target);
+    z.object({ projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable(), source: z.literal('windows_open').optional() }).strict().parse(target);
     if ((draft.projectId ?? null) !== target.projectId || draft.content.format !== 'markdown') throw new RepositoryError('invalid', '导入目标与正文请求不一致。');
     const prepared = prepareNote(draft);
-    return { kind: 'import', id: operationId, projectId: target.projectId, folderId: target.folderId, title: draft.title, content: prepared.contentJson, text: prepared.plainText };
+    return { kind: 'import', id: operationId, projectId: target.projectId, folderId: target.folderId, ...(target.source ? { source: target.source } : {}), title: draft.title, content: prepared.contentJson, text: prepared.plainText };
   }
 
   async inspectImport(draft: NoteDraft, operationId: string, target: ImportTarget): Promise<Note | null> {

@@ -4,7 +4,6 @@ import { VectorText } from './ui/VectorText';
 import { VectorSurface } from './ui/VectorSurface';
 import { VectorButton } from './ui/VectorButton';
 import { formatDate } from './formatDate';
-import { NoteInspector } from './editor/NoteInspector';
 import {
   CalendarClock,
   CircleHelp,
@@ -18,7 +17,7 @@ import {
 import './styles.css';
 import type { AppShellModel } from './AppShell';
 
-export function AppInspector(model: AppShellModel & { hidden?: boolean }) {
+export function AppInspector(model: AppShellModel) {
   const {
     setInspectorOpen,
     selectedEvent,
@@ -37,14 +36,10 @@ export function AppInspector(model: AppShellModel & { hidden?: boolean }) {
     assets,
     selectedEntity,
     focusEntityInGraph,
-    noteVisible,
-    active,
-    busy,
-    setConfirmDelete,
     filesRef,
   } = model;
   return (
-    <aside id="object-inspector" hidden={model.hidden} className="inspector vector-panel" aria-label="当前内容检视器">
+    <aside id="object-inspector" className="inspector vector-panel" aria-label="当前内容检视器">
       <VectorSurface edge="left" />
       <VectorBox className="inspector-title">
         <span>
@@ -313,16 +308,6 @@ export function AppInspector(model: AppShellModel & { hidden?: boolean }) {
             </VectorButton>
           </div>
         </>
-      ) : noteVisible && active ? (
-        <NoteInspector
-          store={store}
-          busy={busy}
-          inspectorData={inspectorData}
-          selectEntity={selectEntity}
-          selectRelation={selectRelation}
-          onDelete={setConfirmDelete}
-          onCopy={() => filesRef.current?.copy()}
-        />
       ) : (
         <div className="inspector-empty">
           <CircleHelp size={17} />

@@ -1,0 +1,20 @@
+﻿/* Cherry copy/loading/success sequence. Keep the toolbar button focused while pending. */
+.markdown-rich-copy[aria-busy="true"] { cursor: wait; }
+.markdown-rich-copy-loading {
+  width: 15px;
+  height: 15px;
+  border: 1px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: markdown-rich-copy-spin 1.2s linear infinite;
+}
+@keyframes markdown-rich-copy-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .markdown-rich-copy-loading { animation: none; } }
+.markdown-rich-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

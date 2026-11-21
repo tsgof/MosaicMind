@@ -1,0 +1,29 @@
+/* Copyright (C) 2021 Tencent. Apache-2.0 (vendor/cherry-editor/LICENSE).
+ * Cherry 0.11.13: utils/tableContentHandler.js and sass/previewer.scss.
+ * The exact cell-sized textarea uses host colors plus explicit transaction controls. */
+.preview-inline-cell { position: fixed; z-index: 30; }
+.preview-inline-cell[hidden], .preview-inline-cell [hidden] { display: none; }
+.preview-inline-cell .cherry-previewer-table-content-handler__input,
+.preview-inline-cell textarea { width: 100%; height: 100%; }
+.preview-inline-cell textarea {
+  display: block; border: 0; box-sizing: border-box; resize: none; outline: 1px solid #339af0;
+  word-break: break-all; background: var(--surface); color: var(--text); margin: 0;
+}
+.preview-inline-cell textarea:focus-visible { outline-width: 2px; }
+.preview-inline-cell-actions { position: absolute; inset-inline-end: 0; top: var(--cell-actions-top, 100%); display: flex;
+  border: 1px solid var(--border); background: var(--surface); border-radius: 4px; }
+.preview-inline-cell-actions button { display: grid; place-items: center; border: 0; border-radius: 0; min-width: 26px;
+  min-height: 24px; color: var(--text); background: transparent; padding: 2px; }
+.preview-inline-cell-actions button:hover:not(:disabled) { background-color: var(--hover); }
+.preview-inline-cell-actions button:disabled { opacity: .45; }
+.preview-inline-cell-error, .preview-inline-cell[data-floating] { padding: 5px; margin: 0; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 12px; }
+.preview-inline-cell-error { width: max-content; max-width: min(230px, 45vw); }
+.preview-inline-cell[data-floating] .preview-inline-cell-actions { position: static; width: max-content; margin-inline-start: auto; }
+.preview-inline-cell[data-floating] textarea { min-height: 28px; }
+.preview-table-scroll :is(th, td)[tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+:root[data-theme='dark'] .preview-inline-cell textarea { outline-color: #ff922b; }
+@media (forced-colors: active) {
+  .preview-inline-cell textarea, .preview-table-scroll :is(th, td)[tabindex]:focus-visible { outline-color: Highlight; }
+  .preview-inline-cell-actions { border-color: CanvasText; }
+}

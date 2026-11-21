@@ -1,3 +1,4 @@
+import markdownOpenMigration from '../../src-tauri/migrations/0023_markdown_open_origin.sql?raw';
 import { LegacySqlJsClient,SqlJsClient,wasmPath } from './sqliteNoteRepository.fixtures';
 
 
@@ -83,10 +84,27 @@ describe('SQLite migration and note repository', () => {
     db.run(historyMigration);
     db.run(backupMigration);
     db.run(workflowMigration);
+    db.run(markdownOpenMigration);
     repository = new SqliteNoteRepository(new SqlJsClient(db));
   });
 
   afterEach(() => db.close());
+
+  it('keeps the Windows-open copy marker durable and atomic with the original import receipt', async () => {
+    const target = { projectId: null, folderId: null, source: 'windows_open' as const };
+    const draft = { title: '合成工作区副本', content: markdownContent('外部原文  \n') };
+    const operationId = crypto.randomUUID();
+    const note = await repository.create(draft, operationId, target);
+    await expect(repository.inspectImport(draft, operationId, target)).resolves.toEqual(note);
+    await expect(repository.create(draft, operationId, target)).resolves.toEqual(note);
+    await expect(repository.create(draft, operationId, { projectId: null, folderId: null })).rejects.toThrow();
+    await expect(repository.documentOrigin(note.id)).resolves.toEqual({ kind: 'windows_open' });
+    const regular = await repository.create(draft, crypto.randomUUID(), { projectId: null, folderId: null });
+    await expect(repository.documentOrigin(regular.id)).resolves.toBeNull();
+    await expect(repository.create(draft, crypto.randomUUID(), { ...target, folderId: crypto.randomUUID() })).rejects.toThrow();
+    expect(await new SqlJsClient(db).select('SELECT note_id FROM markdown_open_origins')).toEqual([{ note_id: note.id }]);
+  });
+
 
 
 

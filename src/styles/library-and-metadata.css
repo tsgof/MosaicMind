@@ -154,7 +154,10 @@ button, input { -webkit-tap-highlight-color: transparent; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.app-shell { display: grid; grid-template-rows: 54px minmax(0, 1fr) 30px; height: 100dvh; min-height: 460px; }
+/* The desktop viewport is not a scroll pane. Clip overflow from shell layout
+   changes, while keeping scrolling inside the editor, library and dialogs. */
+body:has(> #root > .app-shell) { overflow: hidden; }
+.app-shell { position: relative; display: grid; grid-template-rows: 54px minmax(0, 1fr) 30px; height: 100dvh; overflow: clip; }
 
 .topbar { display: grid; grid-template-columns: 170px 180px minmax(180px, 1fr) auto; align-items: center; gap: 12px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
 

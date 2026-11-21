@@ -1,0 +1,50 @@
+﻿.document-tabs {
+  --document-tab-surface: color-mix(in srgb, var(--panel) 89%, var(--accent));
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 5px;
+  padding: 4px 6px;
+  background: var(--document-tab-surface);
+  border-block-end: 1px solid var(--border);
+  z-index: 26;
+}
+.document-tab-rail { position: relative; display: flex; align-items: stretch; flex: 1; min-inline-size: 0; gap: 3px; }
+.document-tab-light {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  pointer-events: none;
+  transition: transform 145ms cubic-bezier(.2,.7,.25,1), width 145ms cubic-bezier(.2,.7,.25,1);
+}
+.document-tab { position: relative; display: flex; align-items: center; flex: 1 1 174px; min-inline-size: 0; max-inline-size: 186px; gap: 1px; padding-inline: 3px; border-radius: 8px; }
+.document-tab[data-current="true"]::before { content: ''; position: absolute; inset-inline-start: 1px; inset-block: 10px; width: 2px; border-radius: 4px; background: var(--accent); pointer-events: none; }
+.document-tabs button { border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 6px; min-block-size: 29px; padding: 0 5px; }
+.document-tabs button:hover { background: var(--hover); }
+.document-tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.document-tabs .document-tab-select { display: flex; align-items: center; text-align: start; gap: 7px; flex: 1; min-inline-size: 0; min-block-size: 34px; padding-inline: 6px 3px; font: inherit; font-size: 13px; }
+.document-tab-select span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.document-tab[data-current="true"] .document-tab-select { font-weight: 600; }
+.document-tab-icon { flex: none; color: var(--muted); }
+.document-tab-icon[data-tone="draft"] { color: var(--text); }
+.document-tab-icon[data-tone="saving"] { color: var(--accent); animation: document-tab-spin 1s linear infinite; }
+.document-tab-icon[data-tone="attention"] { color: var(--danger, var(--text)); }
+@keyframes document-tab-spin { to { transform: rotate(1turn); } }
+.document-tabs .document-tab-close { flex: none; display: grid; place-items: center; inline-size: 25px; min-inline-size: 25px; padding: 0; }
+.document-tabs .document-tab-menu-toggle { display: flex; align-items: center; gap: 4px; min-inline-size: 42px; font-size: 12px; justify-content: center; }
+.document-tab-menu { position: relative; flex: none; }
+.document-tab-menu-items { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); inline-size: min(298px, calc(100vw - 30px)); max-block-size: min(360px, 52dvh); overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 5px; box-shadow: 0 6px 18px #0002; }
+.document-tab-menu-row { display: flex; align-items: center; gap: 2px; }
+.document-tabs .document-tab-menu-select { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; text-align: start; padding: 5px 8px; }
+.document-tab-menu-select[aria-current="true"] { background: var(--document-tab-surface); }
+.document-tab-menu-select span { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+.document-tab-menu-select small { color: var(--muted); }
+.document-tab-feedback { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 5px; max-inline-size: calc(100% - 10px); pointer-events: none; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .document-tab-light { transition: none; } .document-tab-icon { animation: none !important; } }
+@media (forced-colors: active) { .document-tab-light { display: none; } .document-tab[data-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; } .document-tab-menu-select[aria-current="true"] { border-color: Highlight; } .document-tabs button:focus-visible { outline-color: ButtonText; } }
+@media (pointer: coarse) { .document-tabs button { min-block-size: 44px; } .document-tabs .document-tab-close { inline-size: 44px; } }

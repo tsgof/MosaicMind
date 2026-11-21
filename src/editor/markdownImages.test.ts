@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { planMarkdownImage, queryMarkdownImages } from './markdownImages';
+import { planMarkdownImage, planMarkdownImageReplacement, queryMarkdownImages } from './markdownImages';
 import { analyzeMarkdown } from '../services/markdownPipeline';
 import { cherryStyle } from '../services/cherryStyles';
 import { imagePresentationSchema } from '../domain/markdownImagePresentation';
@@ -55,4 +55,19 @@ it('rejects stale offsets, oversized documents and unchanged plans', () => {
   expect(() => planMarkdownImage({ source: ref, imageFrom: 1, action: { kind: 'delete' } })).toThrow();
   expect(() => planMarkdownImage({ source: ref, imageFrom: 0, action: { kind: 'reset' } })).toThrow();
   expect(() => queryMarkdownImages('x'.repeat(262145))).toThrow();
+});
+
+it('replaces one reference image without editing its shared definition, preserving alt, title, width and alignment', () => {
+  const source = `\ufeff前言  \r\n\r\n:image[![图\\] &amp; 🧩][shared]]{align="right" width="50%"}\r\n\r\n![shared]\r\n\r\n[shared]: mosaicmind-resource:${id} '"标题" &amp; 值'\r\n`;
+  const target = { source, imageFrom: queryMarkdownImages(source)[0]!.from, sessionId: 'session', localVersion: 4, noteId: 'note' };
+  const nextId = '12345678-1234-1234-1234-123456789def';
+  const receipt = { id: nextId, noteId: 'note', assetId: id, name: 'new.png', image: true };
+  const [patch] = planMarkdownImageReplacement(target, receipt);
+  const changed = source.slice(0, patch!.from) + patch!.insert + source.slice(patch!.to);
+  expect(changed).toBe(source.replace('![图\\] &amp; 🧩][shared]', `![图&#93; &#38; 🧩](mosaicmind-resource:${nextId} "&#34;标题&#34; &#38; 值")`));
+  expect(queryMarkdownImages(changed)).toMatchObject([
+    { resourceId: nextId, label: '图] & 🧩', presentation: { width: '50%', align: 'right' } }, { resourceId: id, label: 'shared' },
+  ]);
+  expect(() => planMarkdownImageReplacement(target, { ...receipt, noteId: 'other-note' })).toThrow();
+  expect(() => planMarkdownImageReplacement(target, { ...receipt, image: false })).toThrow();
 });

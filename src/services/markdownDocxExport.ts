@@ -6,6 +6,7 @@ export type DocxApi = typeof Docx;
 
 export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boolean; italics?: boolean; strike?: boolean } = {}): InstanceType<DocxApi['TextRun']>[] {
   if (node.type === 'text') return [new api.TextRun({ text: node.value, ...style })];
+  if (node.type === 'break') return [new api.TextRun({ break: 1, ...style })];
   if ('children' in node) {
     const next = { ...style, ...(node.type === 'strong' ? { bold: true } : {}), ...(node.type === 'emphasis' ? { italics: true } : {}), ...(node.type === 'delete' ? { strike: true } : {}) };
     return node.children.flatMap((child) => docxRuns(child as MarkdownNode, api, next));

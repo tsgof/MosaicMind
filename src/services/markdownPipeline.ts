@@ -18,7 +18,7 @@ import python from 'highlight.js/lib/languages/python';
 import css from 'highlight.js/lib/languages/css';
 import xml from 'highlight.js/lib/languages/xml';
 import bash from 'highlight.js/lib/languages/bash';
-import type { Root as MarkdownRoot, Html, LinkReference, Image, ImageReference, Code, Nodes } from 'mdast';
+import type { Root as MarkdownRoot, Html, LinkReference, Image, ImageReference, Code, Nodes, FootnoteReference } from 'mdast';
 import type { State } from 'mdast-util-to-hast';
 import type { Root, Element } from 'hast';
 import { previewSchema } from './markdownPreviewSchema';
@@ -28,6 +28,7 @@ import { exportTargets, type ExportTargets } from './markdownExportSource';
 import { previewSignatures } from './markdownPreviewCache';
 import { imageDirective } from '../domain/markdownImagePresentation';
 import { renderMarkdownToc } from './markdownToc';
+import { applyMarkdownTableBreaks, tableBreakMarker } from './markdownTableBreaks';
 
 export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets; previewKeys?: string[]; timings?: Record<string, number> }
 export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' }
@@ -57,6 +58,12 @@ function frontMatter(source: string): FrontMatter | null {
 
 const highlighter = createLowlight({ javascript, typescript, json, python, css, xml, bash });
 const aliases: Record<string, string> = { js: 'javascript', ts: 'typescript', py: 'python', html: 'xml', sh: 'bash' };
+
+// Cherry's source tab uses a JavaScript grammar fallback. Highlight on demand
+// against the existing per-block budget without changing document export.
+export function highlightMermaidSource(source: string) {
+  return source.length <= 16_384 ? highlighter.highlight('javascript', source).children : [{ type: 'text' as const, value: source }];
+}
 const sanitizer = unified().use(rehypeSanitize, previewSchema);
 export const sanitizePreviewTree = (tree: Root): Root => sanitizer.runSync(tree) as Root;
 
@@ -84,6 +91,13 @@ function remarkAlerts() {
 }
 
 /** Derived data only: never serialize the AST back into authoritative Markdown. */
+/** Code values contain the body only, without the closing fence newline. */
+function isLongPreviewCode(text: string): boolean {
+  const breaks = /\r\n?|\n/gu;
+  for (let line = 0; line < 10; line++) if (!breaks.exec(text)) return false;
+  return true;
+}
+
 export function analyzeMarkdown(source: string, purpose?: 'references'): MarkdownAnalysis {
   const started = performance.now(); let highlightMs = 0, highlightedCharacters = 0;
   const rawBlock = (value: string): Element => ({ type: 'element', tagName: 'pre', properties: { className: ['md-frontmatter'] },
@@ -119,7 +133,7 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
         return defaultHandlers.linkReference?.(state, node);
       },
       image(_state, node: Image) {
-        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'] },
+        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'], dataResourceLabel: node.alt || '未命名图片' },
           children: [{ type: 'text', value: `图片未加载：${node.alt || '未命名图片'} — ${node.url}（远程请求与本地读取均未启用）` }],
           ...(resourceId(node.url) ? { properties: { className: ['md-image-placeholder'], dataResource: node.url, dataResourceLabel: node.alt || '未命名图片' } } : {}),
           ...(node.position ? { position: node.position } : {}) };
@@ -127,19 +141,28 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
       imageReference(state, node: ImageReference) {
         const definition = state.definitionById.get(node.identifier.toUpperCase());
         const address = definition?.url ?? source.slice(node.position?.start.offset, node.position?.end.offset);
-        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'] },
+        return { type: 'element', tagName: 'span', properties: { className: ['md-image-placeholder'], dataResourceLabel: node.alt || '未命名图片' },
           children: [{ type: 'text', value: `图片未加载：${node.alt || '未命名图片'} — ${address}（远程请求与本地读取均未启用）` }],
           ...(resourceId(address) ? { properties: { className: ['md-image-placeholder'], dataResource: address, dataResourceLabel: node.alt || '未命名图片' } } : {}),
           ...(node.position ? { position: node.position } : {}) };
       },
       inlineMath(_state, node) {
-        return { type: 'element', tagName: 'span', properties: { role: 'math', ariaLabel: node.value },
+        return { type: 'element', tagName: 'span', ...(node.position ? { position: node.position } : {}), properties: { role: 'math', ariaLabel: node.value },
           children: [{ type: 'element', tagName: 'code', properties: { className: ['language-math', 'math-inline'] }, children: [{ type: 'text', value: node.value }] }] };
       },
       math(_state, node) {
-        return { type: 'element', tagName: 'span', properties: { role: 'math', ariaLabel: node.value },
+        return { type: 'element', tagName: 'span', ...(node.position ? { position: node.position } : {}), properties: { role: 'math', ariaLabel: node.value },
           children: [{ type: 'element', tagName: 'pre', properties: {}, children: [{ type: 'element', tagName: 'code',
             properties: { className: ['language-math', 'math-display'] }, children: [{ type: 'text', value: node.value }] }] }] };
+      },
+      footnoteReference(state, node: FootnoteReference) {
+        const rendered = defaultHandlers.footnoteReference(state, node);
+        const anchor = rendered.children[0];
+        const definition = state.footnoteById.get(node.identifier.toUpperCase());
+        if (anchor?.type === 'element' && anchor.tagName === 'a' && definition) {
+          anchor.properties.dataFootnoteLabel = definition.label ?? node.label ?? node.identifier;
+        }
+        return rendered;
       },
       code(_state, node: Code) {
         const start = performance.now();
@@ -149,7 +172,10 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
         if (highlight) highlightedCharacters += node.value.length;
         const children = highlight ? highlighter.highlight(name, node.value).children.filter(child => child.type !== 'doctype') : [{ type: 'text' as const, value: node.value }];
         highlightMs += performance.now() - start;
-        return { type: 'element', tagName: 'pre', properties: {},
+        const offset = node.position?.start.offset;
+        const fence = offset !== undefined && source.slice(offset, offset + 3);
+        const foldable = (fence === '```' || fence === '~~~') && isLongPreviewCode(node.value);
+        return { type: 'element', tagName: 'pre', properties: foldable ? { dataFoldableCode: true } : {},
           children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
           ...(node.position ? { position: node.position } : {}) };
       },
@@ -185,6 +211,7 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   }
   if (matter) ast.children.unshift(matter);
   // Complete and reference-only consumers share the same derived block metadata.
+  if (source.includes(tableBreakMarker)) applyMarkdownTableBreaks(ast);
   remarkCherryDirectives()(ast);
   const parsed = performance.now();
   // Export/backup/recovery require the COMPLETE AST and exact original-source

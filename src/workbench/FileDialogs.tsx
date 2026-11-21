@@ -10,6 +10,7 @@ import type { WorkspaceStore } from '../state/workspace';
 import type { Project } from '../domain/core';
 import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
 import { displayTitle } from '../domain/notes';
+import { DraftCharacterCount } from '../editor/NoteDetails';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
 export function CopyDialog({
@@ -167,6 +168,8 @@ export function DocumentInformation({ store, projects }: { store: WorkspaceStore
   const id = active?.id;
   useEffect(() => {
     let alive = true;
+    setOrigin(null);
+    setOriginError('');
     if (id)
       void store
         .getState()
@@ -200,8 +203,12 @@ export function DocumentInformation({ store, projects }: { store: WorkspaceStore
       <VectorCopy as="dd">{new Date(active.createdAt).toLocaleString('zh-CN')}</VectorCopy>
       <VectorCopy as="dt">修改时间</VectorCopy>
       <VectorCopy as="dd">{new Date(active.updatedAt).toLocaleString('zh-CN')}</VectorCopy>
+      <VectorCopy as="dt">字符数</VectorCopy>
+      <VectorCopy as="dd"><DraftCharacterCount store={store} /></VectorCopy>
+      <VectorCopy as="dt">版本</VectorCopy>
+      <VectorCopy as="dd">{active.revision}</VectorCopy>
       <VectorCopy as="dt">正文保存</VectorCopy>
-      <VectorCopy as="dd">
+      <VectorCopy as="dd" aria-live="polite">
         {active.deletedAt
           ? '回收站只读'
           : hold
@@ -216,10 +223,12 @@ export function DocumentInformation({ store, projects }: { store: WorkspaceStore
       <VectorCopy as="dt">工作区来源</VectorCopy>
       <VectorCopy as="dd">
         {originError ||
-          (origin
+          (origin && 'kind' in origin
+            ? '工作区副本 · 通过 Windows 打开 Markdown 后导入'
+            : origin
             ? `${origin.conversion ? '旧富文本的 Markdown 副本' : '工作区副本'} · 来源文档：${displayTitle(origin.title)}`
             : '当前记录没有可用的副本来源记录。')}
-        {origin && (
+        {origin && 'originId' in origin && (
           <details>
             <VectorCopy as="summary">来源标识</VectorCopy>
             {origin.originId}

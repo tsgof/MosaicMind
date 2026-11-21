@@ -36,6 +36,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
   let attached: { session: DocumentSession; record: DraftRecord } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue: Promise<unknown> = Promise.resolve();
+  const trackedRecords = new WeakMap<DocumentSession, DraftRecord>();
   let disposed = false;
   let periodic: Promise<void> | null = null;
   let periodicRequested = false;
@@ -186,7 +187,7 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
     track(session: DocumentSession | null, note: Note | null, restored?: DraftRecord) {
       clearTimeout(timer); timer = undefined;
       periodicRequested = false;
-      attached = session && note && session.draft.content.format === 'markdown' ? { session, record: restored ?? {
+      attached = session && note && session.draft.content.format === 'markdown' ? { session, record: restored ?? trackedRecords.get(session) ?? {
         schemaVersion: 1, sessionId: session.sessionId, noteId: note.id, createdAt: note.createdAt, projectId: note.projectId ?? null,
         generation: 0, baseRevision: note.revision, localVersion: 0, committedVersion: 0, draft: prepareNote(session.draft).draft,
         pending: null, updatedAt: Date.now(), ignored: false, supersedes: null,

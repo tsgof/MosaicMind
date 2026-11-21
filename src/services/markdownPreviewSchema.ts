@@ -10,11 +10,11 @@ export const previewSchema: Options = {
   attributes: {
     '*': [['id', /^markdown-preview-heading-\d+$/]],
     nav: ['ariaLabel', ['className', 'markdown-auto-toc']],
-    a: ['href', 'title', ['id', /^markdown-preview-fnref-/], 'ariaLabel', ['className', 'data-footnote-backref', 'data-footnote-ref']],
+    a: ['href', 'title', 'dataFootnoteLabel', ['id', /^markdown-preview-fnref-/], 'ariaLabel', ['className', 'data-footnote-backref', 'data-footnote-ref']],
     code: ['dataLanguage', ['className', 'hljs', 'language-math', 'math-inline', 'math-display']],
     span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right'], 'dataCherryColor', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
     div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align']],
-    pre: [['className', 'md-frontmatter']],
+    pre: [['className', 'md-frontmatter'], ['dataFoldableCode', true]],
     input: [['type', 'checkbox'], ['disabled', true], ['checked', true]],
     ul: [['className', 'contains-task-list']],
     ol: ['start', ['className', 'contains-task-list']],

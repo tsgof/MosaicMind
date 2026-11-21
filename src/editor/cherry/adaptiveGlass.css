@@ -14,15 +14,6 @@
 .cherry-markdown-panel :is(.markdown-source, .markdown-preview-pane) {
   margin-inline: clamp(8px, 2%, 32px);
 }
-/* Share one boundary for the scroll track and the visible preview border.
-   Preview spacing is inside that border, never between it and the scroll track. */
-.cherry-markdown-panel .markdown-panes[data-mode="split"] .markdown-source {
-  margin-inline-end: 0;
-}
-.cherry-markdown-panel .markdown-panes[data-mode="split"] .markdown-preview-pane {
-  margin-inline-start: 0;
-  padding-inline-start: clamp(8px, 2%, 32px);
-}
 .cherry-markdown-panel .markdown-panes[data-mode="split"] .cm-native-input:not(.cm-native-live) .markdown-native-input {
   max-width: none;
   padding-inline: max(12px, calc((100% - var(--markdown-width, 800px)) / 2 + 12px));

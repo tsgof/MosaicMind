@@ -1,23 +1,26 @@
 import { useRef, useState } from 'react';
 import { VectorButton } from '../../ui/VectorButton';
-import { VectorSelect } from '../../ui/VectorSelect';
 import type { markdownSettings } from '../markdownSettings';
 import { markdownDisplayModes, type DisplayMode } from './markdownDisplayModeOptions';
 import './markdownEditorControls.css';
+import './markdownModeRail.css';
 
-export function MarkdownDisplayModes({ mode, change, compact = false }: { mode: DisplayMode; change(mode: DisplayMode): void; compact?: boolean }) {
-  return <div className="markdown-display-modes" data-compact={compact || undefined} role="group" aria-label="Markdown 显示方式">
-    <div className="markdown-mode-buttons">
-      {markdownDisplayModes.map(([value, label]) => <VectorButton key={value} type="button" aria-pressed={mode === value}
-        onMouseDown={event => event.preventDefault()} onClick={() => change(value)}>{label}</VectorButton>)}
-    </div>
-    <div className="markdown-mode-select">
-      {compact && <span aria-hidden="true">显示 </span>}
-      <VectorSelect aria-label="Markdown 显示方式" value={mode} onChange={event => {
-        const next = markdownDisplayModes.find(([id]) => id === event.target.value);
-        if (next) change(next[0]);
-      }}>{markdownDisplayModes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</VectorSelect>
-    </div>
+const glyphs = {
+  source: <><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/><path className="mode-glyph-accent" d="m14 5-4 14"/></>,
+  split: <><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14M6 10h3m-3 4h3"/><path className="mode-glyph-accent" d="M15 10h3m-3 4h2"/></>,
+  live: <><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M7 11h3m-3 5h4"/><path className="mode-glyph-accent" d="m13 14 1-3.6 5.2-5.2a1.7 1.7 0 0 1 2.4 2.4l-5.2 5.2L13 14Z"/></>,
+  preview: <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle className="mode-glyph-accent" cx="12" cy="12" r="2.6"/></>,
+} satisfies Record<DisplayMode, React.ReactNode>;
+
+export function MarkdownDisplayModes({ mode, change }: { mode: DisplayMode; change(mode: DisplayMode): void }) {
+  return <div className="markdown-display-modes" role="group" aria-label="Markdown 显示方式">
+    {markdownDisplayModes.map(([value, label]) => <span className="markdown-mode-option" key={value}>
+      <VectorButton type="button" aria-label={label} aria-pressed={mode === value}
+        onMouseDown={event => event.preventDefault()} onClick={() => change(value)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{glyphs[value]}</svg>
+      </VectorButton>
+      <span className="markdown-mode-hint" aria-hidden="true">{label}</span>
+    </span>)}
   </div>;
 }
 

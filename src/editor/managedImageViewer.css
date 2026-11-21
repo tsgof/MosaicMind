@@ -1,4 +1,4 @@
-﻿.preview-image-view-trigger {
+.preview-image-view-trigger {
   display: block;
   max-width: 100%;
   margin: 0;
@@ -8,20 +8,37 @@
   cursor: zoom-in;
 }
 .preview-image-view-trigger:focus-visible { outline: 2px solid var(--focus); }
-.workspace-dialog.managed-image-viewer { width: min(1060px, calc(100vw - 24px)); }
-.managed-image-viewer-actions, .managed-image-viewer-actions [role='group'] { display: flex; flex-wrap: wrap; gap: 6px; }
-.managed-image-viewer-actions { margin-block-end: 10px; }
-.managed-image-viewer-actions [aria-pressed='true'] { border-color: var(--accent); }
-.managed-image-viewer-scroll {
-  display: grid;
-  justify-items: safe center;
-  overflow: auto;
-  max-height: max(96px, calc(100dvh - 225px));
-  border: 1px solid var(--border);
+.managed-image-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
 }
-.managed-image-viewer-scroll img { display: block; max-width: none; height: auto; margin: 0; }
-.managed-image-viewer-scroll img[data-fit='true'] { max-width: 100%; max-height: max(96px, calc(100dvh - 230px)); object-fit: contain; }
-.managed-image-viewer-caption { margin-block: 8px 0; overflow-wrap: anywhere; }
+.managed-image-lightbox::backdrop { background: transparent; }
+.managed-image-lightbox-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: row;
+  place-content: center;
+  gap: 8px;
+  padding: 20px;
+  color: #fff;
+  background: rgb(0 0 0 / 82%);
+}
+.managed-image-lightbox .viewer-container [role='button']:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.managed-image-lightbox .viewer-toolbar [aria-disabled="true"] { pointer-events: none; opacity: .55; }
 @media (forced-colors: active) {
-  .preview-image-view-trigger:focus-visible, .managed-image-viewer-actions [aria-pressed='true'] { outline: 2px solid Highlight; }
+  .preview-image-view-trigger:focus-visible, .managed-image-lightbox .viewer-container [role='button']:focus-visible { outline-color: Highlight; }
+  .managed-image-lightbox .viewer-backdrop { background: Canvas; }
+  .managed-image-lightbox .viewer-title { color: CanvasText; }
+  .managed-image-lightbox .viewer-container [role='button'] { forced-color-adjust: none; }
 }

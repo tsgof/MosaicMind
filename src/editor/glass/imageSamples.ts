@@ -2,7 +2,7 @@ import type { MarkdownBackdrop } from '../markdownBackdrop';
 import { adjust, mix, type RGB } from './color';
 
 export interface Thumbnail { width: number; height: number; pixels: Uint8ClampedArray; aspect: number }
-interface Entry { refs: number; abort: AbortController; promise: Promise<Thumbnail>; settled: boolean }
+interface Entry { refs: number; abort: AbortController; promise: Promise<Thumbnail>; thumbnail: Thumbnail | null }
 // At most two idle thumbnails; active leases survive eviction. No full-size canvas,
 // source Image or document-sized bitmap is retained after decode.
 const cache = new Map<string, Entry>();
@@ -10,17 +10,17 @@ export function acquireThumbnail(source: string) {
   let entry = cache.get(source);
   if (!entry) {
     const abort = new AbortController();
-    entry = { refs: 0, abort, promise: decode(source, abort.signal), settled: false };
+    entry = { refs: 0, abort, promise: decode(source, abort.signal), thumbnail: null };
     const created = entry;
-    void entry.promise.then(() => { created.settled = true; }, () => { if (cache.get(source) === created) cache.delete(source); });
+    void entry.promise.then(thumbnail => { created.thumbnail = thumbnail; }, () => { if (cache.get(source) === created) cache.delete(source); });
     cache.set(source, entry);
   }
   entry.refs++;
   const leased = entry;
   let released = false;
-  return { promise: leased.promise, release() {
+  return { promise: leased.promise, thumbnail: leased.thumbnail, release() {
     if (released) return; released = true; leased.refs--;
-    if (!leased.refs && !leased.settled) { leased.abort.abort(); if (cache.get(source) === leased) cache.delete(source); }
+    if (!leased.refs && !leased.thumbnail) { leased.abort.abort(); if (cache.get(source) === leased) cache.delete(source); }
     for (const [key, candidate] of cache) if (!candidate.refs && cache.size > 2) { candidate.abort.abort(); cache.delete(key); }
   } };
 }

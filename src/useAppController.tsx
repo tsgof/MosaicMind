@@ -1,4 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type FormEvent } from 'react';
+import { useObjectInspectorData } from './workbench/useObjectInspectorData';
 import { useTheme } from './useTheme';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
@@ -17,7 +18,7 @@ import type { AIRepository } from './repositories/aiRepository';
 import type { CoreRepository } from './repositories/coreRepository';
 import type { ExplorerRepository } from './repositories/explorerRepository';
 import type { Project } from './domain/core';
-import type { ExplorerEntity,ExplorerEvidence,ExplorerRelation,ExplorerTimelineEvent } from './domain/explorer';
+import type { ExplorerEntity,ExplorerRelation,ExplorerTimelineEvent } from './domain/explorer';
 import type { ViewWorkspaceStore } from './state/viewWorkspace';
 import type { MindmapWorkspace } from './mindmap/workspace';
 import type { WhiteboardWorkspace } from './whiteboard/workspace';
@@ -78,7 +79,6 @@ export function useAppController({
 
   const [selectedEvent, setSelectedEvent] = useState<ExplorerTimelineEvent | null>(null);
 
-  const [inspectorData, setInspectorData] = useState<{ entities: ExplorerEntity[]; relations: ExplorerRelation[]; evidence: ExplorerEvidence[] }>({ entities: [], relations: [], evidence: [] });
 
   const [projectFormOpen, setProjectFormOpen] = useState(false);
 
@@ -251,12 +251,12 @@ export function useAppController({
     void job.finally(() => { if (store.getState().assetImportPending === job) store.setState({ assetImportPending: null }); }).catch(() => { assetImportLock.current = false; setImporting(false); store.setState({ error: '素材导入中断，请查看任务结果。' }); });
   };
 
-  const activeId = active?.id;
 
   const selectProject = async (value: string) => {
     if (!await flushCanvasBeforeLeaving()) return;
     const nextProject = value === '__unassigned' ? null : value;
     await store.getState().setProjectId(nextProject);
+    if (store.getState().projectId !== nextProject) return;
     localStorage.setItem('mosaicmind-project', nextProject ?? '__unassigned');
     setSelectedEntity(null);
     setSelectedRelation(null);
@@ -311,31 +311,8 @@ export function useAppController({
     void viewStore?.getState().focus(entityId, 1);
   };
 
-  useEffect(() => {
-    if (!explorer) { setInspectorData({ entities: [], relations: [], evidence: [] }); return; }
-    let alive = true;
-    void (async () => {
-      try {
-        if (selectedRelation) {
-          const evidence = await explorer.listRelationEvidence(projectId ?? null, selectedRelation.id);
-          if (alive) setInspectorData({ entities: selectedEntity ? [selectedEntity] : [], relations: [selectedRelation], evidence });
-        } else if (selectedAsset) {
-          const data = await explorer.listKnowledgeForSource(projectId ?? null, 'asset', selectedAsset.id);
-          if (alive) setInspectorData(data);
-        } else if (selectedEntity) {
-          const [relations, evidence] = await Promise.all([explorer.listEntityRelations(projectId ?? null, selectedEntity.id), explorer.listEntityEvidence(projectId ?? null, selectedEntity.id)]);
-          if (alive) setInspectorData({ entities: [selectedEntity], relations, evidence });
-        } else if (activeId) {
-          const data = await explorer.listKnowledgeForSource(active?.projectId ?? null, 'note', activeId);
-          if (alive) setInspectorData(data);
-        } else setInspectorData({ entities: [], relations: [], evidence: [] });
-      } catch (cause) {
-        if (alive) setInspectorData({ entities: [], relations: [], evidence: [] });
-        if (cause instanceof Error) store.setState({ error: cause.message });
-      }
-    })();
-    return () => { alive = false; };
-  }, [explorer, activeId, active?.projectId, projectId, selectedEntity, selectedRelation, selectedAsset, store]);
+
+  const inspectorData = useObjectInspectorData({ explorer, projectId: projectId ?? null, selectedEntity, selectedRelation, selectedAsset, store });
 
   const selectAsset = (assetId: string) => {
     const asset = assets.find(item => item.id === assetId);

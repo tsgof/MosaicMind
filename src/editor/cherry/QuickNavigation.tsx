@@ -1,6 +1,6 @@
 import type { WritingEntry } from './writingFormats';
 import { useMarkdownWorkbenchCommands } from './useMarkdownWorkbenchCommands';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 import { Bookmark, List, PanelLeftClose, PanelLeftOpen, MapPin } from 'lucide-react';
@@ -13,7 +13,7 @@ import { MarkdownOutline } from './MarkdownOutline';
 import { NavigationPanelHeader } from './NavigationPanelHeader';
 import './quickNavigation.css';
 
-export function QuickNavigation({ model, openWritingEntry }: { model: CherryEditorPanelModel; openWritingEntry?: (entry: WritingEntry) => void }) {
+export function QuickNavigation({ model, openWritingEntry, settingsTrigger }: { model: CherryEditorPanelModel; openWritingEntry?: (entry: WritingEntry) => void; settingsTrigger: RefObject<HTMLButtonElement | null> }) {
   const { store } = model, { active, entries, headings } = useQuickNavigation(model);
   const handler = navigationHandler(store);
   const version = useStore(store, s => `${s.session?.sessionId}/${s.session?.localVersion}/${s.session?.baseRevision}`);
@@ -27,6 +27,13 @@ export function QuickNavigation({ model, openWritingEntry }: { model: CherryEdit
   const cardId = useId();
   const rail = useRef<HTMLElement>(null), closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), request = useRef(0);
   const bookmarkToggle = useRef<HTMLButtonElement>(null);
+  const restoreOutlineFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (model.outlineOpen || !restoreOutlineFocus.current) return;
+    restoreOutlineFocus.current = false;
+    const trigger = rail.current?.querySelector<HTMLButtonElement>('.quick-navigation-outline-toggle');
+    (trigger?.getClientRects().length ? trigger : rail.current?.querySelector<HTMLButtonElement>('.quick-navigation-entry') ?? settingsTrigger.current)?.focus({ preventScroll: true });
+  }, [model.outlineOpen, settingsTrigger]);
   const previousView = useRef(navigationView);
   useLayoutEffect(() => {
     const leavingBookmarks = previousView.current === 'bookmarks' && navigationView === 'rail';
@@ -95,7 +102,7 @@ export function QuickNavigation({ model, openWritingEntry }: { model: CherryEdit
     <button className="quick-navigation-outline-toggle" aria-label="展开文档目录" title="文档目录" aria-expanded={false} onClick={() => { model.setOutlineOpen(true); setHovered(null); }}><List size={16} /></button>
     <button ref={bookmarkToggle} aria-label="查看书签" title="查看书签" onClick={() => { setNavigationView('bookmarks'); model.setOutlineOpen(false); setHovered(null); }}><Bookmark size={16} /></button>
     </div>}
-    {model.outlineOpen ? <MarkdownOutline embedded open entries={headings} active={headingActive} updating={!valid} toggle={() => { model.setOutlineOpen(false); setNavigationView('rail'); }}
+    {model.outlineOpen ? <MarkdownOutline embedded open entries={headings} active={headingActive} updating={!valid} toggle={() => { restoreOutlineFocus.current = true; model.setOutlineOpen(false); setNavigationView('rail'); }}
       jump={entry => { setHovered(null); locate(String(entry.start)); }} /> : onlyBookmarks ? <aside className="markdown-outline quick-bookmarks" data-expanded="true" data-embedded="true" aria-label="书签面板">
       <NavigationPanelHeader title="书签" controlLabel="收起书签" open embedded toggle={closeBookmarks} />
       <nav aria-label="当前文档书签" aria-busy={!valid}><div className="quick-navigation-items quick-bookmarks-list">

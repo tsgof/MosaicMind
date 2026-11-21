@@ -1,5 +1,5 @@
+import type { DocumentSession } from './documentSession';
 import { VectorBox } from '../ui/VectorBox';
-import { VectorField } from '../ui/VectorField';
 import { VectorDocument } from '../ui/VectorDocument';
 import { VectorButton } from '../ui/VectorButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -17,12 +17,14 @@ export function RichTextEditor({
   draft,
   disabled,
   context,
+  session,
 }: {
   store: WorkspaceStore;
   note: Note;
   draft: NoteDraft & { content: Extract<NoteContent, { format: 'tiptap' }> };
   disabled: boolean;
   context?: ReactNode;
+  session: DocumentSession;
 }) {
   const [, setToolbarVersion] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -49,7 +51,7 @@ export function RichTextEditor({
         },
       },
       onUpdate: ({ editor: instance }) => {
-        if (store.getState().active?.id !== note.id) return;
+        if (store.getState().session !== session) return;
         const parsed = documentSchema.safeParse(instance.getJSON());
         if (!parsed.success) {
           store.getState().reportEditorError();
@@ -71,11 +73,11 @@ export function RichTextEditor({
     editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
   useEffect(() => {
-    const element = panel.current,
-      session = store.getState().session;
+    const element = panel.current;
     if (!element || !session) return;
     let pendingEnd: ReturnType<typeof setTimeout> | undefined;
     const start = () => {
+      if (store.getState().session !== session) return;
       clearTimeout(pendingEnd);
       store.getState().setComposition(true);
     };
@@ -95,7 +97,7 @@ export function RichTextEditor({
       element.removeEventListener('compositionend', end);
       session.composing = false;
     };
-  }, [store]);
+  }, [store, session]);
   useEffect(() => {
     if (!editor) return;
     const update = () => setToolbarVersion((value) => value + 1);
@@ -173,15 +175,6 @@ export function RichTextEditor({
         </VectorButton>
       </VectorBox>
       <div className="editor-scroll">
-        <VectorField
-          className="title-input"
-          aria-label="笔记标题"
-          placeholder="未命名文档"
-          maxLength={200}
-          value={draft.title}
-          readOnly={disabled}
-          onChange={(event) => store.getState().edit({ ...draft, title: event.target.value })}
-        />
         <VectorDocument as="div" editing><EditorContent editor={editor} /></VectorDocument>
       </div>
     </section>

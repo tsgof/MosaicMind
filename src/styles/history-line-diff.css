@@ -1,0 +1,61 @@
+/* Adapted from the row and preview-toolbar styles in Tencent Cherry Markdown
+ * desktop 0.5.3, VersionHistoryDialog.tsx. Copyright (C) 2021 Tencent, Apache-2.0. */
+.history-line-diff {
+  --history-add: #19703b;
+  --history-remove: #a8071a;
+  --history-add-bg: rgb(82 196 26 / 12%);
+  --history-remove-bg: rgb(212 56 13 / 12%);
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--panel);
+}
+:root[data-theme='dark'] .history-line-diff {
+  --history-add: #97e6a1;
+  --history-remove: #ffa299;
+  --history-add-bg: rgb(82 196 26 / 14%);
+  --history-remove-bg: rgb(212 56 13 / 20%);
+}
+.history-line-diff-summary {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--hover);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.history-line-diff-body {
+  max-height: min(38vh, 24rem);
+  overflow: auto;
+  padding: 4px 0;
+  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  user-select: text;
+}
+.history-line-diff-body:focus-visible, .history-exact-disclosure > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.history-line-diff-row {
+  padding: 0 10px;
+  border-inline-start: 3px solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.history-line-diff-add { color: var(--history-add); }
+.history-line-diff-remove { color: var(--history-remove); }
+.history-line-diff-row.history-line-diff-add { background: var(--history-add-bg); border-inline-start-color: currentColor; }
+.history-line-diff-row.history-line-diff-remove { background: var(--history-remove-bg); border-inline-start-color: currentColor; }
+.history-line-diff-omitted {
+  padding: 2px 13px;
+  color: var(--muted);
+  background: var(--hover);
+}
+.history-line-diff-ending { font-size: 10px; margin-inline-start: .5em; }
+.history-exact-disclosure { margin-top: 8px; }
+@media (forced-colors: active) {
+  .history-line-diff-row:is(.history-line-diff-add, .history-line-diff-remove) { border-inline-start-color: Highlight; }
+  .history-line-diff-body:focus-visible, .history-exact-disclosure > summary:focus-visible { outline-color: Highlight; }
+}

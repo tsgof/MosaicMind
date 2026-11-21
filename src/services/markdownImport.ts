@@ -5,15 +5,17 @@ import { RepositoryError, type Note, type NoteDraft } from '../domain/notes';
 import { prepareNote } from './prepareNote';
 
 export const IMPORT_LIMITS = { files: 32, fileBytes: 1024 * 1024, batchBytes: 8 * 1024 * 1024 } as const;
-export interface ImportTarget { projectId: string | null; folderId: string | null }
+export interface ImportTarget { projectId: string | null; folderId: string | null; source?: 'windows_open' }
 export interface SelectedMarkdown { token: string; name: string; label: string; directory?: string; size: number; error?: string | undefined }
 export interface MarkdownFilePort {
   pick(): Promise<SelectedMarkdown[]>;
+  acceptOffer?(id: string): Promise<SelectedMarkdown[]>;
   read(token: string): Promise<string>;
   release(): Promise<void>;
 }
 export const nativeMarkdownFiles: MarkdownFilePort = {
   pick: () => invoke('select_markdown_files'),
+  acceptOffer: id => invoke('accept_markdown_open_offer', { id }),
   read: token => invoke('read_selected_markdown', { token }),
   release: () => invoke('release_markdown_files'),
 };
@@ -57,7 +59,7 @@ export interface ImportItem extends SelectedMarkdown {
   operationId: string;
   status: ItemStatus;
   error?: string | undefined;
-  draft?: NoteDraft;
+  draft?: NoteDraft | undefined;
   documentId?: string;
 }
 export interface ImportState {
@@ -68,6 +70,7 @@ export interface ImportState {
   error: string | null;
   cancelRequested: boolean;
   choose(target: ImportTarget, description?: string): Promise<void>;
+  preflightOffer(id: string, target: ImportTarget, description: string): Promise<void>;
   run(): Promise<void>;
   cancel(): void;
   dismiss(): Promise<void>;
@@ -75,8 +78,24 @@ export interface ImportState {
 }
 export function createMarkdownImport(backend: ImportBackend, refresh: () => Promise<void>, files: MarkdownFilePort = nativeMarkdownFiles, blocked: () => boolean = () => false) {
   let pending: Promise<void> = Promise.resolve();
+  let dismissing = false;
   const store = createStore<ImportState>((set, get) => {
     const update = (id: string, patch: Partial<ImportItem>) => set({ items: get().items.map(item => item.operationId === id ? { ...item, ...patch } : item) });
+    const readDraft = async (item: ImportItem) => {
+      const text = await files.read(item.token);
+      const draft = prepareNote({ projectId: get().target!.projectId, title: importTitle(item.name), content: importedContent(text) }).draft;
+      if (draft.content.format === 'markdown') Object.freeze(draft.content.textFormat);
+      Object.freeze(draft.content);
+      Object.freeze(draft);
+      return { draft, bytes: get().target?.source === 'windows_open' ? new TextEncoder().encode(text).byteLength : item.size };
+    };
+    const readError = (item: ImportItem, error: unknown) => {
+      return typeof error === 'string' && error.includes('未经原生选择授权') && item.selectionError ? `${item.selectionError}。请关闭本批后重新选择。`
+        : error instanceof ImportContentError ? `${error.stage}：${error.message}`
+        : error instanceof RepositoryError ? `策略拒绝：${error.message}`
+        : typeof error === 'string' && /^(编码|读取|策略拒绝)：/.test(error) ? error
+        : '读取或内容准备失败：请检查该文件是否存在、权限、大小和读取期间变化（单文件最多 1 MiB）。';
+    };
     const reconcile = async (item: ImportItem, failure = '数据库写入未提交，可用原请求重试。'): Promise<boolean> => {
       if (!item.draft || !get().target) return true;
       try {
@@ -104,8 +123,38 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
         })();
         await pending;
       },
+      preflightOffer: async (id, target, description) => {
+        if (get().phase !== 'idle' || blocked() || !files.acceptOffer) return;
+        const accept = files.acceptOffer;
+        set({ phase: 'selecting', target: Object.freeze({ ...target, source: 'windows_open' }), targetDescription: description, error: null, cancelRequested: false });
+        pending = (async () => {
+          try {
+            const [selected, ...other] = await accept(id);
+            if (get().cancelRequested || blocked()) return;
+            if (!selected || other.length) throw new Error('预检需要恰好一份 Markdown 文件。');
+            const item: ImportItem = { ...selected, selectionError: selected.error, operationId: crypto.randomUUID(), status: '读取中' };
+            set({ items: [item] });
+            if (selected.error) { update(item.operationId, { status: '失败', error: selected.error }); return; }
+            try {
+              const { draft, bytes } = await readDraft(item);
+              if (get().cancelRequested || blocked()) return;
+              update(item.operationId, { draft, size: bytes, status: '待处理' });
+            } catch (error) {
+              update(item.operationId, { status: '失败', error: readError(item, error) });
+            }
+          } catch (error) {
+            set({ error: typeof error === 'string' ? error : '文件预检失败，请从 Windows 重新打开文件。' });
+          } finally {
+            try { await files.release(); }
+            catch { set({ error: '释放文件授权失败，请关闭本批后重试。' }); }
+            const ready = !get().error && !get().cancelRequested && !blocked() && get().items.some(item => item.draft);
+            set({ phase: ready ? 'ready' : 'results', items: get().items.map(item => item.status === '读取中' ? { ...item, status: '已取消' } : !ready && item.draft ? { ...item, status: '失败', draft: undefined } : item) });
+          }
+        })();
+        await pending;
+      },
       run: async () => {
-        if (!['ready', 'results'].includes(get().phase) || blocked()) return;
+        if (!['ready', 'results'].includes(get().phase) || blocked() || dismissing) return;
         set({ phase: 'running', cancelRequested: false, error: null });
         pending = (async () => {
           let changed = false;
@@ -117,21 +166,14 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
               if (get().items.find(value => value.operationId === item.operationId)?.status === '成功') { changed = true; continue; }
             }
             let draft = item.draft;
+            if (!draft && get().target?.source === 'windows_open') continue;
             if (!draft) {
               update(item.operationId, { status: '读取中', error: undefined });
               try {
-                const text = await files.read(item.token);
-                draft = prepareNote({ projectId: get().target!.projectId, title: importTitle(item.name), content: importedContent(text) }).draft;
-                if (draft.content.format === 'markdown') Object.freeze(draft.content.textFormat);
-                Object.freeze(draft.content);
-                Object.freeze(draft);
+                ({ draft } = await readDraft(item));
                 update(item.operationId, { draft });
               } catch (error) {
-                const message = typeof error === 'string' && error.includes('未经原生选择授权') && item.selectionError ? `${item.selectionError}。请关闭本批后重新选择。`
-                  : error instanceof ImportContentError ? `${error.stage}：${error.message}`
-                  : error instanceof RepositoryError ? `策略拒绝：${error.message}`
-                  : typeof error === 'string' && /^(编码|读取|策略拒绝)：/.test(error) ? error
-                  : '读取或内容准备失败：请检查该文件是否存在、权限、大小和读取期间变化（单文件最多 1 MiB）。';
+                const message = readError(item, error);
                 update(item.operationId, { status: '失败', error: message }); continue;
               }
             }
@@ -152,9 +194,11 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
       },
       cancel: () => set({ cancelRequested: true }),
       dismiss: async () => {
-        if (['running', 'selecting'].includes(get().phase) || get().items.some(item => item.status === '未确认')) return;
+        if (dismissing || ['running', 'selecting'].includes(get().phase) || get().items.some(item => item.status === '未确认')) return;
+        dismissing = true;
         try { await files.release(); set({ phase: 'idle', target: null, items: [], error: null }); }
         catch { set({ error: '释放本次文件授权失败，请重试关闭结果。' }); }
+        finally { dismissing = false; }
       },
       flush: async () => {
         get().cancel();

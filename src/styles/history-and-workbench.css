@@ -316,17 +316,13 @@ button:active:not(:disabled) { transform: translateY(1px); }
 
 .main-panel { min-width: 0; }
 
-.document-context { display: flex; align-items: center; gap: 4px; max-width: 30%; min-width: 110px; margin-right: 12px; }
 
-.document-context > button:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 600; }
 
-.document-context > .icon-button { width: 28px; height: 30px; }
 
 .editor-toolbar { min-height: 46px; padding: 4px 10px; }
 
 .source-label { font-size: 10px; color: var(--muted); }
 
-.markdown-display-modes { margin-left: auto; }
 
 .markdown-format-toolbar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 4px 12px; }
 

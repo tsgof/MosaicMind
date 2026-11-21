@@ -74,8 +74,7 @@ describe('current-document search in the real editor', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '查找文本' }), { target: { value: 'one' } });
     fireEvent.input(screen.getByRole('textbox', { name: '查找文本' }));
     const panel = screen.getByRole('search');
-    expect(within(panel).getByRole('status')).toHaveTextContent('0 / 3');
-    fireEvent.click(screen.getByRole('button', { name: '下一个' })); expect(editor.state.selection.main.from).toBe(0);
+    expect(within(panel).getByRole('status')).toHaveTextContent('1 / 3');
     fireEvent.click(screen.getByRole('button', { name: '下一个' })); expect(editor.state.selection.main.from).toBe(4);
     fireEvent.click(screen.getByRole('button', { name: '上一个' })); expect(editor.state.selection.main.from).toBe(0);
     fireEvent.click(screen.getByLabelText('区分大小写')); expect(within(panel).getByRole('status')).toHaveTextContent('1 / 2');
@@ -103,7 +102,7 @@ describe('current-document search in the real editor', () => {
 
   it('uses fresh offsets after editing, supports literal multiline queries and never normalizes characters', async () => {
     const original = 'e\u0301 🧩\r\n中文\nﬃ e\u0301 🧩\n中文\r\n'; const { editor, store, body } = await show(original);
-    find(body);
+    find(body, true);
     act(() => editor.dispatch({ effects: setSearchQuery.of(literalQuery('e\u0301 🧩\n中文', '$&\\n')) }));
     expect(matchSummary(editor.state).matches).toHaveLength(2);
     act(() => editor.dispatch({ changes: { from: 0, insert: 'prefix ' } }));

@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { ResourceBackend } from '../domain/documentResources';
 import { markdownContent } from '../domain/noteContent';
-import { errorMessage,type Note } from '../domain/notes';
+import { errorMessage,RepositoryError,type Note } from '../domain/notes';
 import { defaultOrganization } from '../domain/organization';
 import { DocumentSession } from '../editor/documentSession';
 import { pendingDocumentEdit } from '../editor/pendingDocumentEdits';
@@ -11,6 +11,7 @@ import { createDocumentExport,type ExportFiles } from '../services/documentExpor
 import { createResourceTasks,type ResourceFiles } from '../services/documentResources';
 import { createDraftRecovery } from '../services/draftRecovery';
 import { createMarkdownImport,type MarkdownFilePort } from '../services/markdownImport';
+import { defaultTabMode, initialDocumentTabs, updateWorkspaceProject, replaceDocumentTab, workspaceDocumentTabCommands, type OpenDocumentTab } from './workspaceDocumentTabs';
 import { workspaceCopies } from './workspaceCopies';
 import { workspaceRecovery } from './workspaceRecovery';
 import type { WorkspaceDraftOptions,WorkspaceState } from './workspaceTypes';
@@ -28,11 +29,13 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
 
   const store = createStore<WorkspaceState>((set, get) => {
     const recovery = draftOptions ? createDraftRecovery(repository, draftOptions.port) : null;
-    const select = (note: Note | null) => {
+    const select = (note: Note | null, cached?: OpenDocumentTab, removeId?: string) => {
       coordinator.reset();
-      const session = note ? new DocumentSession(note) : null;
+      const session = note ? cached?.session ?? new DocumentSession(note) : null;
+      const editorMode = cached?.mode ?? defaultTabMode;
       recovery?.track(session, note);
-      set({ active: note, session, draft: session?.draft ?? null, saveStatus: 'saved', editorInvalid: false, recoveryHold: false,
+      set({ active: note, session, draft: session?.draft ?? null, saveStatus: 'saved', saveProblem: null, editorMode, editorInvalid: false, recoveryHold: false,
+        documentTabs: replaceDocumentTab(get(), note && session ? { note, session, mode: editorMode } : null, removeId),
         ...(note ? { organizations: { ...get().organizations, [note.id]: get().organizations[note.id] ?? defaultOrganization() } } : {}) });
     };
     const fail = (error: unknown, action: () => Promise<unknown>) => {
@@ -45,9 +48,9 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       invalidDocument: () => get().editorInvalid,
       recovery: recovery ?? undefined,
       status: saveStatus => set({ saveStatus }),
-      committed: (active, saveStatus) => set({ active, saveStatus, error: get().editorInvalid ? get().error : null,
+      committed: (active, saveStatus) => set({ active, saveStatus, saveProblem: null, error: get().editorInvalid ? get().error : null,
         recentNotes: get().recentNotes.map(note => note.id === active.id ? { ...note, title: active.title, updatedAt: active.updatedAt, revision: active.revision } : note) }),
-      failed: error => fail(error, get().save),
+      failed: error => { set({ saveProblem: error instanceof RepositoryError && error.kind === 'conflict' ? 'conflict' : 'verify' }); fail(error, get().save); },
       refreshed: () => { void get().refresh(); },
     }, debounceMs);
     const navigate = async (action: () => Promise<void>, retry: () => Promise<unknown>) => {
@@ -60,6 +63,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       } catch (error) { fail(error, retry); }
       finally { set({ busy: false }); }
     };
+    const { loadTab, closeDocumentTab } = workspaceDocumentTabCommands({ get, set, repository, navigate, select });
     const filter = () => {
       const { query, view, projectId, folderId, favoritesOnly } = get();
       return { query, view, ...(projectId !== undefined ? { projectId } : {}), ...(folderId !== undefined ? { folderId } : {}), favoritesOnly };
@@ -104,7 +108,9 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         catch { set({ recentError: '最近记录读取失败，可重试；文档未改动。' }); }
       },
       clearRecent: async () => { try { await repository.clearRecent(get().projectId); await get().refreshRecent(); } catch { set({ recentError: '最近记录清理失败，请重试。' }); } },
-      closeNote: async () => navigate(async () => { if (!(await get().checkpointDraft())) { set({ error: '草稿检查点未确认，当前文档保持打开。' }); return; } select(null); }, get().closeNote),
+      closeNote: async () => { const id = get().active?.id; if (id) await closeDocumentTab(id); },
+      closeDocumentTab,
+      ...initialDocumentTabs(set, get),
 ...workspaceCopies({get,set,repository}),
       draftRecovery: recovery, recoveryHold: false,
 ...workspaceRecovery({get,set,repository, coordinator, recovery, draftOptions}),
@@ -154,12 +160,7 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         invalidateList();
         searchTimer = setTimeout(() => { void get().refresh(); }, 180);
       },
-      setProjectId: async projectId => {
-        if (get().busy || get().closing) return;
-        set({ projectId, query: '', folderId: undefined, favoritesOnly: false, organizationError: null, folders: [], foldersError: null });
-        invalidateList();
-        await Promise.all([get().refresh(), get().refreshFolders(), get().refreshRecent()]);
-      },
+      setProjectId: projectId => updateWorkspaceProject(get, set, projectId, navigate, select),
       setView: async view => {
         if (get().closing) return;
         set({ view, query: '' });
@@ -236,14 +237,14 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
       },
       openNote: async id => { if (get().active?.id !== id) await navigate(async () => {
         try {
-          const note = await repository.get(id);
+          const { note, cached } = await loadTab(id);
           const organization = await repository.getOrganization(id);
           set({ organizations: { ...get().organizations, [id]: organization }, rowErrors: { ...get().rowErrors, [id]: '' }, organizationError: null });
-          select(note);
+          select(note, cached);
           await repository.recordRecent(id).catch(() => set({ recentError: '最近记录写入失败，文档已打开。' }));
           await get().refreshRecent();
         } catch (error) {
-          set({ error: '文档无法打开，原文档和草稿仍保留。请重试或检查数据库连接。', rowErrors: { ...get().rowErrors, [id]: `记录 ${id} 无法打开；原始数据已保留，可重试。${error instanceof Error && error.name === 'RepositoryError' ? errorMessage(error) : '请检查数据库连接。'}` } });
+          set({ error: error instanceof RepositoryError && error.kind === 'conflict' ? error.message : '文档无法打开，原文档和草稿仍保留。请重试或检查数据库连接。', rowErrors: { ...get().rowErrors, [id]: `记录 ${id} 无法打开；原始数据已保留，可重试。${error instanceof Error && error.name === 'RepositoryError' ? errorMessage(error) : '请检查数据库连接。'}` } });
         }
       }, () => get().openNote(id)); },
       edit: draft => {
@@ -289,7 +290,8 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
           // Saving may advance this same note; never substitute another active note's ID.
           revision ??= get().active?.id === fixedTarget.id ? get().active!.revision : fixedTarget.revision;
           await repository.setDeleted(fixedTarget.id, deleted, revision, operationId);
-          if (get().active?.id === fixedTarget.id) select(null);
+          if (get().active?.id === fixedTarget.id) select(null, undefined, fixedTarget.id);
+          else set({ documentTabs: get().documentTabs.filter(tab => tab.note.id !== fixedTarget.id) });
           await get().refresh();
         }, perform);
         await perform();

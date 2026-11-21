@@ -10,7 +10,7 @@ export const markdownText = (node: MarkdownNode): string =>
     ? String(node.value)
     : 'children' in node
       ? node.children.map((child) => markdownText(child as MarkdownNode)).join('')
-      : '';
+      : node.type === 'break' ? '\n' : '';
 
 export function rtf(s: string) {
   let out = '';

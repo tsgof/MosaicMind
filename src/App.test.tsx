@@ -63,7 +63,9 @@ describe('desktop workspace UI', () => {
     await waitFor(() => expect(store.getState().active?.id).toBe(second.id));
     expect(repository.records.size).toBe(2);
     screen.getByRole('textbox', { name: '笔记正文' }).focus(); await user.keyboard('{Control>}w{/Control}');
-    await waitFor(() => expect(store.getState().active).toBeNull()); expect(repository.records.size).toBe(2);
+    await waitFor(() => expect(store.getState().session).toBe(session));
+    expect(store.getState().documentTabs.map(tab => tab.note.id)).not.toContain(second.id);
+    expect(repository.records.size).toBe(2);
     store.getState().dispose();
   });
 

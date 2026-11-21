@@ -1,3 +1,8 @@
+import { pendingDocumentComposition } from '../pendingDocumentEdits';
+import { closeSearchPanel } from '@codemirror/search';
+import { parkedMarkdownView, parkMarkdownView } from './parkedMarkdownView';
+import { captureWritingScroll, type WritingScroll } from './writingReaderScroll';
+import type { RichPastePatch } from './richPasteEvent';
 import { selectionChangedEvent } from './markdownSelectionTarget';
 import { closeBrackets,closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap,historyKeymap,insertNewlineAndIndent,redoDepth,undoDepth } from '@codemirror/commands';
@@ -10,7 +15,7 @@ import { tags } from '@lezer/highlight';
 import { cherryInsertNewlineContinueMarkup } from '@mosaicmind/cherry-editor/markdown-enter';
 import { isTauri } from '@tauri-apps/api/core';
 import type * as React from 'react';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { attachMarkdownEditor } from '../../application/editorPort';
 import { markdownCommand } from '../markdownCommands';
 import { sourceStats } from '../markdownDerived';
@@ -21,11 +26,11 @@ import { markdownSearch } from '../markdownSearch';
 import type { markdownSettings } from '../markdownSettings';
 import { indentString } from '../markdownSettings';
 import { nativeMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
-import { createCherryAdapter } from './cherryAdapter';
+import { type HostMarkdownPatch, createCherryAdapter } from './cherryAdapter';
 import { cherryMarkdownSyntax } from './cherryMarkdownSyntax';
 import './markdownToc.css';
 import type { WorkspaceStore } from '../../state/workspace';
-import type { Compartment, Extension } from '@codemirror/state';
+import type { Compartment, Extension, StateEffect } from '@codemirror/state';
 import type { SourceStats } from '../markdownDerived';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
 
@@ -50,14 +55,18 @@ compatibleInput: boolean;
 setDepth: React.Dispatch<React.SetStateAction<{ undo: number; redo: number; }>>;
 setSelectionStats: React.Dispatch<React.SetStateAction<SourceStats | null>>;
 view: React.RefObject<EditorView | null>;
-tablePatch: React.RefObject<((patches: readonly { from: number; to: number; expected: string; insert: string; }[]) => boolean) | null>;
+pastePatch: React.RefObject<RichPastePatch | null>;
+tablePatch: React.RefObject<HostMarkdownPatch | null>;
 appliedInput: React.RefObject<boolean | null>;
 pane: React.RefObject<HTMLDivElement | null>;
 analysisRef: React.RefObject<MarkdownParseResult | null>;
 scrollSyncHeld: React.RefObject<boolean>;
+writingScroll: React.RefObject<WritingScroll | null>;
+writingMode: React.RefObject<Exclude<DisplayMode, 'preview'>>;
+scrollAnchor: React.RefObject<StateEffect<unknown> | null>;
 }
-export function useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, appliedInput, pane, analysisRef, scrollSyncHeld}: CherryEditorLifecycleContext) {
-useEffect(() => {
+export function useCherryEditorLifecycle({store, parent, liveExtension, modeRef, composing, settings, setNotice, canEdit, displayConfig, indentConfig, tabStep, appearanceConfig, editable, disabled, inputConfig, compatibleInput, setDepth, setSelectionStats, view, tablePatch, pastePatch, appliedInput, pane, analysisRef, scrollSyncHeld, writingScroll, writingMode, scrollAnchor}: CherryEditorLifecycleContext) {
+useLayoutEffect(() => {
     const session = store.getState().session;
     if (!parent.current || !session || session.draft.content.format !== 'markdown') return;
     liveExtension.current = liveMarkdown({ noteId: session.noteId,
@@ -67,7 +76,7 @@ useEffect(() => {
       notice: setNotice,
     });
     const adapter = createCherryAdapter({
-      parent: parent.current, session, current: () => store.getState().session,
+      parent: parent.current, session, resume: parkedMarkdownView(session), current: () => store.getState().session,
       editable: () => canEdit.current && !store.getState().closing,
       composing: () => composing.current,
       changed: draft => store.getState().acceptEditorUpdate(draft),
@@ -82,7 +91,7 @@ useEffect(() => {
           { tag: [tags.monospace, tags.processingInstruction], class: 'theme-syntax-code', color: 'var(--accent)' },
           { tag: tags.meta, class: 'theme-syntax-secondary', color: 'var(--muted)' },
         ])),
-        markdownSearch(() => canEdit.current, () => undefined),
+        markdownSearch(() => canEdit.current && !store.getState().closing, () => undefined, () => composing.current || !!store.getState().session?.composing),
         keymap.of(([
           { key: 'Mod-b', run: target => { if (target.composing || !canEdit.current) return false; return markdownCommand('bold')(target); } },
           { key: 'Mod-i', run: target => { if (target.composing || !canEdit.current) return false; return markdownCommand('italic')(target); } },
@@ -123,21 +132,33 @@ useEffect(() => {
     });
     const instance = adapter.view;
     view.current = instance;
-    tablePatch.current = adapter.patch;
+    setDepth({ undo: undoDepth(instance.state), redo: redoDepth(instance.state) });
+    const preview = pane.current;
+    const applyPatch: HostMarkdownPatch = (patches, input) => !pendingDocumentComposition(session) && adapter.patch(patches, input);
+    tablePatch.current = applyPatch;
+    pastePatch.current = adapter.paste;
     const detachExternal = attachMarkdownEditor(store, { patch: patches => {
-      const applied = adapter.patch(patches);
+      const applied = applyPatch(patches);
       if (applied) setNotice('外部客户端已局部修改正文；可在当前编辑器撤销。');
       return applied;
     } });
     appliedInput.current = compatibleInput;
     store.getState().documentExport.getState().setGuard(() => !composing.current && !instance.compositionStarted && store.getState().session === session);
-    const resourceEditor = { noteId: session.noteId, sessionId: session.sessionId, insert: adapter.insertResources };
+    const resourceEditor = { noteId: session.noteId, sessionId: session.sessionId, insert: adapter.insertResources, replaceImage: adapter.replaceImage };
     store.getState().resourceTasks.getState().setEditor(resourceEditor);
     const stopScroll = pane.current ? connectMarkdownScroll(instance, pane.current, () => {
       const session = store.getState().session;
       return { result: analysisRef.current, noteId: session?.noteId ?? '', version: session?.localVersion ?? -1, enabled: !scrollSyncHeld.current && settings.getState().value.sync && modeRef.current === 'split' };
     }) : () => undefined;
-    return () => { detachExternal(); stopScroll(); store.getState().documentExport.getState().setGuard(null); if (store.getState().resourceTasks.getState().editor === resourceEditor) store.getState().resourceTasks.getState().setEditor(null); analysisRef.current = null; view.current = null; tablePatch.current = null; adapter.destroy(); };
+    const readingReturn = () => ({ writingScroll: writingScroll.current, writingMode: writingMode.current, writingAnchor: scrollAnchor.current });
+    return () => {
+      if (store.getState().documentTabs.some(tab => tab.session === session) && !session.composing && !instance.compositionStarted) {
+        const scroll = captureWritingScroll(instance, preview);
+        const cmScroll = instance.scrollSnapshot();
+        closeSearchPanel(instance);
+        parkMarkdownView(session, { state: instance.state, fields: adapter.sourceFields, config: adapter.config, scroll, cmScroll, ...readingReturn() });
+      }
+      detachExternal(); stopScroll(); store.getState().documentExport.getState().setGuard(null); if (store.getState().resourceTasks.getState().editor === resourceEditor) store.getState().resourceTasks.getState().setEditor(null); analysisRef.current = null; view.current = null; tablePatch.current = null; pastePatch.current = null; adapter.destroy(); };
     // Each EditorHost is keyed by session ID. Save receipts never recreate or replace this state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);

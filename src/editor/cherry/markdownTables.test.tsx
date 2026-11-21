@@ -28,8 +28,9 @@ beforeAll(() => {
 const dispose: (() => void)[] = [];
 afterEach(() => { cleanup(); dispose.splice(0).forEach(stop => stop()); });
 const source = '\ufeff前言 🧩  \r\n\r\n| A | B |\r\n| :--- | ---: |\r\n| **保留** | 42 |\r\n\r\n:unknown[末尾]  \r\n';
-async function show() {
-  const note = { id: crypto.randomUUID(), projectId: null, title: '表格', content: { ...markdownContent(source), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } }, revision: 1, plainText: source, excerpt: '', createdAt: '', updatedAt: '', deletedAt: null };
+async function show(options: { direct?: boolean; source?: string } = {}) {
+  const body = options.source ?? source;
+  const note = { id: crypto.randomUUID(), projectId: null, title: '表格', content: { ...markdownContent(body), textFormat: { encoding: 'utf-8' as const, bom: true, eol: 'crlf' as const } }, revision: 1, plainText: body, excerpt: '', createdAt: '', updatedAt: '', deletedAt: null };
   class Repository extends MemoryOrganization {
     records = new Map([[note.id, note]]);
     operations = new MemoryOperations();
@@ -43,7 +44,7 @@ async function show() {
   await settings.getState().change({ inputMode: 'standard' });
   const ui = render(<CherryMarkdownHost store={store} settings={settings} disabled={false} />);
   const editor = EditorView.findFromDOM(screen.getByRole('textbox', { name: '笔记正文' }))!;
-  fireEvent.click(screen.getByRole('button', { name: '可视表格' }));
+  if (!options.direct) fireEvent.click(screen.getByRole('button', { name: '可视表格' }));
   return { ...ui, store, settings, editor, note, repository, text: () => store.getState().session!.draft.content };
 }
 it('stages visible cells/structure, applies one transaction and preserves editor, source metadata and undo across modes', async () => {
@@ -131,4 +132,55 @@ it('applies the MCP table tool through the real mounted adapter and synchronizes
   expect(undoDepth(c.editor.state)).toBe(1);
   await waitFor(() => expect(document.querySelector('.markdown-preview-body td:last-child')).toHaveTextContent('99'));
   act(() => undo(c.editor)); expect(c.text()).toMatchObject({ source });
+});
+
+it('edits the selected duplicate preview table and restores exact CRLF source with one undo', async () => {
+  const table = '| A | B |\r\n| :--- | ---: |\r\n| **保留** | 42 |';
+  const original = source + '\r\n' + table + '\r\n';
+  const c = await show({ direct: true, source: original });
+  const triggers = await screen.findAllByRole('button', { name: '行列操作' });
+  expect(triggers).toHaveLength(2);
+  fireEvent.click(triggers[1]!);
+  expect(screen.getByRole('button', { name: '上方插入行' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '删除行' })).toBeDisabled();
+  fireEvent.click(screen.getAllByRole('cell', { name: '42' })[1]!);
+  expect(screen.getByRole('combobox', { name: '目标行' })).toHaveValue('1');
+  expect(screen.getByRole('combobox', { name: '目标列' })).toHaveValue('1');
+  expect(c.text()).toMatchObject({ source: original });
+  fireEvent.click(screen.getByRole('button', { name: '居中' }));
+  expect(c.text()).toMatchObject({ source: source + '\r\n' + table.replace('---: |', ':---: |') + '\r\n' });
+  expect(triggers[1]).toHaveFocus();
+  expect(undoDepth(c.editor.state)).toBe(1);
+  act(() => undo(c.editor));
+  expect(c.text()).toMatchObject({ source: original });
+});
+
+it('rejects stale actions and IME writes; preserves unapplied table panel input', async () => {
+  const c = await show({ direct: true });
+  const trigger = await screen.findByRole('button', { name: '行列操作' });
+  const remove = () => screen.getByRole('button', { name: '删除列' });
+  fireEvent.click(trigger);
+  act(() => {
+    expect(markdownEditor(c.store)!.patch([{ from: 1, to: 3, expected: '前言', insert: '外部' }])).toBe(true);
+    fireEvent.click(remove());
+  });
+  const updated = source.replace('前言', '外部');
+  expect(c.text()).toMatchObject({ source: updated });
+  expect(screen.getByRole('alert')).toHaveTextContent('正文已改变');
+  await waitFor(() => expect(screen.getByRole('button', { name: '编辑表格' })).toBeVisible());
+  fireEvent.click(trigger);
+  const body = screen.getByRole('textbox', { name: '笔记正文' });
+  fireEvent.compositionStart(body);
+  fireEvent.click(remove());
+  expect(c.text()).toMatchObject({ source: updated });
+  expect(screen.getByRole('alert')).toHaveTextContent('候选输入');
+  fireEvent.compositionEnd(body);
+  await waitFor(() => expect(c.store.getState().session?.composing).toBe(false));
+  fireEvent.click(screen.getByRole('button', { name: '编辑表格' }));
+  const cell = screen.getByRole('textbox', { name: '第1行 第1列' });
+  fireEvent.change(cell, { target: { value: '暂存输入' } });
+  fireEvent.click(trigger);
+  expect(screen.getByRole('alert')).toHaveTextContent('关闭当前对象面板');
+  expect(cell).toHaveValue('暂存输入');
+  expect(c.text()).toMatchObject({ source: updated });
 });

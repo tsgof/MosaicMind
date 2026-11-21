@@ -17,10 +17,12 @@ export function MarkdownToolbar({
   disabled,
   run,
   resources,
+  openTableSize,
 }: {
   disabled: boolean;
   run(action: MarkdownFormatAction): void;
   resources(): void;
+  openTableSize(anchor: HTMLElement): void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null),
@@ -131,6 +133,7 @@ export function MarkdownToolbar({
         [
           { label: '自动目录', action: { kind: 'toc' } },
           basic('插入链接', 'link'),
+          { label: '按尺寸插入表格', invoke() { if (trigger.current) openTableSize(trigger.current); } },
           basic('插入表格', 'table'),
           basic('有序列表', 'ordered'),
           basic('无序列表', 'bullet'),

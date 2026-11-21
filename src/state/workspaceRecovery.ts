@@ -1,3 +1,4 @@
+import { defaultTabMode, replaceDocumentTab } from './workspaceDocumentTabs';
 import { historyRestoreSnapshot } from '../domain/documentSnapshot';
 import type { DraftRecord } from '../domain/draftRecovery';
 import { errorMessage,type Note } from '../domain/notes';
@@ -32,7 +33,8 @@ restoreHistory: async (detail, expected) => {
         session.apply(snapshot.draft);
         session.historyRestore = snapshot.restore;
         coordinator.reset(); coordinator.restore(session.capture()); recovery.track(session, note);
-        set({ session, draft: session.draft, saveStatus: 'dirty', error: null });
+        set({ session, draft: session.draft, saveStatus: 'dirty', saveProblem: null, error: null,
+          documentTabs: replaceDocumentTab(state, { note, session, mode: state.editorMode }) });
         return coordinator.flush();
       },
 checkpointDraft: async () => recovery ? recovery.flush() : true,
@@ -92,7 +94,8 @@ restoreDraft: async (sessionId, copy) => {
           coordinator.reset();
           recovery.track(session, note, restored);
           coordinator.restore(next.pending);
-          set({ active: note, session, draft: session.draft, saveStatus: 'dirty', recoveryHold: true, editorInvalid: false,
+          set({ active: note, session, draft: session.draft, saveStatus: 'dirty', saveProblem: null, recoveryHold: true, editorInvalid: false, editorMode: defaultTabMode,
+            documentTabs: replaceDocumentTab(get(), { note, session, mode: defaultTabMode }),
             view: 'notes', error: null, organizations: { ...get().organizations, [note.id]: organization } });
           await get().refresh();
         } catch { set({ error: '恢复尚未完成：文档、副本、资源或检查点无法核实；原记录已保留，请重新核对。已有副本不会重复创建。' }); }

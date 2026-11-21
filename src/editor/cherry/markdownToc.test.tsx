@@ -78,11 +78,11 @@ it('shows an empty outline truthfully', () => {
 it.each(['standard', 'compatible'] as const)('opens the merged left outline without a marker and follows %s selection', async inputMode => {
   const c = await show(inputMode);
   expect(screen.queryByRole('navigation', { name: '当前文档目录' })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
+  fireEvent.click(screen.getByRole('button', { name: '展开文档目录' }));
   const nav = screen.getByRole('navigation', { name: '当前文档目录' });
   await waitFor(() => expect(within(nav).getAllByRole('button')).toHaveLength(3));
   expect(screen.queryByRole('navigation', { name: '自动目录' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '文档目录' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: '收起文档目录' })).toHaveAttribute('aria-expanded', 'true');
   expect(c.text()).toMatchObject({ source });
   const target = c.editor.state.doc.line(9).from;
   act(() => { c.editor.dispatch({ selection: { anchor: target } }); });
@@ -101,7 +101,7 @@ it.each(['standard', 'compatible'] as const)('opens the merged left outline with
 });
 it('updates sidebar labels from edits and preserves the old outline while waiting without allowing stale navigation', async () => {
   const c = await show();
-  fireEvent.click(screen.getByRole('button', { name: '文档目录' }));
+  fireEvent.click(screen.getByRole('button', { name: '展开文档目录' }));
   const nav = screen.getByRole('navigation', { name: '当前文档目录' });
   await waitFor(() => expect(within(nav).getAllByRole('button')).toHaveLength(3));
   act(() => { c.editor.dispatch({ changes: { from: 0, insert: '# 新标题\n\n' }, selection: { anchor: 0 } }); });

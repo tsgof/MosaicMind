@@ -20,4 +20,4 @@ export const documentCopySchema = z.object({
     .transform(value => ({ title: value.title, content: value.content, ...(value.projectId !== undefined ? { projectId: value.projectId } : {}) })),
 }).strict();
 
-export interface DocumentOrigin { originId: string; title: string; conversion: boolean }
+export type DocumentOrigin = { originId: string; title: string; conversion: boolean } | { kind: 'windows_open' };

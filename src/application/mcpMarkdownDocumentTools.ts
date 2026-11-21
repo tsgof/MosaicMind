@@ -1,3 +1,6 @@
+import { markdownCodeLanguageDescriptors, markdownCodeLanguageQuery, markdownCodeLanguageSet, runMarkdownCodeLanguageQuery, runMarkdownCodeLanguageSet } from './markdownCodeLanguageTool';
+import { markdownTableSizeDescriptor, markdownTableSizeTool, runMarkdownTableSize } from './markdownTableSizeTool';
+import { markdownSearchDescriptor, markdownSearchTool, runMarkdownSearchTool } from './markdownSearchTool';
 import { markdownTableMoveDescriptor, markdownTableMoveTool, runMarkdownTableMove } from './markdownTableMoveTool';
 import { markdownTablePasteDescriptor, markdownTablePasteTool, runMarkdownTablePaste } from './markdownTablePasteTool';
 import { markdownTableSortDescriptor, markdownTableSortTool, runMarkdownTableSort } from './markdownTableSortTool';
@@ -5,6 +8,7 @@ import { z } from 'zod';
 import { resultSchema } from './contracts';
 import { toolContent } from './mcpFrame';
 import { markdownTaskDescriptors, markdownTaskSetTool, markdownTasksTool, runMarkdownTasks, runMarkdownTaskSet } from './markdownTaskTool';
+import { markdownListTextDescriptors, markdownListTextQuery, markdownListTextSet, runMarkdownListTextQuery, runMarkdownListTextSet } from './markdownListTextTool';
 import type { createApplicationService } from './service';
 import {
   markdownLinkTool,
@@ -56,6 +60,7 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     tableQueryCallSchema,
     callSchema.extend({ name: z.literal(markdownTableSortTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableMoveTool.name) }),
+    callSchema.extend({ name: z.literal(markdownTableSizeTool.name) }),
     callSchema.extend({ name: z.literal(markdownTablePasteTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartPreviewTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableChartInsertTool.name) }),
@@ -64,6 +69,11 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     richPasteCallSchema,
     tocCallSchema,
     tocQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownSearchTool.name) }),
+    callSchema.extend({ name: z.literal(markdownCodeLanguageQuery.name) }),
+    callSchema.extend({ name: z.literal(markdownCodeLanguageSet.name) }),
+    callSchema.extend({ name: z.literal(markdownListTextQuery.name) }),
+    callSchema.extend({ name: z.literal(markdownListTextSet.name) }),
     callSchema.extend({ name: z.literal(markdownTasksTool.name) }),
     callSchema.extend({ name: z.literal(markdownTaskSetTool.name) }),
     callSchema.extend({ name: z.literal(markdownLinkTool.name) }),
@@ -77,6 +87,7 @@ export const markdownDocumentDescriptors = () => [
   markdownTableQueryDescriptor(),
   markdownTableSortDescriptor(),
   markdownTableMoveDescriptor(),
+  markdownTableSizeDescriptor(),
   markdownTablePasteDescriptor(),
   ...markdownTableChartDescriptors(),
   markdownImageDescriptor(),
@@ -84,8 +95,11 @@ export const markdownDocumentDescriptors = () => [
   markdownRichPasteDescriptor(),
   markdownTocDescriptor(),
   markdownTocQueryDescriptor(),
+  markdownSearchDescriptor(),
   ...markdownLinkDescriptors(),
   ...markdownTaskDescriptors(),
+  ...markdownListTextDescriptors(),
+  ...markdownCodeLanguageDescriptors(),
 ];
 
 const invalid = (message: string) => ({ kind: 'invalid' as const, message });
@@ -95,6 +109,24 @@ export async function dispatchMarkdownDocumentTool(
   call: { name: string; arguments?: unknown },
   signal: AbortSignal,
 ) {
+  if (call.name === markdownCodeLanguageQuery.name) {
+    if (!markdownCodeLanguageQuery.input.safeParse(call.arguments).success) return invalid('Invalid code language query parameters');
+    const result = await runMarkdownCodeLanguageQuery(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === markdownCodeLanguageSet.name) {
+    if (!markdownCodeLanguageSet.input.safeParse(call.arguments).success) return invalid('Invalid code language replacement parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownCodeLanguageSet(run, call.arguments, signal))));
+  }
+  if (call.name === markdownListTextQuery.name) {
+    if (!markdownListTextQuery.input.safeParse(call.arguments).success) return invalid('Invalid list text query parameters');
+    const result = await runMarkdownListTextQuery(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === markdownListTextSet.name) {
+    if (!markdownListTextSet.input.safeParse(call.arguments).success) return invalid('Invalid list text replacement parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownListTextSet(run, call.arguments, signal))));
+  }
   if (call.name === markdownTasksTool.name) {
     if (!markdownTasksTool.input.safeParse(call.arguments).success) return invalid('Invalid task query parameters');
     const result = await runMarkdownTasks(run, call.arguments, signal);
@@ -107,6 +139,11 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownTocTool.name) {
     if (!markdownTocTool.input.safeParse(call.arguments).success) return invalid('Invalid automatic TOC parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownTocTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownSearchTool.name) {
+    if (!markdownSearchTool.input.safeParse(call.arguments).success) return invalid('Invalid Markdown search parameters');
+    const result = await runMarkdownSearchTool(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
   }
   if (call.name === markdownTocQueryTool.name) {
     if (!markdownTocQueryTool.input.safeParse(call.arguments).success) return invalid('Invalid TOC query parameters');
@@ -129,6 +166,10 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownColorTool.name) {
     if (!markdownColorTool.input.safeParse(call.arguments).success) return invalid('Invalid custom color parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownColorTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownTableSizeTool.name) {
+    if (!markdownTableSizeTool.input.safeParse(call.arguments).success) return invalid('Invalid table size parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownTableSize(run, call.arguments, signal))));
   }
   if (call.name === markdownTablePasteTool.name) {
     if (!markdownTablePasteTool.input.safeParse(call.arguments).success) return invalid('Invalid table paste parameters');

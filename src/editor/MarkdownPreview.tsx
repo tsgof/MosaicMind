@@ -1,3 +1,14 @@
+import { queryMarkdownCodeBodies } from '../application/markdownCodeBody';
+import { CodeBodyScope, type CodeBodyScopeValue } from './PreviewCodeBodyButton';
+import type { ResolveCodeBody } from './previewCodeBodyEditing';
+import { usePreviewCodeBody } from './usePreviewCodeBody';
+import { queryMarkdownCodeLanguages } from '../application/markdownCodeLanguage';
+import { CodeLanguageScope, type CodeLanguageScopeValue, type ResolveCodeLanguage } from './PreviewCodeLanguage';
+import { markdownListTextTargets } from '../application/markdownListText';
+import { PreviewListTextScope, PreviewListTextStatus } from './PreviewListText';
+import { useListTextEditing, type ResolveListText } from './useListTextEditing';
+import { PreviewTableCellEditing } from './previewTableCellEditing';
+import { usePreviewInlineCell } from './usePreviewInlineCell';
 import { VectorButton } from '../ui/VectorButton';
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
@@ -10,6 +21,8 @@ import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSour
 import { headingNumbers, PreviewHeadingNumbers } from './previewHeadingNumbers';
 import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
 import type { ResolveVersionedTableActions } from './PreviewTableActions';
+import { PreviewFormulaScope } from './previewFormulaScope';
+import { markdownFormulaSources } from '../services/markdownFormulaSource';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
 
@@ -49,10 +62,14 @@ export function MarkdownPreview({
   onEditImage,
   resolveImageResize,
   enableImageViewer = false,
+  enableFormulaCopy = false,
   resolveLinkEditor,
   onNavigateHeading,
   onNavigateMermaid,
   onSetTask,
+  listText,
+  codeLanguage,
+  codeBody,
 }: {
   store: WorkspaceStore;
   onAnalysis?: (result: MarkdownParseResult | null) => void;
@@ -64,8 +81,12 @@ export function MarkdownPreview({
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
   enableImageViewer?: boolean;
+  enableFormulaCopy?: boolean;
   onEditImage?: ((offset: number, version: number) => void) | undefined;
   onSetTask?: SetPreviewTask | undefined;
+  listText?: ResolveListText | undefined;
+  codeLanguage?: ResolveCodeLanguage | undefined;
+  codeBody?: ResolveCodeBody | undefined;
   onNavigateMermaid?: ((position: Parameters<LocateMermaidSource>[0]) => void) | undefined;
   onNavigateHeading?: ((offset: number, version: number) => void) | undefined;
 }) {
@@ -75,7 +96,9 @@ export function MarkdownPreview({
   );
   const closing = useStore(store, (state) => state.closing);
   const localVersion = useStore(store, (state) => state.session?.localVersion ?? 0);
-  const [result, setResult] = useState<{ sessionId: string; parsed: MarkdownParseResult } | null>(null);
+  const cell = usePreviewInlineCell(store, session, localVersion, !!resolveTableActions && !closing);
+  const revision = useStore(store, (state) => state.session?.baseRevision);
+  const [result, setResult] = useState<{ sessionId: string; source: string; parsed: MarkdownParseResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const analyzer = useRef<ReturnType<typeof createMarkdownAnalyzer> | null>(null);
@@ -104,7 +127,7 @@ export function MarkdownPreview({
         .analyze({ noteId: session.noteId, localVersion, source }, current)
         .then((next) => {
           if (current() && next.noteId === session.noteId && next.localVersion === localVersion) {
-            setResult({ sessionId: session.sessionId, parsed: next });
+            setResult({ sessionId: session.sessionId, source, parsed: next });
             onAnalysis?.(next);
           }
         })
@@ -123,6 +146,18 @@ export function MarkdownPreview({
 
   const currentResult = result && result.sessionId === session?.sessionId ? result.parsed : null;
   const updating = currentResult?.localVersion !== localVersion;
+  const formulaScope = useMemo(() => {
+    if (!enableFormulaCopy || !renderContent || closing || !session || !result || !currentResult) return null;
+    const { source: pinned } = result;
+    return {
+      targets: markdownFormulaSources(currentResult.analysis.ast, pinned),
+      canCopy() {
+        const state = store.getState();
+        return !state.closing && state.session === session && session.localVersion === currentResult.localVersion &&
+          state.draft?.content.format === 'markdown' && state.draft.content.source === pinned;
+      },
+    };
+  }, [enableFormulaCopy, renderContent, closing, session, result, currentResult, store]);
   const outline = currentResult?.analysis.derived?.outline;
   const numbers = useMemo(() => numberHeadings && outline ? headingNumbers(outline) : null, [numberHeadings, outline]);
   const resize = useMemo(() => resolveImageResize && !updating
@@ -134,13 +169,37 @@ export function MarkdownPreview({
     [onEditTable, localVersion, updating]);
   const resolveLink = useMemo(() => resolveLinkEditor && !updating ? (offset: number) => resolveLinkEditor(offset, localVersion) : undefined,
     [resolveLinkEditor, localVersion, updating]);
-  const locateMermaid = useMemo<LocateMermaidSource | null>(() =>
-    onNavigateMermaid && session && !updating ? position => {
+  const mermaidScope = useMemo(() => {
+    const version = currentResult?.localVersion;
+    const canCopy = () => {
       const state = store.getState();
-      if (!state.closing && state.session === session && session.localVersion === localVersion) onNavigateMermaid(position);
-    } : null, [store, onNavigateMermaid, session, localVersion, updating]);
+      return !state.closing && !!session && state.session === session && session.localVersion === version;
+    };
+    const locate: LocateMermaidSource | null = onNavigateMermaid && !updating ? position => {
+      if (canCopy()) onNavigateMermaid(position);
+    } : null;
+    return { locate, canCopy };
+  }, [store, onNavigateMermaid, session, currentResult, updating]);
   const renderedVersion = currentResult?.localVersion;
+  const listEditing = useListTextEditing(store, session, localVersion, revision, renderedVersion, closing ? undefined : listText);
+  const listEnabled = !!listText;
+  const listTextTargets = useMemo(() => listEnabled && result && currentResult ? new Map(
+    markdownListTextTargets(result.source, currentResult.analysis.ast).map(target => [target.textOffset, target]),
+  ) : undefined, [currentResult, listEnabled, result]);
   const sessionId = session?.sessionId;
+  const codeLanguageScope = useMemo<CodeLanguageScopeValue | null>(() => {
+    if (!codeLanguage || closing || !result || !currentResult || !sessionId || renderedVersion === undefined) return null;
+    return {
+      targets: new Map(queryMarkdownCodeLanguages(result.source, currentResult.analysis.ast).map(target => [target.blockFrom, target])),
+      begin: target => codeLanguage(target, sessionId, renderedVersion),
+    };
+  }, [closing, codeLanguage, currentResult, renderedVersion, result, sessionId]);
+  const liveCode = usePreviewCodeBody(session, localVersion, renderedVersion, closing ? undefined : codeBody);
+  const codeBodyScope = useMemo<CodeBodyScopeValue | null>(() => {
+    if (!codeBody || closing || !result || !currentResult) return null;
+    return { targets: new Map(queryMarkdownCodeBodies(result.source, currentResult.analysis.ast).map(target => [target.blockFrom, target])),
+      ready: !updating, open: liveCode.start };
+  }, [closing, codeBody, currentResult, result, liveCode.start, updating]);
   const tableActions = useMemo(() => resolveTableActions && sessionId && renderedVersion !== undefined
     ? (offset: number) => resolveTableActions(offset, renderedVersion, sessionId) : undefined,
     [resolveTableActions, renderedVersion, sessionId]);
@@ -149,6 +208,7 @@ export function MarkdownPreview({
       if (store.getState().session === session) onSetTask(task, renderedVersion);
     } : null, [onSetTask, renderedVersion, session, source.length, store]);
   return (
+    <PreviewTableCellEditing value={cell.begin}>
     <section className="markdown-preview" aria-label="Markdown 预览" aria-busy={!error && updating}>
       <div className="preview-status" role="status">
         <span className="preview-state">{error ? '预览不可用' : updating ? '正在更新预览…' : '预览已更新'}</span>
@@ -180,16 +240,23 @@ export function MarkdownPreview({
       ) : (
         renderContent &&
         currentResult && (
+          <CodeBodyScope value={codeBodyScope}>
+          <CodeLanguageScope value={codeLanguageScope}>
+          <PreviewListTextScope value={listEditing}>
           <PreviewBoundary resetKey={`${session?.sessionId}:${currentResult.localVersion}:${attempt}`}>
-            <MermaidSourceNavigation value={locateMermaid}>
+            <MermaidSourceNavigation value={mermaidScope}>
               <PreviewHeadingNumbers value={numbers}>
                 <PreviewTaskEditing value={editTask}>
+                    <PreviewFormulaScope value={formulaScope}>
                   <MarkdownPreviewContent
                     analysis={currentResult.analysis}
+                    listTextTargets={listTextTargets}
                     noteId={session?.noteId}
                     accessAllowed={accessAllowed.current}
                     imageViewerScope={enableImageViewer && !closing && !updating && session ? `${session.sessionId}:${currentResult.localVersion}` : undefined}
                     codeLineNumbers={codeLineNumbers}
+                    foldLongCode
+                    previewFootnotes={!closing && !updating}
                     resolveLinkEditor={resolveLink}
                     resolveImageResize={resize}
                     onEditImage={editImage}
@@ -201,12 +268,22 @@ export function MarkdownPreview({
                     onEditTable={editTable}
                     resolveTableActions={tableActions}
                   />
+                    </PreviewFormulaScope>
                 </PreviewTaskEditing>
               </PreviewHeadingNumbers>
             </MermaidSourceNavigation>
           </PreviewBoundary>
+          </PreviewListTextScope>
+          </CodeLanguageScope>
+          </CodeBodyScope>
         )
       )}
+      <PreviewListTextStatus model={listEditing} />
+      {cell.entryError && <div role="alert">{cell.entryError}</div>}
+      {cell.overlay}
+      {liveCode.entryError && <div role="alert">{liveCode.entryError}</div>}
+      {liveCode.overlay}
     </section>
+    </PreviewTableCellEditing>
   );
 }

@@ -4,6 +4,7 @@ import { moveMarkdownTableSource, type TableMoveAction } from './markdownTableMo
 import { pasteMarkdownTableCells, tableCellValueSchema, type TablePasteAction } from './markdownTablePaste';
 import { sortMarkdownTable, type TableSortAction } from './markdownTableSort';
 import { analyzeMarkdown } from '../services/markdownPipeline';
+import { tableBreakMarker, tableBreakOffsets } from '../services/markdownTableBreaks';
 import { sourceBoundary, validateSourcePatches, type SourcePatch } from '../application/markdownPatch';
 
 const index = z.number().int().nonnegative().max(200);
@@ -45,19 +46,64 @@ function readMarkdownTables(source: string): { table: MarkdownTable; node: Table
     const indent = source.slice(lineStart, from).replace(/^\ufeff/u, '');
     if (!/^ {0,3}$/u.test(indent)) return [];
     const rows = node.children.map(row => row.children.map(cell => {
-      let start = cell.position!.start.offset!, end = cell.position!.end.offset!;
-      // mdast cell ranges include the leading delimiter and, for the last
-      // cell, the optional trailing delimiter. Escaped pipes stay in content.
-      if (source[start] === '|') start++;
-      while (end > start && (source[end - 1] === ' ' || source[end - 1] === '\t')) end--;
-      let slash = end - 2;
-      while (slash >= start && source[slash] === '\\') slash--;
-      if (source[end - 1] === '|' && (end - 2 - slash) % 2 === 0) end--;
-      return source.slice(start, end).trim();
+      return readCellSource(source, cell.position!.start.offset!, cell.position!.end.offset!).value;
     }));
     return [{ node, table: { from, to, line: node.position.start.line, expected: source.slice(from, to), indent,
       rows, align: (node.align ?? rows[0]!.map(() => null)).map(value => value ?? 'default') } }];
   });
+}
+
+function readCellSource(source: string, start: number, end: number) {
+  // mdast ranges include a leading delimiter and possibly a trailing delimiter.
+  if (source[start] === '|') start++;
+  while (end > start && (source[end - 1] === ' ' || source[end - 1] === '\t')) end--;
+  let slash = end - 2;
+  while (slash >= start && source[slash] === '\\') slash--;
+  if (source[end - 1] === '|' && (end - 2 - slash) % 2 === 0) end--;
+  const content = source.slice(start, end), trimmed = content.trimStart();
+  return { start: start + content.length - trimmed.length, value: trimmed.trimEnd() };
+}
+
+type CellLocation = { source: string; tableFrom: number; row: number; column: number };
+function inlineCell({ source, tableFrom, row, column }: CellLocation) {
+  const target = readMarkdownTables(source).find(({ table }) => table.from === tableFrom);
+  const cell = target?.node.children[row]?.children[column];
+  if (!cell?.position) throw new Error('该格没有独立的原文范围，请使用可视表格面板。');
+  const { start, value } = readCellSource(source, cell.position.start.offset!, cell.position.end.offset!);
+  return { value, breaks: tableBreakOffsets(cell, start) };
+}
+
+export function readMarkdownTableCellInput(location: CellLocation): string {
+  const { value, breaks } = inlineCell(location);
+  let from = 0;
+  const lines = breaks.map(at => {
+    const line = value.slice(from, at);
+    from = at + tableBreakMarker.length;
+    return line;
+  });
+  return [...lines, value.slice(from)].join('\n');
+}
+
+export function planMarkdownTableCellInput(location: CellLocation, input: string): SourcePatch[] {
+  const lines = input.split('\n');
+  const value = lines.join(tableBreakMarker);
+  if (!tableCellValueSchema.safeParse(value).success) throw new Error('换行编码后的单元格不得超过 8192 个字符，也不能包含无效字符。');
+  const { source, tableFrom, row, column } = location;
+  const patches = planMarkdownTableEdits({ source, tableFrom, actions: [{ kind: 'set_cell', row, column, value }] });
+  if (lines.length > 1 && patches[0]) {
+    const { from, to, insert } = patches[0];
+    const result = inlineCell({ ...location, source: source.slice(0, from) + insert + source.slice(to) });
+    const breaks = new Set(result.breaks);
+    let offset = 0;
+    // Verify every Enter still renders as a line break after GFM pipe escaping
+    // and full-document parsing, not inside a code span or other literal syntax.
+    lines.slice(0, -1).forEach((line, index) => {
+      offset += escapeCellPipes(index ? line : line.trimStart()).length;
+      if (!breaks.has(offset)) throw new Error('有换行位于代码、转义或其他不支持换行的 Markdown 语法内；已保留暂存。');
+      offset += tableBreakMarker.length;
+    });
+  }
+  return patches;
 }
 
 export function queryMarkdownTables(source: string): MarkdownTable[] {
@@ -93,8 +139,8 @@ export function editableTable(table: MarkdownTable) {
 
 /** Values are inline Markdown snippets. Only unescaped pipes are escaped, even
  * in code spans, as required by GFM. Existing escapes and inline syntax survive. */
-function cellSource(value: string) {
-  return value.replace(/(\\*)\|/gu, (match: string, slashes: string) => slashes.length % 2 ? match : `${slashes}\\|`).trim();
+function escapeCellPipes(value: string) {
+  return value.replace(/(\\*)\|/gu, (match: string, slashes: string) => slashes.length % 2 ? match : `${slashes}\\|`);
 }
 export function changeMarkdownTable(table: MarkdownTable, action: TableAction): MarkdownTable | null {
   tableActionSchema.parse(action);
@@ -114,7 +160,7 @@ export function changeMarkdownTable(table: MarkdownTable, action: TableAction): 
 
 export function renderMarkdownTable(table: MarkdownTable, eol: string) {
   bounded(table);
-  const row = (cells: string[]) => `| ${cells.map(cellSource).join(' | ')} |`;
+  const row = (cells: string[]) => `| ${cells.map(value => escapeCellPipes(value).trim()).join(' | ')} |`;
   const lines = table.rows.map(row);
   const delimiters = { default: '---', left: ':---', center: ':---:', right: '---:' };
   lines.splice(1, 0, row(table.align.map(value => delimiters[value])));

@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from './domain/core';
 import type { WorkspaceStore } from './state/workspace';
+import { MarkdownOpenNotice } from './workbench/MarkdownOpenNotice';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 
 export function MarkdownImportControl({
@@ -21,28 +22,35 @@ export function MarkdownImportControl({
   hidden?: boolean;
   onOpened?(): void;
 }) {
-  const { importer, projectId, folderId, closing } = useStore(
+  const { importer, projectId, closing } = useStore(
     store,
     useShallow((s) => ({
       importer: s.markdownImport,
       projectId: s.projectId,
-      folderId: s.folderId,
       closing: s.closing,
     })),
   );
   const phase = useStore(importer, (s) => s.phase);
+  const associated = useStore(importer, s => s.target?.source === 'windows_open');
   const [visible, setVisible] = useState(false);
+  const target = () => {
+    const current = store.getState();
+    if (current.projectId === undefined || current.closing || current.busy || current.session?.composing) return null;
+    const project = current.projectId ? (projects.find(p => p.id === current.projectId)?.name ?? '所选项目') : '未归属内容';
+    const folder = current.folderId ? (current.folders.find(f => f.id === current.folderId)?.name ?? '所选文件夹') : '未分类';
+    return { location: { projectId: current.projectId, folderId: current.folderId ?? null }, description: `${project} / ${folder}` };
+  };
   const open = () => {
+    const fixed = target();
+    if (!fixed) return;
     setVisible(true);
-    if (phase === 'idle') {
-      const projectName = projectId ? (projects.find((p) => p.id === projectId)?.name ?? '所选项目') : '未归属内容';
-      const folderName = folderId
-        ? (store.getState().folders.find((f) => f.id === folderId)?.name ?? '所选文件夹')
-        : '未分类';
-      void importer
-        .getState()
-        .choose({ projectId: projectId!, folderId: folderId ?? null }, `${projectName} / ${folderName}`);
-    }
+    if (phase === 'idle') void importer.getState().choose(fixed.location, fixed.description);
+  };
+  const preflight = async (id: string) => {
+    const fixed = target();
+    if (!fixed || importer.getState().phase !== 'idle') throw new Error('请先结束输入或关闭已有的 Markdown 导入任务。');
+    setVisible(true);
+    await importer.getState().preflightOffer(id, fixed.location, fixed.description);
   };
   useImperativeHandle(controlRef, () => ({ open }));
   return (
@@ -58,7 +66,8 @@ export function MarkdownImportControl({
       >
         {phase === 'idle' ? 'MD↓' : phase === 'selecting' ? '选择中…' : 'MD · 结果'}
       </VectorButton>
-      {visible && !['idle', 'selecting'].includes(phase) && (
+      <MarkdownOpenNotice disabled={closing || projectId === undefined || phase !== 'idle'} preflight={preflight} />
+      {visible && phase !== 'idle' && (phase !== 'selecting' || associated) && (
         <MarkdownImportDialog store={store} onHide={() => setVisible(false)} onOpened={onOpened} />
       )}
     </>
@@ -90,7 +99,9 @@ function MarkdownImportDialog({
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, []);
-  const running = state.phase === 'running';
+  const preflighting = state.phase === 'selecting';
+  const associated = state.target?.source === 'windows_open';
+  const running = state.phase === 'running' || preflighting;
   const unknown = state.items.some((item) => item.status === '未确认');
   const completed = state.items.filter((item) => ['成功', '失败', '未确认', '已取消'].includes(item.status)).length;
   const open = async (id: string) => {
@@ -119,20 +130,26 @@ function MarkdownImportDialog({
       }}
     >
       <VectorCopy as="h2" id="markdown-import-title">
-        导入 Markdown 文档
+        {associated ? 'Windows Markdown 导入预检' : '导入 Markdown 文档'}
       </VectorCopy>
       <VectorCopy as="p">目标已固定：{state.targetDescription}。切换筛选不会改变此目标。</VectorCopy>
-      <VectorCopy as="p" className="import-policy">
-        严格 UTF-8；保留 BOM、统一 LF/CRLF 及空白。混合换行、单独 CR 明确拒绝，需外部另存后重试。最多 32 个文件，单文件
-        1 MiB，合计 8 MiB。
-      </VectorCopy>
-      <VectorCopy as="p" className="import-policy">
-        磁盘原文件只读；导入后 SQLite
-        文档为权威。图片、附件及相对链接保留原文，不读取相邻资源、不建立外部同步。文件名仅作初始标题；空名用“未命名
-        Markdown”，控制字符移除，最长 200 字符；重名创建独立文档。
-      </VectorCopy>
+      {associated ? (
+        <VectorCopy as="p" className="import-policy">
+          仅预检当前 .md（严格 UTF-8、最大 1 MiB）。确认后保存为工作区副本，不会改写原文件或读取相邻资源。
+        </VectorCopy>
+      ) : (<>
+        <VectorCopy as="p" className="import-policy">
+          严格 UTF-8；保留 BOM、统一 LF/CRLF 及空白。混合换行、单独 CR 明确拒绝，需外部另存后重试。最多 32 个文件，单文件
+          1 MiB，合计 8 MiB。
+        </VectorCopy>
+        <VectorCopy as="p" className="import-policy">
+          磁盘原文件只读；导入后 SQLite
+          文档为权威。图片、附件及相对链接保留原文，不读取相邻资源、不建立外部同步。文件名仅作初始标题；空名用“未命名
+          Markdown”，控制字符移除，最长 200 字符；重名创建独立文档。
+        </VectorCopy>
+      </>)}
       <VectorCopy as="p" role="status" aria-live="polite">
-        {running ? '正在导入' : state.phase === 'ready' ? '等待确认，尚未写入' : '本次结果'} · 已处理 {completed} /{' '}
+        {preflighting ? '正在预检，尚未写入工作区' : running ? '正在导入' : state.phase === 'ready' ? '等待确认，尚未写入' : '本次结果'} · 已处理 {completed} /{' '}
         {state.items.length} · 成功 {state.items.filter((item) => item.status === '成功').length}
         {state.cancelRequested ? ' · 已请求停止尚未提交项，正在核实在途结果' : ''}
       </VectorCopy>
@@ -156,9 +173,15 @@ function MarkdownImportDialog({
                 {item.error}
               </VectorCopy>
             )}
+            {associated && item.draft?.content.format === 'markdown' && (
+              <details open={state.phase === 'ready'}>
+                <VectorCopy as="summary">UTF-8{item.draft.content.textFormat.bom ? ' BOM' : ''} · {item.draft.content.textFormat.eol.toUpperCase()} · {item.size} 字节 · 正文纯文本预览（前 1,200 字符）</VectorCopy>
+                <pre className="markdown-open-snippet">{Array.from(item.draft.content.source.slice(0, 2400)).slice(0, 1200).join('')}</pre>
+              </details>
+            )}
             {item.documentId && (
               <>
-                <VectorCopy as="small">文档 ID：{item.documentId}</VectorCopy>
+                <VectorCopy as="small">{associated ? '工作区副本 · ' : ''}文档 ID：{item.documentId}</VectorCopy>
                 <VectorButton
                   type="button"
                   disabled={closing || opening}
@@ -183,21 +206,21 @@ function MarkdownImportDialog({
         </VectorButton>
         {running ? (
           <VectorButton type="button" disabled={state.cancelRequested} onClick={state.cancel}>
-            停止后续文件
+            {preflighting ? '取消预检' : '停止后续文件'}
           </VectorButton>
         ) : (
           <>
             <VectorButton type="button" disabled={closing || unknown} onClick={() => void state.dismiss().then(onHide)}>
               {state.phase === 'ready' ? '取消本批' : '关闭结果'}
             </VectorButton>
-            {state.items.some((item) => item.status !== '成功') && (
+            {state.items.some((item) => item.status !== '成功' && (!associated || item.draft)) && (
               <VectorButton
                 className="primary-button"
                 type="button"
                 disabled={closing || opening}
                 onClick={() => void state.run()}
               >
-                {state.phase === 'ready' ? '确认导入' : '重试失败 / 未确认项'}
+                {state.phase === 'ready' ? associated ? '确认导入为工作区副本' : '确认导入' : '重试失败 / 未确认项'}
               </VectorButton>
             )}
           </>

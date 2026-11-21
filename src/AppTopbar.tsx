@@ -5,6 +5,7 @@ import { VectorSelect } from './ui/VectorSelect';
 import { VectorCopy } from './ui/VectorCopy';
 import { VectorSurface } from './ui/VectorSurface';
 import { VectorButton } from './ui/VectorButton';
+import { NoteKnowledgeDetails } from './editor/NoteDetails';
 import { FileWorkbench } from './workbench/FileWorkbench';
 import { Maximize2, Minimize2, Moon, Network, PanelLeft, PanelRightOpen, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import './styles.css';
@@ -92,6 +93,10 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
         <FileWorkbench
           store={store}
           projects={projects}
+          details={close => model.active && <NoteKnowledgeDetails key={model.active.id} noteId={model.active.id}
+            projectId={model.active.projectId ?? null} explorer={explorer}
+            selectEntity={entity => { close(); model.selectEntity(entity); }}
+            selectRelation={relation => { close(); model.selectRelation(relation); }} />}
           mindmaps={mindmaps}
           showMindmap={showMindmap}
           registered={
@@ -238,7 +243,7 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
         >
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </VectorButton>
-        <VectorButton
+        {(mapVisible || (!noteVisible && !boardVisible)) && <VectorButton
           type="button"
           className="icon-button"
           title={mapVisible ? '切换导图属性栏' : inspectorOpen ? '隐藏检视器' : '显示检视器'}
@@ -253,7 +258,7 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
           }
         >
           <PanelRightOpen size={17} />
-        </VectorButton>
+        </VectorButton>}
       </VectorCopy>
     </header>
   );

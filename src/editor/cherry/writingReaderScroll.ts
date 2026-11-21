@@ -12,16 +12,21 @@ export function captureWritingScroll(instance: EditorView, preview: HTMLElement 
   return { preview: capture(preview), native: capture(nativeMarkdownElement(instance)) };
 }
 
-export function restoreWritingScroll(instance: EditorView, preview: HTMLElement | null, snapshot: WritingScroll, syncHeld: RefObject<boolean>) {
-  // Let CM apply its own scroll snapshot first, then let both queued scroll
-  // events drain before syncing so neither saved offset overrides the other.
+export function holdWritingScrollSync(syncHeld: RefObject<boolean>, restore?: () => void) {
   syncHeld.current = true;
   let frame = requestAnimationFrame(() => {
-    if (snapshot.preview) preview?.scrollTo(snapshot.preview);
-    if (snapshot.native) nativeMarkdownElement(instance)?.scrollTo(snapshot.native);
+    restore?.();
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => { syncHeld.current = false; });
     });
   });
   return () => { cancelAnimationFrame(frame); syncHeld.current = false; };
+}
+
+export function restoreWritingScroll(instance: EditorView, preview: HTMLElement | null, snapshot: WritingScroll, syncHeld: RefObject<boolean>) {
+  // Let CM apply its own scroll snapshot first, then let queued events drain.
+  return holdWritingScrollSync(syncHeld, () => {
+    if (snapshot.preview) preview?.scrollTo?.(snapshot.preview);
+    if (snapshot.native) nativeMarkdownElement(instance)?.scrollTo?.(snapshot.native);
+  });
 }
