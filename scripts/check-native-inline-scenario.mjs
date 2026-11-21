@@ -7,8 +7,9 @@ import { checkNativeHistoryDiff } from './check-markdown-history-diff-desktop.mj
 import { checkNativeFormulaCopy } from './check-markdown-formula-copy-desktop.mjs';
 import { checkNativeMermaidTabs } from './check-markdown-mermaid-tabs-desktop.mjs';
 
+import { checkNativeWritingAssist } from './check-markdown-writing-assist-desktop.mjs';
 
-const tests = { 'code-body': checkNativeCodeBody, 'table-cell': checkNativeTableCell, 'mermaid-tabs': checkNativeMermaidTabs, 'formula-copy': checkNativeFormulaCopy, 'history-diff': checkNativeHistoryDiff, 'mobile-preview': checkNativeMobilePreview };
+const tests = { 'code-body': checkNativeCodeBody, 'table-cell': checkNativeTableCell, 'mermaid-tabs': checkNativeMermaidTabs, 'formula-copy': checkNativeFormulaCopy, 'history-diff': checkNativeHistoryDiff, 'mobile-preview': checkNativeMobilePreview, 'writing-assist': checkNativeWritingAssist };
 export async function checkNativeInlineScenario(page, { phase, out, check, shot, checks, errors }) {
   const restart = phase === 'restart';
   const scenario = Object.keys(tests).find(name => phase === name ||

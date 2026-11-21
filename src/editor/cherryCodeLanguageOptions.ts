@@ -1,6 +1,6 @@
 // Tencent Cherry Markdown 0.11.13 / Apache-2.0, utils/code-preview-language-setting.js.
-// Keep original order and aliases; Mermaid is a separate document object in the host.
-export const cherryCodeLanguageOptions = [
+// Keep the complete upstream order and aliases for new-fence completion.
+export const cherryFenceLanguageOptions = [
   'javascript',
   'typescript',
   'html',
@@ -83,6 +83,7 @@ export const cherryCodeLanguageOptions = [
   'mathml',
   'matlab',
   'md',
+  'mermaid',
   'mongodb',
   'nasm',
   'nginx',
@@ -133,3 +134,6 @@ export const cherryCodeLanguageOptions = [
   'yaml',
   'yml',
 ];
+
+// R02 does not turn an existing code block into a distinct Mermaid object.
+export const cherryCodeLanguageOptions = cherryFenceLanguageOptions.filter(language => language !== 'mermaid');

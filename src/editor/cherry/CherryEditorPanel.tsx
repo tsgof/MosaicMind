@@ -11,6 +11,7 @@ import { pendingDocumentComposition } from '../pendingDocumentEdits';
 import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
 import { CherryPreviewPane } from './CherryPreviewPane';
 import { MarkdownSelectionToolbar } from './MarkdownSelectionToolbar';
+import { MarkdownWritingAssist } from './MarkdownWritingAssist';
 import { MarkdownEditorSettings } from './MarkdownEditorSettings';
 import { useCompactWritingHeader } from './useCompactWritingHeader';
 import { MarkdownWritingToolbar, type WritingToolbarHandle } from './MarkdownWritingToolbar';
@@ -34,7 +35,7 @@ import './markdownToc.css';
 import { QuickNavigation } from './QuickNavigation';
 import type { useCherryController } from './useCherryController';
 
-const compositionBlockedControls = '.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-editor-footer,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.preview-task-checkbox,.preview-list-text,.preview-formula-trigger,.formula-utils-bubble-container,.markdown-mobile-preview-toggle';
+const compositionBlockedControls = '.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-outline,.markdown-editor-footer,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.preview-task-checkbox,.preview-list-text,.preview-formula-trigger,.formula-utils-bubble-container,.markdown-mobile-preview-toggle,.cherry-writing-assist';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
@@ -128,7 +129,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
     }} />}
     </div>
     {tableSize.picker}
-    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本；粘贴后 Alt+Shift+F10：切换格式。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Alt+F10：打开源码选区浮条，Esc 回正文。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。{writingPrototype ? '从“表格 → 文中表格”选择目标，或在分栏中直接编辑此表格。可视表格' : '工具栏“表格”打开可视编辑，'}支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
+    {helpOpen && <VectorCopy as="div" className="markdown-help">N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；B/I：加粗／斜体；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本；粘贴后 Alt+Shift+F10：切换格式。图片须通过插入资源确认。源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。Alt+F10：打开空行插入栏或选区浮条，Esc 回正文；输入三个反引号选择围栏语言。Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。{writingPrototype ? '从“表格 → 文中表格”选择目标，或在分栏中直接编辑此表格。可视表格' : '工具栏“表格”打开可视编辑，'}支持单元格、增删行列与对齐，应用后共用正文撤销。<VectorButton type="button" onClick={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }}>关闭帮助</VectorButton></VectorCopy>}
     {settingsOpen && <MarkdownEditorSettings {...model} />}
     {settingsError && <VectorCopy as="div" className="markdown-setting-error" role="alert">{settingsError}<VectorButton type="button" onClick={() => { void settings.getState().retry(); }}>重试保存外观</VectorButton></VectorCopy>}
     {notice && <VectorCopy as="div" className="markdown-notice" role="status">{notice}{pasteSwitch.snapshot && ` ${pasteSwitch.shortcut} 切换粘贴格式。`}<VectorButton type="button" aria-label="关闭编辑提示" onClick={() => setNotice('')}>×</VectorButton></VectorCopy>}
@@ -155,7 +156,10 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       <div ref={parent} className="markdown-source">
         <RichPasteBubble {...pasteSwitch} />
         {(mode === 'source' || mode === 'split') && !disabled && !settingsOpen && !outlineOpen && !helpOpen && tableOpen === null && imageOpen === null &&
-          <MarkdownSelectionToolbar key={compatibleInput ? 'compatible' : 'standard'} {...model} />}
+          <>
+            <MarkdownSelectionToolbar key={compatibleInput ? 'compatible' : 'standard'} {...model} />
+            <MarkdownWritingAssist key={compatibleInput ? 'assist-compatible' : 'assist-standard'} {...model} openTableSize={tableSize.open} />
+          </>}
       </div>
       {mode === 'split' && <MarkdownSplitHandle settings={settings} split={displayAppearance.split} composing={() => composing.current || !!view.current?.compositionStarted} />}
       <CherryPreviewPane model={model} />

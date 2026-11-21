@@ -116,7 +116,7 @@ useLayoutEffect(() => {
         EditorView.updateListener.of(update => {
           if (update.selectionSet) update.view.dom.dispatchEvent(new Event('markdown-outline-selection'));
           if (update.docChanged || !update.startState.selection.eq(update.state.selection) || update.startState.readOnly !== update.state.readOnly) {
-            update.view.dom.dispatchEvent(new Event(selectionChangedEvent, { bubbles: true }));
+            update.view.dom.dispatchEvent(new CustomEvent(selectionChangedEvent, { bubbles: true, detail: update }));
           }
           if (update.docChanged || update.viewportChanged || update.geometryChanged) {
             update.view.dom.dispatchEvent(new CustomEvent('markdown-reading-layout', { bubbles: true, detail: update }));

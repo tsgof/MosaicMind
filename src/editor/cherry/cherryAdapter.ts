@@ -11,7 +11,8 @@ import { planMarkdownImageReplacement, type MarkdownImageReplacement } from '../
 import type { NoteDraft } from '../../domain/notes';
 
 type HostPatchInput = 'typing-start' | 'typing';
-export type HostMarkdownPatch = (patches: readonly SourcePatch[], input?: HostPatchInput) => boolean;
+type HostPatchEffect = HostPatchInput | { caretFromInsertion: number };
+export type HostMarkdownPatch = (patches: readonly SourcePatch[], effect?: HostPatchEffect) => boolean;
 
 /** Private Cherry integration. Only the host sees EditorView; AI/MCP retain the
  * existing typed patch port. All writers share one source field and undo stack. */
@@ -53,7 +54,7 @@ export function createCherryAdapter(options: {
     [...document.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"]')].every(dialog =>
       resourceConfirmation && dialog.matches('dialog.resource-dialog[open]'));
 
-  function patch(patches: readonly SourcePatch[], resourceConfirmation = false, paste?: { select: boolean }, input?: HostPatchInput) {
+  function patch(patches: readonly SourcePatch[], resourceConfirmation = false, paste?: { select: boolean }, effect?: HostPatchEffect) {
     if (!writable(resourceConfirmation) || session.draft.content.format !== 'markdown') return false;
     const original = instance.state.field(source.source);
     if (original !== session.draft.content.source) return false;
@@ -66,7 +67,15 @@ export function createCherryAdapter(options: {
     if (paste) changes.iterChanges((_from, _to, from, to) => {
       selection = EditorSelection.single(paste.select ? from : to, to);
     });
-    instance.dispatch({ changes, selection, scrollIntoView: !!paste,
+    const caret = typeof effect === 'object' ? effect.caretFromInsertion : undefined;
+    if (caret !== undefined) {
+      const insertion = patches[0];
+      if (patches.length !== 1 || !insertion || !Number.isSafeInteger(caret) ||
+          caret < 0 || caret > insertion.insert.replace(/\r\n/g, '\n').length) return false;
+      selection = EditorSelection.single(offset(insertion.from) + caret);
+    }
+    const input = typeof effect === 'string' ? effect : undefined;
+    instance.dispatch({ changes, selection, scrollIntoView: !!paste || caret !== undefined,
       annotations: input ? [Transaction.userEvent.of('input.type'), ...(input === 'typing-start' ? [isolateHistory.of('before')] : [])] :
         [isolateHistory.of('full'), Transaction.userEvent.of(paste ? 'input.paste' : 'input.external')] });
     return true;
@@ -76,7 +85,7 @@ export function createCherryAdapter(options: {
     sourceFields: source,
     config,
     source: () => instance.state.field(source.source),
-    patch: (patches: readonly SourcePatch[], input?: HostPatchInput) => patch(patches, false, undefined, input),
+    patch: (patches: readonly SourcePatch[], effect?: HostPatchEffect) => patch(patches, false, undefined, effect),
     paste: (change: SourcePatch, select: boolean) => patch([change], false, { select }),
     replaceImage(target: MarkdownImageReplacement, receipt: ResourceReceipt) {
       if (!writable(true) || target.noteId !== session.noteId || target.sessionId !== session.sessionId ||
