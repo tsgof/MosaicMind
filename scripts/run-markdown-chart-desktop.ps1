@@ -1,4 +1,4 @@
-param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'images-replace', 'images-crop', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move', 'paste-switch', 'source-search', 'table-size', 'table-cell', 'list-text', 'code-language', 'code-body', 'mermaid-tabs', 'formula-copy', 'history-diff', 'mobile-preview', 'writing-assist')][string]$Scenario = 'chart', [switch]$DisposableClipboardSession)
+param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'images-replace', 'images-crop', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move', 'paste-switch', 'source-search', 'table-size', 'table-cell', 'list-text', 'code-language', 'code-body', 'mermaid-tabs', 'formula-copy', 'history-diff', 'mobile-preview', 'writing-assist', 'typewriter')][string]$Scenario = 'chart', [switch]$DisposableClipboardSession)
 $ErrorActionPreference = 'Stop'
 if ($Scenario -eq 'formula-copy' -and !$DisposableClipboardSession) { throw 'Formula copy requires a disposable Windows session with an isolated OS clipboard.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

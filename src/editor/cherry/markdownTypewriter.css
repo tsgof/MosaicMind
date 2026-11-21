@@ -1,0 +1,13 @@
+/* Cherry Markdown 0.11.13, Apache-2.0: Editor.refreshWritingStatus applies
+ * 40%/60% vertical space. The host keeps its existing CodeMirror/textarea owners. */
+.markdown-source[data-markdown-typewriter] .cm-scroller {
+  overflow-anchor: none;
+  box-sizing: border-box;
+  padding-top: var(--typewriter-before);
+  padding-bottom: var(--typewriter-after);
+}
+.markdown-source[data-markdown-typewriter] .markdown-native-input {
+  overflow-anchor: none;
+  padding-top: calc(16px + var(--typewriter-before));
+  padding-bottom: calc(80px + var(--typewriter-after));
+}

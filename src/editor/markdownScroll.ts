@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
 import { nativeMarkdownElement } from './nativeMarkdownInput';
+import { typewriterRelayoutPending } from './markdownTypewriterScroll';
 
 export function blockPosition(view: EditorView, block: SourceBlock): number | null {
   if (block.line < 1 || block.line > view.state.doc.lines) return null;
@@ -25,9 +26,10 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
 }) {
   const guard = new ScrollSyncGuard();
   let frame = 0;
+  const sourceHost = view.dom.closest<HTMLElement>('.markdown-source');
   const mapping = () => {
     const context = current();
-    return context.enabled && validMapping(context.result, context.noteId, context.version) && view.dom.clientWidth > 0 && pane.clientWidth > 0 && !pane.querySelector('[role="alert"]') ? context.result?.analysis.derived?.blocks : undefined;
+    return context.enabled && !typewriterRelayoutPending(sourceHost) && validMapping(context.result, context.noteId, context.version) && view.dom.clientWidth > 0 && pane.clientWidth > 0 && !pane.querySelector('[role="alert"]') ? context.result?.analysis.derived?.blocks : undefined;
   };
   const onScroll = (side: 'source' | 'preview') => {
     const blocks = mapping();
@@ -36,7 +38,18 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
     frame = requestAnimationFrame(() => {
       if (mapping() !== blocks) return;
       const native = nativeMarkdownElement(view);
+      const typewriter = sourceHost?.hasAttribute('data-markdown-typewriter') ? sourceHost : null;
       if (native) {
+        if (typewriter) {
+          const before = parseFloat(typewriter.style.getPropertyValue('--typewriter-before')) || 0;
+          const after = parseFloat(typewriter.style.getPropertyValue('--typewriter-after')) || 0;
+          const sourceExtent = Math.max(0, native.scrollHeight - native.clientHeight - before - after);
+          const previewExtent = Math.max(0, pane.scrollHeight - pane.clientHeight);
+          guard.program(side === 'source' ? 'preview' : 'source', performance.now());
+          if (side === 'source') pane.scrollTop = Math.max(0, Math.min(1, (native.scrollTop - before) / Math.max(1, sourceExtent))) * previewExtent;
+          else native.scrollTop = before + pane.scrollTop / Math.max(1, previewExtent) * sourceExtent;
+          return;
+        }
         const source = side === 'source' ? native : pane, target = side === 'source' ? pane : native;
         guard.program(side === 'source' ? 'preview' : 'source', performance.now());
         target.scrollTop = source.scrollTop / Math.max(1, source.scrollHeight - source.clientHeight) * Math.max(0, target.scrollHeight - target.clientHeight);
@@ -44,7 +57,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
       }
       if (side === 'source') {
         const top = view.scrollDOM.getBoundingClientRect().top;
-        const position = view.lineBlockAtHeight(view.scrollDOM.scrollTop).from;
+        const position = view.lineBlockAtHeight(typewriter ? top - view.documentTop : view.scrollDOM.scrollTop).from;
         let block = blocks[0]!;
         for (const candidate of blocks) {
           const offset = blockPosition(view, candidate);
@@ -73,7 +86,9 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
         if (offset === null) return;
         const within = element ? Math.max(0, top - element.getBoundingClientRect().top) : 0;
         guard.program('source', performance.now());
-        view.scrollDOM.scrollTop = view.lineBlockAt(offset).top + Math.min(within, view.lineBlockAt(offset).height);
+        const line = view.lineBlockAt(offset);
+        const origin = typewriter ? view.documentTop - view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.scrollTop : 0;
+        view.scrollDOM.scrollTop = origin + line.top + Math.min(within, line.height);
       }
     });
   };

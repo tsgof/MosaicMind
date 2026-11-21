@@ -23,6 +23,7 @@ const appearanceFields = z.object({
   codeLineNumbers: z.boolean().catch(false),
   previewHeadingNumbers: z.boolean().catch(false),
   quickNavigation: z.boolean().catch(true),
+  typewriter: z.boolean().catch(false),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),
