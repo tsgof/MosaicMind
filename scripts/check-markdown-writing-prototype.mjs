@@ -203,7 +203,7 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await page.evaluate(async () => window.editorAcceptance.settings.getState().change({ sync: true }));
   await button('继续写作').click();
   await page.waitForFunction(() => Math.abs(window.editorAcceptance.view().scrollDOM.scrollTop - 415) < 3 && Math.abs(document.querySelector('.markdown-preview-pane').scrollTop - 780) < 3);
-  check('resume split restores independent source and preview scroll positions', await page.getByRole('combobox', { name: 'Markdown 显示方式' }).inputValue() === 'split');
+  check('resume split restores independent source and preview scroll positions', await button('分栏').getAttribute('aria-pressed') === 'true');
   await mode('源码');
 
   await page.evaluate(() => window.editorAcceptance.multiSelect());

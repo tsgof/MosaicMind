@@ -5,6 +5,14 @@ import assert from 'node:assert/strict';
 // Shared browser/WebView acceptance. Operates solely on the caller's verified
 // synthetic identity; never opens a database, real application or user file.
 export async function checkMarkdownTables(page, check, screenshot) {
+  if (process.argv.includes('--table-cell-only')) {
+    await (await import('./check-markdown-table-cell.mjs')).checkTableCell(page, check, screenshot);
+    return;
+  }
+  if (process.argv.includes('--table-cell-baseline')) {
+    await (await import('./check-markdown-table-cell-baseline.mjs')).checkTableCellBaseline(page, check, screenshot);
+    return;
+  }
   const button = name => page.getByRole('button', { name, exact: true });
   const cell = (row, column) => page.getByRole('textbox', { name: row ? `第${row}行 第${column}列` : `表头 第${column}列`, exact: true });
   const source = () => page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);

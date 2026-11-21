@@ -2,6 +2,7 @@ import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 ﻿import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkNarrowModeSelector } from './ui-workbench-cases.mjs';
 import { glassDesktopContext } from './glass-desktop-context.mjs';
 
 const { m, page, browser } = await glassDesktopContext(process.argv[2]);
@@ -48,6 +49,9 @@ try {
     check('desktop focus writing hides both panes with exit visible', await button('退出专注写作').isVisible() &&
       !await page.locator('#workspace-navigation').isVisible() && !await page.locator('#object-inspector').isVisible());
     await shot('desktop-focus-writing');
+    await page.setViewportSize({ width: 560, height: 780 });
+    await checkNarrowModeSelector(page, check, name => shot(`desktop-${name}`));
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await button('退出专注写作').click();
     await body.focus();
     await page.keyboard.press('Control+Shift+P');

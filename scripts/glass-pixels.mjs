@@ -49,7 +49,7 @@ export async function glassPixels(page, bytes, before = null, foreground = [29, 
 }
 export async function materialCapture(page, out, name) {
   const fs = await import('node:fs'), path = await import('node:path');
-  const hidden = await page.addStyleTag({ content: '.markdown-document .title-input,.markdown-document .markdown-source,.markdown-document .markdown-preview-pane,.markdown-document .quick-navigation,.document-attachments{visibility:hidden!important}' });
+  const hidden = await page.addStyleTag({ content: '.markdown-document .title-input,.markdown-document .markdown-source,.markdown-document .markdown-preview-pane,.markdown-document .quick-navigation,.document-attachments,.markdown-mode-hint{visibility:hidden!important}' });
   try { const shot = await page.locator('.markdown-document').screenshot(); fs.writeFileSync(path.join(out, name + '.png'), shot); return shot; }
   finally { await hidden.evaluate(n => n.remove()); }
 }

@@ -74,7 +74,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-quick-navigation
 
 ## 目录合并与邻近反馈（2026-11-16）
 
-当前目录从右侧移入左侧导航，默认收起；工具栏「目录」或左侧目录按钮展开复用的 `MarkdownOutline` 标题列表，收起返回短线。无标题有明确提示；关闭短线显示也能从工具栏按需展开目录。标题与段落共用一个滚动/选区观察器，目录点击经已有 `navigationHandler` 定位，阅读保留源码选区，分栏跟随操作侧；UI/AI/MCP 查询与权限/快照契约不变，不新增工具或依赖。短线悬停中心倍率 1.5，向两侧各三项递减为 1.32/1.16/1.06，并向主题 accent 渐变；按全文导航项数取对数调整粗细，限制 1.25–2.75px，不按当前分页长度忽粗忽细。
+当前目录从右侧移入左侧导航，默认收起；左侧目录按钮展开复用的 `MarkdownOutline` 标题列表，收起返回短线。无标题有明确提示；关闭左侧快速导航后可从「外观 → 展开文档目录」临时打开。标题与段落共用一个滚动/选区观察器，目录点击经已有 `navigationHandler` 定位，阅读保留源码选区，分栏跟随操作侧；UI/AI/MCP 查询与权限/快照契约不变，不新增工具或依赖。短线悬停中心倍率 1.5，向两侧各三项递减为 1.32/1.16/1.06，并向主题 accent 渐变；按全文导航项数取对数调整粗细，限制 1.25–2.75px，不按当前分页长度忽粗忽细。
 
 最终：类型检查、lint、生产构建、Release 主程序和 NSIS 通过；3 文件 23 项单测通过（`merged-navigation-tests-verified.log`），导航浏览器 **103 项**（`quick-navigation-1794823832108`）、合并目录 **33 项**（`cherry-workbench-1794823911427`）通过。验证实际相邻线宽/颜色递减、稀疏/密集文档粗细边界、四模式/两输入、真实源码/预览定位、当前章节跟随、窄窗、书签、撤销、关闭短线后的目录入口及 AI 标题查询一致。截图 `feedback-dark-card.png`、`outline-left-light.png`；浅色悬停首图出现截图分块异常，未用作交付图，深色卡片和目录截图已人工查看。邻近拉长、目录宽度和真实定位三个负例分别在真实几何/选区断言失败（`merged-neighbor-negative.log`、`merged-outline-negative.log`、`merged-locate-negative.log`）。构建日志 `merged-navigation-exe-20261116181230.log`，哈希 `merged-navigation-exe-artifacts.json`。
 
@@ -98,9 +98,11 @@ Release 主程序与 NSIS 安装包构建通过（原生命令退出码 0），�
 
 ## 连续滚动与图标布局（2026-11-17）
 
-取消48项分页，原生列表连续滚动。根据用户再次纠正，紧凑栏48→36px，细条左端距栏左4px并固定，仅向右伸长；目录/书签移到正文区域顶部4px，顶部按钮28px高，展开时横排。侧栏及目录原生滑条7→2px，正文保留7px。状态保留读屏播报，错误进入正文通知，unknown展开重试；复用现有handler，无新依赖/契约。
+取消48项分页，原生列表连续滚动。根据用户再次纠正，紧凑栏48→36px并贴文档左缘，细条左端距栏左4px并固定，仅向右伸长；目录/书签移到正文区域顶部4px，顶部按钮28px高，展开时横排。侧栏及目录原生滑条7→2px，正文保留7px。状态保留读屏播报，错误进入正文通知，unknown展开重试；复用现有handler，无新依赖/契约。
 
-验证：完整导航109项（`docs/audit/quick-navigation-1794922719487/`），布局/滚动26项（`quick-navigation-1794922920616/`），背景/目录54项（`adaptive-glass-browser-1794922836527/`）通过；覆盖固定左端、36px栏宽/左偏移、图标顶部位置、2px滑条真实拖动、末段到达与真实定位、正文不动。相关3文件29项单测、lint、类型/生产构建、Release和NSIS通过。`--direction-negative-control`恢复双向伸长后被真实左端坐标检查拒绝；已有滚动负例保持。已查看`feedback-light-hover.png`。早期居中/48px实现已被本节取代；背景对照等待悬停动画结束后保持原零像素差异门槛。
+回归入口：`node scripts/check-quick-navigation.mjs --rail-layout-only` 及不带参数的完整导航；保留四模式、双输入及[书签验证](navigation-pages.md)。必须真实滑到超高列表末段，不能分页或带动正文。分别附加 `--rail-scroll-negative-control`（禁用列表滚动）与 `--direction-negative-control`（恢复双向伸长），必须命中各自断言。
+
+验证：完整导航109项（`docs/audit/quick-navigation-1794922719487/`），布局/滚动26项（`quick-navigation-1794922920616/`），背景/目录54项（`adaptive-glass-browser-1794922836527/`）通过；覆盖固定左端、36px栏宽/左偏移、图标顶部位置、2px滑条真实拖动、末段到达与真实定位、正文不动。相关3文件29项单测、lint、类型/生产构建、Release和NSIS通过。`--direction-negative-control`恢复双向伸长后被真实左端坐标检查拒绝。已查看`feedback-light-hover.png`。早期居中/48px实现已被本节取代；背景对照等待悬停动画结束后保持原零像素差异门槛。
 
 交付`output/MosaicMind-0.1.1-compact-navigation.exe`及同名`-setup.exe`；日志与SHA256在`docs/audit/compact-navigation-build-*/`。本轮未重测桌面运行、真人IME、物理DPI或超大导航列表性能。
 

@@ -45,7 +45,10 @@ try {
   await page.locator('.cm-editor').waitFor();
   const body = page.locator('textarea.markdown-native-input');
   const img = page.locator('.markdown-preview-body .managed-resource-image img').first();
-  if (process.argv[3] === 'restart') {
+  if (['images-replace', 'images-crop'].includes(process.argv[3]) || fs.existsSync(path.join(m.out, 'replacement-expected.md'))) {
+    const { checkNativeImageReplacement } = await import('./check-markdown-image-replacement-desktop.mjs');
+    await checkNativeImageReplacement({ page, body, button, check, shot, manifest, out: m.out, crop: process.argv[3] === 'images-crop' || path.basename(m.out).includes('-crop-'), restart: process.argv[3] === 'restart' });
+  } else if (process.argv[3] === 'restart') {
     await body.waitFor();
     check('restart restores exact saved source including image identity and size', await body.inputValue() === fs.readFileSync(path.join(m.out, 'images-expected-source.md'), 'utf8'));
     await img.waitFor(); await img.evaluate(n => n.decode());
@@ -72,10 +75,11 @@ try {
     const viewerTrigger = page.getByRole('button', { name: /^查看图片：/u }).first();
     const viewer = page.getByRole('dialog', { name: '查看图片', exact: true });
     await viewerTrigger.press('Enter');
-    const enlarged = viewer.getByRole('img');
+    const enlarged = viewer.locator('.viewer-canvas img');
     await enlarged.waitFor(); await enlarged.evaluate(node => node.decode());
-    await viewer.getByRole('button', { name: '200%', exact: true }).click();
-    check('native authorization opens a real managed image and 200% uses original pixels', await enlarged.evaluate(node => node.naturalWidth === 640 && node.getBoundingClientRect().width === 1280));
+    await viewer.getByRole('button', { name: '向右旋转', exact: true }).click();
+    await page.waitForFunction(() => Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.viewer-canvas img')).transform).b - 1) < .02);
+    check('native authorization opens the real managed image in Viewer.js and rotates 90 degrees', await enlarged.evaluate(node => node.naturalWidth === 640));
     await shot('viewer-native');
     await page.keyboard.press('Escape');
     await viewer.waitFor({ state: 'detached' });

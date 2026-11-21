@@ -1,3 +1,5 @@
+import { checkRichPasteSwitch } from './check-rich-paste-switch.mjs';
+
 // Runs only in the caller's verified synthetic browser profile and memory store.
 export async function checkRichPaste(page, check, screenshot) {
   const button = name => page.getByRole('button', { name, exact: true });
@@ -70,4 +72,5 @@ export async function checkRichPaste(page, check, screenshot) {
   await button('撤销编辑').click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
+  await checkRichPasteSwitch(page, check, screenshot);
 }

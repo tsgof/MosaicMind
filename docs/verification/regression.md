@@ -52,7 +52,7 @@ NSIS 构建用 run-markdown-t14-package.ps1，新 CandidateTag/ResultName/LogNam
 
 独立导图历史：`src/mindmap/versionHistory.ts`、`VersionHistoryPanel.tsx`、`versionHistoryTools.ts`、`repository.ts` 与 `src-tauri/src/mindmap.rs`。专项桌面用新 Attempt，`-Driver scripts/mindmap-desktop-suite.mjs -Phases @('history','history-crash-ready','history-crash-recover','history-reopen')`；只有 crash-ready 阶段在身份复核后故意结束合成进程，其余正常关闭。数据/状态规则见 [mindmap-history](mindmap-history.md)。
 
-MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](../mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。当前统一检查项及 Full 范围以[开发指南](../DEVELOPMENT.md#启动与检查)和 `scripts/run-checks.ps1` 为准，历史报告按当轮项数解释。阶段 1 尚未全部验收，不代表全部宿主或全部功能可操作。持久操作实现/容量与无损终态维护见 application/operationRepository.ts、迁移 0018–0020 与 mcp/architecture.md 的可靠性细则；后续只能追加 0021+。桌面专项的 features、crash-ready、crash-recover、reopen、lifecycle 必须按顺序，构建串行；真实宿主独立验证环境及证据边界见 MCP 报告。
+MCP 专项使用 `npm ci --prefix tooling/mcp --ignore-scripts` 安装锁定验证 SDK，然后按 [接入与复现](../mcp/clients.md) 运行独立 appId 桌面驱动；产品不依赖 Node。当前统一检查项及 Full 范围以[开发指南](../DEVELOPMENT.md#启动与检查)和 `scripts/run-checks.ps1` 为准，历史报告按当轮项数解释。阶段 1 尚未全部验收，不代表全部宿主或全部功能可操作。持久操作实现/容量与无损终态维护见 application/operationRepository.ts、迁移 0018–0020 与 mcp/architecture.md 的可靠性细则；只追加迁移，现行版本见 [STATUS](../STATUS.md)。桌面专项的 features、crash-ready、crash-recover、reopen、lifecycle 必须按顺序，构建串行；真实宿主独立验证环境及证据边界见 MCP 报告。
 
 Markdown + 独立导图 MCP 闭环回归：`src/application/mindmapCommands.test.ts`（同库持久 ledger、严格契约、原任务恢复/取消/授权与批量撤销）；`scripts/mcp-documents.mjs`（SDK 外部进程、真实 Codex discovery、原生源文件）；`scripts/check-mcp-documents.py`（隔离正常退出后物理回读）。隔离运行：
 

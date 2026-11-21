@@ -14,8 +14,10 @@ export async function checkMarkdownOutline(page, check, screenshot) {
     window.outlineAcceptanceView = view;
   }, fixture);
   const open = async () => {
-    if (await button('展开文档目录').isVisible()) await button('展开文档目录').click();
-    else if (!await nav.isVisible()) await button('文档目录').click();
+    if (!await nav.isVisible()) {
+      if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
+      await button('展开文档目录').click();
+    }
     await nav.waitFor();
     await page.waitForFunction(() => document.querySelector('.markdown-outline nav')?.getAttribute('aria-busy') === 'false');
   };

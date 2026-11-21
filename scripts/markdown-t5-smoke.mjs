@@ -15,8 +15,8 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   await input('.markdown-find textarea[aria-label="查找文本"]', '文');
   await input('.markdown-find textarea[aria-label="替换为"]', '替换 🧩 e\u0301');
   const count = source.split('文').length - 1;
-  check('T5 replace all explicitly shows current affected count', await evaluate(`document.querySelector('.markdown-find [role=status]').textContent.includes('/ ${count}') && [...document.querySelectorAll('.markdown-find button')].some(n=>n.textContent==='全部替换（${count} 项）')`));
-  await evaluate(`Array.from(document.querySelectorAll('.markdown-find button')).find(n=>n.textContent.startsWith('全部替换')).click()`);
+  check('T5 replace all explicitly shows current affected count', await evaluate(`document.querySelector('.markdown-find [role=status]').textContent.includes('/ ${count}') && [...document.querySelectorAll('.markdown-find button')].some(n=>n.getAttribute('aria-label')==='全部替换（${count} 项）')`));
+  await evaluate(`Array.from(document.querySelectorAll('.markdown-find button')).find(n=>n.dataset.action==='replaceAll').click()`);
   check('T5 replace all uses the complete current source', await evaluate(editorSource) === source.replaceAll('文', '替换 🧩 e\u0301'));
   await evaluate(`${editorView}.focus()`); await key('z', 'KeyZ', 2);
   check('T5 replace all restores the exact full source in one undo', await evaluate(editorSource) === source);
@@ -29,7 +29,7 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   await evaluate(`document.querySelector('.markdown-find textarea').focus()`); await key('Escape', 'Escape');
   check('T5 Escape closes search and returns editor focus', await evaluate('!document.querySelector(".markdown-find") && document.activeElement.classList.contains("cm-content")'));
   await key('End', 'End', 2); await call('Input.insertText', { text: '\n## 目录同名 🧩\n\n## 目录同名 🧩\n' }); await previewReady();
-  await click('文档目录');
+  await click('展开文档目录');
   await until(`document.querySelectorAll('.markdown-outline button').length>=3`);
   const beforeJump = await evaluate(editorSource);
   const target = beforeJump.lastIndexOf('## 目录同名');
@@ -37,7 +37,7 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   check('T5 duplicate AST headings have unique keys and jump to the correct source line without editing', await evaluate(`${editorView}.state.selection.main.head===${target} && new Set(Array.from(document.querySelectorAll('.markdown-outline button')).map(n=>n.dataset.outlineKey)).size===document.querySelectorAll('.markdown-outline button').length`) && await evaluate(editorSource) === beforeJump);
   await screenshot('09-t5-outline');
   await evaluate(`${editorView}.focus()`); await key('z', 'KeyZ', 2); check('T5 TOC jump preserves undo history', await evaluate(editorSource) === source);
-  await click('文档目录'); await previewReady();
+  await click('收起文档目录'); await previewReady();
   await click('编辑外观');
   const select = async (label, value) => evaluate(`(() => { const n=document.querySelector('select[aria-label=${JSON.stringify(label)}]'); n.value=${JSON.stringify(value)}; n.dispatchEvent(new Event('change',{bubbles:true})); })()`);
   const range = async (label, value) => evaluate(`(() => { const n=document.querySelector('input[aria-label=${JSON.stringify(label)}]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(n,${JSON.stringify(String(value))}); n.dispatchEvent(new Event('input',{bubbles:true})); })()`);
@@ -107,7 +107,7 @@ export async function performanceChecks({ evaluate, call, check, input, key, unt
       const started = performance.now(); await input('.markdown-find textarea[aria-label="查找文本"]', query);
       searchMs.push(performance.now() - started);
     }
-    await evaluate(`Array.from(document.querySelectorAll('.markdown-find button')).find(n=>n.textContent==='关闭查找').click()`);
+    await evaluate(`document.querySelector('.markdown-find [main-field]').focus()`); await key('Escape', 'Escape');
     const actual = await evaluate(editorSource);
     check(`T5 ${target} remains editable, searchable and saves full source`, actual === source + '测'.repeat(5), { expectedUnits: (source + '测'.repeat(5)).length, actualUnits: actual.length });
     await saved();

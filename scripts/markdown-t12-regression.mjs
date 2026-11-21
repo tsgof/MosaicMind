@@ -77,7 +77,7 @@ const editorView = 'document.querySelector(".cm-content").cmTile.root.view';
 const nativeSize = (width, height) => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/resize-smoke-window.ps1', '-Width', String(width), '-Height', String(height)], { encoding: 'utf8' }).replace(/^\uFEFF/, ''));
 const screenshot = async name => { const shot = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(output, name + '.png'), Buffer.from(shot.data, 'base64')); };
 const saved = () => until('document.querySelector(".statusbar")?.textContent.includes("已保存在本机")');
-const displayMode = name => evaluate(`(()=>{const root=document.querySelector('.markdown-display-modes'), select=root.querySelector('select'); if(select.getClientRects().length){select.value=[...select.options].find(node=>node.textContent===${JSON.stringify(name)}).value;select.dispatchEvent(new Event('change',{bubbles:true}));}else [...root.querySelectorAll('button')].find(node=>node.textContent===${JSON.stringify(name)}).click();})()`);
+const displayMode = name => evaluate(`([...document.querySelectorAll('.markdown-display-modes button')].find(node=>node.getAttribute('aria-label')===${JSON.stringify(name)})).click()`);
 const previewReady = () => until('document.querySelector(".markdown-preview")?.getAttribute("aria-busy")==="false" && !!document.querySelector(".markdown-preview-body")');
 const previewChecks = async () => {await verifyPreview({ get previewReady(){return previewReady;}, get check(){return check;}, get evaluate(){return evaluate;}, get until(){return until;}, get networkRequests(){return networkRequests;} });};
 const openTitle = async title => {

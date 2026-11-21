@@ -4,6 +4,8 @@
 
 ## 标题背景覆盖修复（2026-11-12）
 
+下述为历史证据。2026-11-17 起命名入口与正文背景分离，不再有独立标题背景带；原脚本入口保留，检查当前命名入口与正文背景分离、换图实际像素及原会话不变，见[本轮续做](markdown-table-chart.md#标题背景验收更新)。
+
 截图中的文档标题位于原 `.markdown-panes` 背景绘制区域外，因而仍显示主题底色。现在标题、目录和正文共用 `.markdown-document` 图片层；铺放、位置及饱和度/亮度以整个文档区域计算，正文局部模糊沿同一坐标系绘制，避免标题与正文分别缩放图片。标题同时继承已选字色/背景色调及阅读底板、柔光；原文、实例、选区、撤销链和既有 UI/MCP 外观协议保持不变，无新增接口或依赖。
 
 验证：typecheck、lint、生产构建及两个生产 Worker 通过，前端 **1104/1104**；完整独立 Edge **234项/错误0**。独立 appId Release 构建通过，桌面原外观 **26项**（含真实 Windows 选图）、标题专项 **18项**、阅读增强 **44项**，均错误0。标题专项覆盖两次换图的实际标题像素、四显示模式、移除及原文/标题/选区/实例保留；浏览器还覆盖标准与兼容输入。聚焦入口 `node scripts/check-cherry-workbench.mjs --title-backdrop-only`；桌面 `node scripts/check-appearance-desktop.mjs <独立身份清单> title`。
@@ -23,6 +25,10 @@
 验证：前端 `npm test` **1086/1086**，Rust lib **107/107**，typecheck/lint/生产构建通过；Edge 合成浏览器 **52项、错误0**，覆盖标准/兼容输入下无选区改色、阅读更新、默认重置及原文/实例保留。独立 appId Release 的 `scripts/check-appearance-desktop.mjs` **26项、错误0**，包含真实系统选图、四模式文字实际计算颜色、更换图片、毛玻璃可见像素变化与 SQLite；重启 **2项、错误0**，确认阅读字色与图片保留。系统选图由 `scripts/appearance-native-picker.ps1` 操作已核验的合成应用对话框，未使用文件选择夹具替代该次选图。
 
 原始证据均在 `docs/audit/`：`appearance-fix-20261111-112540/` 保存旧版失败、预览继承修复前失败、最终 `after-v3-desktop-results.json`、截图及 `restart-desktop-results.json`；全量日志 `appearance-fix-all-tests-final.log`、`appearance-fix-rust-v2.log`；浏览器 `cherry-workbench-1794368917842/`。原生 UIA 初次把 Windows 11 的 Pane 控件当作 Edit 而失败，改为操作已核验对话框内的原生文件名 Edit，不降低业务断言。浏览器窄屏断言补等两帧布局，保留边界断言。测试进程窗口关闭请求未使进程退出，核验身份及提交设置后强制结束合成进程；重启结果不作为正常关闭通过证据。未测真实 IME、安装/升级/卸载，不解除原正式验收阻断。
+
+### 文字背景回归入口
+
+运行 `node scripts/check-cherry-workbench.mjs` 和 `node scripts/check-appearance-desktop.mjs <manifest>`（独立 appId／合成库）。覆盖无选区、兼容输入和阅读模式的实色正文；桌面必须使用真实系统选图并验证渲染颜色、背景像素变化，不只检查设置值。
 
 <a id="markdown-text-halo"></a>
 

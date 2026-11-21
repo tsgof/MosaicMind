@@ -1,3 +1,4 @@
+import { cherryWorkbenchSource as fixture, searchFixture, tableSizeFixture, cherryWorkbenchHtml } from './cherry-workbench-source.mjs';
 import { checkMarkdownWritingPrototype, writingFixture } from './check-markdown-writing-prototype.mjs';
 import { configureCherryNegativeControls } from './cherry-negative-controls.mjs';
 import { checkMarkdownMermaidViewer, mermaidFixture } from './check-markdown-mermaid-viewer.mjs';
@@ -29,52 +30,14 @@ fs.mkdirSync(out, { recursive: true });
 const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES;
 const require = createRequire(runtime ? path.resolve(runtime, '__cherry_browser__.cjs') : import.meta.url);
 const { chromium } = require('playwright');
-const fixture = `格式目标
-
-# 格式与双栏验收
-
-!!red 红色!! !24 大字! x^2^ H^^2^^O ==高亮== /下划线/
-
-| 左对齐 | 居中 | 右对齐 |
-| :--- | :---: | ---: |
-| **加粗** | 内容 | 42 |
-
-:::center
-
-**居中段落**
-
-:::
-
-:::warning
-
-提示面板内的 **文字**。
-
-:::
-
-- [x] 已完成
-- [ ] 待处理
-
-公式 $E = mc^2$
-
-${'`'.repeat(3)}mermaid
-flowchart LR
-  A[开始] --> B[结束]
-${'`'.repeat(3)}
-
-末尾原文  
-
-未知扩展 :unknown[原文]
-
-:::unknown
-保留未识别的 **原文**
-:::
-`;
+const tableSize = process.argv.includes('--table-size-only');
+const searchOnly = process.argv.includes('--source-search-only');
 const mermaidOnly = process.argv.includes('--mermaid-only');
 const serveWriting = process.argv.includes('--serve-writing-prototype');
 const writing = serveWriting || process.argv.includes('--writing-prototype');
-const entry = cherryWorkbenchEntry(writing ? writingFixture : mermaidOnly ? mermaidFixture(fixture) : fixture, { title: true, writing });
+const entry = cherryWorkbenchEntry(tableSize ? tableSizeFixture : writing ? writingFixture : mermaidOnly ? mermaidFixture(fixture) : searchOnly ? searchFixture : fixture, { title: true, writing: writing || tableSize, switchDocuments: process.argv.includes('--paint-switch-only') });
 fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
-fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Isolated Cherry editor acceptance</title><div id="root"></div><script type="module" src="./editor.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}.synthetic-resource-control>button{display:none}</style></html>');
+fs.writeFileSync(path.join(out, 'index.html'), cherryWorkbenchHtml);
 const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
 const address = 'http://127.0.0.1:19880/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/');
@@ -105,15 +68,31 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('dialog', dialog => { errors.push('Unexpected dialog: ' + dialog.message()); void dialog.dismiss(); });
   await configureCherryNegativeControls(page, { mermaidOnly });
+  const paintSwitch = process.argv.includes('--paint-switch-only') ? await import('./check-markdown-paint-switch.mjs') : null;
+  await paintSwitch?.configurePaintSwitchNegativeControl(page);
+  const viewportProbe = process.argv.some(arg => ['--mode-viewport-only', '--fractional-live-width'].includes(arg))
+    ? await (await import('./check-markdown-mode-viewport.mjs')).prepareViewportProbe(page) : null;
   await page.setViewportSize({ width: 1280, height: 850 });
-  await page.goto(address);
+  await page.goto(tableSize ? address + '?layout=writing' : address);
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
-  await page.locator('.markdown-preview-body sup').waitFor();
+  await page.locator(searchOnly || tableSize ? '.markdown-preview-body h1' : '.markdown-preview-body sup').waitFor();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
   let templates = [];
-  if (writing) {
+  if (tableSize) {
+    await (await import('./check-markdown-table-size.mjs')).checkTableSize(page, check, screenshot);
+  } else if (writing) {
     await checkMarkdownWritingPrototype(page, check, screenshot);
+  } else if (paintSwitch) {
+    await paintSwitch.checkPaintSwitch(page, check, screenshot);
+  } else if (viewportProbe) {
+    await viewportProbe(check, screenshot);
+  } else if (process.argv.includes('--live-exit-only')) {
+    const { checkLiveExitFrames } = await import('./check-markdown-live-exit.mjs');
+    await checkLiveExitFrames(page, check, screenshot);
+  } else if (process.argv.includes('--live-return-only')) {
+    const { checkLiveReturn } = await import('./check-markdown-live-return.mjs');
+    await checkLiveReturn(page, check, screenshot);
   } else if (process.argv.includes('--blur-scroll-only')) {
     await checkLocalBlurScroll(page, check, screenshot, (name, bytes, ext) => fs.writeFileSync(path.join(out, name + '.' + ext), bytes));
   } else if (process.argv.includes('--range-pointer-only')) {
@@ -131,6 +110,8 @@ try {
     await checkMarkdownOutline(page, check, screenshot);
   } else if (process.argv.includes('--toc-only')) {
     await checkMarkdownToc(page, check, screenshot);
+  } else if (searchOnly) {
+    await (await import('./check-markdown-source-search.mjs')).checkSourceSearch(page, check, screenshot);
   } else if (process.argv.includes('--rich-paste-only')) {
     await checkRichPaste(page, check, screenshot);
   } else if (process.argv.includes('--heading-numbers-only')) {
@@ -139,6 +120,8 @@ try {
     await (await import('./check-markdown-table-paste.mjs')).checkMarkdownTablePaste(page, check, screenshot);
   } else if (process.argv.includes('--table-sort-only')) {
     await (await import('./check-markdown-table-sort.mjs')).checkMarkdownTableSort(page, check, screenshot);
+  } else if (process.argv.includes('--list-text-only')) {
+    await (await import('./check-markdown-list-text.mjs')).checkListText(page, check, screenshot);
   } else if (process.argv.includes('--tasks-only')) {
     await (await import('./check-markdown-tasks.mjs')).checkMarkdownTasks(page, check, screenshot);
   } else if (process.argv.includes('--selection-only')) {

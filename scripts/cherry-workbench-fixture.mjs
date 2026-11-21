@@ -1,8 +1,11 @@
-export function cherryWorkbenchEntry(fixture, { app = false, title = false, writing = false } = {}) {
+export function cherryWorkbenchEntry(fixture, { app = false, title = false, writing = false, switchDocuments = false } = {}) {
 const context = writing ? ' context={<div className="document-context"><span title={store.getState().draft.title}>{store.getState().draft.title}</span></div>} writingPrototype={prototype}' : title ? ' context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}' : '';
-const editor = app ? '<App store={store}/>' : `<CherryMarkdownHost store={store} settings={settings} disabled={disabled}${context}/>`;
+const editor = app ? '<App store={store}/>' : `<${switchDocuments ? 'SessionEditor' : 'CherryMarkdownHost'} store={store} settings={settings} disabled={disabled}${context}/>`;
 const entry = `import React from 'react';
 import {createRoot} from 'react-dom/client';
+${switchDocuments ? `import {flushSync} from 'react-dom';
+import {useStore} from 'zustand';
+function SessionEditor(props){const sessionId=useStore(props.store,state=>state.session?.sessionId);return <CherryMarkdownHost key={sessionId} {...props}/>;}` : ''}
 import {EditorView} from '@codemirror/view';
 import {EditorSelection} from '@codemirror/state';
 ${app ? "import {App} from '/src/App';" : "import {CherryMarkdownHost} from '/src/editor/cherry/CherryMarkdownHost';"}
@@ -39,6 +42,8 @@ const resources={backend:{commitResource:async request=>{
 }};` : 'const resources=undefined;'}
 const store=createWorkspaceStore(repo,60000,undefined,resources,undefined,{port:new MemoryDrafts()});
 await store.getState().openNote(id);
+${switchDocuments ? `const other=crypto.randomUUID(), otherSource='# Next document\\n\\nThis is a different source.';
+repo.records.set(other,{...repo.records.get(id),id:other,title:'Next document',content:markdownContent(otherSource),plainText:otherSource});` : ''}
 const settings=createMarkdownSettings(async()=>({get:async()=>null,set:async()=>undefined}));
 await settings.getState().load(); await settings.getState().change({inputMode:'standard'});
 const grant={clientId:'synthetic-table-editor',projectId:null,objects:'all',actions:['read','draft_read','edit','save']};
@@ -46,6 +51,7 @@ const mcp=createMcpSession(createApplicationService(repo,store,()=>grant), {navi
 await mcp.handle({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'synthetic-reader',version:'1'}}});
 await mcp.handle({jsonrpc:'2.0',method:'notifications/initialized'});
 window.editorAcceptance={store,settings,mcp,navigation:input=>navigationHandler(store).run(input,()=>trustedNavigationGrant(store)),view:()=>EditorView.findFromDOM(document.querySelector('.cm-editor'))};
+${switchDocuments ? `Object.assign(window.editorAcceptance,{openOther:()=>store.getState().openNote(other),otherSource,flushSync});` : ''}
 const root=createRoot(document.getElementById('root'));
 ${writing ? 'const commands=createEditorCommandRegistry();' : ''}
 window.editorAcceptance.renderEditor=(disabled=false,prototype=false)=>root.render(${writing ? `<EditorCommandRegistry.Provider value={commands}><div className="synthetic-resource-control"><DocumentResourceControl store={store}/><CommandPaletteControl registry={commands} store={store} visibleObject="document" showDocument={()=>{}} prepareDocument={async()=>true} openExport={()=>{}}/></div>${editor}</EditorCommandRegistry.Provider>` : editor});

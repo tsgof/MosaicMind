@@ -1,27 +1,93 @@
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { syntheticArticle } from './ui-workbench-fixture.mjs';
 
+export async function checkNarrowModeSelector(page, check, shot) {
+  const group = page.getByRole('group', { name: 'Markdown 显示方式' });
+  const source = group.getByRole('button', { name: '源码', exact: true });
+  const split = group.getByRole('button', { name: '分栏', exact: true });
+  check('all four SVG buttons stay to the right of the statistics in a narrow window', await group.evaluate(node => {
+    const rect = node.getBoundingClientRect(), stats = node.previousElementSibling?.getBoundingClientRect();
+    const buttons = Array.from(node.querySelectorAll('button'));
+    return stats && node.parentElement?.classList.contains('markdown-editor-footer') && buttons.length === 4 &&
+      rect.left >= stats.right && rect.right <= innerWidth && buttons.every(button => {
+        const box = button.getBoundingClientRect();
+        return box.width >= 30 && box.height >= 30 && box.left >= 0 && box.bottom <= innerHeight && button.querySelector('svg');
+      });
+  }));
+  await shot('focus-writing-narrow');
+  await source.press('Tab');
+  check('Tab reaches the split icon and reveals its Chinese hint', await split.evaluate(node => node === document.activeElement &&
+    getComputedStyle(node.nextElementSibling).display !== 'none'));
+  await page.keyboard.press('Space');
+  await page.locator('.markdown-panes[data-mode="split"]').waitFor();
+  check('activating a mode retains focus and marks only the selected button',
+    await split.evaluate(node => node === document.activeElement && node.getAttribute('aria-pressed') === 'true') &&
+    await group.locator('[aria-pressed="true"]').count() === 1);
+  await shot('focus-writing-narrow-split');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await page.locator('.markdown-panes[data-mode="source"]').waitFor();
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  try {
+    const appearance = await source.evaluate(node => {
+      const style = getComputedStyle(node), glyph = getComputedStyle(node.querySelector('.mode-glyph-accent'));
+      const inactive = getComputedStyle(node.parentElement.nextElementSibling.querySelector('button'));
+      return { focused: node.matches(':focus-visible'), outline: style.outlineWidth, outlineStyle: style.outlineStyle,
+        selected: node.getAttribute('aria-pressed'), border: style.borderColor, inactiveBorder: inactive.borderColor, glyph: glyph.transform };
+    });
+    check(`forced colors distinguishes the active icon with visible static focus: ${JSON.stringify(appearance)}`,
+      appearance.focused && parseFloat(appearance.outline) >= 2 && appearance.outlineStyle !== 'none' &&
+      appearance.selected === 'true' && appearance.border !== appearance.inactiveBorder && appearance.glyph === 'none');
+    await shot('focus-writing-narrow-mode-forced-colors');
+  } finally { await page.emulateMedia({ forcedColors: null, reducedMotion: null }); }
+}
+
 export async function checkWritingAndCommands(page, check, shot) {
   const button = name => page.getByRole('button', { name, exact: true });
   const body = page.getByRole('textbox', { name: '笔记正文', exact: true });
   await selectMarkdownDisplay(page, '源码');
+  const header = page.getByRole('toolbar', { name: '源码编辑' });
+  const title = page.getByRole('tablist', { name: '已打开文档' }).getByRole('tab', { selected: true });
+  const appearanceActions = ['编辑外观', '文字颜色', '快捷键帮助'];
+  check('the document header has no duplicate file or directory trigger',
+    !await button('文档操作菜单').count() && !await header.getByRole('button', { name: /目录/ }).count());
+  check('document name is in a separate strip above the writing toolbar', !await header.locator('[data-document-title]').count() &&
+    (await title.boundingBox()).y < (await header.boundingBox()).y);
+  await button('文件').press('Enter');
+  check('file menu still exposes creating a document and opening its details',
+    await page.getByRole('menuitem', { name: '新建文档' }).isVisible() && await page.getByRole('menuitem', { name: '文档详情…' }).isVisible());
+  await page.keyboard.press('Escape');
+  check('closing the file menu returns keyboard focus to File', await button('文件').evaluate(node => node === document.activeElement));
+  await shot('document-header-after');
+  await page.setViewportSize({ width: 560, height: 780 });
+  await button('编辑外观').focus();
+  for (const name of appearanceActions.slice(1)) {
+    await page.keyboard.press('Tab');
+    check(`narrow header Tab reaches ${name}`, await button(name).evaluate(node => node.matches(':focus-visible') && node.getBoundingClientRect().right <= innerWidth));
+  }
+  await shot('document-header-narrow-after');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await body.focus();
   const inspector = page.locator('#object-inspector'), sidebar = page.locator('#workspace-navigation');
-  if (!await inspector.isVisible()) await button('显示检视器').click();
+  check('document view has no inspector before entering focus writing', await inspector.count() === 0);
   if (!await sidebar.isVisible()) await button('显示导航').click();
   await body.press('End');
   await page.keyboard.insertText('撤销标记');
   await page.keyboard.press('Shift+ArrowLeft');
+  const scroller = page.locator('.cm-scroller');
+  await scroller.hover();
+  await page.mouse.wheel(0, 400);
+  await page.waitForFunction(() => window.editorAcceptance.view().scrollDOM.scrollTop >= 390);
   const before = await page.evaluate(() => {
     const view = window.initialView = window.editorAcceptance.view();
-    view.scrollDOM.scrollTop = 400;
     return { selection: view.state.selection.toJSON(), top: view.scrollDOM.scrollTop, session: window.editorAcceptance.store.getState().session.sessionId };
   });
   await button('专注写作').click();
-  check('focus writing hides both side panels and exposes exit', !await sidebar.isVisible() && !await inspector.isVisible() && await button('退出专注写作').isVisible());
+  check('focus writing hides navigation and exposes exit', !await sidebar.isVisible() && !await inspector.isVisible() && await button('退出专注写作').isVisible());
   await shot('focus-writing');
+  check('focus writing keeps the reading position while both sides are hidden', await scroller.evaluate((node, top) => Math.abs(node.scrollTop - top) < 3, before.top));
   await button('退出专注写作').click();
-  check('focus writing restores sidebar and inspector', await sidebar.isVisible() && await inspector.isVisible());
+  check('focus writing restores navigation without a document inspector', await sidebar.isVisible() && await inspector.count() === 0);
   check('editor identity, session, selection and scroll survive round trip', await page.evaluate(before => {
     const { store, view } = window.editorAcceptance, cm = view();
     return cm === window.initialView && JSON.stringify(cm.state.selection.toJSON()) === JSON.stringify(before.selection) &&
@@ -37,9 +103,19 @@ export async function checkWritingAndCommands(page, check, shot) {
   await page.setViewportSize({ width: 560, height: 780 });
   await button('专注写作').click();
   check('narrow focus writing keeps exit within viewport', await button('退出专注写作').evaluate(node => node.getBoundingClientRect().right <= innerWidth));
-  await shot('focus-writing-narrow');
-  await button('退出专注写作').click();
+  await checkNarrowModeSelector(page, check, shot);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await button('切换深色主题').click();
+  await page.locator('html[data-theme="dark"]').waitFor();
+  await selectMarkdownDisplay(page, '分栏');
+  await page.setViewportSize({ width: 560, height: 780 });
+  await page.getByRole('group', { name: 'Markdown 显示方式' }).waitFor();
+  await shot('focus-writing-narrow-dark');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await button('切换浅色主题').click();
+  await page.locator('html[data-theme="light"]').waitFor();
+  await selectMarkdownDisplay(page, '源码');
+  await button('退出专注写作').click();
   const mark = name => button('定位标题：' + name);
   const card = page.getByRole('dialog', { name: '段落摘要' });
   await mark('编辑器 › 测试').hover();

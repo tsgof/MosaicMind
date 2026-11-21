@@ -5,6 +5,7 @@ export const syntheticArticle = '# 编辑器\n\n## 测试\n\n### 键盘\n\n' +
 
 export function fullWorkbenchEntry() {
   return cherryWorkbenchEntry(syntheticArticle, { app: true })
+    .replace('window.editorAcceptance={store,', 'window.editorAcceptance={store,repo,')
     .replace('{createMarkdownSettings}', '{createMarkdownSettings, markdownSettings}')
     .replace('async save(id,draft,revision){', "async save(id,draft,revision){if(window.failNoteSave)throw Error('synthetic note failure');")
     .replace("createdAt:'',updatedAt:''", "createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()")

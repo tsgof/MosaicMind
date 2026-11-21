@@ -36,7 +36,10 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
     return result;
   });
   await upload('split', Buffer.from(fixtures.split, 'base64'));
-  await button('阅读预览').click(); await page.locator('.markdown-preview-body h1').waitFor(); await settle();
+  await button('阅读预览').click(); await page.locator('.markdown-preview-body h1').waitFor();
+  // The textarea fill leaves the viewport near the end; test the visible first
+  // heading and paragraph, not their DOM rectangles far above the viewport.
+  await page.locator('.markdown-preview-pane').evaluate(node => { node.scrollTop = 0; }); await settle();
   if (negative) await page.addStyleTag({ content: '.markdown-adaptive-glass > span{background:transparent!important;backdrop-filter:none!important}' });
   const initial = await materialCapture(page, out, 'split-material');
   const initialMetrics = await glassPixels(page, initial, null, await actualForeground()); metrics.push({ name: 'split', ...initialMetrics });

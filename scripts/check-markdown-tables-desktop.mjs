@@ -1,3 +1,7 @@
+import { checkNativeInlineScenario } from './check-native-inline-scenario.mjs';
+import { checkNativeTableSize } from './check-markdown-table-size-desktop.mjs';
+import { checkNativeSourceSearch } from './check-markdown-source-search-desktop.mjs';
+import { checkNativePasteSwitch } from './check-markdown-paste-switch-desktop.mjs';
 import { checkNativeTableChart } from './check-markdown-table-chart-desktop.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
@@ -36,13 +40,35 @@ try {
   fs.writeFileSync(path.join(m.out, 'bundle-identity.json'), JSON.stringify({ scripts, html, matches: true }, null, 2));
   const connectionDialog = page.getByRole('dialog', { name: 'AI 与外部连接' });
   if (await connectionDialog.count()) await connectionDialog.press('Escape');
-  if (process.argv[3] === 'restart') {
+  const phase = process.argv[3];
+  if (await checkNativeInlineScenario(page, { phase, out: m.out, check, shot, checks, errors })) {
+    // The inline scenario recorded the result after the common identity checks.
+  } else if (phase === 'table-size' || (phase === 'restart' && fs.existsSync(path.join(m.out, 'manifest-table-size.json')))) {
+    await checkNativeTableSize(page, { restart: phase === 'restart', out: m.out, check, shot });
+    check('T04 WebView2 console contains no errors', errors.length === 0);
+    fs.writeFileSync(path.join(m.out, `table-size-${phase}-results.json`), JSON.stringify({ checks, errors }, null, 2));
+    console.log(`${checks.length} native T04 checks passed: ${m.out}`);
+  } else if (phase === 'source-search' || (phase === 'restart' && fs.existsSync(path.join(m.out, 'manifest-source-search.json')))) {
+    await checkNativeSourceSearch(page, { restart: phase === 'restart', out: m.out, check, shot });
+    check('W02 WebView2 console contains no errors', errors.length === 0);
+    fs.writeFileSync(path.join(m.out, `source-search-${phase}-results.json`), JSON.stringify({ checks, errors }, null, 2));
+    console.log(`${checks.length} native W02 checks passed: ${m.out}`);
+  } else if (phase === 'paste-switch' || (phase === 'restart' && fs.existsSync(path.join(m.out, 'manifest-paste-switch.json')))) {
+    await checkNativePasteSwitch(page, { restart: phase === 'restart', out: m.out, check, shot });
+    check('W01 WebView2 console contains no errors', errors.length === 0);
+    fs.writeFileSync(path.join(m.out, `paste-switch-${phase}-results.json`), JSON.stringify({ checks, errors }, null, 2));
+    console.log(`${checks.length} native W01 checks passed: ${m.out}`);
+  } else if (phase === 'restart') {
     if (!await page.locator('.cm-editor').count()) await page.locator('.note-list-item').first().click();
     const expected = fs.readFileSync(path.join(m.out, 'tables-expected-source.md'), 'utf8');
     await page.locator('textarea.markdown-native-input').waitFor();
-    check('normal restart restores the exact saved table source', await page.locator('textarea.markdown-native-input').inputValue() === expected);
-    await page.locator('.markdown-preview-body td strong').filter({ hasText: '桌面' }).waitFor();
-    check('normal restart restores visible rendered table content', true);
+    const listRestart = fs.existsSync(path.join(m.out, 'manifest-list-text.json'));
+    check('normal restart restores the exact saved document source', await page.locator('textarea.markdown-native-input').inputValue() === expected);
+    const codeRestart = fs.existsSync(path.join(m.out, 'manifest-code-language.json'));
+    if (!listRestart && !codeRestart) {
+      await page.locator('.markdown-preview-body td strong').filter({ hasText: '桌面' }).waitFor();
+      check('normal restart restores visible rendered table content', true);
+    }
     if (expected.includes('```mermaid')) {
       await page.locator('.markdown-preview-body .markdown-mermaid img').waitFor();
       check('normal restart renders the exact saved chart snapshot', true);
@@ -55,6 +81,12 @@ try {
       await cell.waitFor();
       check('normal restart shows the saved pasted table', await cell.isVisible());
     }
+    if (listRestart) {
+      const checkbox = page.getByRole('checkbox', { name: '切换任务状态：原生命令' });
+      await checkbox.waitFor();
+      check('T05 normal restart restores the rewritten item and checked marker', await checkbox.isChecked());
+    }
+    if (codeRestart) await (await import('./check-markdown-code-language-desktop.mjs')).checkNativeCodeLanguageRestart(page, check);
     if (expected.includes('A01 | -3')) {
       await page.getByRole('cell', { name: 'A01', exact: true }).waitFor();
       check('normal restart shows the saved sorted table', await page.locator('.markdown-preview-body table').last().locator('tbody tr').first().getByRole('cell', { name: 'A01', exact: true }).isVisible());
@@ -149,7 +181,7 @@ try {
   await button('撤销编辑').click(); check('real SDK edit has exactly one native undo', await body.inputValue() === applied);
   const stale = await call('markdown_table_v1', { ...args, operationId: crypto.randomUUID() });
   check('real SDK stale version cannot write', stale.state === 'conflict');
-  await button('可视表格').click(); await cell(1, 1).fill('窗口关闭前保留');
+  await button('编辑表格').first().click(); await cell(1, 1).fill('窗口关闭前保留');
   await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' }));
   await page.getByRole('alert').filter({ hasText: '表格有待应用修改' }).waitFor();
   check('native window close preserves pending cells and keeps the window open', await cell(1, 1).inputValue() === '窗口关闭前保留');
@@ -167,6 +199,14 @@ try {
   if (process.argv[3] === 'sort') {
     const { checkNativeMarkdownTableSort } = await import('./check-markdown-table-sort-desktop.mjs');
     await checkNativeMarkdownTableSort(page, { call, tools, noteId, body, button, check, shot });
+  }
+  if (phase === 'code-language') {
+    const { checkNativeCodeLanguage } = await import('./check-markdown-code-language-desktop.mjs');
+    await checkNativeCodeLanguage(page, { call, noteId, body, button, check, shot });
+  }
+  if (process.argv[3] === 'list-text') {
+    const { checkNativeListText } = await import('./check-markdown-list-text-desktop.mjs');
+    await checkNativeListText(page, { call, noteId, body, button, check, shot });
   }
   if (process.argv[3] === 'tasks') {
     const { checkNativeMarkdownTasks } = await import('./check-markdown-tasks-desktop.mjs');

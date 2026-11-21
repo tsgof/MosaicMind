@@ -69,8 +69,11 @@ export async function checkNavigationRail(page, check, shot) {
   await button('收起文档目录').click();
   await button('查看书签').click(); await page.keyboard.press('Escape');
   check('Escape exits the bookmark page', await rail.getByRole('navigation', { name: '当前文档书签' }).count() === 0 && await rail.getAttribute('data-expanded') === 'false');
-  await button('查看书签').click(); await button('文档目录').click(); await button('文档目录').click();
-  check('toolbar directory switching does not restore a stale bookmark page', await rail.getByRole('navigation', { name: '当前文档书签' }).count() === 0 && await rail.getAttribute('data-expanded') === 'false');
+  await button('展开文档目录').press('Enter');
+  check('keyboard open moves focus into the directory', await button('收起文档目录').evaluate(node => node === document.activeElement));
+  await page.keyboard.press('Enter');
+  check('closing the directory restores focus to its entry', await button('展开文档目录').evaluate(node => node === document.activeElement));
+  check('directory switching does not restore a stale bookmark page', await rail.getByRole('navigation', { name: '当前文档书签' }).count() === 0 && await rail.getAttribute('data-expanded') === 'false');
   await page.setViewportSize({ width: 560, height: 600 });
   await button('展开快速导航').click();
   check('narrow window exposes tools and scrollable marks in the drawer', await list.isVisible() && await button('查看书签').isVisible());

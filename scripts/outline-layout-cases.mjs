@@ -11,7 +11,8 @@ export async function outlineLayoutCases(page, check, out) {
     await page.locator('html').evaluate((n, theme) => n.dataset.theme = theme, theme);
     await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('编辑外观').click();
     if (await button(mode).getAttribute('aria-pressed') !== 'true') await button(mode).click();
-    await button('文档目录').click();
+    if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
+    await button('展开文档目录').click();
     const heading = await rail.locator('.markdown-outline-header').boundingBox();
     const document = await page.locator('.markdown-document').boundingBox();
     const label = `${width}/${theme}/${input}/${mode}`;

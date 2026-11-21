@@ -54,7 +54,7 @@ export async function workbenchProbe(c) {
   if ((await sql('SELECT * FROM document_copy_intents')).length) throw Error('Copy intent not resolved');
   await press('返回编辑'); await noDialog(); await saved(); record('native lost-copy receipt retries exact ID/body and preserves newer source draft');
 
-  await command('文档信息…'); await screenshot('information'); await press('关闭', 'dialog[open]'); await noDialog();
+  await command('文档详情…'); await screenshot('information'); await press('关闭', 'dialog[open]'); await noDialog();
   const node = await evaluate(`(()=>{window.__workbenchView=${editor};return true})()`); if (!node) throw Error('Editor unavailable');
   await key('o', 'KeyO', 79, 2); await until(`!!document.querySelector('.picker-results button')`); await screenshot('picker');
   await press('取消', 'dialog[open]'); await noDialog();
@@ -72,11 +72,10 @@ export async function workbenchProbe(c) {
       if (bounds.scroll > width || bounds.file.left < 0 || bounds.file.right > width) throw Error('Workbench horizontal overflow: ' + JSON.stringify(bounds));
     }
     await command('打开文档…'); await screenshot(`${width}x${height}-dialog`); await press('取消', 'dialog[open]');
-    await evaluate(`document.querySelector('[data-file-trigger]').click()`); await screenshot(`${width}x${height}-menu`); await key('Escape', 'Escape', 27);
-    await evaluate(`document.querySelector('[aria-label="文档操作菜单"]').click()`);
+    await evaluate(`document.querySelector('[data-file-trigger]').click()`);
     const menuFits = await evaluate(`(()=>{const r=document.querySelector('.command-menu').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()`);
-    if (!menuFits) throw Error('Title menu exceeds viewport');
-    await screenshot(`${width}x${height}-title-menu`); await key('Escape', 'Escape', 27);
+    if (!menuFits) throw Error('File menu exceeds viewport');
+    await screenshot(`${width}x${height}-menu`); await key('Escape', 'Escape', 27);
   }
   record('dark/light layouts at three CSS viewport sizes have no document overflow');
   await call('Emulation.clearDeviceMetricsOverride');

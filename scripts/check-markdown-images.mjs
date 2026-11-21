@@ -106,6 +106,7 @@ export async function checkMarkdownImages(page, check, screenshot) {
     check('image controls remain inside the viewport at ' + w, await page.locator('.markdown-image-editor').evaluate(n => n.scrollWidth <= n.clientWidth));
     await screenshot('images-light-' + w);
   }
+  await checkCropPreview(page, check, screenshot, source);
   await button('恢复原尺寸与行内').click(); await button('应用图片调整').click();
   check('reset restores exact original image syntax', await source() === fixture.source);
   await button('删除此处引用').click(); await button('应用图片调整').click();
@@ -139,4 +140,31 @@ export async function configureImageNegativeControls(page) {
       await route.fulfill({ response, body: original.replace(marker, marker + ' return {};') });
     });
   }
+}
+
+async function checkCropPreview(page, check, screenshot, source) {
+  const button = name => page.getByRole('button', { name, exact: true });
+  const crop = button('裁剪图片');
+  const before = await source();
+  await crop.focus(); await crop.press('Enter');
+  const cancel = button('取消裁剪');
+  const width = page.getByRole('spinbutton', { name: '裁剪宽度' });
+  await width.waitFor();
+  check('crop enters through the keyboard and places focus inside the preview', await cancel.evaluate(n => document.activeElement === n));
+  await width.fill('500.5');
+  check('fractional crop dimensions are rejected', await button('准备裁剪副本').isDisabled());
+  await width.fill('320');
+  await page.getByRole('spinbutton', { name: '左偏移' }).fill('128');
+  check('crop overlay is visible in the selected range at 560 px', await page.locator('.image-crop-region').evaluate(n => {
+    const a = n.getBoundingClientRect(), b = n.parentElement.getBoundingClientRect();
+    return Math.abs((a.left - b.left) / b.width - 0.2) < 0.01 && Math.abs(a.width / b.width - 0.5) < 0.01 &&
+      getComputedStyle(n).boxShadow !== 'none' && n.closest('.markdown-image-editor').scrollWidth <= n.closest('.markdown-image-editor').clientWidth;
+  }));
+  await screenshot('image-crop-light-560');
+  await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
+  await screenshot('image-crop-dark-560');
+  await page.evaluate(() => document.documentElement.dataset.theme = 'light');
+  await width.press('Escape');
+  await crop.evaluate(async n => { await new Promise(resolve => requestAnimationFrame(resolve)); if (n !== document.activeElement) throw Error('Crop cancel must restore focus'); });
+  check('Escape closes crop preview, restores its entry focus and leaves source unchanged', await source() === before);
 }

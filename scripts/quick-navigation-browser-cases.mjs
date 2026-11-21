@@ -89,7 +89,7 @@ export async function checkQuickNavigation(page, check, shot) {
   check('single paragraph spacing reaches the 22px upper bound', await rail.locator('[data-quick-id]').first().evaluate(node => node.getBoundingClientRect().height === 22));
   await setSource('前言。\n\n不含标题的 **正文**。\n\n重复。\n\n重复。\n\n末尾书签 🧩。');
   check('paragraph navigation without headings', await rail.locator('[data-kind="heading"]').count() === 0 && await rail.locator('[data-quick-id]').count() === 5);
-  await button('文档目录').click(); await page.getByRole('navigation', { name: '当前文档目录' }).getByText('正文没有标题。').waitFor();
+  await button('展开文档目录').click(); await page.getByRole('navigation', { name: '当前文档目录' }).getByText('正文没有标题。').waitFor();
   check('merged directory truthfully handles a document without headings', true);
   await button('收起文档目录').click();
   const sparseThickness = await rail.locator('[data-quick-id]:not([aria-current]) i').first().evaluate(node => node.getBoundingClientRect().height);
@@ -155,10 +155,10 @@ export async function checkQuickNavigation(page, check, shot) {
   await shot('light');
   await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
   check('appearance setting hides quick navigation', !await rail.isVisible());
-  await button('编辑外观').click(); await button('文档目录').click();
+  await button('展开文档目录').press('Enter');
   check('directory remains accessible when compact navigation is disabled', await rail.getByRole('navigation', { name: '当前文档目录' }).isVisible());
   await button('收起文档目录').click();
-  check('closing directory respects the disabled compact-navigation setting', !await rail.isVisible());
+  check('closing directory respects the disabled compact-navigation setting', !await rail.isVisible() && await button('编辑外观').evaluate(node => node === document.activeElement));
   await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
   if (await button('展开文档目录').count()) await button('展开文档目录').click();
   check('outline is merged into the left navigation with no right directory', await button('收起文档目录').count() === 1 && await rail.locator('.markdown-outline').count() === 1 && await page.locator('.markdown-editor-layout > .markdown-outline').count() === 0);

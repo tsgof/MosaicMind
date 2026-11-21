@@ -5,7 +5,48 @@ import { disableReadingHighlight } from './check-markdown-object-actions.mjs';
 
 export async function configureCherryNegativeControls(page, { mermaidOnly }) {
   if (mermaidOnly) await configureMermaidNegativeControls(page);
+  if (process.argv.includes('--table-cell-baseline')) {
+    await page.route('**/src/editor/usePreviewInlineCell.tsx', async route => {
+      const response = await route.fetch(), source = await response.text();
+      const entry = 'begin: enabled ? begin : null';
+      assert.ok(source.includes(entry));
+      await route.fulfill({ response, body: source.replace(entry, 'begin: null') });
+    });
+  }
+  if (process.argv.includes('--table-cell-pending-negative')) {
+    await page.route('**/src/editor/usePreviewInlineCell.tsx', async route => {
+      const response = await route.fetch(), source = await response.text();
+      const guard = 'return holdDocumentEdit(session, pending, { mode: true });';
+      assert.ok(source.includes(guard));
+      await route.fulfill({ response, body: source.replace(guard, 'return;') });
+    });
+  }
+  if (process.argv.includes('--table-size-stale-negative')) {
+    await page.route('**/src/editor/cherry/writingTableSize.ts', async route => {
+      const response = await route.fetch(), source = await response.text();
+      const guard = '!current() || !canWrite()';
+      assert.ok(source.includes(guard));
+      await route.fulfill({ response, body: source.replace(guard, '!canWrite()') });
+    });
+  }
+  if (process.argv.includes('--source-search-stale-negative')) {
+    await page.route('**/src/editor/markdownRegexSession.ts', async route => {
+      const response = await route.fetch(), source = await response.text();
+      const reset = 'ranges = [];';
+      const body = source.replace(/ranges = \[\];\s*ready = null;\s*message = pattern/, 'ready = null; message = pattern');
+      assert.ok(body !== source && source.includes(reset) && source.includes('active.pattern === ready'));
+      await route.fulfill({ response, body: body.replace('&& active.pattern === ready', '') });
+    });
+  }
   if (process.argv.includes('--reading-highlight-negative-control')) await disableReadingHighlight(page);
+  if (process.argv.includes('--paste-switch-negative-control')) {
+    await page.route('**/src/editor/cherry/richPasteEvent.ts', async route => {
+      const response = await route.fetch(), original = await response.text();
+      const marker = ' || !view.state.selection.eq(paste.selection)';
+      assert.ok(original.includes(marker), 'Negative control must intercept the actual paste selection guard');
+      await route.fulfill({ response, body: original.replace(marker, '') });
+    });
+  }
   if (process.argv.includes('--rich-paste-negative-control')) {
     await page.route('**/src/editor/richPasteConversion.ts', async route => {
       const response = await route.fetch(), original = await response.text();

@@ -94,13 +94,13 @@ export async function editPhase(ctx) {
       ctx.check('T5 native minimum window size applied', actual.clientWidth === 760 * actual.dpi / 96 && actual.clientHeight === 560 * actual.dpi / 96, actual);
       await ctx.click('编辑外观');
       const settingsUsable = await ctx.evaluate(`document.querySelector('.markdown-settings').getBoundingClientRect().height>40 && document.documentElement.scrollWidth<=innerWidth`);
-      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('文档目录');
+      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('编辑外观'); await ctx.click('展开快速导航'); await ctx.click('展开文档目录');
       const outlineUsable = await ctx.evaluate(`document.querySelector('.markdown-outline').getBoundingClientRect().height>20`);
       await ctx.screenshot('12b-t5-outline-760x560'); await ctx.evaluate(`${ctx.editorView}.focus()`); await ctx.key('f', 'KeyF', 2);
       await ctx.screenshot('12-t5-controls-760x560');
       const minimumGeometry = await ctx.evaluate(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,find:!!document.querySelector('.markdown-find'),editorHeight:${ctx.editorView}.scrollDOM.clientHeight})`);
       ctx.check('T5 minimum viewport controls remain available without page overflow', settingsUsable && outlineUsable && minimumGeometry.scrollWidth<=minimumGeometry.width && minimumGeometry.find && minimumGeometry.editorHeight>=100, minimumGeometry);
-      await ctx.evaluate(`Array.from(document.querySelectorAll('.markdown-find button')).find(n=>n.textContent==='关闭查找').click()`);
+      await ctx.evaluate(`document.querySelector('.markdown-find [main-field]').focus()`); await ctx.evaluate(`document.querySelector('.markdown-find [main-field]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
     }
     ctx.check('minimum viewport has editable area without page overflow', await ctx.evaluate('document.documentElement.scrollWidth<=innerWidth && document.querySelector(".cm-content").getBoundingClientRect().width>100'));
     await ctx.screenshot('03-dark-760x560');

@@ -24,16 +24,28 @@ export async function checkMarkdownObjectActions(page, check, screenshot) {
     await a.settings.getState().change({ codeLineNumbers: true });
   }, original);
   await mode('分栏');
-  const pane = page.locator('.markdown-preview-pane'), modeSelect = page.getByRole('combobox', { name: 'Markdown 显示方式' });
+  const pane = page.locator('.markdown-preview-pane');
   const group = page.getByRole('group', { name: 'Markdown 显示方式' });
   check('wide mode group has exactly four choices', await group.getByRole('button').count() === 4);
   check('single primary find and help', await button('查找替换').count() === 1 && await button('快捷键帮助').count() === 1);
   const divider = page.getByRole('separator', { name: '调整分栏比例' });
+  const grip = () => divider.evaluate(node => {
+    const hint = getComputedStyle(node, '::after');
+    return { visible: hint.content !== 'none' && hint.borderBlockStartWidth !== '0px',
+      height: parseFloat(hint.height), outline: getComputedStyle(node).outlineStyle };
+  });
+  check('idle splitter does not draw a center line', !(await grip()).visible);
+  await pane.focus();
+  await page.keyboard.press('Shift+Tab');
+  check('splitter is keyboard reachable from preview', await divider.evaluate(node => node === document.activeElement));
   await divider.press('Home');
+  const focusedGrip = await grip();
+  check(`keyboard focus shows only a short splitter grip: ${JSON.stringify(focusedGrip)}`, focusedGrip.visible && focusedGrip.height > 0 && focusedGrip.height <= 40 && focusedGrip.outline === 'none');
   const ratio = () => page.evaluate(() => window.editorAcceptance.settings.getState().value.split);
   await page.waitForFunction(() => window.editorAcceptance.settings.getState().value.split === 30);
   await divider.press('ArrowRight');
   check('separator keyboard persists through existing settings', await ratio() === 31);
+  await screenshot('split-keyboard-grip');
   const split = await page.locator('.markdown-panes').boundingBox(), start = await divider.boundingBox();
   assert.ok(split && start);
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -43,8 +55,7 @@ export async function checkMarkdownObjectActions(page, check, screenshot) {
   await page.mouse.up();
   check('drag commits ratio on release', await ratio() === 58);
   await page.setViewportSize({ width: 560, height: 790 });
-  await modeSelect.waitFor();
-  check('narrow mode dropdown retains chosen split and both panes', await modeSelect.inputValue() === 'split' && await pane.isVisible() && await page.locator('.markdown-source').isVisible());
+  check('narrow mode buttons retain chosen split and both panes', await button('分栏').getAttribute('aria-pressed') === 'true' && await pane.isVisible() && await page.locator('.markdown-source').isVisible());
   await mode('即时编辑'); await mode('源码'); await mode('分栏');
   check('narrow view does not create page horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screenshot('narrow-split');

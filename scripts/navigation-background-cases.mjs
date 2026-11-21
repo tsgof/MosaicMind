@@ -86,7 +86,8 @@ export async function navigationBackgroundCases(page, check, out) {
   for (const width of [560, 2560]) {
     await page.setViewportSize({ width, height: 1000 });
     await pair(`${width}-collapsed`);
-    await button('文档目录').click(); await pair(`${width}-expanded`); await button('文档目录').click();
+    if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
+    await button('展开文档目录').click(); await pair(`${width}-expanded`); await button('收起文档目录').click();
     if (width < 850) await button('展开快速导航').click();
     await button('查看书签').click(); await pair(`${width}-bookmarks`); await button('收起书签').click();
   }

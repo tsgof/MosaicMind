@@ -13,7 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 const entry = path.join(out, 'index.html');
 fs.writeFileSync(entry, '<!doctype html><html lang="zh"><meta charset="utf-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script></html>');
 fs.writeFileSync(path.join(out, 'entry.tsx'), fullWorkbenchEntry());
-const server = await createServer({ cacheDir: path.join(out, 'vite-cache'), optimizeDeps: { include: ['@floating-ui/react'], entries: [entry] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+const server = await createServer({ cacheDir: path.join(out, 'vite-cache'), optimizeDeps: { include: ['@floating-ui/react', '@tiptap/react', '@tiptap/starter-kit'], entries: [entry] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
 let browser, page;
 const errors = [], checks = [];
@@ -29,8 +29,17 @@ try {
   await page.reload();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
-  if (!process.argv.includes('--presets-only')) await checkWritingAndCommands(page, check, shot);
-  if (!process.argv.includes('--writing-only')) await checkReadingPresets(page, check, shot);
+  if (process.argv.includes('--document-tabs')) {
+    if (process.argv.includes('--tabs-icon-negative-control')) await page.addStyleTag({ content: '.document-tab-icon { display: none !important }' });
+    const { checkDocumentTabs } = await import('./document-tab-cases.mjs');
+    await checkDocumentTabs(page, check, shot);
+  } else if (process.argv.includes('--viewport-only')) {
+    const { checkWorkspaceViewport } = await import('./check-workspace-viewport.mjs');
+    await checkWorkspaceViewport(page, check, shot);
+  } else {
+    if (!process.argv.includes('--presets-only')) await checkWritingAndCommands(page, check, shot);
+    if (!process.argv.includes('--writing-only')) await checkReadingPresets(page, check, shot);
+  }
   assert.deepEqual(errors, []);
   console.log(`${checks.length} browser checks passed; ${out}`);
 } catch (error) {

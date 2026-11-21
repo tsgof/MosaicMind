@@ -13,7 +13,8 @@ fs.mkdirSync(out, { recursive: true });
 const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules';
 const require = createRequire(runtime ? path.resolve(runtime, '__navigation__.cjs') : import.meta.url);
 const { chromium } = require('playwright');
-fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry('第一段。\r\n\r\n第二段。'));
+const liveJump = process.argv.includes('--live-jump-only') ? await import('./quick-navigation-live-jump.mjs') : null;
+fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry(liveJump ? liveJump.liveJumpFixture(fs.readFileSync('markdown-test-suite.md', 'utf8')) : '第一段。\r\n\r\n第二段。'));
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="zh"><meta charset="UTF-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
 const server = await createServer({ optimizeDeps: { include: ['@floating-ui/react'], entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
@@ -41,10 +42,11 @@ try {
   }, { capture: true, passive: true }));
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text() + " " + message.location().url); });
-  const negative = process.argv.includes('--locate-negative-control') ? ['useQuickNavigation.ts', 'const side =', 'return true; const side =']
-    : process.argv.includes('--validation-negative-control') ? ['../quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;']
-    : process.argv.includes('--bookmark-panel-negative-control') ? ['QuickNavigation.tsx', '!model.outlineOpen && !onlyBookmarks', '!model.outlineOpen'] : null;
-  if (negative) await page.route('**/src/editor/**/' + path.basename(negative[0]), async route => {
+  const negative = process.argv.includes('--locate-negative-control') ? ['cherry/useQuickNavigation.ts', 'const side =', 'return true; const side =']
+    : process.argv.includes('--validation-negative-control') ? ['quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;']
+    : process.argv.includes('--live-jump-negative-control') ? ['cherry/liveNavigationViewport.ts', 'if (!frameWindow) return;', 'return;']
+    : process.argv.includes('--bookmark-panel-negative-control') ? ['cherry/QuickNavigation.tsx', '!model.outlineOpen && !onlyBookmarks', '!model.outlineOpen'] : null;
+  if (negative) await page.route('**/src/editor/' + negative[0], async route => {
     const response = await route.fetch(), original = await response.text();
     assert.ok(original.includes(negative[1]), 'negative control intercepts production logic');
     await route.fulfill({ response, body: original.replace(negative[1], negative[2]) });
@@ -61,7 +63,9 @@ try {
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
   const feedbackControl = ['--direction-negative-control', '--feedback-negative-control'].some(flag => process.argv.includes(flag));
-  await (process.argv.includes('--rail-layout-only') && !feedbackControl ? checkNavigationRail : checkQuickNavigation)(page, check, shot);
+  if (liveJump) {
+    await liveJump.checkLiveNavigationJump(page, check, shot);
+  } else await (process.argv.includes('--rail-layout-only') && !feedbackControl ? checkNavigationRail : checkQuickNavigation)(page, check, shot);
   assert.deepEqual(errors, []);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
   console.log(`${checks.length} browser checks passed; ${out}`);

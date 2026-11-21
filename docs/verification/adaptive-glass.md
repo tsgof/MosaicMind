@@ -64,13 +64,21 @@ UI 与 AI/MCP 共用 `changeGlassClarity`。新独立 `markdown_glass_clarity_v1
 
 初轮失败原样留存：浏览器夹具优化预热、进程路径分隔符、前景颜色取错主题、将独立导航轨变化算作背景；插图在只读模式注入、撤销分组/按键假设；桌面纯背景截图误含附件按钮。修正夹具/取样边界后复跑通过。工程首轮两个旧目录测试缺真实导航仓储/UUID且假定默认展开，已补齐夹具并保留定位、过期拒绝、原文/撤销断言；Worker VM 宿主补齐标准 `TextEncoder/TextDecoder`。首轮原生 110/111 有一个 OS 32 临时文件占用，单跑及全量独立 TEMP 串行复跑通过；不宣称根因已消失。
 
+## 等宽分栏与无中线（2026-11-20）
+
+当前验收以实际窗格和玻璃宽度为准：50/50 时等宽，30/70 自定义比例保留；对称留白隔开两栏，不绘制贯穿中线。两侧滚动条在各自玻璃内部，拖拽热区不压滚动轨道，键盘聚焦只显示短握柄。此处仅调整布局和焦点呈现，不新增设置或 AI/MCP 动作。
+
+`node scripts/check-adaptive-glass.mjs --quick` 覆盖上述几何、浅深主题、双输入、560–3200px、两侧真实滚轮及模拟强制颜色／减少动效。`--spacing-only --split-scrollbar-negative-control` 复现旧预览玻璃内缩；`--spacing-only --split-divider-negative-control` 单独恢复常驻边框；`--spacing-only --split-focus-negative-control` 移除源码焦点提示。拖拽、键盘与切模式另用 `node scripts/check-cherry-workbench.mjs --objects-only`，原生用[工作台隔离桌面](ui-workbench.md#可复现验收)。
+
 ## 分栏中轴滚动条（2026-11-17）
+
+以下是历史贴线方案与结果，已被上面的无中线方案取代。
 
 左侧正文原生滚动条与预览左边框共用分栏边界；预览左留白使用边框内 padding，不再用 margin 把可见线推离滑条。兼容 textarea 使用整窗格滚动范围并通过内边距保留阅读宽度。未新增设置或领域动作，沿用现有分栏比例／输入方式工具。
 
-前轮48项只比较滑条与推算的网格边界，未比较实际可见预览边框，用户桌面截图确认仍有间距；该轮不作为贴线验收。修正后 `node scripts/check-adaptive-glass.mjs --spacing-only` 通过56项：图片玻璃背景、实际可见1px边框与滑条间距0、双输入、明暗主题、560/1440/2560/3200宽度、30/50/70比例、真实滚轮及既有留白。附加 `--split-scrollbar-negative-control` 恢复用户拒绝的预览外边距布局，按预期退出1。证据：`docs/audit/adaptive-glass-browser-1794917384756/`，含全图、边界放大图及逐项几何JSON。相关单元测试25项、lint与含类型检查的前端构建通过。
+前轮48项只比较滑条与推算的网格边界，未比较实际可见预览边框，用户桌面截图确认仍有间距；该轮不作为贴线验收。修正后 `node scripts/check-adaptive-glass.mjs --spacing-only` 通过56项：图片玻璃背景、实际可见1px边框与滑条间距0、双输入、明暗主题、560/1440/2560/3200 宽度（含 2560×1440）、30/50/70 分栏比例、真实滚轮及既有留白。附加 `--split-scrollbar-negative-control` 恢复用户拒绝的预览外边距布局，按预期退出1。证据：`docs/audit/adaptive-glass-browser-1794917384756/`，含全图、边界放大图及逐项几何JSON。相关单元测试25项、lint与含类型检查的前端构建通过。
 
-隔离 Release `com.mosaicmind.releasesmoke.appearance20261117201208` 经 PID/EXE/StartTime/应用身份/独立存储核验，真实系统选取本轮合成图片，`check-split-scrollbar-desktop.mjs` 通过33项；同样覆盖上述双输入、主题、尺寸与比例，各项可见边框间距均为0。正常关闭且合成原文已持久化，未结束现用应用。证据：`docs/audit/split-scrollbar-desktop-20261117201208/`。首次原生构建因现用旧 EXE 锁定失败，改独立输出目录构建，未覆盖运行中的 EXE。物理DPI/IME及综合玻璃待验保持。
+隔离 Release `com.mosaicmind.releasesmoke.appearance20261117201208` 经 PID/EXE/StartTime/应用身份/独立存储核验，真实系统选取本轮合成图片，`node scripts/check-split-scrollbar-desktop.mjs <manifest>` 通过33项；同样覆盖上述双输入、主题、尺寸与比例，各项可见边框间距均为0。正常关闭且合成原文已持久化，未结束现用应用。证据：`docs/audit/split-scrollbar-desktop-20261117201208/`。首次原生构建因现用旧 EXE 锁定失败，改独立输出目录构建，未覆盖运行中的 EXE。物理DPI/IME及综合玻璃待验保持。
 
 补跑 `--quick` 在阅读预览的 `opaque glyph cores stay sharp and unchanged` 断言失败；使用 HEAD 原版 `adaptiveGlass.css` 复跑同样失败，当前不能报告玻璃综合回归通过。两次失败均保留在本地审计目录；未放宽像素断言。本次56项通过仅代表留白与滑条专项，本轮未处理这项既有像素检查问题。
 

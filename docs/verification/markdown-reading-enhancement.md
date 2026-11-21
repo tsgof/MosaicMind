@@ -61,3 +61,12 @@ EXE 为独立 appId `com.mosaicmind.releasesmoke.appearance20261111193000` 的�
 实际启动并两次正常关闭/重启的交付件：`docs/audit/reading-enhancement-20261111/MosaicMind-ReadingEnhancement-final.exe`，SHA256 `4E597C58C75C38F025B5A1BC05D1DB73A079A9348DECD8D6727440BC1799CCB9`。汇总及各项原始证据入口见同目录 `final-summary.json`。
 
 真实系统 IME 候选窗完整矩阵、125%/150% 物理 DPI、读屏、OS 磁盘满/ACL、长文完整性能专项和干净安装/升级仍未验证。本轮故障注入覆盖设置保存失败/重试和权限/取消，不替代这些系统人工验收。真实模型会话不等于本轮 SDK 跨进程验证。
+
+
+## 当前阅读增强回归命令
+
+统一阅读增强：浏览器 `node scripts/check-cherry-workbench.mjs`（`--reading-plate-only` 聚焦底板/柔光/增强）；桌面 `node scripts/check-appearance-desktop.mjs <隔离身份清单> enhancement-final`，同身份正常关闭重启用 `enhancement-restart`。`check-reading-enhancement.mjs` 覆盖互斥、真实图片细节/字形内部像素、零强度与关闭对照、两条输入和四显示模式、滚动、主题/高对比及实例/选区/撤销；每次 final 原始像素保存在独立时间目录。
+
+桌面先用同一身份 `after-final` 跑默认色/真实 Windows 背景选图，再用 `check-reading-enhancement-resources.mjs <清单>` 验证明确确认的正文插图像素，`check-reading-enhancement-mcp.mjs <清单>` 验证真实 SDK/stdio/named pipe 与 UI 同步。正常关闭使用 `close-appearance-desktop.mjs <清单>`；它会先核 PID/EXE/StartTime/appId/存储和合成正文落盘，不强制结束进程。旧 `plate/halo` 阶段仅作历史复现，不作为当前互斥规则的验收入口。迁移和像素误差口径见上文。
+
+正常重启像素对照：运行 `node scripts/check-reading-enhancement-restart.mjs <清单> blur-before`，经上述关闭入口正常退出后启动同一 EXE，更新清单中的 PID/StartTime，再运行 `blur-after`；关闭模式按 `off-before` / `off-after` 同样执行。对照原文、全部模式参数、真实正文区域像素和不透明字形核心；不通过重新设置模式来冒充重启恢复。

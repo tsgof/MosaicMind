@@ -9,6 +9,8 @@
 - 在 inert template 内解析，移除执行标签、隐藏节点、事件及非语义属性，过滤相对/危险链接。HTML 不插入可见 DOM。输入最多1,048,576 UTF-16单元、20,000节点/64层；固定原文和输出各262,144 UTF-16单元。超限/无文字显式失败，不截断后写入。
 - 单选区局部替换、块内容必要空行、一笔事务/撤销；未触及正文、BOM、CRLF、尾空格与未知语法保持原样。多选区不隐式批量粘贴；composition、只读、关闭中或弹窗阻止富内容写入，保留原候选和草稿。失败可缩小范围、Ctrl+Shift+V 或重新粘贴，不自动重复写入。
 
+2026-11-20：剪贴板同时提供不同的 Markdown 和可用纯文本时，可在粘贴后切换；见 [W01 专项](markdown-paste-format-switch.md)。
+
 ## 复用与扩展
 
 使用锁定的 `mixmark-io/turndown 7.2.2` 和 `mixmark-io/turndown-plugin-gfm 1.0.2`（均 MIT，可商业分发）；开发类型 `@types/turndown 5.0.6`。安装包 LICENSE 已核对，依赖许可证闭包由 `scripts/editor-license-notices.mjs` 纳入 `public/EDITOR-THIRD-PARTY-NOTICES.txt`。宿主仅补 Word 特殊列表、HTML 安全边界、表格 pipe/表头和原文事务，未自研通用 HTML→Markdown 引擎。

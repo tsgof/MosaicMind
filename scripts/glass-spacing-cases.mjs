@@ -10,7 +10,7 @@ export async function glassSpacingCases(page, check, out) {
       panes: [...host.querySelectorAll('.markdown-source,.markdown-preview-pane')].filter(n => n.getBoundingClientRect().width).map(n => {
         const rect = n.getBoundingClientRect(), style = getComputedStyle(n);
         const glass = host.querySelector(`[data-region="${n.matches('.markdown-source') ? 'source' : 'preview'}"]`).getBoundingClientRect();
-        return { width: rect.width, splitSource: n.matches('.markdown-panes[data-mode="split"] > .markdown-source'), left: parseFloat(style.marginLeft) + parseFloat(style.paddingLeft), right: parseFloat(style.marginRight),
+        return { width: rect.width, left: parseFloat(style.marginLeft), right: parseFloat(style.marginRight),
           glassInside: glass.left >= rect.left - 1 && glass.right <= rect.right + 1 && Math.abs(glass.top - rect.top) < 1 && Math.abs(glass.bottom - rect.bottom) < 1 };
       }) };
   });
@@ -21,13 +21,14 @@ export async function glassSpacingCases(page, check, out) {
     const v = n.cmTile.root.view; window.spacingView = v;
     return { source: v.state.doc.toString(), selection: v.state.selection.toJSON() };
   });
-  for (const [name, width, height] of [['small', 560, 400], ['medium', 1200, 850], ['large', 2560, 1800], ['larger', 3200, 2200]]) {
+  // Use a height below the 300px/320px pane clamp thresholds even when reading has fewer toolbar rows.
+  for (const [name, width, height] of [['small', 560, 360], ['medium', 1200, 850], ['large', 2560, 1800], ['larger', 3200, 2200]]) {
     await page.setViewportSize({ width, height });
     for (const display of ['源码', '分栏', '即时编辑', '阅读预览']) {
       if (await button(display).getAttribute('aria-pressed') !== 'true') await button(display).click();
       await settle();
       const result = await measure(); records.push({ name, display, ...result });
-      check(`${name}/${display}: bounded outer spacing and aligned glass`, result.top >= 11.9 && result.top <= 48.1 && result.bottom >= 7.9 && result.bottom <= 32.1 && result.panes.every(p => p.left >= 7.9 && p.left <= 32.1 && Math.abs((p.splitSource ? 0 : p.left) - p.right) < .1 && p.glassInside && p.width > 80));
+      check(`${name}/${display}: bounded outer spacing and aligned glass`, result.top >= 11.9 && result.top <= 48.1 && result.bottom >= 7.9 && result.bottom <= 32.1 && result.panes.every(p => p.left >= 7.9 && p.left <= 32.1 && Math.abs(p.left - p.right) < .1 && p.glassInside && p.width > 80));
     }
     await page.screenshot({ path: path.join(out, `spacing-${name}.png`) });
   }
