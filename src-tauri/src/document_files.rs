@@ -1,4 +1,4 @@
-// Markdown imports authorize only files selected by the native picker. No path-reading IPC.
+// Markdown imports authorize native picker or accepted OS-open offers. No path-reading IPC.
 use std::{collections::HashMap, fs::{self, File, OpenOptions}, io::{Read, Seek, SeekFrom}, path::{Component, Path, PathBuf}, sync::Mutex};
 use serde_json::{json, Value};
 
@@ -139,6 +139,12 @@ pub(crate) fn native_pick_files(filter: &str, title: &str, count: usize) -> Resu
 }
 #[cfg(not(windows))]
 fn native_pick() -> Result<Vec<PathBuf>, String> { Err("此版本 Markdown 原生选择暂支持 Windows".into()) }
+
+pub(crate) fn authorize_open_offer(path: PathBuf, selections: &MarkdownSelections) -> Result<Vec<Value>, String> {
+    let mut grants = selections.0.lock().map_err(|_| "文件选择状态不可用")?;
+    if !grants.is_empty() { return Err("请先关闭已有的 Markdown 导入任务".into()); }
+    authorize(vec![path], &mut grants)
+}
 
 #[tauri::command]
 pub async fn select_markdown_files(app: tauri::AppHandle, window: tauri::WebviewWindow, state: tauri::State<'_, MarkdownSelections>) -> Result<Vec<Value>, String> {
