@@ -16,7 +16,7 @@
 | 文字、链接、代码块 | 格式工具栏、快捷键帮助、链接插入、代码高亮和行号、四种模式 | Cherry 有选区气泡、代码块复制；独立 Milkdown 有链接旁的打开、复制、编辑、取消链接。先补代码块复制与链接就地操作，再做精简选区气泡。 |
 | 查找、目录、阅读 | 源码查找替换、左侧目录、书签、章节路径、正文自动目录、分栏同步 | 目前阅读模式查找会切回源码。应直接在阅读页高亮和跳转，不加第二套目录。自动标题编号可作为可选显示或导出设置，不必写入正文。 |
 | 表格、任务列表 | 顶层 GFM 表格可视编辑，增删行列、改对齐、暂存后一次应用；即时模式可勾任务 | 借 Cherry 的表格旁入口，缩短行列操作路径；分栏可考虑直接勾任务，阅读仍只读。排序、粘贴多格可后做；合并单元格不是普通 GFM 表格的必补项。 |
-| 图片、公式、图示 | 受管图片尺寸/对齐、公式、Mermaid 预览和模板、独立导图和 Drawnix 白板 | 借 Cherry 就地操作：图片先做拖拽显示宽度；Mermaid 先做放大查看和返回源码。裁剪和替换原图是资源操作，与显示调整分开。 |
+| 图片、公式、图示 | 受管图片尺寸/对齐、公式、Mermaid 预览和模板、独立导图和 Drawnix 白板 | 借 Cherry 就地操作：图片先做拖拽显示宽度；Mermaid 先做放大查看和返回源码。显示调整、替换引用和裁剪是三个独立动作；替换引用不修改原资源。 |
 | 表格转图表 | Mermaid 饼图、柱图和折线图模板，数据手填 | 借 Cherry 的「从表格生成图表」流程：选类别列和数值列、校验、预览、插入。先复用 Mermaid，明确产物是数据快照；不做双向同步，不为此先引入 ECharts。 |
 | 元数据与兼容 | 展示文首 YAML/TOML，已有 GitHub 风格 Alerts | 上游 0.11.13 新增 Front Matter 读写 API，但 Alerts 不用重做。作者、标签等字段真正用于筛选或导出时，再做保留注释、顺序和未知字段的局部编辑。 |
 | 导出与磁盘文件 | PDF、PNG、DOCX、EPUB 等导出；导入副本、历史和恢复 | 优先做可搜索、可选中文字、能嵌入已授权本地图片的 PDF，而不是增加格式。调研时 PDF 是栅格页，受管图片在部分输出仍是占位。Cherry 桌面端可原位编辑磁盘文件；MosaicMind 的导入是副本，不能伪装成原位保存。 |
@@ -62,7 +62,7 @@
 
 首轮（`29a5146`）落地前三项：四模式与工具栏收整、代码/链接操作、阅读查找及表格/受管图片定位入口。未更换内核，不新增正文格式。实现边界、原文/MCP 契约和验证结果见[对象与阅读专项](../verification/markdown-object-actions.md)。
 
-续做：已接入[表格生成 Mermaid 图表](../verification/markdown-table-chart.md)，预览后显式插入独立数据快照；标题背景专项改验现行正文布局。已接入 Windows [可检索 PDF](../verification/markdown-conversion-export.md)，保留可选中文字并嵌入已授权受管图片。又接入[受管图片分栏拖宽](../verification/markdown-image-adjustment.md#分栏拖宽2026-11-18)，松手一次写入原文，资源不变。随后接入 [Mermaid 放大与返回源码](../verification/markdown-mermaid-viewer.md)，复用本机渲染，定位不改原文。再接入[源码选区浮条](../verification/markdown-selection-toolbar.md)，标准和兼容输入复用既有格式动作与撤销。分栏支持[就地勾选 GFM 任务](../verification/markdown-preview-tasks.md)，阅读保持只读。原图裁剪/替换和富媒体尚未接入；正式发布阻断仍保留。
+续做：已接入[表格生成 Mermaid 图表](../verification/markdown-table-chart.md)，预览后显式插入独立数据快照；标题背景专项改验现行正文布局。已接入 Windows [可检索 PDF](../verification/markdown-conversion-export.md)，保留可选中文字并嵌入已授权受管图片。又接入[受管图片分栏拖宽](../verification/markdown-image-adjustment.md#分栏拖宽2026-11-18)，松手一次写入原文，资源不变。随后接入 [Mermaid 放大与返回源码](../verification/markdown-mermaid-viewer.md)，复用本机渲染，定位不改原文。再接入[源码选区浮条](../verification/markdown-selection-toolbar.md)，标准和兼容输入复用既有格式动作与撤销。分栏支持[就地勾选 GFM 任务](../verification/markdown-preview-tasks.md)，阅读保持只读。富媒体尚未接入；正式发布阻断仍保留。
 
 已接入[可视表格排序](../verification/markdown-table-sort.md)：按当前列暂存升降序，显式应用，纯排序保留原数据行。
 
@@ -70,4 +70,12 @@
 
 已接入[可选的预览标题编号](../verification/markdown-preview-heading-numbers.md)，默认关闭，仅分栏预览与阅读显示，不写正文或影响目录、锚点和导出。
 
-尚未落地的候选：受管原图裁剪与替换、文件关联后的导入预检。富媒体、Front Matter 字段局部编辑和磁盘原位编辑仍按上文条件立项；不把这些功能或正式发布验收记为完成。
+已接入[受管图片引用替换](../verification/markdown-image-replacement.md)：沿原生选图与资源确认，只替换固定会话中选中的一处，保留 alt、标题、宽度和对齐，可一次撤销；不覆盖资源，不开放 AI 路径或裸 ID。
+
+已接入[受管图片裁剪](../verification/markdown-image-crop.md)：按原图像素预览矩形，显式准备 PNG 副本，再仅替换当前引用；不修改原图。
+
+已接入 [Windows 打开 Markdown 后导入预检](../verification/markdown-open-preflight.md)：先确认读取并预览，再确认新建工作区副本，不回写磁盘，不修改默认应用。11 月 19 日补验隔离 Win11 VM 的 Explorer 候选、冷/热打开和单版本卸载；已有显式默认应用的保持、双击与跨版本升级仍待验，详见专项。
+
+2026-11-19 UI 续做：缩短窄窗文档标题，令 560px 专注窗口的模式下拉与编辑工具同排；区分宽窗当前模式，保留正文、主题材质和既有操作。见[工作台 UI](../verification/ui-workbench.md)。
+
+富媒体、Front Matter 字段局部编辑和磁盘原位编辑仍按上文条件立项；不把这些功能或正式发布验收记为完成。

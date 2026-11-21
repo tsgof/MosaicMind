@@ -13,20 +13,15 @@
 - 功能变更运行适当类型、lint、测试、构建及原生检查。
 - 原始日志、截图、数据库夹具、源码快照写入已忽略的 docs/audit/，只提交精简结论及必要复现材料。不得把可执行 *.test.ts(x) 副本当作审计快照纳入测试搜索。
 - 不创建假按钮/假进度；长任务提供真实状态、错误和重试；支持主题、键盘、焦点及响应布局。AI 不能静默覆盖用户内容。
+- 修改功能时按[验收索引](docs/verification/README.md)查阅并运行受影响功能的专项（包括要求的负例、隔离桌面或人工检查）；未运行项及其原因须明确记录，不以通用检查通过代替。
 
-| 回归规则 | 验证入口 |
-|---|---|
-| 工作台专注写作不重挂编辑器；细条同名标题按路径跳转；预设恢复原外观；命令执行不绕过保存／导出确认 | [工作台 UI 专项](docs/verification/ui-workbench.md)；`node scripts/check-ui-workbench.mjs` + 独立桌面 `scripts/run-glass-desktop.ps1 -Workbench` |
-| 字形采样来自可见标题与正文，柔光不滤文字；分栏焦点仅改变分隔线前景 | `node scripts/check-adaptive-glass.mjs --quick`；`--glyph-negative-control`（字形模糊）及 `--spacing-only --split-focus-negative-control`（移除焦点）必须各命中对应断言 |
-| 标题输入时预览更新状态不得换行推移正文；保持窗格、滚动、玻璃、编辑器与焦点稳定 | `node scripts/check-heading-input.mjs`；`--negative-control` 恢复旧状态宽度后必须失败 |
-| 侧栏36px靠左、细条固定左端只向右延长、图标贴顶部、滑条2px；超高连续滚动能到末段，不移动正文或分页 | `scripts/check-quick-navigation.mjs --rail-layout-only` + 完整导航；`--rail-scroll-negative-control`／`--direction-negative-control` 必须拒绝，保留四模式／双输入及书签验证 |
-| 书签与目录为独立页面，共用退出标题栏；书签页无目录/细条入口，退出返回导航，不抢后续编辑焦点 | `scripts/check-quick-navigation.mjs --rail-layout-only` + 完整导航；`--bookmark-panel-negative-control` 恢复混合入口后必须拒绝 |
-| 收起细条栏用高通透玻璃、展开目录/书签保留实色；覆盖四模式、双输入、主题、窄窗，真实像素验证透图与模糊且不改变正文 | `node scripts/check-adaptive-glass.mjs --navigation-background-only`；负例附加 `--navigation-background-negative-control` 恢复实色或 `--navigation-blur-negative-control` 移除模糊必须失败 |
-| 分栏左侧滑条紧贴实际可见预览边框，不以网格列宽推算代替；双输入、明暗主题、2560×1440与不同比例均须真实滚动，恢复预览外边距必须失败 | `node scripts/check-adaptive-glass.mjs --spacing-only` + `--split-scrollbar-negative-control`；隔离桌面 `scripts/check-split-scrollbar-desktop.mjs <manifest>` |
-| 自动目录合并到左侧短线导航，无需正文标记；须验证无右侧目录、当前项随滚动/选区高亮、折叠与真实跳转；不能用正文 `[toc]` 代替 | `scripts/check-cherry-workbench.mjs --outline-only`（`--outline-negative-control` 必须拒绝）+ `src/editor/cherry/markdownToc.test.tsx` |
-| 文字/背景覆盖无选区、兼容输入、阅读实色、真实系统选图和可见像素变化，不能只验证设置值 | `scripts/check-cherry-workbench.mjs` + `scripts/check-appearance-desktop.mjs`（独立身份/合成数据） |
-| 可视表格校验固定快照，保留未应用修改，共用原文撤销；应用后行列/对齐目标须跟随当前单元格 | `src/editor/cherry/markdownTables.test.tsx` + `scripts/check-cherry-workbench.mjs --tables-only` + `scripts/check-markdown-tables-desktop.mjs`（独立身份） |
-| 图片尺寸须验证真实宽高/等比/对齐，包装后仍识别导出资源；未应用/过期修改受保护，不改原图与共享定义 | `src/editor/markdownImages.test.ts` + `scripts/check-cherry-workbench.mjs --images-only`（移除样式负例须失败）+ `scripts/check-markdown-images-desktop.mjs`（独立身份） |
+## UI 设计与人机交互
+
+- **人机交互优先于视觉效果。** 先梳理核心任务路径，保证常用操作易发现、易触达，操作后有明确反馈，出错时可恢复；优先验证键盘可达、焦点可见且顺序合理、正文可读。遇到冲突，先削弱或移除装饰，不牺牲易用性。
+- **能用图形讲清楚，就不用文字。** 操作、状态和关系能用熟悉的图标、位置、方向或图示清楚表达时，不再堆叠常驻文字；图形有歧义或仅凭图形难以理解时，保留必要的文字。仅图标控件仍须提供无障碍名称，并在键盘聚焦或悬停时显示说明。
+- **持续推进 UI 现代化。** 主动参考有艺术特色的界面案例，探索柔光玻璃、细腻层次与克制动效；按场景选用，不全局套用。不把现有视觉风格当成必须维持的基准；已有样式变量和组件适用时复用，不适用时可重新设计。同类操作应保持可预期，新方案成熟后再逐步统一相关界面。涉及 [DESIGN.md](DESIGN.md) 中已确认的设计取舍时，不静默推翻。
+- **Cherry Markdown 对标项：原样复用 UI，逐项实现功能。** 凡立项为 Cherry 对标，先锁定上游版本、宿主、模式和配置，原版 UI 与实际行为是验收基准；不以通用组件、现代化改版或只做主流程代替。按[对标实施与验收](docs/research/CHERRY_IMPLEMENTATION_BACKLOG.md#对标实施与验收)记录证据；无法复用或必须偏离时，先说明原因、受影响项和替代方案，获用户确认后再改，不把缺项标作完成。
+- **在真实任务中验收。** 走通受影响的操作并留存对比截图；按影响检查浅色／深色、高对比、减少动效、窄窗口及滚动和输入的流畅度。玻璃或动效不适用时提供可读的实色或静态回退；截图不能替代交互验收。
 
 ## AI 可操作性与 MCP
 

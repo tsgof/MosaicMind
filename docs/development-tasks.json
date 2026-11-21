@@ -89,12 +89,6 @@
       "evidence": []
     },
     {
-      "id": "STRUCTURE_MAP_SCOPE",
-      "description": "Markdown 结构导图的交互与语法范围",
-      "status": "conditional",
-      "evidence": []
-    },
-    {
       "id": "PACKAGE_DEMAND",
       "description": "R1-A 稳定且存在重复写作需求",
       "status": "conditional",
@@ -117,7 +111,7 @@
     "development-tasks/d00-d09.json",
     "development-tasks/d10-d19.json",
     "development-tasks/d20-d29.json",
-    "development-tasks/d30-d39.json",
+    "development-tasks/d30-d38.json",
     "development-tasks/d40-d43.json"
   ]
 }

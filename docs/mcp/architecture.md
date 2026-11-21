@@ -12,7 +12,7 @@
 
 基础链路：`src/application/` 的严格 Zod 契约、服务授权与队列、会话编辑端口、MCP 生命周期、连接管理；原生 Windows pipe 和相同安装 EXE 的 `--mcp-stdio` 模式。当前接入笔记链路、独立导图核心与可信源文件导出；可信确认的旧 TipTap 转换副本继续保留。UI 编辑器和 MCP 共用 CodeMirror transaction/sourceHistory；新建共用 workspace.createSavedDocument，保存共用现有协调器和 Repository 原子事务。UI 的其余工作台命令、内部 AI、局部 Tools 仍未全部收敛，不虚报覆盖。
 
-不存在的产品功能：Markdown 结构导图、同步、原生跨平台服务、远程 MCP。矩阵不为它们创建完成项。系统拖动/点击改用稳定 ID、层级移动、范围补丁和定位语义；不提供模拟鼠标/任意 JS/SQL/Shell/原生 invoke 通配接口。
+本阶段不提供同步、原生跨平台服务或远程 MCP；矩阵不为尚未实现的能力登记完成项。系统拖动/点击改用稳定 ID、层级移动、范围补丁和定位语义；不提供模拟鼠标/任意 JS/SQL/Shell/原生 invoke 通配接口。
 
 ## 进程决策 ADR-01
 
@@ -72,7 +72,7 @@ session.composing 和 WebView/CodeMirror compositionStarted 双重保护。IME �
 
 迁移 0018 的 application_operations 在同一应用数据库持久准入身份，排队前落盘。metadata 仅包含主体/项目/对象/命令、请求摘要、关联 ID、阶段和脱敏结果；recovery 独立列仅为原任务恢复保存固定请求，可能含正文，**不是普通诊断日志**，不传给 bridge/宿主。创建复用原 Repository 事务；保存复用协调器与私有草稿 journal 的 retryExternal；转换复用原副本持久意图。领域提交与 ledger 更新不是一个跨服务事务，因此恢复先核对领域原请求/原回执，已提交返回原结果；未提交只允许原固定请求；不确定 patch 不重放。
 
-0020 将活动任务与永久身份分层，UI/MCP 共用容量与维护命令；预算、无损归档、原回执、磁盘与故障策略统一见[可靠性与兼容细则](#可靠性与兼容细则)。
+0020 将活动任务与永久身份分层，UI/MCP 共用容量与维护命令；预算、无损归档、原回执、磁盘与故障策略统一见[可靠性与兼容细则](architecture.reliability.md#可靠性与兼容细则)。
 
 撤销当前只通过现有编辑器执行；外部 patch 有独立 undo 边界与来源提示，但还没有外部 scope-bound undo 工具。不得由外部盲调 undo 把其他客户端的后续输入一并撤销。
 

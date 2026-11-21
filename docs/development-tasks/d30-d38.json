@@ -284,38 +284,6 @@
       "evidence": [],
       "actualDays": null,
       "notes": ""
-    },
-    {
-      "id": "D39",
-      "stage": "OPTIONAL",
-      "title": "Markdown 结构导图",
-      "guideAnchor": "d39",
-      "dependsOn": [
-        "D21",
-        "D28"
-      ],
-      "entryGates": [
-        "STRUCTURE_MAP_SCOPE"
-      ],
-      "estimateDays": {
-        "min": 5,
-        "max": 9
-      },
-      "implementerRole": "全栈开发",
-      "reviewerRole": "维护者",
-      "checks": [
-        "FULL",
-        "SAVE",
-        "MCP",
-        "MANUAL",
-        "PERFORMANCE"
-      ],
-      "status": "planned",
-      "assignee": null,
-      "reviewer": null,
-      "evidence": [],
-      "actualDays": null,
-      "notes": ""
     }
   ]
 }

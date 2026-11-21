@@ -29,7 +29,7 @@
 | 导图桌面性能/可访问性 | scripts/mindmap-fixtures.mjs、mindmap-desktop-suite.mjs、summarize-mindmap-desktop.mjs；Canvas/Outline/Workbench、relationViewport.ts、workspace.ts；口径与待验见[性能与可访问性记录](verification/mindmap-performance.md#mindmap-desktop-performance-accessibility) |
 | 导图剪贴板 | src/mindmap/clipboard.ts、outlineText.ts、desktopClipboard.ts、Workbench.tsx；src-tauri/src/mindmap_clipboard.rs；规则与边界见 verification/mindmap.md |
 | 导入/资源/导出 | src/services/markdownImport.ts、documentResources.ts、documentExport.ts；src-tauri/src/document_files.rs、resource_files.rs、document_export.rs |
-| 恢复/历史/备份 | src/services/draftRecovery.ts、noteHistory.ts、documentBackup.ts；对应 domain、面板、Rust 模块及测试；导图 v3 扩展 document_backup_mindmap.rs，AI/MCP 适配器 documentBackupTools.ts；约束见 verification/mindmap-backup-v3.md |
+| 恢复/历史/备份 | `src/services/draftRecovery.ts`、`noteHistory.ts`、`documentBackup.ts`，原生 `document_backup*.rs`；AI/MCP 局部适配器 `documentBackupTools.ts`。版本与约束见 [CONTRACTS](CONTRACTS.md)。 |
 | 多视图 | src/views/、src/repositories/explorerRepository.ts、src/state/viewWorkspace.ts |
 | AI | src/ai/、src/AnalysisReviewPanel.tsx、src/repositories/aiRepository.ts |
 | 官方 AI/传输与扩展设计 | [ADR](AI_PLUGIN_ARCHITECTURE.md) → [R1-A](ai/R1A_SPEC.md)、[持久化](ai/PERSISTENCE_DESIGN.md)；R2/R3 独立 RFC，均不代表已实现 |
@@ -50,25 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-checks.ps1 -Full
 
 Markdown 工具栏/分栏浏览器检查：`node scripts/check-cherry-workbench.mjs`，需可解析的 Playwright；可设置 `MOSAICMIND_BROWSER_NODE_MODULES` 指向其 `node_modules`。脚本仅使用独立 Edge profile、内存仓储和合成文档，核实浏览器身份后清理进程；截图/原始日志写入忽略的 `docs/audit/`，不替代正式桌面/IME 验收。
 
-可视表格聚焦入口：`node scripts/check-cherry-workbench.mjs --tables-only`；独立 Release/真实 SDK 用 `node scripts/check-markdown-tables-desktop.mjs <隔离身份manifest.json>`，必须先建立独立 appId/合成存储。原文局部补丁、未应用修改保护、工具和边界见[表格验收](verification/markdown-visual-tables.md)。
-
-Word／网页富内容粘贴：`node scripts/check-cherry-workbench.mjs --rich-paste-only`，负例附加 `--rich-paste-negative-control` 后应失败。转换与原文计划为 `src/editor/richPasteConversion.ts` / `richPaste.ts`，UI/MCP 共用计划；范围、许可证及人工待验见[粘贴验收](verification/markdown-rich-paste.md)。
-
-Cherry 自动目录：`node scripts/check-cherry-workbench.mjs --toc-only`；附加 `--toc-negative-control` 禁用真实渲染后必须失败。目录/标题查询与插入共用原文和安全预览，标记、MCP、源码/导出边界及待验见[自动目录验收](verification/markdown-auto-toc.md)。
-
-右侧悬浮目录（用户截图入口）：`node scripts/check-cherry-workbench.mjs --outline-only`，无需 `[toc]`；附加 `--outline-negative-control` 压缩真实面板后必须失败。默认展开/右侧几何、折叠、双输入四模式、选区/真实滚动高亮与定位在此验证，不能用正文目录专项替代。
-
-图片调整：`node scripts/check-cherry-workbench.mjs --images-only`；附加`--image-negative-control`移除真实尺寸样式后必须失败。原生资源选图/Release/SDK使用`node scripts/check-markdown-images-desktop.mjs <隔离身份manifest.json>`，同身份正常关闭重启后附加`restart`；身份限制同上。范围/原文语法/降级见[图片调整验收](verification/markdown-image-adjustment.md)。
-
-文字/背景的原生回归入口：`node scripts/check-appearance-desktop.mjs <隔离运行身份清单> after`，重启检查用 `restart`。清单包含 out/appId/pid/executable/startedAt/port；只接受独立 `com.mosaicmind.releasesmoke.appearance` 身份，写入前核实进程及存储。需已运行的隔离 Release 和可用 Playwright；真实系统选图脚本只接受本轮合成图片，不能用于现用应用或真实库。验收细节见 [文字/图片背景修复](verification/cherry-document-subsystem.md#文字图片背景修复2026-11-11)。
-
-自适应柔光玻璃：`node scripts/check-adaptive-glass.mjs`，负例附加 `--negative-control --quick` 必须退出 1；真实原图坐标/像素、异常与性能范围见[玻璃专项](verification/adaptive-glass.md)。隔离桌面与真实 SDK 用 `powershell -File scripts/run-glass-desktop.ps1`，每次新 appId/存储，结束正常关闭。
-
-统一阅读增强共用上述入口：浏览器 `node scripts/check-cherry-workbench.mjs`（`--reading-plate-only` 聚焦底板/柔光/增强）；桌面 `node scripts/check-appearance-desktop.mjs <隔离身份清单> enhancement-final`，同身份正常关闭重启用 `enhancement-restart`。`check-reading-enhancement.mjs` 覆盖互斥、真实图片细节/字形内部像素、零强度与关闭对照、两条输入和四显示模式、滚动、主题/高对比及实例/选区/撤销；每次 final 原始像素保存在独立时间目录。
-
-桌面先用同一身份 `after-final` 跑默认色/真实 Windows 背景选图，再用 `check-reading-enhancement-resources.mjs <清单>` 验证明确确认的正文插图像素，`check-reading-enhancement-mcp.mjs <清单>` 验证真实 SDK/stdio/named pipe 与 UI 同步。正常关闭使用 `close-appearance-desktop.mjs <清单>`；它会先核 PID/EXE/StartTime/appId/存储和合成正文落盘，不强制结束进程。旧 `plate/halo` 阶段仅作历史复现，不作为当前互斥规则的验收入口。当前迁移和误差口径见[阅读增强验收](verification/markdown-reading-enhancement.md)。
-
-正常重启像素对照：运行 `node scripts/check-reading-enhancement-restart.mjs <清单> blur-before`，经上述关闭入口正常退出后启动同一 EXE，更新清单中的 PID/StartTime，再运行 `blur-after`；关闭模式按 `off-before` / `off-after` 同样执行。对照原文、全部模式参数、真实正文区域像素和不透明字形核心；不通过重新设置模式来冒充重启恢复。
+分项命令、桌面身份和负例见[验收索引](verification/README.md#markdown-与工作台)。自动目录位于左侧导航（`--outline-only`），正文 `[toc]` 标记另走 `--toc-only`，两种行为不能相互代测。原生选图和重启使用独立 appId、合成数据和身份清单，不使用现用应用。
 
 ## 提交前文件大小检查
 

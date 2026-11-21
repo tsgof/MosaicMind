@@ -2,6 +2,16 @@
 
 本页只保留恢复入口与文档去向，不作为实现或发布依据。完整旧稿优先从对应审计备份或 Git 历史提取到独立目录；禁止直接覆盖当前工作树。`docs/audit/` 已忽略，本机备份换机需另行复制；冻结结果 JSON 的路径和失败不改写。
 
+## 2026-11-18 整合
+
+本机原件：`docs/audit/docs-consolidation-20261118/before/`，按原仓库路径查找；同目录保留 `baseline.json` 的逐文件 SHA-256 与字节数、`before.patch` / `staged-before.patch` 和 `head.txt`。只恢复到独立目录。该快照不属于当前文档、任务台账或测试入口。
+
+| 旧材料 | 现行维护位置 |
+|---|---|
+| 架构评审总览、开发计划 execution 分篇 | [架构](../ARCHITECTURE_PLAN.md)、[开发计划](../DEVELOPMENT_PLAN.md)；保留代码证据、阶段和回退定义，进入对应任务卡即可定位。 |
+| 旧编辑器/导图选型与 Cherry 审查 | [选型入口](../research/README.md)；生产版本由 vendor 固定，未落地建议不作为已排期任务。 |
+| 逐批 SVG 实验/旧余项 | [混合绘制验收](vector-ui.md)、[收敛清单](rendering-convergence.md)和[A/B](rendering-performance.md)；原始数字仅描述当时的实验。 |
+
 ## 2026-11-13 提交前职责拆分
 
 - 工作台拆为组合入口、控制 hook、外壳/顶栏/检视器与对话框；Cherry 拆为控制 hook、编辑器生命周期与面板；保存协调器不新增写入路径，副本与恢复沿原接口。即时编辑 widget、文本/DOCX 导出、CSS 顺序分段、原生备份归档/恢复/校验及资源读取分别成模块。

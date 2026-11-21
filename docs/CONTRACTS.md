@@ -1,13 +1,15 @@
 # 不可破坏的行为约束
 
-本文维护实现和后续修改必须遵守的不变量，不表示全部路径已通过验收。已知实现缺口与修复顺序见 [STATUS](STATUS.md#改进优先级与实施入口)及[架构评审](ARCHITECTURE_PLAN.overview.md#2-当前架构证据与缺口)。具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
+本文维护实现和后续修改必须遵守的不变量，不表示全部路径已通过验收。已知实现缺口与修复顺序见 [STATUS](STATUS.md#改进优先级与实施入口)及[架构评审](ARCHITECTURE_PLAN.md#2-当前架构证据与缺口)。具体阈值以代码常量及测试为准，调整须说明兼容、数据与性能影响。
 
 ## 原文与编辑会话
 
 - Markdown content.source 唯一权威，标题独立。派生 AST/HTML/plain text 不反向覆盖原文；禁止整篇重新序列化。src/services/markdown.ts 的旧有损转换不能直接当作安全迁移。
 - 旧裸 TipTap 文档可读写。转换仅通过明确有损确认新建 Markdown 副本，保留原记录和会话，不能静默覆盖；行为与验证见 verification/workbench-file-workflow.md。
+- 分栏代码正文原位编辑是同一会话的输入投影：用户确认实时写回，不逐键保存。绑定活动会话、版本及代码正文范围；只走宿主键入事务，禁止误闭合围栏，保护真实候选，使用主编辑器的撤销。冲突或非法输入不写回，保留未写入内容可复制或退出。
 - 区分编码 BOM 与正文 FEFF；保留 Unicode/组合字符、LF/CRLF、尾空格、空行和末尾换行。源码 UTF-16 偏移与 CodeMirror 归一化 LF 偏移须映射。
 - 模式/设置/视图切换或保存回执不重建编辑会话、不丢选区、滚动和 undo。真实 composition 期间不覆盖输入、不提交半个候选。textarea 兼容模式无高亮/行号/多光标，但与标准模式共用历史。
+- 文档标签是窗口内会话，不是最近历史。仅确认无未提交草稿的会话可停驻；保存待核实、冲突或恢复暂停时仍持有原会话、检查点和固定请求。切回不接管外部 revision；关闭不删除。见[文档标签专项](verification/document-tabs.md)。
 
 ## 保存、恢复与关闭
 
@@ -32,7 +34,7 @@
 - Word/网页 HTML 粘贴只在 inert template 清理后转成局部 Markdown 原文事务，一次撤销；不插入原始 HTML、不自动加载/授权图片或相对/本地资源。失败/超限保留正文，纯文件仍经原资源确认。AI 只转换调用者提供的 HTML，不读取系统剪贴板；范围与降级见 verification/markdown-rich-paste.md。
 - 独立导出为 Windows 目录而非 ZIP，固定可见草稿；只精确 patch AST 指向的合法引用，未知语法和代码原样保留。正文 4M 字节/4096 引用，16 逻辑资源/32 MiB，单份 8 MiB。部分导出必须确认 issues；不覆盖，使用同盘 staging，仅清理本次拥有的路径。
 - v2 备份采用已提交 SQLx 一致性快照、流式完整校验，兼容读取 v1。恢复确定性映射 ID、独立副本、整批事务与固定重试。排除未保存草稿、已删历史、AI/图谱/画布/设置/密钥/原始收据，不能宣传完整工作区镜像。
-- 新建 v3 包在同一快照/恢复事务中加入独立导图正文及数据库仍保留的全部版本；严格验证主题、关系、样式与嵌入背景，当前索引从正文重建。兼容 v1/v2 原范围和旧恢复意图；未提交笔记/导图草稿仍明确排除，不宣传完整工作区镜像。未知或未确认持久恢复阻止原生另开任务。格式、预算与验证见 [v3 交付约束](verification/mindmap-backup-v3.md)。
+- v3 起在同一快照/恢复事务中纳入独立导图正文及数据库仍保留的全部版本；严格验证主题、关系、样式与嵌入背景，当前索引从正文重建。兼容 v1/v2 原范围和旧恢复意图；未提交笔记/导图草稿仍明确排除，不宣传完整工作区镜像。未知或未确认持久恢复阻止原生另开任务。格式、预算与验证见 [v3 交付约束](verification/mindmap-backup-v3.md)。
 - v4 备份仅含已保存白板/白板历史/受管资源，不含草稿或任务。v5 在同一恢复语义上以流式方式加入已提交笔记、独立导图、白板、保留历史与文档书签，兼容读取 v1–v4；书签可含草稿定位片段，但不备份完整未提交草稿会话。恢复沿用固定快照、独立副本、整批事务与固定重试；未知或未确认持久恢复阻止原生另开任务，不宣传完整工作区镜像。
 - 备份资源单份 32 MiB、4096 份；manifest 64 MiB、包 512 MiB。哈希检查完整性而非可信身份/加密。T14 第一性能轮 52 历史导致 manifest 超限并可见失败，不能隐藏失败或擅自提高上限。
 
@@ -81,7 +83,7 @@ MCP 输出按最终完整 NDJSON（含双份 text/structuredContent 与换行）
 
 ## 图示白板独立格式
 
-`mosaicmind-whiteboard/1` 使用独立表和 0021 迁移，不能写入 MosaicMap schema。元素 ID 稳定；只接受固定引擎词汇和受管 PNG/JPEG。保存使用固定快照、原 request/hash、operationId、session/localVersion 和 expectedRevision 的 CAS 原回执；unknown/conflict/recoveryHold 保留草稿，先核原回执，不能采纳其他写者 revision 重放。Plait 同步事务预检与宿主唯一撤销、恢复检查点、AI 效果回执原子落盘及文件边界详见 [白板专项](verification/whiteboards.md)。v4 备份仅含已保存白板/历史/资源，不含草稿或任务。
+`mosaicmind-whiteboard/1` 使用独立表和 0021 迁移，不能写入 MosaicMap schema。元素 ID 稳定；只接受固定引擎词汇和受管 PNG/JPEG。保存使用固定快照、原 request/hash、operationId、session/localVersion 和 expectedRevision 的 CAS 原回执；unknown/conflict/recoveryHold 保留草稿，先核原回执，不能采纳其他写者 revision 重放。Plait 同步事务预检与宿主唯一撤销、恢复检查点、AI 效果回执原子落盘及文件边界详见 [白板专项](verification/whiteboards.md)。白板从 v4 起纳入备份，版本和排除项见上文备份规则。
 
 ## 界面绘制边界
 

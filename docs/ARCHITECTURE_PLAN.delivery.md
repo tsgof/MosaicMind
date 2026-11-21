@@ -41,7 +41,7 @@ R1-A 的传输 T → G-mini → 官方单次生成/提案/apply 顺序不变。�
 
 ### 10.1 第一批可直接拆任务的工作项
 
-D00/D01 已验收；后续按台账选择满足前置的未完成任务。启动诊断 [D01](DEVELOPMENT_PLAN.md#d01)、关闭参与者 [D04](DEVELOPMENT_PLAN.md#d04)、素材导入 [D05–D07](DEVELOPMENT_PLAN.md#d05)、首个 Markdown handler [D13](DEVELOPMENT_PLAN.md#d13)的具体输入、失败窗口、验证与回退只在对应任务卡维护，不打包成大重写。
+D00/D01 已验收；后续按台账选择满足前置的未完成任务。启动诊断 [D01](DEVELOPMENT_PLAN.r0.md#d01)、关闭参与者 [D04](DEVELOPMENT_PLAN.r0.md#d04)、素材导入 [D05–D07](DEVELOPMENT_PLAN.r0.md#d05)、首个 Markdown handler [D13](DEVELOPMENT_PLAN.r1a.md#d13)的具体输入、失败窗口、验证与回退只在对应任务卡维护，不打包成大重写。
 
 ## 11. 架构验收与决策维护
 
