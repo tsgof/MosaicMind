@@ -1,6 +1,6 @@
 # 功能规则与验收索引
 
-先看 [STATUS](../STATUS.md) 的当前结论，再按改动范围查对应专题的必跑项、负例及隔离桌面要求。各轮的代码/浏览器、隔离 Release、SDK、真实模型和人工验收分别记；原始记录在忽略的 `docs/audit/`。应用身份与合成数据要求见[回归手册](regression.md)。
+先看 [STATUS](../STATUS.md) 的当前结论，再按改动范围查对应专题的必跑项、负例及隔离桌面要求。各轮的代码/浏览器、隔离 Release、SDK、真实模型和人工验收分别记；原始记录在忽略的 `docs/audit/`。应用身份与合成数据要求见[回归手册](regression.md)。下列功能表是当前专项入口，不代表发布通过；[T14 冻结结果](#t14-冻结依据)、[历史记录](#历史验收与恢复)和[研究证据](#研究证据不计产品验收)分开查阅。
 
 ## Markdown 与工作台
 
@@ -21,6 +21,9 @@
 | Markdown 源码查找／替换 | [W02 Cherry 浮层、匹配与验收](markdown-source-search.md) |
 | Markdown 空行工具栏、围栏／斜杠／标点候选 | [W04 原版对照、双输入和保存／撤销验收](markdown-writing-assist-w04.md) |
 | Markdown 打字机视口 | [W05 原版锚点、定位优先级与桌面重启验收](markdown-typewriter-w05.md) |
+| Markdown 聚焦当前行 | [双输入、软换行、独立外观开关及浏览器验收](markdown-line-focus.md) |
+| Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
+| W06 源码标题折叠（仅源码和分栏左侧） | [默认构建回归](markdown-source-fold-default.md) · [启用前补验](markdown-source-fold-release-gates.md) |
 | 文字颜色、背景及真实系统选图 | [外观专项](cherry-document-subsystem.appearance.md#文字背景回归入口) |
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
 | 输入 `#` 创建标题时预览闪动 | [状态栏布局修复与逐帧回归](markdown-heading-input.md) |
@@ -58,25 +61,30 @@
 | 导图备份、搜索、版本恢复 | [导图纳入备份的 v3 验证](mindmap-backup-v3.md)、[图内搜索](mindmap-search.md)、[历史](mindmap-history.md) |
 | 导图性能与可访问性 | [合并记录](mindmap-performance.md)：前阶段与最终续测各保留对应结果 JSON；旧样本不作当前基线 |
 | Drawnix 白板 | [独立格式、资源、保存恢复、AI/MCP 与桌面验证](whiteboards.md) |
-| AI/MCP | [最新验证及历史边界](../mcp/verification.md)、[接入复现](../mcp/clients.md)；覆盖数以 STATUS/生成矩阵为准 |
+| AI/MCP | [最新验证及历史边界](../mcp/verification.md)、[接入复现](../mcp/clients.md)；动作覆盖见[生成矩阵](../mcp/capabilities.csv) |
 | 绘制与性能 | [混合绘制边界](vector-ui.md)、[收敛证据](rendering-convergence.md)、[当前 Cherry/CM 受控 A/B](rendering-performance.md)、[Markdown 历史长稳与归因](markdown-performance.md) |
 | 桌面、故障/性能/迁移回归 | [回归手册](regression.md) |
-| D02 已取消的历史调查 | [取消结论与证据](d02-startup.md)；不继续执行旧计划，取消不代表验收通过 |
 | D03 原生测试环境 | [本轮结果与限制](d03-native.md) |
 | D04 关闭保护 | [进展与待验](d04-close.md) |
-| 人工待验 | [操作与结果表](manual-acceptance.md)、[原百度 IME 记录](ime-20261018.md) |
-| 历史清理/证据恢复 | [恢复记录](maintenance.md)，日常不读归档 |
+| 人工待验 | [操作与结果表](manual-acceptance.md) |
 
 ## T14 冻结依据
 
-- acceptance-matrix.json：原始 54 项（40 通过/1 失败/13 待验），不改写；G01 后续解决见工作台报告。
-- verification-summary.json：原结论与执行边界，releaseReady=false。
-- performance-summary.json：完整慢样本与失败口径；package-final-result.json：程序/安装包哈希及未安装、未签名事实。
-- t14-checks.json：原八项工程检查；checks.json：2026-10-19 整理工程检查，均不代表当前 Full 或重跑桌面。
+- [验收矩阵](acceptance-matrix.json)：原始 54 项（40 通过/1 失败/13 待验），不改写；G01 后续解决见[工作台报告](workbench-file-workflow.md)。
+- [验收汇总](verification-summary.json)：原结论与执行边界，releaseReady=false。
+- [性能结果](performance-summary.json)：完整慢样本与失败口径；[打包结果](package-final-result.json)：程序/安装包哈希及未安装、未签名事实。
+- [T14 工程检查](t14-checks.json)：原八项工程检查；[整理轮工程检查](checks.json)：2026-10-19 整理工程检查，均不代表当前 Full 或重跑桌面。
 
-冻结记录的旧 docs/audit 路径按 maintenance 中恢复说明提取；不能为补齐链接改写旧失败结论。后续只更新对应专题和当前结论，不继续叠加重复阶段报告。
+这些是原轮次快照，不是当前发布结论。后续只更新对应专项和 STATUS；旧 `docs/audit/` 路径按[维护记录](maintenance.md)恢复，不改写冻结结果。
+
+## 历史验收与恢复
+
+- [旧轮次验收摘要](status-validation-2026-11.md)：历史计数和口径，不作为当前结果。
+- [D02 取消结论与证据](d02-startup.md)：不继续旧调查，取消不代表验收通过。
+- [原百度 IME 记录](ime-20261018.md)：仅代表当轮输入法验证。
+- [维护与证据恢复](maintenance.md)：按需查找旧稿及审计快照；`docs/audit/` 不是新克隆自带的内容。
 
 ## 研究证据（不计产品验收）
 
-- [W06 源码标题折叠](markdown-source-fold-default.md)：默认构建启用，限源码和分栏左侧；[发布前补验](markdown-source-fold-release-gates.md) · [Cherry 与原型基线](markdown-source-fold-baseline.md)。
-[独立玻璃选型](glass-material-evaluation.md)。自动配色：[扩展130输入／188场景与组合对照](theme-stress-evaluation.md)、[通用图片／透明／确定性研究](universal-image-theme-evaluation.md)、[文字／语法与标记补测](foreground-theme-evaluation.md)、[七图部件／彩度适配](component-theme-seven-evaluation.md)、[单图部件／状态对比](component-theme-evaluation.md)；[原配色](color-theme-evaluation.md)与[字形保护](color-transparency-evaluation.md)偏离任务范围，原推荐撤回；这些独立实验不是产品接入证据。
+- [W06 Cherry 与兼容输入原型基线](markdown-source-fold-baseline.md)：原型观察不替代上方默认构建验收。
+- [独立玻璃选型](glass-material-evaluation.md)。自动配色：[扩展130输入／188场景与组合对照](theme-stress-evaluation.md)、[通用图片／透明／确定性研究](universal-image-theme-evaluation.md)、[文字／语法与标记补测](foreground-theme-evaluation.md)、[七图部件／彩度适配](component-theme-seven-evaluation.md)、[单图部件／状态对比](component-theme-evaluation.md)；[原配色](color-theme-evaluation.md)与[字形保护](color-transparency-evaluation.md)偏离任务范围，原推荐撤回；这些独立实验不是产品接入证据。

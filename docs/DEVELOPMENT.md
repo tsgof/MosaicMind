@@ -69,9 +69,7 @@ macOS/Linux 还需确保 `.githooks/pre-commit` 可执行（`chmod +x .githooks/
 
 ## 按任务读取与维护
 
-- 功能规则/证据：[验收索引](verification/README.md)；桌面脚本、故障注入、迁移专项和性能口径：[回归手册](verification/regression.md)。无需每次全读。
-- MCP 接入：[clients](mcp/clients.md)；协议/授权/生命周期：[architecture](mcp/architecture.md)；最新验证：[verification](mcp/verification.md)。能力矩阵先用 `python scripts/mcp-capabilities.py --check`，按动作筛选 CSV，不整份读入上下文。
-- 保存、数据或权限改动再读 [CONTRACTS](CONTRACTS.md)，产品规划查 [PRODUCT](PRODUCT.md)。文档分工、合并及证据维护统一按[目录维护规则](README.md#维护规则)，不在本页重复定义。
+工程命令和模块入口由本页维护；功能规则、契约、MCP 宿主复现与验收证据按[文档目录](README.md)定位。新增或合并文档遵循[目录维护规则](README.md#维护规则)。能力矩阵用 `python scripts/mcp-capabilities.py --check` 校验，按动作筛选 CSV，不整份读入上下文。
 
 ## Drawnix 白板开发入口
 

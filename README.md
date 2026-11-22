@@ -11,4 +11,4 @@ npm run tauri -- dev
 
 需要直接运行的 Release EXE 时，双击 [build-exe.bat](build-exe.bat)，或在 PowerShell 运行 `./build-exe.bat`。产物为 `src-tauri/target/release/mosaicmind.exe`，不生成安装包、不自动启动。
 
-环境要求、模块入口及工程检查见 [DEVELOPMENT](docs/DEVELOPMENT.md)。开发先看 [AGENTS.md](AGENTS.md) 和 [当前状态](docs/STATUS.md)，再按[文档目录](docs/README.md)查阅。修改编辑、保存、数据或 AI/MCP 时先检查 [CONTRACTS](docs/CONTRACTS.md)。
+环境要求和工程命令见[开发指南](docs/DEVELOPMENT.md)。开发先读 [AGENTS.md](AGENTS.md)；查可用能力和发布阻断看[当前状态](docs/STATUS.md)，其他主题从[文档目录](docs/README.md)进入。

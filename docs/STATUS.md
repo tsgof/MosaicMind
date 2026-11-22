@@ -6,13 +6,13 @@
 
 | 能力 | 当前范围与详情 |
 |---|---|
-| Markdown | 固定 Cherry/CodeMirror，源码/分栏/即时/阅读四种模式，标准与兼容输入共用历史。已有 [Cherry 源码查找浮层（全字、多选、正则）](verification/markdown-source-search.md)、[空行工具栏、围栏语言／斜杠／标点候选](verification/markdown-writing-assist-w04.md)、[打字机视口](verification/markdown-typewriter-w05.md)、[源码／分栏左侧标题折叠](verification/markdown-source-fold-default.md)、[段落拖动重排与单段引用转换](verification/markdown-block-handle-w07.md)、[粘贴后切换格式](verification/markdown-paste-format-switch.md)、[按尺寸新建表格](verification/markdown-table-size.md)、[分栏单元格原位编辑与视觉换行](verification/markdown-table-cell-inline.md)、[分栏列表文字原位编辑](verification/markdown-list-inline.md)、[长代码块折叠](verification/markdown-preview-code-fold.md)、[代码围栏切换语言](verification/markdown-preview-code-language.md)、[分栏代码正文实时编辑](verification/markdown-preview-code-body.md)、[脚注原地预览](verification/markdown-preview-footnotes.md)、[整篇富文本复制](verification/markdown-rich-copy.md)、顶层 GFM 表格、[Mermaid 图表内预览／源码](verification/markdown-mermaid-tabs.md)、受管图片显示调整和多格式快照导出（含 Windows [可检索 PDF](verification/markdown-conversion-export.md)）。旧 TipTap 可读写；显式有损确认后可新建 Markdown 副本。[编辑与验收](verification/README.md#markdown-与工作台) |
+| Markdown | Cherry／CodeMirror 的源码、分栏、即时编辑和阅读四模式；标准与兼容输入共用历史。覆盖写作辅助、就地编辑、阅读和多格式快照导出。旧 TipTap 可读写；显式有损确认后可新建 Markdown 副本。细项见 [Markdown 与工作台](verification/README.md#markdown-与工作台)。 |
 | 工作台 | [多文档标签](verification/document-tabs.md)、最近文档、同项目移动/重命名、关闭不删除、可靠草稿副本。左侧目录、细条及书签，专注写作、阅读预设、命令面板、自动配色和可调柔光玻璃。配色只覆盖已注册角色，数学等保留原色。[工作台 UI](verification/ui-workbench.md)、[配色接入](verification/image-theme-integration.md) |
 | 文件与恢复 | [Windows 打开 Markdown 与预检](verification/markdown-open-preflight.md)、原文/文档包、受管资源、检查点、历史恢复。项目使用 v5 流式备份（读取兼容 v1–v4），包含已提交笔记、导图、白板、历史、资源和书签；不备份完整未提交草稿会话。[恢复与备份约束](CONTRACTS.md) |
 | 独立思维导图 | 主题树和自由主题、布局、关系、导入导出、搜索、版本恢复及每图撤销。保持独立格式与保存链。[导图](verification/mindmap.md) |
 | 图示白板 | 固定 Drawnix，独立文档/回收站、宿主 CAS 保存与检查点、受管图片和 `.drawnix`/PNG。旧 Markdown 和独立导图不自动转换。[白板](verification/whiteboards.md) |
 | AI/知识 | 素材提取、OCR/转写 Provider、schema 校验与人工审核，生成有证据的实体、关系、时间线和画布。云端外发须确认，密钥持久化于系统凭据库；现有 Provider 仍将密钥读回 renderer，G-mini 未落地。 |
-| AI/MCP | 默认关闭，实例专属 named pipe 与同 EXE bridge。已覆盖部分笔记/导图/白板、导出/持久任务及 Markdown 编辑与工作台动作。当前 **537 动作、203 项部分接入、严格完成 0**；独立版本扩展不改冻结 v1。[接入与验证](mcp/verification.md)、[覆盖矩阵](mcp/capabilities.csv) |
+| AI/MCP | 默认关闭，实例专属 named pipe 与同 EXE bridge。已覆盖部分笔记/导图/白板、导出/持久任务及 Markdown 编辑与工作台动作。独立版本扩展不改冻结 v1；动作级覆盖与计数查[能力矩阵及校验入口](mcp/verification.md#当前入口)。 |
 
 ## 最近验证与已知限制
 
@@ -22,13 +22,13 @@
 - **11 月 18 日工作台**：分栏焦点、细条、专注模式、章节路径、预设和命令面板的检查范围见[工作台专项](verification/ui-workbench.md)；不代表正式发布通过。
 - **11 月 17 日外观**：产品配色已验证四模式/双输入、真实像素和冻结负例、隔离桌面选图/重启和 SDK；字形柔光、复杂材质等尚不全覆盖。玻璃范围、有效负例及不同轮次的桌面边界见[玻璃专项](verification/adaptive-glass.md)，导航见[快速导航](verification/quick-navigation.md)。产品子集与研究实验不混记。
 - **正文/绘制**：D43 生产接入已落地，仍是进行中；嵌套/合并表格、真人 IME 等未完成。混合绘制取代全 SVG 实验。受控生产 A/B 中 100k 输入 P95 < 50 ms、1 MiB 热打开 < 2 s；1 MiB 多段输入仍明显延迟，1000 实体图谱有分页限制。见[Cherry 子系统](verification/cherry-document-subsystem.md)和[绘制性能](verification/rendering-performance.md)。
-- **Markdown 工作台**：四模式统一入口、阅读内查找、代码复制、分栏链接就地操作，以及光标处表格/受管图片入口已接入；链接写入沿原文事务和撤销。范围及待验见[对象与阅读专项](verification/markdown-object-actions.md)。可从顶层 GFM 表格预览并插入独立 Mermaid 数据快照，详见[表格生成图表](verification/markdown-table-chart.md)。受管图片[分栏拖宽](verification/markdown-image-adjustment.md)只改显示宽度，一次撤销，不改原图。[替换受管图片引用](verification/markdown-image-replacement.md)仅改选中一处，须原生选图与人工确认。[图片裁剪](verification/markdown-image-crop.md)生成新的受管 PNG，仅替换当前引用。Mermaid 支持[放大与返回源码](verification/markdown-mermaid-viewer.md)，不改草稿。分栏和阅读支持逐式[复制 LaTeX／MathML、下载 PNG／JPG](verification/markdown-formula-copy.md)，不改正文。源码与分栏的[选区浮条](verification/markdown-selection-toolbar.md)支持标准和兼容输入；Alt+F10 进入，Esc 回焦。分栏可[勾选任务](verification/markdown-preview-tasks.md)，阅读仍只读。分栏顶层 GFM 表格可[就地增删行列和对齐](verification/markdown-visual-tables.md#分栏行列操作t01)；原面板仍支持[按列暂存排序](verification/markdown-table-sort.md)和[多格粘贴](verification/markdown-table-paste.md)。分栏表格可通过拖动或菜单[手动移动数据行与列](verification/markdown-table-move.md)。分栏预览和阅读可启用[标题编号](verification/markdown-preview-heading-numbers.md)，不写正文。
+- **Cherry 对标**：源码／分栏有[斜杠和标点候选](verification/markdown-writing-assist-w04.md)、[标题折叠（只折标题）](verification/markdown-source-fold-default.md)和[段落拖动／单段引用转换](verification/markdown-block-handle-w07.md)。分栏／阅读可逐式[复制 LaTeX／MathML、下载 PNG／JPG](verification/markdown-formula-copy.md)，不写正文；Word 可编辑公式兼容未验。Mermaid [预览／源码页签](verification/markdown-mermaid-tabs.md)不写布局。其他对象能力从[验收索引](verification/README.md#markdown-与工作台)查阅。
 - **导图长稳**：多关系拖动仍超 200 ms；自然长稳中 Tauri 私有内存增长约 63 MiB 未归因，原关闭超时根因未定。见[导图续测](verification/mindmap-performance.md#mindmap-desktop-performance-continuation)。
 
 - **手机宽度预览**：分栏／阅读右侧手机按钮，在原预览窗格切换[375px 画布](verification/markdown-mobile-preview.md)；窄窗限宽，保留阅读位置，不写正文或偏好；隔离 Windows／重启已验。
 - **历史比较**：选定修订可与点击时的已保存或草稿快照[逐行比较](verification/markdown-history-diff.md)，显示增删行数，超预算回退精确字符差异。浏览器和隔离 Windows／重启已验；保存、恢复、授权边界不变。
 
-各轮通过、失败和复现只在[验收索引](verification/README.md)及[旧结果摘要](verification/status-validation-2026-11.md)维护。
+各轮结果与复现以[验收索引](verification/README.md)指向的专项为准；[旧结果摘要](verification/status-validation-2026-11.md)仅保留历史口径。
 
 ## 发布阻断与下一步
 
