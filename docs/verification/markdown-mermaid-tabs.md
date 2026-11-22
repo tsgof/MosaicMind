@@ -2,6 +2,8 @@
 
 2026-11-21 · **只读页签已接入。** 不写图表布局、尺寸或对齐，不改变 Markdown 的存储格式。保留[放大与返回围栏](markdown-mermaid-viewer.md)。
 
+后续新增的[持久布局](markdown-mermaid-layout.md)走独立的显式应用入口；页签本身仍只读。
+
 ## Cherry 对照
 
 固定 Tencent Cherry Markdown 0.11.13／`3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`，用完整浏览器构建自带 Mermaid，显式开启 `codeBlock.mermaid.showSourceToolbar`（默认关闭），`zh_CN`，分栏与 `previewOnly`。采用 Apache-2.0 的 `CodeBlock.js` 工具条结构、`sass/markdown.scss` 几何和主题配色、复制及成功图标路径。保留项目原有的经清理 SVG 图片、右侧放大与定位；不采用上游布局写回或内嵌 SVG DOM。

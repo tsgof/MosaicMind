@@ -241,7 +241,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)
         return (
           <div key={key} {...location}>
-            <MermaidDiagram key={noteId} source={code.children.map(textValue).join('')} position={node.position?.start} />
+            <MermaidDiagram key={noteId} source={code.children.map(textValue).join('')} position={node.position?.start} metadata={properties.dataMermaidLayout} />
           </div>
         );
       const text = code?.children.map(textValue).join('') ?? '';

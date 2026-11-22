@@ -15,7 +15,7 @@ export const previewSchema: Options = {
     span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right'], 'dataCherryColor', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
     details: [['open', true]],
     div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align', 'cherry-detail', 'cherry-detail__single', 'cherry-detail__multiple', 'cherry-detail-body']],
-    pre: [['className', 'md-frontmatter'], ['dataFoldableCode', true]],
+    pre: [['className', 'md-frontmatter'], ['dataFoldableCode', true], 'dataMermaidLayout'],
     input: [['type', 'checkbox'], ['disabled', true], ['checked', true]],
     ul: [['className', 'contains-task-list']],
     ol: ['start', ['className', 'contains-task-list']],

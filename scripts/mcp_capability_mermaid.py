@@ -1,12 +1,21 @@
 ﻿MERMAID_UI_GROUP = (
     'note.mermaid_ui', 'src/editor/MermaidViewer.tsx;src/editor/mermaidSourceNavigation.ts',
     'Mermaid 本地查看', '当前窗口/活动 Markdown 预览快照', 2,
-    'zoom:放大及滚动图表,locate_source:返回围栏源码,tabs:切换当前图表预览和源码,copy_source:复制当前图表源码',
+    'zoom:放大及滚动图表,locate_source:返回围栏源码,tabs:切换当前图表预览和源码,copy_source:复制当前图表源码,layout:显式应用围栏布局',
 )
 
 
 def update_mermaid_evidence(row, cid):
     action = cid.rsplit('.', 1)[-1]
+    if action == 'layout':
+        row.update(entry='src/application/markdownMermaidLayout.ts;src/editor/MermaidLayoutControl.tsx;src/editor/cherry/useMarkdownObjectActions.ts',
+                   permission='本机可写分栏；外部通过既有通用补丁授权',
+                   confirmation='用户明确应用；固定会话、版本及源围栏位置',
+                   concurrency_undo='仅围栏信息行局部写入、一次撤销，不改变 Mermaid 正文',
+                   tests='src/application/markdownMermaidLayout.test.ts；scripts/check-markdown-mermaid-layout.mjs',
+                   hostEvidence='见 docs/verification/markdown-mermaid-layout.md；无专用 MCP 工具',
+                   gap='未接入专用工具。替代入口：本机图表布局面板；外部只可沿已授权 notes_patch。验收人：产品负责人。复查条件：固定围栏、确认和回执的独立版本契约。')
+        return
     reason, fallback, revisit = {
         'zoom': ('弹窗缩放和滚动只改变本地窗口状态，不对外开放', 'UI 放大图表；授权 notes_read 读取原文', '版本化视图控制授权与隔离验收'),
         'locate_source': ('切换模式与移动键盘焦点须由当前窗口用户操作', 'UI 返回 Mermaid 源码；授权 notes_read 读取原文', '版本化视图控制、焦点与 IME 验收'),

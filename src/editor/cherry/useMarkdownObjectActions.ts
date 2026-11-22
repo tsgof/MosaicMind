@@ -1,3 +1,5 @@
+import { planMermaidLayout } from '../../application/markdownMermaidLayout';
+import type { ApplyMermaidLayout } from '../mermaidSourceNavigation';
 import { planMarkdownCodeLanguage } from '../../application/markdownCodeLanguage';
 import { codeBodyInput, planMarkdownCodeBody } from '../../application/markdownCodeBody';
 import { redo, undo } from '@codemirror/commands';
@@ -241,6 +243,20 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, mode
       report('');
     } catch (error) { report(error instanceof Error ? error.message : String(error)); }
   }, [busy, canEdit, mode, patch, report, store, view]);
-  return { setPreviewTask, resolveCodeLanguage, resolveCodeBody, resolveListText, resolveTableActions, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
+  const applyMermaidLayout = useCallback<ApplyMermaidLayout>((from, layout, sessionId, version) => {
+    const { session } = store.getState();
+    if (!session || session.sessionId !== sessionId || session.localVersion !== version || session.draft.content.format !== 'markdown')
+      throw new Error('图表预览已过期，请等更新后重试。');
+    if (busy() || !canEdit.current || mode.current !== 'split' || view.current?.state.readOnly || session.recoveryHold ||
+      objectPanelOpen.current || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]'))
+      throw new Error('当前不可修改图表布局。');
+    const pending = pendingDocumentEdit(session);
+    if (pending) throw new Error(pending);
+    const edit = planMermaidLayout(session.draft.content.source, from, layout);
+    if (!edit) return;
+    if (!patch.current?.([edit])) throw new Error('编辑器暂不可修改，未改变原文。');
+    report('图表布局已更新，可一次撤销。');
+  }, [busy, canEdit, mode, patch, report, store, view]);
+  return { setPreviewTask, applyMermaidLayout, resolveCodeLanguage, resolveCodeBody, resolveListText, resolveTableActions, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
     openTable, openImage };
 }

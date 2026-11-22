@@ -1,3 +1,5 @@
+import type { MermaidLayout } from '../domain/mermaidLayout';
+import { mermaidLayoutRange } from '../application/markdownMermaidLayout';
 import { queryMarkdownCodeBodies } from '../application/markdownCodeBody';
 import { CodeBodyScope, type CodeBodyScopeValue } from './PreviewCodeBodyButton';
 import type { ResolveCodeBody } from './previewCodeBodyEditing';
@@ -17,7 +19,7 @@ import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { createMarkdownAnalyzer } from '../services/markdownPreviewClient';
 import type { ResolveVersionedImageResize } from './usePreviewImageWidth';
 import type { ResolveVersionedLinkEditor } from './PreviewObjectActions';
-import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSourceNavigation';
+import { MermaidSourceNavigation, type ApplyMermaidLayout, type LocateMermaidSource } from './mermaidSourceNavigation';
 import { headingNumbers, PreviewHeadingNumbers } from './previewHeadingNumbers';
 import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
 import type { ResolveVersionedTableActions } from './PreviewTableActions';
@@ -66,6 +68,7 @@ export function MarkdownPreview({
   resolveLinkEditor,
   onNavigateHeading,
   onNavigateMermaid,
+  onApplyMermaidLayout,
   onSetTask,
   listText,
   codeLanguage,
@@ -87,6 +90,7 @@ export function MarkdownPreview({
   listText?: ResolveListText | undefined;
   codeLanguage?: ResolveCodeLanguage | undefined;
   codeBody?: ResolveCodeBody | undefined;
+  onApplyMermaidLayout?: ApplyMermaidLayout | undefined;
   onNavigateMermaid?: ((position: Parameters<LocateMermaidSource>[0]) => void) | undefined;
   onNavigateHeading?: ((offset: number, version: number) => void) | undefined;
 }) {
@@ -179,8 +183,18 @@ export function MarkdownPreview({
     const locate: LocateMermaidSource | null = onNavigateMermaid && !updating ? position => {
       if (canCopy()) onNavigateMermaid(position);
     } : null;
-    return { locate, canCopy };
-  }, [store, onNavigateMermaid, session, currentResult, updating]);
+    const edit = onApplyMermaidLayout && session && version !== undefined && !updating;
+    const layoutTargets = new Set<number>();
+    if (edit && currentResult && source.length <= 262144) for (const node of currentResult.analysis.ast.children) {
+      const from = node.position?.start.offset, to = node.position?.end.offset;
+      if (node.type === 'code' && node.lang?.toLowerCase() === 'mermaid' && node.position?.start.column === 1 &&
+        from !== undefined && to !== undefined && mermaidLayoutRange(source, from, to)) layoutTargets.add(from);
+    }
+    return { locate, canCopy, ...(edit ? { layoutTargets, editLayout(from: number, layout: MermaidLayout) {
+      if (!canCopy()) throw new Error('图表预览已过期，请等更新后重试。');
+      onApplyMermaidLayout(from, layout, session.sessionId, version);
+    } } : {}) };
+  }, [store, onNavigateMermaid, onApplyMermaidLayout, session, currentResult, updating, source]);
   const renderedVersion = currentResult?.localVersion;
   const listEditing = useListTextEditing(store, session, localVersion, revision, renderedVersion, closing ? undefined : listText);
   const listEnabled = !!listText;

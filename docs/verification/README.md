@@ -38,6 +38,7 @@
 | Markdown 格式转换导出 | [格式范围、授权与验证](markdown-conversion-export.md) |
 | Markdown 可视表格与 AI/MCP | [原文范围、事务、限制与验证](markdown-visual-tables.md) · [分栏行列操作](markdown-visual-tables.md#分栏行列操作t01) |
 | Mermaid 放大、返回源码与只读页签 | [放大与定位专项](markdown-mermaid-viewer.md) · [R05 页签、复制与验收](markdown-mermaid-tabs.md) |
+| Mermaid 持久布局 | [宽度、对齐、精确写回与导出降级](markdown-mermaid-layout.md) |
 | 公式 LaTeX／MathML 复制及 PNG／JPG 下载 | [R04 专项及验收](markdown-formula-copy.md) · [KaTeX 原版复现](markdown-formula-actions-baseline.md) |
 | 历史差异分段 | [R06 逐行比较及验收](markdown-history-diff.md) · [Cherry 原版基线](markdown-history-diff-baseline.md) |
 | 手机宽度预览 | [R07 验收](markdown-mobile-preview.md) · [Cherry 原版对照](markdown-mobile-preview-baseline.md) |

@@ -41,7 +41,7 @@ import './markdownToc.css';
 import { QuickNavigation } from './QuickNavigation';
 import type { useCherryController } from './useCherryController';
 
-const compositionBlockedControls = '.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-shortcut-help,.markdown-outline,.markdown-editor-footer,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.preview-task-checkbox,.preview-list-text,.preview-formula-trigger,.formula-utils-bubble-container,.markdown-mobile-preview-toggle,.cherry-writing-assist,.markdown-paragraph-layer button';
+const compositionBlockedControls = '.editor-toolbar,.markdown-format-toolbar,.markdown-settings,.markdown-shortcut-help,.markdown-outline,.markdown-editor-footer,.appearance-popover,.quick-navigation,.quick-navigation-card,.markdown-split-handle,.preview-object-action,.preview-code-actions,.preview-link-actions,.preview-image-edit,.preview-table-edit,.preview-mermaid-actions,.mermaid-layout-control,.preview-task-checkbox,.preview-list-text,.preview-formula-trigger,.formula-utils-bubble-container,.markdown-mobile-preview-toggle,.cherry-writing-assist,.markdown-paragraph-layer button';
 
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {

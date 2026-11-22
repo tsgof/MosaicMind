@@ -19,6 +19,7 @@ export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherr
         resolveImageResize={writableSplit && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}
         resolveLinkEditor={writableSplit ? model.resolveLinkEditor : undefined}
         onNavigateMermaid={model.locateMermaidSource}
+        onApplyMermaidLayout={writableSplit ? model.applyMermaidLayout : undefined}
         codeLanguage={writableSplit ? model.resolveCodeLanguage : undefined}
         codeBody={writableSplit ? model.resolveCodeBody : undefined}
         listText={writableSplit ? model.resolveListText : undefined}

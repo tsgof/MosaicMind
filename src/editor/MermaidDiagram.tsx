@@ -6,9 +6,11 @@ import { MermaidSourceNavigation, type LocateMermaidSource } from './mermaidSour
 import { MermaidSourceTabs, type MermaidTab } from './MermaidSourceTabs';
 import { MermaidSourceCode } from './MermaidSourceCode';
 import { VectorButton } from '../ui/VectorButton';
+import { defaultMermaidLayout, mermaidLayoutStyle, parseMermaidLayout } from '../domain/mermaidLayout';
+import { MermaidLayoutControl } from './MermaidLayoutControl';
 
-export function MermaidDiagram({ source, position }: {
-  source: string; position?: Parameters<LocateMermaidSource>[0] | undefined;
+export function MermaidDiagram({ source, position, metadata }: {
+  source: string; position?: (Parameters<LocateMermaidSource>[0] & { offset?: number | undefined }) | undefined; metadata?: unknown;
 }) {
   const scope = useContext(MermaidSourceNavigation);
   const locate = scope?.locate;
@@ -30,8 +32,14 @@ export function MermaidDiagram({ source, position }: {
   }, [source]);
 
   const current = result?.source === source ? result : null;
+  const layout = parseMermaidLayout(metadata);
+  const from = position?.offset;
   const preview = current?.url ? (
-    <img src={current.url} alt="Mermaid 图表" />
+    <>
+      {from !== undefined && scope?.editLayout && scope.layoutTargets?.has(from) &&
+        <MermaidLayoutControl saved={layout ?? defaultMermaidLayout} apply={next => scope.editLayout?.(from, next)} />}
+      <img src={current.url} alt="Mermaid 图表" style={layout ? mermaidLayoutStyle(layout) : undefined} />
+    </>
   ) : (
     <>
       <pre><code>{source}</code></pre>

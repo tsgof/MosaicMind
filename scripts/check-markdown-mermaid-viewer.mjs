@@ -105,11 +105,19 @@ export async function checkMarkdownMermaidViewer(page, check, screenshot) {
   await body.waitFor();
   const reading = await snapshot();
   check('reading jumps to the nested tilde fence and focuses compatible input', reading.selection === original.source.replaceAll('\r\n', '\n').indexOf('~~~mermaid') && await isFocused(body) && await sourceMode() === 'source');
-  check('jump actually scrolls the compatible caret into the visible pane', await body.evaluate(async input => {
-    const { nativeCaretGeometry } = await import('/src/editor/nativeMarkdownNavigation.ts');
-    const { top, lineHeight } = nativeCaretGeometry(input);
-    return input.scrollTop > 0 && top >= input.scrollTop && top + lineHeight <= input.scrollTop + input.clientHeight;
-  }));
+  const visible = await body.evaluate(async input => {
+    const view = window.editorAcceptance.view();
+    const api = await import('/src/editor/nativeMarkdownNavigation.ts');
+    if (view.dom.classList.contains('cm-native-live')) {
+      const row = api.withNativeTextGeometry(input, at => at(input.selectionStart, input.selectionStart));
+      const scroller = view.scrollDOM, bounds = scroller.getBoundingClientRect();
+      return { scroll: scroller.scrollTop, top: row.top - bounds.top, bottom: row.bottom - bounds.top, height: scroller.clientHeight };
+    }
+    const { top, lineHeight } = api.nativeCaretGeometry(input);
+    return { scroll: input.scrollTop, top: top - input.scrollTop, bottom: top + lineHeight - input.scrollTop, height: input.clientHeight };
+  });
+  check(`jump actually scrolls the compatible caret into the visible pane: ${JSON.stringify(visible)}`,
+    visible.scroll > 0 && visible.top >= -1 && visible.bottom <= visible.height + 1);
   check('navigation does not create a content undo or an edited draft', equalDraft(original, reading) && await page.getByRole('button', { name: '撤销编辑' }).isDisabled());
   await screenshot('mermaid-return-source');
 

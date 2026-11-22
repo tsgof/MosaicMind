@@ -1,3 +1,4 @@
+import { mermaidLayoutStyle, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root as HastRoot } from 'hast';
 import { htmlNode } from './markdownHtml';
 import katexCss from 'katex/dist/katex.min.css?raw';
@@ -34,7 +35,7 @@ function mathExportCss(body: string): string {
     return data ? rule.replace(/src:[^;}]*/, 'src:url(' + data + ') format("woff2")') : '';
   });
 }
-async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?: AbortSignal): Promise<void> {
+async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?: AbortSignal, keepLayout = true): Promise<void> {
   const blocks = [...host.querySelectorAll<HTMLElement>('pre[data-mermaid-source]')];
   for (const [index, block] of blocks.entries()) {
     signal?.throwIfAborted();
@@ -51,6 +52,13 @@ async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?
         const vector = new DOMParser().parseFromString(svg!, 'image/svg+xml').documentElement;
         figure.append(document.importNode(vector, true));
       }
+      const layout = keepLayout ? parseMermaidLayout(block.dataset.mermaidLayout) : null;
+      if (layout && figure.firstElementChild instanceof Element) {
+        const graphic = figure.firstElementChild as HTMLElement | SVGElement;
+        const style = mermaidLayoutStyle(layout);
+        const intrinsic = inlineSvg && layout.width === 'auto' ? /^\d+(?:\.\d+)?px$/u.exec(graphic.style.maxWidth)?.[0] : undefined;
+        Object.assign(graphic.style, style, intrinsic ? { maxWidth: `min(100%, ${intrinsic})` } : {});
+      }
       block.replaceWith(figure);
     } catch (error) {
       const status = document.createElement('p'); status.className = 'markdown-render-error';
@@ -58,13 +66,14 @@ async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?
       block.after(status);
     }
     block.removeAttribute('data-mermaid-source');
+    block.removeAttribute('data-mermaid-layout');
   }
 }
-async function staticHtml(body: string): Promise<string> {
+async function staticHtml(body: string, keepLayout = true): Promise<string> {
   if (!body.includes('data-mermaid-source')) return body;
   if (typeof document === 'undefined') throw new Error('Mermaid 导出需要桌面文档环境。');
   const host = document.createElement('article'); host.innerHTML = body;
-  await renderMermaidBlocks(host);
+  await renderMermaidBlocks(host, false, undefined, keepLayout);
   return host.innerHTML;
 }
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
@@ -161,7 +170,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
   switch (format) {
     case 'html':
     case 'html-plain': {
-      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'));
+      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'), format !== 'html-plain');
       const mathCss = mathExportCss(body);
       text = format === 'html-plain'
         ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title>${mathCss ? '<style>' + mathCss + '</style>' : ''}<body>${body}</body></html>`

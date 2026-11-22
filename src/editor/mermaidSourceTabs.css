@@ -53,3 +53,6 @@
   .cherry-mermaid-source-toolbar-tab[aria-selected="true"] { color: CanvasText; }
   .cherry-mermaid-source-toolbar-panel:focus-visible, .cherry-mermaid-source-toolbar-tab:focus-visible { outline-color: Highlight; }
 }
+.mermaid-layout-control { padding: 6px 10px; text-align: start; }
+.mermaid-layout-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-block-start: 6px; }
+.mermaid-layout-options label { display: inline-flex; align-items: center; gap: 4px; }

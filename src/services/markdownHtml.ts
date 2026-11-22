@@ -1,3 +1,4 @@
+import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root, RootContent } from 'hast';
 import { resourceId } from '../domain/resourceReferences';
 import { cherryStyle } from './cherryStyles';
@@ -59,7 +60,11 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
   if (classes) attributes.class = classes;
   if (['th', 'td'].includes(tag) && ['left', 'center', 'right'].includes(String(properties.align))) attributes.align = String(properties.align);
   if (tag === 'ol' && typeof properties.start === 'number') attributes.start = String(properties.start);
-  if (!clipboard && tag === 'pre' && node.children.some(child => child.type === 'element' && String(child.properties.dataLanguage).toLowerCase() === 'mermaid')) attributes['data-mermaid-source'] = 'true';
+  if (!clipboard && tag === 'pre' && node.children.some(child => child.type === 'element' && String(child.properties.dataLanguage).toLowerCase() === 'mermaid')) {
+    attributes['data-mermaid-source'] = 'true';
+    const layout = parseMermaidLayout(properties.dataMermaidLayout);
+    if (layout) attributes['data-mermaid-layout'] = mermaidLayoutMeta(layout);
+  }
   const attrs = Object.entries(attributes).map(([name, value]) => ' ' + name + '="' + escapeHtml(value) + '"').join('');
   if (tag === 'input') return clipboard ? (properties.checked === true ? '[x] ' : '[ ] ') :
     '<input type="checkbox" disabled' + (properties.checked === true ? ' checked' : '') + '>';

@@ -1,3 +1,4 @@
+import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import { frontMatterClosing } from '../domain/markdownFrontMatter';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -176,7 +177,9 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
         const offset = node.position?.start.offset;
         const fence = offset !== undefined && source.slice(offset, offset + 3);
         const foldable = (fence === '```' || fence === '~~~') && isLongPreviewCode(node.value);
-        return { type: 'element', tagName: 'pre', properties: foldable ? { dataFoldableCode: true } : {},
+        const layout = name === 'mermaid' ? parseMermaidLayout(node.meta) : null;
+        return { type: 'element', tagName: 'pre', properties: { ...(foldable ? { dataFoldableCode: true } : {}),
+          ...(layout ? { dataMermaidLayout: mermaidLayoutMeta(layout) } : {}) },
           children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
           ...(node.position ? { position: node.position } : {}) };
       },
