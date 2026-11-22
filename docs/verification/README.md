@@ -19,7 +19,7 @@
 | Markdown 脚注原地预览 | [Cherry 对照、富内容、键盘、回链和安全范围](markdown-preview-footnotes.md) |
 | Markdown 整篇富文本复制 | [Cherry 对照、HTML／纯文本和 Windows 剪贴板验收](markdown-rich-copy.md) |
 | Markdown 源码查找／替换 | [W02 Cherry 浮层、匹配与验收](markdown-source-search.md) |
-| Markdown 空行工具栏与围栏语言候选 | [W04 原版对照、双输入和保存／撤销验收](markdown-writing-assist-w04.md) |
+| Markdown 空行工具栏、围栏／斜杠／标点候选 | [W04 原版对照、双输入和保存／撤销验收](markdown-writing-assist-w04.md) |
 | Markdown 打字机视口 | [W05 原版锚点、定位优先级与桌面重启验收](markdown-typewriter-w05.md) |
 | 文字颜色、背景及真实系统选图 | [外观专项](cherry-document-subsystem.appearance.md#文字背景回归入口) |
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
@@ -33,13 +33,14 @@
 | Markdown 格式转换导出 | [格式范围、授权与验证](markdown-conversion-export.md) |
 | Markdown 可视表格与 AI/MCP | [原文范围、事务、限制与验证](markdown-visual-tables.md) · [分栏行列操作](markdown-visual-tables.md#分栏行列操作t01) |
 | Mermaid 放大、返回源码与只读页签 | [放大与定位专项](markdown-mermaid-viewer.md) · [R05 页签、复制与验收](markdown-mermaid-tabs.md) |
-| 公式复制 LaTeX | [R04 专项及验收](markdown-formula-copy.md) · [KaTeX 原版复现](markdown-formula-actions-baseline.md) |
+| 公式 LaTeX／MathML 复制及 PNG／JPG 下载 | [R04 专项及验收](markdown-formula-copy.md) · [KaTeX 原版复现](markdown-formula-actions-baseline.md) |
 | 历史差异分段 | [R06 逐行比较及验收](markdown-history-diff.md) · [Cherry 原版基线](markdown-history-diff-baseline.md) |
 | 手机宽度预览 | [R07 验收](markdown-mobile-preview.md) · [Cherry 原版对照](markdown-mobile-preview-baseline.md) |
 | Markdown 手动移动表格行列 | [移动契约、原文保真及验证](markdown-table-move.md) |
 | Markdown 按尺寸新建表格 | [Cherry 网格、快照与专项验收](markdown-table-size.md) |
 | Markdown 单元格原位编辑 | [T03 原位输入、视觉换行与验收](markdown-table-cell-inline.md) |
 | Markdown 列表项就地改字 | [T05 上游对照、局部事务与验收](markdown-list-inline.md) |
+| W07 段落把手 | [顶层段落拖动、引用转换、原文与撤销验收](markdown-block-handle-w07.md) · [W04／W07 WebView2 续验](markdown-w0407-native.md) |
 | 表格生成 Mermaid 图表 | [校验、预览、一次插入/撤销与验收](markdown-table-chart.md) |
 | Markdown 受管图片裁剪 | [裁剪副本、原图保护与像素验收](markdown-image-crop.md) |
 | Markdown 受管图片引用替换 | [固定引用、资源授权与独立桌面验收](markdown-image-replacement.md) |
@@ -77,4 +78,5 @@
 
 ## 研究证据（不计产品验收）
 
+- [W06 源码标题折叠](markdown-source-fold-default.md)：默认构建启用，限源码和分栏左侧；[发布前补验](markdown-source-fold-release-gates.md) · [Cherry 与原型基线](markdown-source-fold-baseline.md)。
 [独立玻璃选型](glass-material-evaluation.md)。自动配色：[扩展130输入／188场景与组合对照](theme-stress-evaluation.md)、[通用图片／透明／确定性研究](universal-image-theme-evaluation.md)、[文字／语法与标记补测](foreground-theme-evaluation.md)、[七图部件／彩度适配](component-theme-seven-evaluation.md)、[单图部件／状态对比](component-theme-evaluation.md)；[原配色](color-theme-evaluation.md)与[字形保护](color-transparency-evaluation.md)偏离任务范围，原推荐撤回；这些独立实验不是产品接入证据。

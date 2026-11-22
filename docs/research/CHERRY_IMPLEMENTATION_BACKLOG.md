@@ -16,12 +16,14 @@
 | 7 · R03 已接入 | **脚注编号处预览**：分栏和阅读均可悬停或键盘查看，保留点击跳转和回链 | [R03 专项](../verification/markdown-preview-footnotes.md) |
 | 8 · W03 已接入 | **整篇富文本复制**：写入 HTML 与原 Markdown；Windows 剪贴板实测通过，Word 待验 | [W03 专项](../verification/markdown-rich-copy.md) |
 | 9 · T05 已接入 | 普通、编号和任务列表项就地改字 | [T05 范围](CHERRY_BACKLOG_TABLES.md#t05-普通列表项和任务文字就地编辑)、[上游对照与专项验收](../verification/markdown-list-inline.md) |
-| R04 · LaTeX 复制已接入 | **分栏／阅读点击公式 → 输出代码 → latex**；仅复制当前式子，不改正文；隔离 Windows 剪贴板和重启已验。图片、MathML 等未接入 | [R04 对照与验收](../verification/markdown-formula-copy.md) |
+| R04 · 三种输出分组已接入 | **分栏／阅读点击公式 → LaTeX／MathML 复制、PNG／JPG 下载**；只操作当前式子，不改正文。SVG 等未接入；新格式隔离 Chromium 和 Windows／WebView2 已验；来宾无 Word，编辑性未验 | [R04 对照与验收](../verification/markdown-formula-copy.md) |
 | R05 · 只读页签已接入 | **Mermaid 图表内切换「预览／源码」**，可复制本图源码；不写布局 | [R05 专项](../verification/markdown-mermaid-tabs.md) |
 | R06 · 已接入 | **历史差异逐行显示与增删摘要**：保留当前比较快照和恢复流程；隔离 Windows 已验 | [R06 对照与验收](../verification/markdown-history-diff.md) |
 | R07 · 已接入 | **手机宽度预览**：分栏／阅读右侧手机按钮；375px，窄栏限宽，切换保留章节；隔离 Windows 已验 | [R07 对照与验收](../verification/markdown-mobile-preview.md) |
-| W04 · 首期已接入 | **空行七按钮与三反引号语言候选**：仅源码／分栏有效顶层位置，斜杠菜单和标点候选不在本期 | [W04 对照与验收](../verification/markdown-writing-assist-w04.md) |
+| W04 · 扩展已接入 | **顶层空行斜杠菜单、标点候选**；保留空行七按钮与三反引号语言候选。确认才应用，不在输入法组合中替换 | [W04 对照与验收](../verification/markdown-writing-assist-w04.md) |
 | W05 · 已接入 | **打字机视口**：外观默认关闭，可写源码／分栏双输入 40% 光标锚定；保留查找、目录和手动滚动优先权 | [W05 对照与验收](../verification/markdown-typewriter-w05.md) |
+| W06 · 默认构建已启用 | **源码标题折叠**：源码与分栏左侧，标准／兼容输入；右侧全文预览不折叠。代码块、引用、表格未扩展 | [默认构建回归](../verification/markdown-source-fold-default.md) |
+| W07 · 扩展已接入 | **连续顶层普通段落鼠标重排、普通段落／单段引用转换**；可写源码／分栏左侧，保留上／下移、复制、删除 | [W07 对照与验收](../verification/markdown-block-handle-w07.md) |
 | 需求触发 | 新格式、文档布局写入、外部文件编辑和附加渲染器，先定格式、权限、导出和恢复边界 | [后续候选](CHERRY_BACKLOG_READING.md#后续候选与非目标) |
 
 优先级是建议，不以 Cherry 的功能数量为目标。各子页用「**已有但绕路**」「**缺失**」「**边界待定**」「**按需**」描述差距；编号只用于需求追踪，不占开发任务或 MCP ID。各项当前实现和验收状态以子页及专项为准；未标接入的仍为候选。
