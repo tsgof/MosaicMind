@@ -2,7 +2,7 @@ import { redo, undo } from '@codemirror/commands';
 import { EditorSelection, Transaction } from '@codemirror/state';
 import { runScopeHandlers, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { liveInputRange } from './markdownLive';
-import { revealSourceSelection, revealLiveSelection, moveNativePage } from './nativeMarkdownNavigation';
+import { revealSourceSelection, revealLiveSelection, moveNativePage, moveNativeRowBoundary, clearProjectedDomSelection } from './nativeMarkdownNavigation';
 
 export class NativeMarkdownSession {
   readonly input: HTMLTextAreaElement;
@@ -121,24 +121,21 @@ export class NativeMarkdownSession {
   };
 
   private selectionChanged = (event: Event) => {
-    if (this.input.ownerDocument.activeElement === this.input) {
-      // A native widget has its own selection. CM's readonly DOM observer must
-      // not reinterpret a stale document Selection as a new source selection.
-      if (this.live) event.stopImmediatePropagation();
-      this.readSelection();
-    }
+    if (this.input.ownerDocument.activeElement !== this.input) return;
+    // Let CM observe the cleared range, otherwise it can reuse its cached
+    // readonly selection and collapse the textarea's real caret on update.
+    if (this.live && this.composing) { event.stopImmediatePropagation(); return; }
+    if (this.live) clearProjectedDomSelection(this.view);
+    this.readSelection();
   };
 
   private blur = () => {
-    // A pending composition is owned by the native host until compositionend.
+    // A pending composition stays with the native host until compositionend.
     if (!this.composing && !this.relocating) this.readInput();
   };
   private focus = () => {
     this.focused = true;
-    if (this.live && !this.composing) {
-      const selection = this.input.ownerDocument.getSelection();
-      if (selection?.anchorNode && this.view.contentDOM.contains(selection.anchorNode)) selection.removeAllRanges();
-    }
+    if (this.live && !this.composing) clearProjectedDomSelection(this.view);
   };
   private focusChanged = (event: FocusEvent) => { if (event.target !== this.input) this.focused = false; };
   private outerScroll = () => { if (this.live && !this.composing) this.measure(); };
@@ -243,6 +240,7 @@ export class NativeMarkdownSession {
         event.preventDefault(); return;
       }
     }
+    if (moveNativeRowBoundary(this.input, this.view, this.window.from, event)) { event.preventDefault(); return; }
     if ((event.ctrlKey || event.metaKey || ['Enter', 'Tab', 'Backspace'].includes(event.key) || this.live && event.key === 'Delete') && runScopeHandlers(this.view, event, 'editor')) {
       event.preventDefault();
     }

@@ -1,3 +1,4 @@
+import { sourceFoldProtection, sourceFoldSyntax, sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
 import { closeSearchPanel } from '@codemirror/search';
 import { parkedMarkdownView, parkMarkdownView } from './parkedMarkdownView';
@@ -10,7 +11,7 @@ import { deleteMarkupBackward,markdown,markdownLanguage } from '@codemirror/lang
 import { HighlightStyle,indentUnit,syntaxHighlighting } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { quickTargetHighlight } from './quickTargetHighlight';
-import { drawSelection,EditorView,highlightActiveLine,keymap,lineNumbers,type KeyBinding } from '@codemirror/view';
+import { drawSelection,EditorView,highlightActiveLine,keymap,type KeyBinding } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { cherryInsertNewlineContinueMarkup } from '@mosaicmind/cherry-editor/markdown-enter';
 import { isTauri } from '@tauri-apps/api/core';
@@ -25,7 +26,7 @@ import { connectMarkdownScroll } from '../markdownScroll';
 import { markdownSearch } from '../markdownSearch';
 import type { markdownSettings } from '../markdownSettings';
 import { indentString } from '../markdownSettings';
-import { nativeMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
+import { needsNativeMarkdownInput } from '../nativeMarkdownInput';
 import { type HostMarkdownPatch, createCherryAdapter } from './cherryAdapter';
 import { cherryMarkdownSyntax } from './cherryMarkdownSyntax';
 import './markdownToc.css';
@@ -83,8 +84,9 @@ useLayoutEffect(() => {
       failed: () => store.getState().reportEditorError(),
       extensions: [
         drawSelection(), highlightActiveLine(), quickTargetHighlight,
-        displayConfig.current.of(lineNumbers()),
-        markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
+        displayConfig.current.of(sourceLineDisplay(modeRef.current)),
+        sourceFoldProtection(() => sourceFoldView(modeRef.current), () => composing.current, () => parent.current?.closest('.cherry-markdown-panel') as HTMLElement | null),
+        markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax, ...sourceFoldSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
           { tag: tags.heading, class: 'theme-syntax-heading', color: 'var(--accent)', fontWeight: 'bold' },
           { tag: [tags.emphasis, tags.strong], class: 'theme-syntax-emphasis', color: 'var(--warning)' },
           { tag: [tags.link, tags.url], class: 'theme-syntax-link', color: 'var(--ai)' },
@@ -104,7 +106,7 @@ useLayoutEffect(() => {
           ...('shift' in binding && binding.shift ? { shift: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.shift!(target) } : {}),
         }))), appearanceConfig.current.of(EditorView.lineWrapping),
         editable.current.of([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]),
-        inputConfig.current.of(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap, () => modeRef.current === 'live', () => composing.current) : []),
+        inputConfig.current.of(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : []),
         EditorView.contentAttributes.of({ 'aria-label': '笔记正文', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }),
         EditorView.theme({ '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent' },
           '.cm-scroller': { fontFamily: 'Consolas, "Microsoft YaHei", monospace', lineHeight: '1.7', overflow: 'auto' },

@@ -1,3 +1,4 @@
+import { sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentEdit } from '../pendingDocumentEdits';
 import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
 import { parkedMarkdownView } from './parkedMarkdownView';
@@ -7,10 +8,10 @@ import { useCherryEditorLifecycle } from './useCherryEditorLifecycle';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Compartment,EditorState,type StateEffect } from '@codemirror/state';
-import { EditorView,lineNumbers } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { indentUnit } from '@codemirror/language';
 import type { WorkspaceStore } from '../../state/workspace';
-import { focusMarkdownInput,nativeMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
+import { focusMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownInput';
 import { markdownTab } from '../markdownCommands';
 import { formatMarkdown,type MarkdownFormatAction } from '../markdownFormatting';
 import { closeSearchPanel } from '@codemirror/search';
@@ -248,8 +249,8 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const configure = () => {
       if (composing.current || instance.compositionStarted) { pending = setTimeout(configure, 20); return; }
       const effects: StateEffect<unknown>[] = [];
-      if (appliedInput.current !== compatibleInput) effects.push(inputConfig.current.reconfigure(compatibleInput ? nativeMarkdownInput(() => settings.getState().value.wrap, () => modeRef.current === 'live', () => composing.current) : []));
-      effects.push(displayConfig.current.reconfigure(mode === 'live' ? liveExtension.current : lineNumbers()));
+      if (appliedInput.current !== compatibleInput) effects.push(inputConfig.current.reconfigure(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : []));
+      effects.push(displayConfig.current.reconfigure(mode === 'live' ? liveExtension.current : sourceLineDisplay(mode)));
       effects.push(appearanceConfig.current.reconfigure([
         ...(editorAppearance.wrap ? [EditorView.lineWrapping] : []),
         EditorView.theme({ '.cm-scroller': { fontFamily: editorFonts[editorAppearance.font], fontSize: `${editorAppearance.fontSize}px` },
@@ -304,6 +305,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const start = () => {
       clearTimeout(pendingEnd);
       composing.current = true;
+      if (sourceFoldView(modeRef.current)) element.setAttribute('data-w06-composing', '');
       store.getState().setComposition(true);
     };
     const end = () => {
@@ -313,6 +315,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       pendingEnd = setTimeout(() => {
         if (store.getState().session !== session) return;
         composing.current = false;
+        element.removeAttribute('data-w06-composing');
         store.getState().setComposition(false);
       }, 0);
     };
@@ -331,6 +334,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     element.addEventListener('compositionend', end);
     return () => {
       clearTimeout(pendingEnd);
+      element.removeAttribute('data-w06-composing');
       interaction.abort();
       element.removeEventListener('compositionstart', start, true);
       element.removeEventListener('compositionend', end);

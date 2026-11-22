@@ -1,5 +1,11 @@
 import type { EditorView } from '@codemirror/view';
 
+/** Native input owns its selection; the projected CM text is not another editor. */
+export function clearProjectedDomSelection(view: EditorView) {
+  const selection = view.contentDOM.ownerDocument.getSelection();
+  if (selection?.anchorNode && view.contentDOM.contains(selection.anchorNode)) selection.removeAllRanges();
+}
+
 export function nativeCaretGeometry(input: HTMLTextAreaElement, position = input.selectionStart) {
       // A mirror preserves textarea wrapping when revealing search/TOC targets.
       const mirror = document.createElement('div'), style = input.ownerDocument.defaultView!.getComputedStyle(input);
@@ -87,3 +93,27 @@ export function moveNativePage(input: HTMLTextAreaElement, view: EditorView, fro
     });
   }
 
+
+/** A projected line is readonly in CM, so navigate the actual native wrapped row. */
+export function moveNativeRowBoundary(input: HTMLTextAreaElement, view: EditorView, offset: number, event: KeyboardEvent) {
+  if ((event.key !== 'Home' && event.key !== 'End') || event.ctrlKey || event.metaKey || event.altKey ||
+    !view.contentDOM.querySelector('.cm-native-source-line')) return false;
+  const selection = view.state.selection.main, forward = event.key === 'End';
+  const local = selection.head - offset;
+  if (local < 0 || local > input.value.length) return false;
+  const lineHeight = parseFloat(getComputedStyle(input).lineHeight);
+  const target = !input.clientWidth || input.scrollHeight <= lineHeight + 3
+    ? (forward ? input.value.length : 0)
+    : withNativeTextGeometry(input, at => {
+    const row = at(local, local + 1).top;
+    let low = forward ? local : 0, high = forward ? input.value.length : local;
+    while (low < high) {
+      const mid = (low + high) >>> 1, top = at(mid, mid + 1).top;
+      if (forward ? top <= row + 1 : top < row - 1) low = mid + 1; else high = mid;
+    }
+    return low > 0 && /[\uDC00-\uDFFF]/u.test(input.value[low] ?? '') ? low - 1 : low;
+  });
+  const head = offset + target;
+  view.dispatch({ selection: { anchor: event.shiftKey ? selection.anchor : head, head }, scrollIntoView: true });
+  return true;
+}

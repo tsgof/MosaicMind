@@ -9,6 +9,7 @@ export interface EditorModeAnchor { position: number; inset: number; left: numbe
 /** Capture the top visible source character, not the caret or a percentage of the document. */
 export function captureEditorModeScroll(view: EditorView, live: boolean): EditorModeAnchor {
   const input = nativeMarkdownElement(view), scroller = view.scrollDOM;
+  live ||= view.dom.classList.contains('cm-native-live');
   const top = scroller.getBoundingClientRect().top;
   if (input && (!live || (input.getBoundingClientRect().top <= top + 1 && input.getBoundingClientRect().bottom > top + 1))) {
     const anchor = nativeViewportPosition(input, live ? top : undefined);
@@ -25,7 +26,7 @@ export function captureEditorModeScroll(view: EditorView, live: boolean): Editor
 export function restoreEditorModeScroll(view: EditorView, live: boolean, anchor: EditorModeAnchor) {
   const { position, inset, left } = anchor;
   const input = nativeMarkdownElement(view), scroller = view.scrollDOM;
-  if (input && !live) {
+  if (input && !live && !view.dom.classList.contains('cm-native-live')) {
     if (!input.clientWidth) return;
     const top = withNativeTextGeometry(input, at => at(position, position + 1).top);
     input.scrollTop += top - input.getBoundingClientRect().top - input.clientTop + inset;

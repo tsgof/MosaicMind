@@ -1,4 +1,4 @@
-import { Prec, StateField } from '@codemirror/state';
+import { Prec, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet } from '@codemirror/view';
 import { liveInputRange } from './markdownLive';
 import { NativeMarkdownSession } from './nativeMarkdownSession';
@@ -11,8 +11,8 @@ export function needsNativeMarkdownInput(mode: 'auto' | 'standard' | 'compatible
   return mode === 'compatible' || (mode === 'auto' && desktop && /Windows/.test(userAgent) && /Edg\/149\./.test(userAgent));
 }
 
-export function nativeMarkdownInput(wrap: () => boolean = () => true, live: () => boolean = () => false, composing: () => boolean = () => false) {
-  const host = ViewPlugin.define(view => new NativeMarkdownSession(view, wrap, live));
+export function nativeMarkdownInput(wrap: () => boolean = () => true, live: (state: EditorState) => boolean = () => false, composing: () => boolean = () => false, keepSingleLineGutter: boolean | (() => boolean) = false) {
+  const host = ViewPlugin.define(view => new NativeMarkdownSession(view, wrap, () => live(view.state)));
   class NativeSlot extends WidgetType {
     override eq(other: WidgetType) { return other instanceof NativeSlot; }
     toDOM() {
@@ -22,27 +22,39 @@ export function nativeMarkdownInput(wrap: () => boolean = () => true, live: () =
     override ignoreEvent() { return true; }
   }
   const widget = new NativeSlot();
-  // Block geometry must be part of editor state, rather than a viewport
-  // decoration. The real textarea supplies its measured placeholder height, including
-  // long wrapped paragraphs that CM would otherwise approximate with gaps.
+  const liveReplacement = Decoration.replace({ block: true, widget });
+  const nativeLine = Decoration.line({ attributes: { class: 'cm-native-live-slot cm-native-source-line', 'aria-hidden': 'true' } });
+  const project = (state: EditorState) => {
+    const { from, to } = liveInputRange(state);
+    // The source view can keep the existing line and gutter. The
+    // native overlay owns its input; the CM line only supplies geometry.
+    return Decoration.set([(typeof keepSingleLineGutter === 'function' ? keepSingleLineGutter() : keepSingleLineGutter) && to === state.doc.lineAt(from).to
+      ? nativeLine.range(from) : liveReplacement.range(from, to)]);
+  };
+  // Block geometry belongs to state so the measured native input can reserve
+  // space even when wrapped paragraphs extend beyond the rendered viewport.
   const projection = StateField.define<DecorationSet>({
-    create: state => { if (!live()) return Decoration.none; const range = liveInputRange(state); return Decoration.set([Decoration.replace({ block: true, widget }).range(range.from, range.to)]); },
+    create: state => live(state) ? project(state) : Decoration.none,
     update: (value, transaction) => {
-      if (!live()) return Decoration.none;
-      if (composing() || transaction.startState.doc === transaction.state.doc && !transaction.selection && !transaction.effects.length) return value.map(transaction.changes);
-      const range = liveInputRange(transaction.state);
-      return Decoration.set([Decoration.replace({ block: true, widget }).range(range.from, range.to)]);
+      if (!live(transaction.state)) return Decoration.none;
+      // The native bridge dispatches this annotation after committing its
+      // buffered input. The parent composition flag can settle a tick later;
+      // project the committed range now so its new lines are not painted twice.
+      const pending = composing() && !transaction.isUserEvent('input.type.compose.start');
+      if (pending || transaction.startState.doc === transaction.state.doc && !transaction.selection && !transaction.effects.length)
+        return value.map(transaction.changes);
+      return project(transaction.state);
     },
     provide: field => EditorView.decorations.from(field),
   });
-  return [Prec.highest(EditorView.editable.of(false)), EditorView.contentAttributes.of(() => ({ 'aria-hidden': live() ? 'false' : 'true', role: live() ? 'presentation' : 'textbox' })),
+  return [Prec.highest(EditorView.editable.of(false)), EditorView.contentAttributes.of(view => ({ 'aria-hidden': live(view.state) ? 'false' : 'true', role: live(view.state) ? 'presentation' : 'textbox' })),
     EditorView.scrollHandler.of((view, range, options) => {
       // Explicit viewport anchors belong to CodeMirror; an active textarea
       // must not reinterpret them as a request to reveal the current caret.
-      if (!live() || composing() || options.y !== 'nearest' || range.head !== view.state.selection.main.head) return false;
+      if (!live(view.state) || composing() || options.y !== 'nearest' || range.head !== view.state.selection.main.head) return false;
       const window = liveInputRange(view.state);
       if (range.head < window.from || range.head > window.to) return false;
       view.plugin(host)?.scrollToSelection(); return true;
     }),
-    EditorView.editorAttributes.of(() => ({ class: live() ? 'cm-native-input cm-native-live' : 'cm-native-input' })), host, projection];
+    EditorView.editorAttributes.of(view => ({ class: live(view.state) ? 'cm-native-input cm-native-live' : 'cm-native-input' })), host, projection];
 }

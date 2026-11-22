@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
 import { validMapping, type OutlineEntry } from '../markdownDerived';
-import { nativeMarkdownElement } from '../markdownInputFocus';
+import { fullNativeMarkdownElement } from '../markdownInputFocus';
 import { previewLocations } from '../markdownScroll';
 import type { WorkspaceStore } from '../../state/workspace';
 
@@ -65,7 +65,7 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
           if (element) key = entry.key;
         }
       } else {
-        const native = nativeMarkdownElement(editor);
+        const native = fullNativeMarkdownElement(editor);
         if (side === 'source' && native && mode !== 'live') key = nativeHeading(native);
         else {
           const position = side === 'selection' ? editor.state.selection.main.head : editor.lineBlockAtHeight(editor.scrollDOM.scrollTop + 16).from;
@@ -76,7 +76,7 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
       setActive(key);
     };
     const queue = (next: typeof side) => { side = next; cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
-    const sourceScroll = (event: Event) => { if (mode !== 'preview' && (!owner || owner.current === 'source') && (event.target === editor.scrollDOM || event.target === nativeMarkdownElement(editor))) queue(followingSelection ? 'selection' : 'source'); };
+    const sourceScroll = (event: Event) => { if (mode !== 'preview' && (!owner || owner.current === 'source') && (event.target === editor.scrollDOM || event.target === fullNativeMarkdownElement(editor))) queue(followingSelection ? 'selection' : 'source'); };
     const previewScroll = () => { if ((mode === 'preview' || mode === 'split') && (!owner || mode === 'preview' || owner.current === 'preview')) queue('preview'); };
     const selection = () => { if (mode !== 'preview') { if (owner) owner.current = 'source'; followingSelection = true; queue('selection'); } };
     const userScroll = () => { followingSelection = false; if (owner) owner.current = 'source'; };

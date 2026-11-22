@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
-import { nativeMarkdownElement } from './nativeMarkdownInput';
+import { fullNativeMarkdownElement } from './markdownInputFocus';
 import { typewriterRelayoutPending } from './markdownTypewriterScroll';
 
 export function blockPosition(view: EditorView, block: SourceBlock): number | null {
@@ -37,7 +37,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (mapping() !== blocks) return;
-      const native = nativeMarkdownElement(view);
+      const native = fullNativeMarkdownElement(view);
       const typewriter = sourceHost?.hasAttribute('data-markdown-typewriter') ? sourceHost : null;
       if (native) {
         if (typewriter) {
@@ -92,7 +92,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
       }
     });
   };
-  const source = (event: Event) => { if (event.target === (nativeMarkdownElement(view) ?? view.scrollDOM)) onScroll('source'); }, preview = () => onScroll('preview');
+  const source = (event: Event) => { if (event.target === (fullNativeMarkdownElement(view) ?? view.scrollDOM)) onScroll('source'); }, preview = () => onScroll('preview');
   const userSource = () => guard.user('source'), userPreview = () => guard.user('preview');
   view.dom.addEventListener('scroll', source, true); pane.addEventListener('scroll', preview);
   for (const event of ['wheel', 'pointerdown', 'keydown']) { view.dom.addEventListener(event, userSource); pane.addEventListener(event, userPreview); }

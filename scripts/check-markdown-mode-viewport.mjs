@@ -93,8 +93,8 @@ export async function checkModeViewport(page, check, shot, {
   }
   await shot('live-after-fast-scroll');
   await mode('源码'); await frames(page);
-  const sourceInput = page.locator('.markdown-native-input');
-  check('live to native source keeps viewport away from old selection', await sourceInput.evaluate(el => el.scrollTop > 1500));
+  const sourceView = await viewport();
+  check('live to native source keeps the real source viewport away from old selection', sourceView.top > 1500 && sourceView.visible.length > 0);
   await mode('阅读预览'); await frames(page);
   await page.locator('.markdown-preview-pane h2').filter({ hasText: /^Section 55$/ }).waitFor({ state: 'attached' });
   await seek(55, 'preview'); await frames(page);
