@@ -11,3 +11,7 @@ node scripts/check-cherry-formula-upstream.mjs docs/audit/cherry-markdown-0.11.1
 ```
 
 隔离浏览器 3 条观察、控制台错误 0；菜单图和剪贴板证据 `docs/audit/cherry-formula-katex-upstream-1795251346987/`。图片文件、MathML、Word 往返以及默认 MathJax 未验；这些不是已有能力。
+
+## 2026-11-22 扩展探针
+
+同命令现额外点击 `输出mathml → mathml` 与 `输出图片 → svg/png/jpg`。原版 MathML 剪贴板保持哨兵，报 `$cherry` 不可读；三个图片动作在此 KaTeX 配置下均未发下载，各报目标为空。隔离辅助脚本只接受这四条预期错误，其他错误仍失败。证据：`docs/audit/cherry-formula-katex-upstream-1795331736321/`。不是默认 MathJax 或完整桌面客户端验收。

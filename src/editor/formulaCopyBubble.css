@@ -1,5 +1,5 @@
 /* Adapted from Tencent Cherry Markdown 0.11.13 sass/formula_utils_bubble.scss,
- * Copyright (C) 2021 Tencent, Apache-2.0. Only the LaTeX branch is enabled. */
+ * Copyright (C) 2021 Tencent, Apache-2.0. The host enables only implemented formats. */
 .formula-utils-bubble-container {
   --formula-background: #fff;
   --formula-border: #f8f9fa;
@@ -9,7 +9,7 @@
   position: fixed;
   z-index: 1000;
   display: flex;
-  width: 87.5px;
+  width: min(262.5px, calc(100vw - 8px));
   height: 40px;
   box-sizing: border-box;
   background: var(--formula-background);
@@ -31,7 +31,7 @@
   color: inherit;
   cursor: pointer;
 }
-.formula-utils-btn > button { background: var(--formula-group); border-radius: 5px; }
+.formula-utils-btn > button { background: var(--formula-group); border-radius: 5px; font-size: 12px; padding: 0 2px; white-space: nowrap; }
 .formula-utils-bubble-container button:hover { background: var(--formula-hover); }
 .formula-utils-bubble-container button:active { background: var(--formula-active); }
 .formula-utils-submenu {

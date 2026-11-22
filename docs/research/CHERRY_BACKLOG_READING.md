@@ -24,9 +24,9 @@
 
 ## R04 公式复制与导出
 
-**LaTeX 复制已接入。** 分栏或阅读点击公式，沿「输出代码 → latex」复制当前式子，不改正文。[R04 专项](../verification/markdown-formula-copy.md)记录与 [KaTeX 原版](../verification/markdown-formula-actions-baseline.md) 的对照、快照保护、重试及验收；不呈现未接入的格式。
+**LaTeX／MathML 复制、PNG／JPG 下载已接入。** 分栏或阅读点击公式，从原版分组操作当前式子，不改正文。[R04 专项](../verification/markdown-formula-copy.md)记录与 [KaTeX 原版](../verification/markdown-formula-actions-baseline.md) 的对照、快照保护、重试及验收；不呈现未接入的格式。
 
-- **借鉴** 指向具体公式和格式菜单；已从同快照的原文区间拿公式，不从字体布局逆推。MathML 与图片产物待真实 Word/论文场景再做，调用现有渲染器、离线并限制单公式大小；不要引入上游 MathJax 作为额外默认运行时。AI/MCP 可查询授权范围内公式原文或生成批准产物，不能读系统剪贴板。
+- **借鉴** 指向具体公式和格式菜单；已从同快照的原文区间拿公式，不从字体布局逆推。用现有 KaTeX／html2canvas 离线输出并限制单公式大小，不引入 MathJax。隔离 Windows 新格式已验；来宾无 Word，编辑性未验；不伪造 SVG。AI/MCP 可查询授权范围内公式原文或生成批准产物，不能读系统剪贴板。
 - **验收** 行内/块公式、未知命令、重复式子、读屏、复制精确性、超限与失败；导出候选需目标软件验证，不承诺所有公式能在所有格式往返。
 
 ## R05 Mermaid 源码切换与图表布局

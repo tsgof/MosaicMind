@@ -40,6 +40,9 @@ async function exercise({ page, address, screenshot }) {
   const menu = page.getByRole('group', { name: '公式操作', exact: true });
   const group = menu.getByRole('button', { name: '输出代码' });
   const latex = menu.getByRole('button', { name: 'latex' });
+  const mathmlGroup = menu.getByRole('button', { name: '输出mathml' });
+  const mathml = menu.getByRole('button', { name: 'mathml', exact: true });
+  const imageGroup = menu.getByRole('button', { name: '输出图片' });
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   const clipboardSeed = value => page.evaluate(text => navigator.clipboard.writeText(text), value);
   const focused = target => target.evaluate(node => document.activeElement === node);
@@ -60,7 +63,7 @@ async function exercise({ page, address, screenshot }) {
   check('only the selected duplicate opens; geometry keeps the original group and row',
     await buttons.nth(0).getAttribute('aria-expanded') === 'false' && await buttons.nth(1).getAttribute('aria-expanded') === 'true' &&
     await group.evaluate(node => node.offsetHeight === 40 && Math.abs(node.getBoundingClientRect().width - 87.5) < 1) &&
-    await latex.evaluate(node => node.offsetHeight === 40) && await menu.getByRole('button').count() === 2);
+    await latex.evaluate(node => node.offsetHeight === 40) && await menu.getByRole('button').count() === 4);
   await screenshot('02-code-submenu');
   await latex.click();
   await page.getByRole('status').filter({ hasText: '已复制 LaTeX' }).waitFor();
@@ -122,8 +125,11 @@ async function exercise({ page, address, screenshot }) {
   await page.locator('textarea.markdown-native-input').waitFor();
   await select(buttons.nth(1));
   await latex.click();
-  check('compatible input in split view keeps exact formula and Markdown', await clipboard() === inlineLatex &&
-    await page.locator('textarea.markdown-native-input').inputValue() === fixture.replace(inlineLatex, 'y^3'));
+  await page.getByRole('status').filter({ hasText: '已复制 LaTeX' }).waitFor();
+  assert.equal(await clipboard(), inlineLatex);
+  const sourceAfterInputSwitch = await snapshot();
+  assert.equal(sourceAfterInputSwitch.source, fixture.replace(inlineLatex, 'y^3'));
+  checks.push('compatible input in split view keeps exact formula and Markdown');
   await selectMarkdownDisplay(page, '阅读预览');
   await buttons.nth(2).press('Enter');
   await group.press('ArrowDown');
@@ -139,6 +145,84 @@ async function exercise({ page, address, screenshot }) {
   await screenshot('06-narrow-reading-high-contrast');
   await latex.press('Enter');
   check('read-only reading copies LaTeX as well', await clipboard() === blockLatex);
+  const beforeOutputs = await snapshot();
+  await page.emulateMedia({ forcedColors: 'none' });
+  for (const [index, display, tex] of [[1, null, inlineLatex], [2, 'block', blockLatex]]) {
+    await buttons.nth(index).press('Enter');
+    await page.keyboard.press('Tab');
+    check('MathML group is keyboard reachable from code', await focused(mathmlGroup));
+    await page.keyboard.press('ArrowDown');
+    await mathml.waitFor();
+    await screenshot(`07-mathml-${index}`);
+    await mathml.press('Enter');
+    await buttons.nth(index).locator('..').getByRole('status').filter({ hasText: '已复制 MathML' }).waitFor();
+    const data = await clipboard();
+    const math = await page.evaluate(value => {
+      const root = new DOMParser().parseFromString(value, 'application/xml').documentElement;
+      return [root.localName, root.namespaceURI, root.getAttribute('display'), root.querySelector('annotation')?.textContent];
+    }, data);
+    assert.deepEqual(math, ['math', 'http://www.w3.org/1998/Math/MathML', display, tex]);
+    checks.push(`exact standalone MathML for formula ${index}`);
+  }
+  await buttons.nth(3).click();
+  await mathmlGroup.hover();
+  await mathml.click();
+  await page.getByRole('status').filter({ hasText: 'MathML 复制失败' }).waitFor();
+  check('invalid TeX leaves MathML clipboard unchanged and remains retryable', (await clipboard()).includes(blockLatex) && await menu.isVisible());
+  await page.keyboard.press('Escape');
+  for (const format of ['png', 'jpg']) {
+    await buttons.nth(2).click();
+    await imageGroup.hover();
+    await screenshot(`08-image-${format}`);
+    const pending = page.waitForEvent('download');
+    await menu.getByRole('button', { name: format, exact: true }).click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), `formula.${format}`);
+    const artifactPath = path.join(out, `formula.${format}`);
+    await download.saveAs(artifactPath);
+    const bytes = fs.readFileSync(artifactPath);
+    assert.ok(bytes.length > 100);
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+    assert.equal(bytes.subarray(0, format === 'png' ? 8 : 3).toString('hex'), format === 'png' ? '89504e470d0a1a0a' : 'ffd8ff');
+    const image = await page.evaluate(async url => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, img.width, img.height).data;
+      return { width: img.width, height: img.height, corner: [...data.slice(0, 4)],
+        hasInk: data.some((value, i) => i % 4 === 0 && value < 120 && data[i + 3] > 200) };
+    }, `data:${mime};base64,${bytes.toString('base64')}`);
+    assert.ok(image.width > 30 && image.height > 30 && image.hasInk);
+    assert.deepEqual(image.corner, format === 'png' ? [0, 0, 0, 0] : [255, 255, 255, 255]);
+    checks.push(`real ${format} download decodes with ink and expected background`);
+  }
+  assert.deepEqual(await snapshot(), beforeOutputs);
+  checks.push('new output formats leave source, local version and revision unchanged');
+  await clipboardSeed(blockLatex);
+  // Hold the asynchronously produced image, dismiss its popup, then allow rendering to finish.
+  let lateDownload = false;
+  const onDownload = () => { lateDownload = true; };
+  page.on('download', onDownload);
+  await page.evaluate(() => {
+    Object.defineProperty(document.fonts, 'ready', { configurable: true, value: new Promise(resolve => { window.resumeFormulaImage = resolve; }) });
+  });
+  await buttons.nth(2).click();
+  await imageGroup.hover();
+  await menu.getByRole('button', { name: 'png', exact: true }).click();
+  await page.waitForFunction(() => !!document.querySelector('body > div[aria-hidden="true"] > div > .katex-display'));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    delete document.fonts.ready;
+    window.resumeFormulaImage();
+  });
+  await page.waitForFunction(() => !document.querySelector('body > div[aria-hidden="true"] > div > .katex-display'));
+  page.off('download', onDownload);
+  check('dismissed in-flight image cannot initiate a stale download', !lateDownload);
   await select(buttons.first());
   await page.evaluate(async () => { await window.editorAcceptance.openOther(); });
   await page.getByRole('heading', { name: 'Next document' }).waitFor();

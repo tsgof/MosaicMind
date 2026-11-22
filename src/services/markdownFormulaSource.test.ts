@@ -21,6 +21,7 @@ describe('formula source for the preview', () => {
       ['$$ meta\r\n> \\frac{1}{2}  \\%\r\n> a & b\r\n> $$', '\\frac{1}{2}  \\%\r\na & b'],
       ['$\\unknown{a & b}$', '\\unknown{a & b}'],
     ]);
+    expect(targets.map(target => target.displayMode)).toEqual([false, false, true, false]);
     expect(targets[0]?.from).not.toBe(targets[1]?.from);
   });
 
@@ -28,7 +29,7 @@ describe('formula source for the preview', () => {
     const limit = 'x'.repeat(formulaCopyLimit);
     const source = `$${limit}$ $${limit}y$ \`$x$\``;
     const { ast } = analyzeMarkdown(source, 'references');
-    expect([...markdownFormulaSources(ast, source).values()]).toEqual([{ from: 0, to: formulaCopyLimit + 2, latex: limit }]);
+    expect([...markdownFormulaSources(ast, source).values()]).toEqual([{ from: 0, to: formulaCopyLimit + 2, latex: limit, displayMode: false }]);
     expect(markdownFormulaSources(ast, source.slice(0, formulaCopyLimit + 1)).size).toBe(0);
   });
 });
