@@ -7,6 +7,7 @@
   padding-inline: 8px 6px;
   border-block-start: 1px solid var(--border);
 }
+.markdown-cursor-position { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .markdown-display-modes {
   display: flex;
   align-self: start;
