@@ -2,6 +2,12 @@
 
 已增量接入真实 Cherry 编辑器。入口：文字与背景 → 背景 → 阅读增强，关闭之后的首个启用选项为“自适应柔光玻璃（推荐）”；旧模糊、底板、柔光在“更多效果”选项组，参数和键盘入口保留。默认仍关闭，旧偏好不自动切换。按用户要求分阶段提交并构建本地 EXE，未安装、未发布；既有 T14 阻断不变。
 
+## 2026-11-22 字形审计复核
+
+旧断言用同一个 RGB 比较玻璃开关前后两帧，但 Edge 实拍中标题前景由 `(117,116,116)` 变为 `(94,94,94)`，正文也会自适应变色。现有分帧覆盖率断言保留；另要求标题的实心十字笔画在相同坐标精确匹配各帧前景。实测 **447/447**，正文近实心检查 **915/937**；注入 `--glyph-negative-control` 后标题实心笔画 **0/447**，检查按预期失败。未更改玻璃底板、透明度或模糊参数。
+
+导航等待有效映射，不再误发通知触发重算。Edge 完整专项 233 项通过：`docs/audit/adaptive-glass-browser-1795342185339/`。
+
 ## 2026-11-17 清晰度调节
 
 ### 正文外侧自适应留白
@@ -80,7 +86,7 @@ UI 与 AI/MCP 共用 `changeGlassClarity`。新独立 `markdown_glass_clarity_v1
 
 隔离 Release `com.mosaicmind.releasesmoke.appearance20261117201208` 经 PID/EXE/StartTime/应用身份/独立存储核验，真实系统选取本轮合成图片，`node scripts/check-split-scrollbar-desktop.mjs <manifest>` 通过33项；同样覆盖上述双输入、主题、尺寸与比例，各项可见边框间距均为0。正常关闭且合成原文已持久化，未结束现用应用。证据：`docs/audit/split-scrollbar-desktop-20261117201208/`。首次原生构建因现用旧 EXE 锁定失败，改独立输出目录构建，未覆盖运行中的 EXE。物理DPI/IME及综合玻璃待验保持。
 
-补跑 `--quick` 在阅读预览的 `opaque glyph cores stay sharp and unchanged` 断言失败；使用 HEAD 原版 `adaptiveGlass.css` 复跑同样失败，当前不能报告玻璃综合回归通过。两次失败均保留在本地审计目录；未放宽像素断言。本次56项通过仅代表留白与滑条专项，本轮未处理这项既有像素检查问题。
+补跑 `--quick` 在阅读预览的 `opaque glyph cores stay sharp and unchanged` 断言失败；使用 HEAD 原版 `adaptiveGlass.css` 复跑同样失败，当时不能报告玻璃综合回归通过。两次失败均保留在本地审计目录；未放宽像素断言。本次56项通过仅代表留白与滑条专项，本轮未处理这项既有像素检查问题。
 
 ## 性能与限制
 

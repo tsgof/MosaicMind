@@ -46,7 +46,7 @@ export async function captureGlyphs(page, out, name) {
   throw Error('Glyph colors or geometry did not settle during capture');
 }
 
-export async function compareGlyphs(page, reference, candidate, out, name) {
+export async function compareGlyphs(page, reference, candidate, out, name, { requireExactHeading = false } = {}) {
   const encode = shot => [shot.visible, shot.backing].map(bytes => bytes.toString('base64'));
   const metrics = await page.evaluate(async ({ images, samples, actual }) => {
     const decoded = await Promise.all(images.map(async bytes => {
@@ -68,11 +68,19 @@ export async function compareGlyphs(page, reference, candidate, out, name) {
     return samples.map((sample, i) => {
       const candidate = actual[i];
       if (candidate?.text !== sample.text) throw Error('Glyph sample text changed');
-      let cores = 0, changedCore = 0;
+      let cores = 0, changedCore = 0, solid = 0, changedSolid = 0;
+      const matches = (frame, rgb, k) => channels.every(c => frame[k + c] === rgb[c]);
       for (const [left, top, right, bottom] of sample.boxes) {
         for (let y = Math.max(0, Math.ceil(top)); y < Math.min(height, Math.floor(bottom)); y++) {
           for (let x = Math.max(0, Math.ceil(left)); x < Math.min(width, Math.floor(right)); x++) {
             const k = (y * width + x) * 4;
+            // Exclude flat backdrop matches. Test the interior of a solid stroke against each frame's own ink.
+            if (x > 0 && x < width - 1 && y > 0 && y < height - 1 &&
+                [0, -4, 4, -width * 4, width * 4].every(offset => matches(ref, sample.rgb, k + offset)) &&
+                !matches(refBg, sample.rgb, k) && !matches(nextBg, candidate.rgb, k)) {
+              solid++;
+              if (!matches(next, candidate.rgb, k)) changedSolid++;
+            }
             const base = coverage(ref, refBg, sample.rgb, k);
             if (base < .90 || channels.some(c => Math.abs(ref[k + c] - sample.rgb[c]) > 22)) continue;
             cores++;
@@ -82,11 +90,12 @@ export async function compareGlyphs(page, reference, candidate, out, name) {
           }
         }
       }
-      return { ...sample, candidateCss: actual[i]?.css, cores, changedCore };
+      return { ...sample, candidateCss: candidate.css, candidateRgb: candidate.rgb, cores, changedCore, solid, changedSolid };
     });
   }, { images: [...encode(reference), ...encode(candidate)], samples: reference.samples, actual: candidate.samples });
   fs.writeFileSync(path.join(out, `${name}-glyphs.json`), JSON.stringify(metrics, null, 2));
   // A small fraction of antialiased boundary pixels may composite differently on
   // opposite sides of the high-contrast fixture; judge each real text run separately.
-  return metrics.length === 2 && metrics.every(sample => sample.cores > 100 && sample.changedCore <= sample.cores * .05);
+  return metrics.length === 2 && metrics.every(sample => sample.cores > 100 && sample.changedCore <= sample.cores * .05) &&
+    (!requireExactHeading || (metrics[0].solid > 100 && metrics[0].changedSolid === 0));
 }

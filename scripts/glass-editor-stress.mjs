@@ -92,14 +92,32 @@ export async function glassEditorStress(page, check, out) {
   }, { before: original.toString('base64'), after: material.toString('base64') });
   metrics.push({ illustrations: exact }); check('opaque illustration and transparent illustration opaque pixels remain exact', exact.length === 2 && exact.every(i => i.count > 1000 && i.changed === 0));
   await a('源码').click();
-  const textarea = page.locator('.markdown-native-input'); await textarea.fill('撤销链基线'); await textarea.press('End'); await page.waitForTimeout(600); await textarea.press('z');
+  const baseline = '撤销链基线';
+  await page.evaluate(source => {
+    const view = window.editorAcceptance.view();
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: source }, selection: { anchor: source.length } });
+  }, baseline);
+  const textarea = page.locator('.markdown-native-input');
+  const source = () => page.evaluate(() => window.editorAcceptance.view().state.doc.toString());
+  await textarea.focus(); await page.waitForTimeout(600); await textarea.press('z');
+  const typed = await source();
   await setMode('off'); await setMode('glass'); await textarea.focus(); await textarea.press('Control+z');
-  check('same original source undo survives glass mode changes', await textarea.inputValue() === '撤销链基线');
-  await textarea.press('Control+y'); check('redo restores the original source change', await textarea.inputValue() === '撤销链基线z');
+  const undone = await source();
+  fs.writeFileSync(path.join(out, 'undo-diagnostic.json'), JSON.stringify({ typed, undone }, null, 2));
+  check('same original source undo survives glass mode changes', typed === baseline + 'z' && undone === baseline);
+  await textarea.press('Control+y'); check('redo restores the original source change', await source() === baseline + 'z');
   fs.writeFileSync(path.join(out, 'stress-pixels.json'), JSON.stringify(metrics, null, 2));
 }
 
 export async function glassPerformance(page, check, out) {
+  await page.evaluate(() => {
+    window.glassNotices = [];
+    let previous = '';
+    new MutationObserver(() => {
+      const next = document.querySelector('.markdown-notice')?.textContent ?? '';
+      if (next !== previous) { previous = next; window.glassNotices.push(next); }
+    }).observe(document.querySelector('.cherry-markdown-panel'), { subtree: true, childList: true, characterData: true });
+  });
   const results = [], button = name => page.getByRole('button', { name, exact: true });
   await button('源码').click();
   const long = Array.from({ length: 900 }, (_, i) => `第 ${i} 段。${'同文档同背景输入与滚动性能。'.repeat(9)}`).join('\n\n');
@@ -121,6 +139,7 @@ export async function glassPerformance(page, check, out) {
       });
       await page.keyboard.press('x'); input.push(await page.evaluate(() => window.glassInput));
     }
+    const afterInput = await page.evaluate(() => ({ samples: window.glassProbe.samples.length, solves: window.glassProbe.solves.length }));
     const scroll = await page.evaluate(async () => {
       const n = document.querySelector('.markdown-native-input'), values = [], frameIntervals = []; let last = performance.now();
       for (let i = 0; i < 90; i++) { const started = performance.now(); n.scrollTop = i % 2 ? i * 100 : i * 115; values.push(performance.now() - started);
@@ -128,6 +147,7 @@ export async function glassPerformance(page, check, out) {
       return { synchronousScroll: values, frameIntervals };
     });
     const counts = await page.evaluate(start => ({ samples: window.glassProbe.samples.length - start.samples, solves: window.glassProbe.solves.length - start.solves }), start);
+    if (counts.samples || counts.solves) fs.writeFileSync(path.join(out, 'resample-diagnostic.json'), JSON.stringify({ mode, start, afterInput, counts, notices: await page.evaluate(() => window.glassNotices) }, null, 2));
     check(`${mode}: long input and continuous scroll do not resample static background`, counts.samples === 0 && counts.solves === 0);
     results.push({ mode, documentUTF16: long.length, idle: { ...idle, elapsed: idle.elapsed - idleStart }, input, scroll });
   }

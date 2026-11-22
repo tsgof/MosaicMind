@@ -57,7 +57,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   await mode('glass'); await waitMaterial();
   const pixel = await glassPixels(page, initial, offMaterial, await actualForeground()); metrics.push({ name: 'foreground', ...pixel });
   fs.writeFileSync(path.join(out, 'pixels.json'), JSON.stringify(metrics, null, 2));
-  check('visible title and paragraph glyph cores stay sharp', await compareGlyphs(page, off, on, out, 'split'));
+  check('visible title and paragraph glyph cores stay sharp', await compareGlyphs(page, off, on, out, 'split', { requireExactHeading: true }));
   check('outside column margins remain clear', pixel.outside > 1000 && pixel.outsideChanged === 0);
   check('glass produces a visible material change', pixel.regions.some(r => r.changed > 1000));
   for (const input of ['standard', 'compatible']) {
