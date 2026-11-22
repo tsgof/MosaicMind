@@ -72,7 +72,7 @@ export function MarkdownPreview({
   codeBody,
 }: {
   store: WorkspaceStore;
-  onAnalysis?: (result: MarkdownParseResult | null) => void;
+  onAnalysis?: (result: MarkdownParseResult | null, error?: string) => void;
   renderContent?: boolean;
   codeLineNumbers?: boolean;
   numberHeadings?: boolean;
@@ -121,7 +121,8 @@ export function MarkdownPreview({
     onAnalysis?.(null);
     const current = () => !cancelled && store.getState().session === session && session?.localVersion === localVersion;
     const timer = setTimeout(() => {
-      if (!session || !analyzer.current) return;
+      if (!session) return;
+      if (!analyzer.current) { onAnalysis?.(null, '无法启动 Markdown 分析。'); return; }
       setError(null);
       void analyzer.current
         .analyze({ noteId: session.noteId, localVersion, source }, current)
@@ -134,7 +135,7 @@ export function MarkdownPreview({
         .catch((error) => {
           if (current()) {
             setError(message(error));
-            onAnalysis?.(null);
+            onAnalysis?.(null, message(error));
           }
         });
     }, 150);

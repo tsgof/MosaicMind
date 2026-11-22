@@ -41,7 +41,7 @@ export async function checkQuickNavigation(page, check, shot) {
         const geometry = await page.evaluate(id => { const pane = document.querySelector('.markdown-preview-pane'), element = pane.querySelector(`[data-source-start="${id}"]`); return { top: pane.scrollTop, dy: element.getBoundingClientRect().top - pane.getBoundingClientRect().top }; }, await target.getAttribute('data-quick-id'));
         check(`${inputMode}/${mode}: real preview target visible`, geometry.top > 100 && Math.abs(geometry.dy - 12) < 3);
       } else {
-        const reached = await page.evaluate(() => { const view = window.editorAcceptance.view(), input = document.querySelector('.markdown-native-input'); return { text: view.state.doc.lineAt(view.state.selection.main.head).text, top: input && !document.querySelector('.markdown-panes[data-mode="live"]') ? input.scrollTop : view.scrollDOM.scrollTop }; });
+        const reached = await page.evaluate(() => { const view = window.editorAcceptance.view(), input = document.querySelector('.markdown-native-input'); return { text: view.state.doc.lineAt(view.state.selection.main.head).text, top: input && !view.dom.classList.contains('cm-native-live') ? input.scrollTop : view.scrollDOM.scrollTop }; });
         check(`${inputMode}/${mode}: actual selection and scroll reach target`, reached.text.startsWith(expectedPrefix) && reached.top > 100);
         if (inputMode === 'compatible') { await page.mouse.move(1300, 30); await page.waitForTimeout(220); const pixels = await nativeTargetPixels(page); check(`${mode}: actual native target line changes pixels while adjacent line stays unchanged`, pixels.target > 5 && pixels.adjacent === 0); }
       }
@@ -78,9 +78,9 @@ export async function checkQuickNavigation(page, check, shot) {
     await page.waitForTimeout(600);
     const body = page.getByRole('textbox', { name: '笔记正文' }); await body.click(); await body.press('Control+Home'); await page.waitForTimeout(150);
     const before = await rail.locator('[aria-current="location"]').getAttribute('data-quick-id');
-    const scrollTarget = inputMode === 'standard' ? page.locator('.cm-scroller') : body;
+    const scrollTarget = inputMode === 'standard' || await page.locator('.cm-native-live').count() ? page.locator('.cm-scroller') : body;
     await scrollTarget.hover({ position: { x: 20, y: 160 } }); await page.waitForTimeout(600); await page.mouse.wheel(0, 1100);
-    await page.waitForFunction(() => { const view = window.editorAcceptance.view(); return (document.querySelector('.markdown-native-input') ?? view.scrollDOM).scrollTop > 100; });
+    await page.waitForFunction(() => { const view = window.editorAcceptance.view(); const input = view.dom.querySelector('.markdown-native-input'); return (input && !view.dom.classList.contains('cm-native-live') ? input : view.scrollDOM).scrollTop > 100; });
     await page.waitForFunction(before => document.querySelector('.quick-navigation [aria-current="location"]')?.dataset.quickId !== before, before);
     check(`${inputMode}: marker follows actual source wheel`, true);
   }

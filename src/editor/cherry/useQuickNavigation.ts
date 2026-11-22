@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { EditorView } from '@codemirror/view';
 import { navigationEntries } from '../quickNavigation';
 import { validMapping } from '../markdownDerived';
+import { revealPreviewDetail } from '../previewDetailTarget';
 import { blockPosition, previewBlock } from '../markdownScroll';
 import { focusMarkdownInput, nativeMarkdownElement } from '../markdownInputFocus';
 import { navigationHandler } from '../../application/navigationHandler';
@@ -44,6 +45,7 @@ export function useQuickNavigation(model: Pick<CherryEditorPanelModel, 'analysis
       if (side === 'preview') {
         const target = preview && previewBlock(preview, entry);
         if (!target || !preview || preview.querySelector('[role="alert"]')) return false;
+        revealPreviewDetail(target);
         preview.scrollTop += target.getBoundingClientRect().top - preview.getBoundingClientRect().top - 12;
         highlightQuickTarget(target);
       } else {

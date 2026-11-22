@@ -3,7 +3,12 @@
    existing document backdrop, without copying or repositioning its image. */
 .quick-navigation::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0; background: var(--surface); }
 .quick-navigation[data-expanded="false"] { background: transparent; border-right-color: color-mix(in srgb, var(--border) 45%, transparent); }
-.quick-navigation[data-expanded="false"]::before { background: color-mix(in srgb, var(--surface) 12%, transparent); backdrop-filter: blur(8px); }
+/* Resolve the window palette before document tones and reading plates override it. */
+:root[data-image-theme] {
+  --quick-rail-tint: color-mix(in srgb, var(--surface) 75%, var(--accent));
+  --quick-rail-icon: var(--accent);
+}
+.quick-navigation[data-expanded="false"]::before { background: color-mix(in srgb, var(--quick-rail-tint, var(--surface)) 12%, transparent); backdrop-filter: blur(8px); }
 .quick-navigation[data-page="true"] { padding: 0; }
 .quick-navigation button,.quick-navigation-card button { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 32px; color: inherit; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
 .quick-navigation button:hover,.quick-navigation-card button:hover { background: var(--hover); }
@@ -23,7 +28,9 @@
 .quick-navigation-items > button > svg { position: absolute; right: 0; color: var(--accent); background: var(--surface); }
 .quick-navigation-items > button > span,.quick-navigation-entry { display: none !important; }
 .quick-navigation-status { font-size: 10px; overflow-wrap: anywhere; }
-.quick-navigation:not([data-expanded="true"]) .quick-navigation-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.quick-navigation-state { display: flex; align-items: center; gap: 8px; margin: 8px 4px; color: var(--muted); font-size: 12px; }
+.quick-navigation-state svg { flex: none; }
+.quick-navigation:not([data-expanded="true"]) :is(.quick-navigation-status, .quick-navigation-state span) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .quick-navigation[data-expanded="true"] { flex-basis: 250px; width: 250px; background: var(--surface); }
 .quick-navigation[data-expanded="true"] .quick-navigation-tools { flex-direction: row; justify-content: flex-start; }
 .quick-navigation[data-expanded="true"] .quick-navigation-items > button > span { display: block !important; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -61,7 +68,7 @@
 .quick-navigation[data-expanded="false"] { --rail-ink: #202725; --rail-edge: #f8faf9; }
 [data-theme="dark"] .quick-navigation[data-expanded="false"] { --rail-ink: #f8faf9; --rail-edge: #202725; }
 .quick-navigation[data-expanded="false"] .quick-navigation-tools button > svg {
-  color: var(--rail-ink);
+  color: var(--quick-rail-icon, var(--rail-ink));
   filter: drop-shadow(0 0 1px var(--rail-edge)) drop-shadow(0 0 1px var(--rail-edge));
 }
 .quick-navigation[data-expanded="false"] .quick-navigation-items i {
@@ -87,7 +94,7 @@
 }
 @media (forced-colors: active) {
   .quick-navigation[data-expanded="false"] { --rail-ink: ButtonText; --rail-edge: Canvas; }
-  .quick-navigation[data-expanded="false"] .quick-navigation-tools button > svg { filter: none; }
+  .quick-navigation[data-expanded="false"] .quick-navigation-tools button > svg { color: ButtonText; filter: none; }
   .quick-navigation[data-expanded="false"] :is(button,input):focus-visible { outline-color: Highlight; }
 }
 .quick-navigation-section { display: block; overflow-wrap: anywhere; max-height: 5lh; overflow: auto; }

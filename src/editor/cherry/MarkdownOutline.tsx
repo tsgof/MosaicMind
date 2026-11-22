@@ -11,6 +11,7 @@ export function MarkdownOutline({
   entries,
   active,
   updating,
+  unavailable = false,
   toggle,
   jump,
   embedded = false,
@@ -19,6 +20,7 @@ export function MarkdownOutline({
   entries: readonly OutlineEntry[];
   active: string | null;
   updating: boolean;
+  unavailable?: boolean;
   toggle(): void;
   jump(entry: OutlineEntry): void;
   embedded?: boolean;
@@ -41,13 +43,14 @@ export function MarkdownOutline({
           <VectorCopy as="div" ref={list} className="markdown-outline-list">
             {!entries.length ? (
               <VectorCopy as="p" role="status">
-                {updating ? '目录正在更新或预览不可用，暂不能定位。' : '正文没有标题。'}
+                {unavailable ? '目录暂不可用。' : updating ? '目录正在更新，暂不能定位。' : '正文没有标题。'}
               </VectorCopy>
             ) : (
               entries.map((entry) => (
                 <VectorButton
                   type="button"
                   key={entry.key}
+                  disabled={updating || unavailable}
                   data-outline-key={entry.key}
                   aria-current={active === entry.key ? 'location' : undefined}
                   style={{ '--outline-depth': entry.depth - 1 } as CSSProperties}

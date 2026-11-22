@@ -45,6 +45,7 @@ try {
   const negative = process.argv.includes('--locate-negative-control') ? ['cherry/useQuickNavigation.ts', 'const side =', 'return true; const side =']
     : process.argv.includes('--validation-negative-control') ? ['quickNavigation.ts', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) {', 'function resolveNavigationAnchor(source, entries, anchor, sourceHash = navigationHash(source)) { return entries[0] ?? null;']
     : process.argv.includes('--live-jump-negative-control') ? ['cherry/liveNavigationViewport.ts', 'if (!frameWindow) return;', 'return;']
+    : process.argv.includes('--tab-order-negative-control') ? ['cherry/QuickNavigation.tsx', 'tabIndex: tabStop === entry.id ? 0 : -1', 'tabIndex: 0']
     : process.argv.includes('--bookmark-panel-negative-control') ? ['cherry/QuickNavigation.tsx', '!model.outlineOpen && !onlyBookmarks', '!model.outlineOpen'] : null;
   if (negative) await page.route('**/src/editor/' + negative[0], async route => {
     const response = await route.fetch(), original = await response.text();
@@ -65,6 +66,9 @@ try {
   const feedbackControl = ['--direction-negative-control', '--feedback-negative-control'].some(flag => process.argv.includes(flag));
   if (liveJump) {
     await liveJump.checkLiveNavigationJump(page, check, shot);
+  } else if (process.argv.includes('--keyboard-only')) {
+    const { checkNavigationKeyboard } = await import('./quick-navigation-keyboard-cases.mjs');
+    await checkNavigationKeyboard(page, check, shot);
   } else await (process.argv.includes('--rail-layout-only') && !feedbackControl ? checkNavigationRail : checkQuickNavigation)(page, check, shot);
   assert.deepEqual(errors, []);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));

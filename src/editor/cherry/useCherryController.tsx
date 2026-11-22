@@ -21,7 +21,7 @@ import { editorFonts,indentString,markdownSettings } from '../markdownSettings';
 import type { sourceStats} from '../markdownDerived';
 import {validMapping,type OutlineEntry } from '../markdownDerived';
 import { blockPosition,previewBlock } from '../markdownScroll';
-import type { MarkdownParseResult } from '../../services/markdownPipeline';
+import { useMarkdownAnalysis } from './useMarkdownAnalysis';
 import { isTauri } from '@tauri-apps/api/core';
 import { useMobilePreview } from './useMobilePreview';
 import { useNativeMarkdownDrops } from './useNativeMarkdownDrops';
@@ -77,9 +77,8 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   const modeRef = useRef<DisplayMode>('split');
 
-  const analysisRef = useRef<MarkdownParseResult | null>(null);
 
-  const [analysis, setAnalysis] = useState<MarkdownParseResult | null>(null);
+  const { analysis, analysisError, analysisRef, receiveAnalysis } = useMarkdownAnalysis();
 
   const [outlineOpen, setOutlineOpen] = useState(false);
 
@@ -117,7 +116,6 @@ export function useCherryController({ store, disabled, settings = markdownSettin
 
   modeRef.current = mode;
 
-  const receiveAnalysis = useCallback((result: MarkdownParseResult | null) => { analysisRef.current = result; setAnalysis(result); }, []);
 
   const objects = useMarkdownObjectActions({ store, view, composing, canEdit, mode: modeRef, patch: tablePatch, report: setNotice });
 
@@ -155,7 +153,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const state = store.getState();
     if (state.session) state.setEditorMode(state.session.sessionId, next);
     setMode(next); setNotice('');
-  }, [store]);
+  }, [analysisRef, store]);
 
   const run = (action: MarkdownFormatAction) => {
     const instance = view.current;
@@ -189,9 +187,9 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (!instance || !session || !validMapping(analysisRef.current, session.noteId, session.localVersion) || pane.current?.querySelector('[role="alert"]')) { setNotice('目录正在更新，请稍后定位。'); return; }
     const offset = blockPosition(instance, entry);
     if (offset === null) return;
-    revealPreviewDetail(element);
     instance.dispatch({ selection: { anchor: offset }, effects: EditorView.scrollIntoView(offset, { y: 'start' }) });
     const element = pane.current && previewBlock(pane.current, entry);
+    revealPreviewDetail(element);
     if (element && pane.current) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
     if (modeRef.current !== 'preview') focusMarkdownInput(instance);
     else if (element) { element.tabIndex = -1; element.focus({ preventScroll: true }); }
@@ -298,7 +296,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (mode === 'preview' && !panel.current?.querySelector('.markdown-reading-find:focus-within')) preview.focus({ preventScroll: true });
     const releaseSync = mode === 'split' ? holdWritingScrollSync(scrollSyncHeld) : undefined;
     return () => { cancelPreview(); releaseSync?.(); };
-  }, [analysis, mode, store]);
+  }, [analysis, analysisRef, mode, store]);
 
   useEffect(() => {
     const element = panel.current, session = store.getState().session;
@@ -344,5 +342,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { mobilePreview, paintBlurLayout, writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, pastePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, jump, locateMermaidSource };
+return { mobilePreview, paintBlurLayout, writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, pastePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, analysisError, jump, locateMermaidSource };
 }

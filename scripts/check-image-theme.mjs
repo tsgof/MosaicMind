@@ -57,7 +57,10 @@ try {
   await page.goto('http://127.0.0.1:19943/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.locator('.cm-content').waitFor({ state: 'attached' });
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
-  await imageThemeCases(page, check, out, process.argv.includes('--negative-control'));
+  if (process.argv.some(arg => ['--rail-theme-only', '--rail-theme-negative-control'].includes(arg))) {
+    const { checkNavigationTheme } = await import('./navigation-theme-cases.mjs');
+    await checkNavigationTheme(page, check, out);
+  } else await imageThemeCases(page, check, out, process.argv.includes('--negative-control'));
   check('console/page errors = 0', errors.length === 0);
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
   console.log(`${checks.length} checks passed: ${out}`);

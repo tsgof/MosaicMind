@@ -88,7 +88,7 @@ export async function navigationBackgroundCases(page, check, out) {
     await pair(`${width}-collapsed`);
     if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
     await button('展开文档目录').click(); await pair(`${width}-expanded`); await button('收起文档目录').click();
-    if (width < 850) await button('展开快速导航').click();
+    if (!await button('查看书签').isVisible()) await button('展开快速导航').click();
     await button('查看书签').click(); await pair(`${width}-bookmarks`); await button('收起书签').click();
   }
   // Remove just the rail blur and compare real pixels at the same image and

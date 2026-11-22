@@ -33,7 +33,22 @@ try {
     accent: getComputedStyle(document.documentElement).getPropertyValue('--accent'), bindings: document.querySelectorAll('[data-theme-foreground]').length,
     checkbox: [...document.querySelectorAll('.markdown-preview-body .vector-toggle svg')].some(n => n.getBoundingClientRect().width > 0) }));
   check('desktop paints real text and visible SVG checkbox', visible.bindings > 4 && visible.checkbox);
-  check('desktop sidebar and inspector remain visible', visible.rail.length >= 2 && visible.rail.every(n => n.width > 0));
+  check('document mode keeps the library sidebar visible without mounting the inspector',
+    visible.rail.some(n => n.class.includes('sidebar') && n.width > 0) && !visible.rail.some(n => n.class.includes('inspector')));
+  const rail = page.getByRole('navigation', { name: '文档左侧快速导航', exact: true });
+  const glass = await rail.evaluate(node => {
+    const { backgroundColor, backdropFilter } = getComputedStyle(node, '::before');
+    return { tint: backgroundColor, blur: backdropFilter };
+  });
+  const strokes = await Promise.all(['展开文档目录', '查看书签'].map(name =>
+    rail.getByRole('button', { name, exact: true }).locator('svg').evaluate(node => getComputedStyle(node).stroke)));
+  check('desktop compact rail keeps 12% translucency and 8px blur', glass.tint.endsWith('/ 0.12)') && glass.blur === 'blur(8px)');
+  if (phase === 'restart') {
+    const initial = JSON.parse(fs.readFileSync(path.join(m.out, 'rail-initial.json'), 'utf8'));
+    check('desktop glass and both glyphs change from image to explicit SDK theme', glass.tint !== initial.glass.tint && strokes.every((c, i) => c !== initial.strokes[i]));
+  }
+  fs.writeFileSync(path.join(m.out, `rail-${phase}.json`), JSON.stringify({ glass, strokes }, null, 2));
+  await rail.screenshot({ path: path.join(m.out, `rail-${phase}.png`) });
   await page.screenshot({ path: path.join(m.out, `desktop-${phase}.png`) });
   if (phase === 'restart') {
     const before = JSON.parse(fs.readFileSync(path.join(m.out, 'settings-before-restart.json'), 'utf8'));

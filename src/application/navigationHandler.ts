@@ -40,6 +40,7 @@ function createNavigationHandler(store: WorkspaceStore) {
       s.draft.content.format === 'markdown' && s.draft.content.source === c.source ? { ...c, snapshot: { ...c.snapshot, revision: s.baseRevision } } : null;
   };
   return {
+    hasCurrentMapping: () => current() !== null,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     publish(derived: MarkdownDerived, locate: Context['locate']) {
       const s = store.getState().session;

@@ -3,7 +3,7 @@ import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
-import { useCallback, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { redo,undo } from '@codemirror/commands';
 import { Redo2,Undo2 } from 'lucide-react';
 import { focusMarkdownInput } from '../nativeMarkdownInput';
@@ -50,6 +50,16 @@ const composingInEditor = () => composing.current || view.current?.compositionSt
 const pasteSwitch = useRichPasteSwitch(model);
 const tableSize = useTableSizePicker(model);
 const settingsTrigger = useRef<HTMLButtonElement>(null);
+const restoreOutlineFocus = useRef(false);
+const closeOutline = () => { restoreOutlineFocus.current = true; setOutlineOpen(false); };
+useLayoutEffect(() => {
+  if (outlineOpen || !restoreOutlineFocus.current) return;
+  restoreOutlineFocus.current = false;
+  const triggers = panel.current?.querySelectorAll<HTMLButtonElement>('.quick-navigation-outline-toggle, .quick-navigation-entry');
+  const trigger = [...(triggers ?? [])].find(button => button.matches('.quick-navigation-outline-toggle') && button.getClientRects().length)
+    ?? [...(triggers ?? [])].find(button => button.getClientRects().length) ?? settingsTrigger.current;
+  trigger?.focus({ preventScroll: true });
+}, [outlineOpen, panel]);
 const writingRef = useRef<WritingToolbarHandle>(null);
 const openWritingEntry = useCallback((entry: WritingEntry) => writingRef.current?.openEntry(entry), []);
 const [initialChart, setInitialChart] = useState(false);
@@ -81,7 +91,8 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
       if (key === 'v') plainPaste.current = mod && event.shiftKey;
       if (key === 'escape' && target.closest('.preview-link-actions:has([aria-expanded="true"]),.markdown-reading-find,.markdown-writing-menu:has([aria-expanded="true"])')) return;
-      if (key === 'escape' && (settingsOpen || outlineOpen || helpOpen)) { event.preventDefault(); event.stopPropagation(); setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); return; }
+      if (key === 'escape' && outlineOpen) { event.preventDefault(); event.stopPropagation(); closeOutline(); return; }
+      if (key === 'escape' && (settingsOpen || helpOpen)) { event.preventDefault(); event.stopPropagation(); setSettingsOpen(false); setOutlineOpen(false); setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); return; }
       if (mod && event.altKey && key === 'enter' && canEdit.current && target.closest('.markdown-source')) {
         event.preventDefault(); event.stopPropagation(); model.openObjectAtCaret(); return;
       }
@@ -150,7 +161,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       <AdaptiveGlass appearance={appearance} displayMode={mode} />
       <ImageThemeForeground settings={settings} />
       <div className="markdown-editor-layout">
-      <QuickNavigation model={model} settingsTrigger={settingsTrigger} openWritingEntry={openWritingEntry} />
+      <QuickNavigation model={model} closeOutline={closeOutline} openWritingEntry={openWritingEntry} />
       <div className="markdown-panes" data-mode={mode} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
         data-tone={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.tone}
         data-reading-enhancement={appearance.readingEnhancement.mode}

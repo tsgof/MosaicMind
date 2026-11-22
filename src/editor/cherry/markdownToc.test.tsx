@@ -105,10 +105,12 @@ it('updates sidebar labels from edits and preserves the old outline while waitin
   const nav = screen.getByRole('navigation', { name: '当前文档目录' });
   await waitFor(() => expect(within(nav).getAllByRole('button')).toHaveLength(3));
   act(() => { c.editor.dispatch({ changes: { from: 0, insert: '# 新标题\n\n' }, selection: { anchor: 0 } }); });
-  fireEvent.click(within(nav).getAllByRole('button')[2]!);
+  const stale = within(nav).getAllByRole('button')[2]!;
+  expect(nav).toHaveAttribute('aria-busy', 'true');
+  expect(stale).toBeDisabled();
+  fireEvent.click(stale);
   expect(c.editor.state.selection.main.head).toBe(0);
-  expect(screen.getByText('目录正在更新，请稍后定位。')).toBeInTheDocument();
-  await waitFor(() => expect(within(nav).getByRole('button', { name: '新标题' })).toBeInTheDocument());
+  await waitFor(() => expect(within(nav).getByRole('button', { name: '新标题' })).toBeEnabled());
   act(() => { undo(c.editor); });
   await waitFor(() => expect(within(nav).queryByRole('button', { name: '新标题' })).not.toBeInTheDocument());
   expect(c.text()).toMatchObject({ source });
