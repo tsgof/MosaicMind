@@ -1,7 +1,7 @@
 import { redo, undo } from '@codemirror/commands';
 import { EditorSelection, Transaction } from '@codemirror/state';
 import { runScopeHandlers, type EditorView, type ViewUpdate } from '@codemirror/view';
-import { liveInputRange } from './markdownLive';
+import type { liveInputRange } from './markdownLive';
 import { revealSourceSelection, revealLiveSelection, moveNativePage, moveNativeRowBoundary, clearProjectedDomSelection } from './nativeMarkdownNavigation';
 
 export class NativeMarkdownSession {
@@ -35,7 +35,7 @@ export class NativeMarkdownSession {
     return this.text;
   }
 
-  constructor(private view: EditorView, private wrap: () => boolean, private liveMode: () => boolean) {
+  constructor(private view: EditorView, private wrap: () => boolean, private liveMode: () => boolean, private inputWindow: typeof liveInputRange) {
     const input = this.input = document.createElement('textarea');
     input.className = 'markdown-native-input';
     input.setAttribute('aria-label', '笔记正文');
@@ -270,7 +270,7 @@ export class NativeMarkdownSession {
       if (focused) queueMicrotask(() => { if (input.isConnected && this.live === live) input.focus({ preventScroll: true }); });
       this.document = undefined;
     }
-    const window = live ? liveInputRange(view.state) : { from: 0, to: view.state.doc.length };
+    const window = live ? this.inputWindow(view.state) : { from: 0, to: view.state.doc.length };
     if (window.from !== this.window.from || window.to !== this.window.to) {
       this.window = window; this.document = undefined;
       if (live) view.dom.style.removeProperty('--native-live-height');

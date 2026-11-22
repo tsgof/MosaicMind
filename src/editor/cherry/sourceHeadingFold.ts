@@ -1,35 +1,54 @@
 import { sourceFoldAccessibility } from './sourceFoldAccessibility';
-import { foldEffect, foldedRanges, foldGutter, foldKeymap, foldNodeProp, unfoldEffect } from '@codemirror/language';
+import { foldable, foldEffect, foldedRanges, foldGutter, foldKeymap, foldNodeProp, unfoldEffect } from '@codemirror/language';
 import { EditorState, Transaction, type Text } from '@codemirror/state';
 import { EditorView, ViewPlugin, keymap, lineNumbers } from '@codemirror/view';
 import { liveInputRange } from '../markdownLive';
 import { focusMarkdownInput, nativeMarkdownInput } from '../nativeMarkdownInput';
 
 export const sourceFoldView = (mode: string) => mode === 'source' || mode === 'split';
-const headingFoldDisplay = [foldGutter(), lineNumbers(), keymap.of(foldKeymap)];
+const foldDisplay = [foldGutter(), lineNumbers(), keymap.of(foldKeymap)];
 const regularDisplay = lineNumbers();
-export const sourceLineDisplay = (mode: string) => sourceFoldView(mode) ? headingFoldDisplay : regularDisplay;
-// @codemirror/lang-markdown's section fold service still supplies heading
-// folds. Disable node-level folds (including fences, quotes and lists).
-export const sourceFoldSyntax = [{ props: [foldNodeProp.add(() => () => null)] }];
+export const sourceLineDisplay = (mode: string) => sourceFoldView(mode) ? foldDisplay : regularDisplay;
+// Reuse the Cherry/CodeMirror gutter and parser-backed block ranges. Do not
+// add folds for arbitrary multiline paragraphs or raw HTML in the host.
+const blockTypes = new Set(['FencedCode', 'Blockquote', 'ListItem', 'Table']);
+export const sourceFoldSyntax = [{ props: [foldNodeProp.add(type => {
+  if (!type.is('Block') && type.name !== 'Table') return undefined;
+  if (!blockTypes.has(type.name)) return () => null;
+  return (node, state) => {
+    const from = state.doc.lineAt(node.from).to;
+    return from < node.to ? { from, to: node.to } : null;
+  };
+})] }];
 
-const headingCandidates = new WeakMap<Text, boolean>();
-function hasHeadingCandidate(doc: Text) {
-  const cached = headingCandidates.get(doc);
+const foldCandidates = new WeakMap<Text, boolean>();
+function hasFoldCandidate(doc: Text) {
+  const cached = foldCandidates.get(doc);
   if (cached !== undefined) return cached;
-  // This only selects the native input layout. Lezer still decides what can fold.
-  // Permit container prefixes and possible Setext underlines; prefer false positives.
+  // This only selects the native input layout. Lezer decides what can fold;
+  // favor false positives for nested containers and optional table pipes.
   const lines = doc.iterLines();
   let found = false;
   while (!lines.next().done) {
-    if (/(?:^|[\s>])#{1,6}(?:[ \t]|$)|^[\s>]*(?:=+|-+)[ \t]*$/u.test(lines.value)) { found = true; break; }
+    if (/(?:^|[\s>])(?:#{1,6}(?:[ \t]|$)|`{3,}|~{3,}|[-+*][ \t]|\d{1,9}[.)][ \t])|^[\s>]*(?:=+|-+)[ \t]*$|^[ \t]*>|^[ \t>]*\|?[ \t]*:?-+:?[ \t]*\|/u.test(lines.value)) { found = true; break; }
   }
-  headingCandidates.set(doc, found);
+  foldCandidates.set(doc, found);
   return found;
 }
 
+// Keep the native paragraph window (including soft lines and IME commits).
+// When that window starts on a fold marker, project only selected lines so
+// the textarea cannot hide the gutter for a fence, quote, list item or table.
+function sourceInputRange(state: EditorState) {
+  const window = liveInputRange(state), first = state.doc.lineAt(window.from);
+  if (window.to <= first.to || !foldable(state, first.from, first.to)) return window;
+  const ranges = state.selection.ranges;
+  return { from: state.doc.lineAt(ranges[0]!.from).from, to: state.doc.lineAt(ranges.at(-1)!.to).to };
+}
+
 export function workbenchNativeInput(wrap: () => boolean, mode: () => string, composing: () => boolean) {
-  return nativeMarkdownInput(wrap, state => mode() === 'live' || sourceFoldView(mode()) && hasHeadingCandidate(state.doc), composing, () => sourceFoldView(mode()));
+  return nativeMarkdownInput(wrap, state => mode() === 'live' || sourceFoldView(mode()) && hasFoldCandidate(state.doc), composing, () => sourceFoldView(mode()),
+    state => sourceFoldView(mode()) ? sourceInputRange(state) : liveInputRange(state));
 }
 
 export function sourceFoldProtection(active: () => boolean, composing: () => boolean, boundary: () => HTMLElement | null) {
@@ -63,16 +82,16 @@ export function sourceFoldProtection(active: () => boolean, composing: () => boo
           if (from < end && start < to) effects.push(unfoldEffect.of({ from: start, to: end }));
         });
       });
-      // Keyboard cuts/deletes must not silently remove hidden text. Undo and
+      // Edits must not silently replace hidden text. Undo and
       // validated host patches keep their normal (atomic) write semantics.
-      if (effects.length && (tr.isUserEvent('delete') || tr.isUserEvent('move.drop')))
+      if (effects.length && (tr.isUserEvent('delete') || tr.isUserEvent('input') || tr.isUserEvent('move.drop')))
         return { effects, annotations: Transaction.addToHistory.of(false) };
       return tr;
     }),
     EditorState.transactionExtender.of(tr => {
       if (!active() || (!tr.selection && !tr.docChanged && !tr.effects.length)) return null;
       const effects: ReturnType<typeof unfoldEffect.of>[] = [];
-      for (const { from, to } of [...tr.state.selection.ranges, liveInputRange(tr.state)]) {
+      for (const { from, to } of [...tr.state.selection.ranges, sourceInputRange(tr.state)]) {
         foldedRanges(tr.state).between(from, to, (start, end) => {
           if (from < end && start < to) effects.push(unfoldEffect.of({ from: start, to: end }));
         });

@@ -112,6 +112,7 @@ async function exercise({ page, address, screenshot }) {
       result: 'direct fold, source search and outline reveal; original draft/revision preserved',
     });
 
+    await exerciseBlocks('standard', input);
     await input.press('Control+Home');
     await foldSection();
     await placeholder.waitFor();
@@ -130,6 +131,68 @@ async function exercise({ page, address, screenshot }) {
     assert.deepEqual({ ...all, selection: before.selection }, before);
     await screenshot(`${mode}-05-compatible-revealed-selection`);
     observations.push({ mode, input: 'compatible', result: 'visible fold and complete Ctrl+A reveal without document writes' });
+    await exerciseBlocks('compatible', textarea);
+
+    async function exerciseBlocks(kind, surface) {
+      const cases = [
+        ['fence', '```js', 'HIDDEN FENCE needle'],
+        ['quote', '> Quote start', '> Quote continuation'],
+        ['list', '- First item', 'Continued item'],
+        ['table', '| Name | Value |', '| abc | 123 |'],
+      ];
+      const marker = async (start) => {
+        const index = await expanded.evaluateAll((nodes, from) => {
+          const view = window.editorAcceptance.view();
+          const y = view.documentTop + view.lineBlockAt(from).top;
+          return nodes.findIndex(node => Math.abs(node.parentElement.getBoundingClientRect().top - y) < 2);
+        }, fixture.indexOf(start));
+        assert.ok(index >= 0, `${mode}/${kind}: no gutter for ${start}`);
+        return expanded.nth(index);
+      };
+      for (const [name, start, hidden] of cases) {
+        await surface.press('Control+Home');
+        const initial = await snapshot();
+        const line = editor.locator('.cm-line').filter({ hasText: hidden });
+        await line.waitFor();
+        await (await marker(start)).click();
+        await placeholder.waitFor();
+        await line.waitFor({ state: 'detached' });
+        assert.deepEqual(await snapshot(), initial);
+        if (kind === 'standard' || mode === 'source') await screenshot(`${mode}-${kind}-${name}-collapsed`);
+        await placeholder.click();
+        await line.waitFor();
+        assert.deepEqual(await snapshot(), initial);
+      }
+      await surface.press('Control+Home');
+      await (await marker(cases[0][1])).click();
+      await page.getByRole('button', { name: '查找替换', exact: true }).click();
+      const findBlock = page.getByRole('textbox', { name: '查找文本' });
+      await findBlock.fill(cases[0][2]);
+      await findBlock.press('Enter');
+      await placeholder.waitFor({ state: 'detached' });
+      const { anchor, head } = (await snapshot()).selection.ranges[0];
+      assert.equal(fixture.slice(Math.min(anchor, head), Math.max(anchor, head)), cases[0][2]);
+      await findBlock.press('Escape');
+      await surface.press('Control+Home');
+      await (await marker(cases[0][1])).click();
+      await surface.press('Control+a');
+      await placeholder.waitFor({ state: 'detached' });
+      assert.deepEqual((await snapshot()).selection.ranges, [{ anchor: 0, head: fixture.length }]);
+      await surface.press('Control+Home');
+      const fenceEnd = fixture.indexOf('```js') + '```js'.length;
+      // Position the caret at the exposed edge, then use a real keyboard Delete.
+      await page.evaluate(offset => {
+        const view = window.editorAcceptance.view();
+        view.dispatch({ selection: { anchor: offset } });
+      }, fenceEnd);
+      await (await marker(cases[0][1])).click();
+      await placeholder.waitFor();
+      const beforeDelete = await snapshot();
+      await surface.press('Delete');
+      await placeholder.waitFor({ state: 'detached' });
+      assert.deepEqual(await snapshot(), beforeDelete);
+      observations.push({ mode, input: kind, result: 'fence, quote, list item and table; hidden search hit, full selection and blocked edge deletion' });
+    }
   }
   for (const label of ['即时编辑', '阅读预览']) {
     await selectMarkdownDisplay(page, label);

@@ -2,7 +2,7 @@ import { foldedRanges } from '@codemirror/language';
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 
 const shortcuts = 'Control+Shift+[ Control+Shift+]';
-const description = '在标题行按 Ctrl+Shift+[ 折叠章节，按 Ctrl+Shift+] 展开章节。';
+const description = '在有折叠标记的行按 Ctrl+Shift+[ 折叠，按 Ctrl+Shift+] 展开。';
 
 /** Keep Cherry's visible gutter and shortcuts. Provide a focus-preserving
  * status and keyboard instructions on both actual input surfaces. */
@@ -47,7 +47,7 @@ export function sourceFoldAccessibility(active: () => boolean) {
       if (!active()) { this.region.textContent = ''; return; }
       const count = foldedRanges(state).size;
       const before = foldedRanges(startState).size;
-      if (count !== before) this.region.textContent = `${count > before ? '已折叠标题章节' : '已展开标题章节'}。当前折叠 ${count} 处。`;
+      if (count !== before) this.region.textContent = `${count > before ? '已折叠源码' : '已展开源码'}。当前折叠 ${count} 处。`;
     }
     destroy() { this.ready = false; this.clearInstructions(); this.region.remove(); }
   });

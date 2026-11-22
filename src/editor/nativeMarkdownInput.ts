@@ -11,8 +11,8 @@ export function needsNativeMarkdownInput(mode: 'auto' | 'standard' | 'compatible
   return mode === 'compatible' || (mode === 'auto' && desktop && /Windows/.test(userAgent) && /Edg\/149\./.test(userAgent));
 }
 
-export function nativeMarkdownInput(wrap: () => boolean = () => true, live: (state: EditorState) => boolean = () => false, composing: () => boolean = () => false, keepSingleLineGutter: boolean | (() => boolean) = false) {
-  const host = ViewPlugin.define(view => new NativeMarkdownSession(view, wrap, () => live(view.state)));
+export function nativeMarkdownInput(wrap: () => boolean = () => true, live: (state: EditorState) => boolean = () => false, composing: () => boolean = () => false, keepSingleLineGutter: boolean | (() => boolean) = false, inputRange = liveInputRange) {
+  const host = ViewPlugin.define(view => new NativeMarkdownSession(view, wrap, () => live(view.state), inputRange));
   class NativeSlot extends WidgetType {
     override eq(other: WidgetType) { return other instanceof NativeSlot; }
     toDOM() {
@@ -25,7 +25,7 @@ export function nativeMarkdownInput(wrap: () => boolean = () => true, live: (sta
   const liveReplacement = Decoration.replace({ block: true, widget });
   const nativeLine = Decoration.line({ attributes: { class: 'cm-native-live-slot cm-native-source-line', 'aria-hidden': 'true' } });
   const project = (state: EditorState) => {
-    const { from, to } = liveInputRange(state);
+    const { from, to } = inputRange(state);
     // The source view can keep the existing line and gutter. The
     // native overlay owns its input; the CM line only supplies geometry.
     return Decoration.set([(typeof keepSingleLineGutter === 'function' ? keepSingleLineGutter() : keepSingleLineGutter) && to === state.doc.lineAt(from).to
@@ -52,7 +52,7 @@ export function nativeMarkdownInput(wrap: () => boolean = () => true, live: (sta
       // Explicit viewport anchors belong to CodeMirror; an active textarea
       // must not reinterpret them as a request to reveal the current caret.
       if (!live(view.state) || composing() || options.y !== 'nearest' || range.head !== view.state.selection.main.head) return false;
-      const window = liveInputRange(view.state);
+      const window = inputRange(view.state);
       if (range.head < window.from || range.head > window.to) return false;
       view.plugin(host)?.scrollToSelection(); return true;
     }),

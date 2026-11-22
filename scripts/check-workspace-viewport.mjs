@@ -65,13 +65,15 @@ export async function checkWorkspaceViewport(page, check, shot) {
       }
       if (width < 1050 && await button('隐藏导航').isVisible()) await button('隐藏导航').click();
       await mode('分栏').click();
-      const input = page.getByRole('textbox', { name: '笔记正文' });
-      await input.hover();
+      const sourcePane = page.locator('.markdown-source');
+      const directNative = sourcePane.locator('.cm-editor:not(.cm-native-live) .markdown-native-input');
+      const sourceScroll = await directNative.count() ? directNative : sourcePane.locator('.cm-scroller');
+      await sourceScroll.hover();
       const scrolled = await watchWorkspaceViewport(page, async () => {
         await page.mouse.wheel(0, 680);
         await page.waitForFunction(() => {
           const source = document.querySelector('.markdown-source');
-          return (source.querySelector('textarea.markdown-native-input') ?? source.querySelector('.cm-scroller')).scrollTop > 100;
+          return (source.querySelector('.cm-editor:not(.cm-native-live) .markdown-native-input') ?? source.querySelector('.cm-scroller')).scrollTop > 100;
         });
       });
       checks.push([`${width}x${height} ${channel} scroll source`, scrolled]);
