@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Transaction } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
 import type { WorkspaceStore } from '../../state/workspace';
-import { nativeMarkdownElement } from '../markdownInputFocus';
+import { fullNativeMarkdownElement, nativeInputOffset, nativeMarkdownElement } from '../markdownInputFocus';
 import { withNativeTextGeometry } from '../nativeMarkdownNavigation';
 import { selectionChangedEvent } from './markdownSelectionTarget';
 import { holdTypewriterRelayout } from '../markdownTypewriterScroll';
@@ -54,15 +54,16 @@ export function useMarkdownTypewriter({ enabled, mode, disabled, parent, view, c
       const step = () => {
         pending = 0;
         if (!canAnchor(editor) || requireFocus && !input(editor).contains(doc.activeElement)) return;
-        const native = nativeMarkdownElement(editor), scroller = native ?? editor.scrollDOM;
+        const native = nativeMarkdownElement(editor), scroller = fullNativeMarkdownElement(editor) ?? editor.scrollDOM;
         if (!scroller.clientHeight) return;
         const selection = editor.state.selection.main;
         if (editor.state.selection.ranges.length !== 1 || !selection.empty) return;
-        const pos = native ? native.selectionEnd : selection.head;
-        if (native && native.selectionStart !== pos) return;
-        const box = native ? withNativeTextGeometry(native, at => at(pos, pos + 1)) : editor.coordsAtPos(pos);
+        const pos = selection.head;
+        const local = native ? pos - nativeInputOffset(native) : -1;
+        const box = native && local >= 0 && local <= native.value.length
+          ? withNativeTextGeometry(native, at => at(local, local + 1)) : editor.coordsAtPos(pos);
         const measured = box && (box.top + box.bottom) / 2;
-        const block = native ? null : editor.lineBlockAt(pos);
+        const block = scroller === native ? null : editor.lineBlockAt(pos);
         const blockTop = block ? editor.documentTop + block.top : 0;
         // A dirty virtual viewport may return a transient DOM coordinate for
         // a newly materialized line. Use the measured line block until the
@@ -81,7 +82,7 @@ export function useMarkdownTypewriter({ enabled, mode, disabled, parent, view, c
       layout = 0;
       const editor = view.current;
       if (!editor || !owns(editor) || composing.current || session?.composing || editor.compositionStarted) return;
-      const scroller = nativeMarkdownElement(editor) ?? editor.scrollDOM;
+      const scroller = fullNativeMarkdownElement(editor) ?? editor.scrollDOM;
       const nextHeight = host.clientHeight || scroller.clientHeight;
       if (!nextHeight || height === nextHeight) return;
       const top = scroller.scrollTop, hadPadding = height > 0, delta = nextHeight * anchorRatio - topPad;
@@ -133,7 +134,7 @@ export function useMarkdownTypewriter({ enabled, mode, disabled, parent, view, c
     return () => {
       controller.abort(); observer?.disconnect(); cancel(); cancelFrame(layout);
       if (!host.hasAttribute('data-markdown-typewriter')) return;
-      const editor = attached, scroller = editor && (nativeMarkdownElement(editor) ?? editor.scrollDOM);
+      const editor = attached, scroller = editor && (fullNativeMarkdownElement(editor) ?? editor.scrollDOM);
       const top = scroller?.scrollTop ?? 0;
       if (mode === 'split') holdTypewriterRelayout(host);
       delete host.dataset.markdownTypewriter;

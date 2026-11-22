@@ -35,3 +35,7 @@ python scripts/mcp-capabilities.py --check
 - 隔离 Windows Release／WebView2 **8 项**、正常重启 **6 项**，控制台错误 0：`docs/audit/cherry-typewriter-desktop-20261121202631/`。使用独立 appId 和单个合成 SQLite 笔记，验证开关默认值、首尾锚点、阅读模式不启用、偏好重启仍开启，文档原文与 revision 不变；两次进程都正常退出。
 - 工程：`npm test` **161 个文件／1,429 项通过**（`docs/audit/typewriter-npm-test-20261121.log`）；lint、TypeScript／Vite 生产构建、Rust Release 与 MCP 清单检查通过。
 - 真实中文 IME 候选窗、读屏、物理 DPI 与实体滚动条拖动未做人工验收。本项不代表正式发布验收。
+
+### 2026-11-22 兼容输入续测
+
+修复[原生选区与只读投影争用](markdown-selection-toolbar.md#2026-11-22兼容输入选区回归修复)后，既有打字机专项连续多次 8 组全过，包含兼容输入软换行 40% 锚定；最后一轮证据 `docs/audit/markdown-typewriter-1795329723005/`。本轮未再改打字机算法、重新跑打字机桌面全套或扩大人工验收范围。

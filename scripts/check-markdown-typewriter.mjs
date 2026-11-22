@@ -49,9 +49,10 @@ async function exercise({ page, address, screenshot }) {
   const read = () => page.evaluate(async () => {
     const { view, store } = window.editorAcceptance, v = view();
     const native = v.dom.querySelector('.markdown-native-input');
-    const scroller = native ?? v.scrollDOM, host = scroller.closest('.markdown-source');
-    const pos = native ? native.selectionEnd : v.state.selection.main.head;
-    const rect = native ? (await import('/src/editor/nativeMarkdownNavigation.ts')).withNativeTextGeometry(native, at => at(pos, pos + 1)) : v.coordsAtPos(pos);
+    const scroller = native && !v.dom.classList.contains('cm-native-live') ? native : v.scrollDOM, host = scroller.closest('.markdown-source');
+    const pos = v.state.selection.main.head;
+    const local = native ? pos - Number(native.dataset.sourceFrom) : pos;
+    const rect = native ? (await import('/src/editor/nativeMarkdownNavigation.ts')).withNativeTextGeometry(native, at => at(local, local + 1)) : v.coordsAtPos(pos);
     const { session } = store.getState();
     return { top: scroller.scrollTop, y: rect ? ((rect.top + rect.bottom) / 2 - scroller.getBoundingClientRect().top) / scroller.clientHeight : null,
       source: session.draft.content.source, version: session.localVersion, pos,
@@ -109,13 +110,13 @@ async function exercise({ page, address, screenshot }) {
     const end = await anchored('soft wrap end');
     assert.ok(end.top > start.top + 20);
     await shot(inputMode, '03-wrap-dark');
-    const bounds = await input.boundingBox();
+    const bounds = await source.locator('.cm-scroller').boundingBox();
     const viewBox = await source.boundingBox();
-    await page.mouse.move(Math.max(bounds.x, viewBox.x) + 70, viewBox.y + 130);
+    await page.mouse.move(Math.max(bounds?.x ?? viewBox.x, viewBox.x) + 24, viewBox.y + 130);
     await page.mouse.wheel(0, 230);
     await frames(12);
     const away = await read();
-    assert.ok(Math.abs(away.top - end.top) > 100, `${inputMode}: wheel did not scroll`);
+    assert.ok(Math.abs(away.top - end.top) > 100, `${inputMode}: wheel did not scroll (${end.top} → ${away.top})`);
     await frames(10);
     assert.equal((await read()).top, away.top);
     await input.press('ArrowRight');
