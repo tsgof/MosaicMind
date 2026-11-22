@@ -141,8 +141,7 @@ return (
         <PowerMonitor />
         <DraftRecoveryControl store={store} />
 
-        <VectorCopy as="span" className="workspace-status-hint">{working ? '任务进行中…' : 'AI：手动触发'}</VectorCopy>
-        <VectorCopy as="span" className="workspace-status-hint">本地优先 · 隐私保护</VectorCopy>
+        {working && <VectorCopy as="span">任务进行中…</VectorCopy>}
       </footer>
       {settingsOpen && <SettingsDialog close={() => setSettingsOpen(false)} theme={theme} toggleTheme={toggleTheme}/>}
       {connectionsOpen && connections && <ConnectionsPanel connections={connections} projectId={projectId} close={() => setConnectionsOpen(false)} />}
