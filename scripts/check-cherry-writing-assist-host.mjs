@@ -33,6 +33,8 @@ async function exercise({ page, address, screenshot }) {
   page.setDefaultTimeout(8000);
   const bar = page.getByRole('toolbar', { name: '空行插入' });
   const list = page.getByRole('listbox', { name: '代码围栏语言候选' });
+  const slash = page.getByRole('listbox', { name: '斜杠命令' });
+  const punct = page.getByRole('listbox', { name: '标点候选' });
   const grid = page.getByRole('grid', { name: '表格尺寸' });
   const source = page.locator('.markdown-source');
   const snapshot = () => page.evaluate(() => {
@@ -157,11 +159,82 @@ async function exercise({ page, address, screenshot }) {
     await place(8);
     await input.pressSequentially('```');
     await gone(list);
+    await input.press('/');
+    await gone(slash);
+    await reset(mode); await place(12, 'end'); await input.press('/'); await gone(slash);
+    await reset(mode); await place(3, 'end'); await input.press('/'); await gone(slash);
+    checks.push(`${mode}: no float for whitespace, selection or fenced body; no slash in fenced code, URLs, or ordinary prose`);
+
     await reset(mode); await place(2);
-    await input.pressSequentially('/');
-    await gone(list);
-    await place(12, 'end'); await input.press('/'); await gone(list);
-    checks.push(`${mode}: no float for whitespace or selection or fenced body; no nested fence, slash or URL candidate`);
+    await input.press('/');
+    await slash.waitFor();
+    assert.deepEqual((await slash.getByRole('option').allTextContents()).map(label => label.trim()), ['一级标题', '二级标题', '三级标题', '表格', '代码', '超链接', '清单', '面板']);
+    await screenshot(`${mode}-09-slash-list`);
+    await input.pressSequentially('lin');
+    await page.waitForFunction(() => document.querySelectorAll('.cherry-suggester-panel [role="option"]').length === 1);
+    await input.press('ArrowDown');
+    await input.press('Enter');
+    await text(insert('[标题](https://example.com)'));
+    assert.equal(await page.evaluate(() => {
+      const view = window.editorAcceptance.view(), { from, to } = view.state.selection.main;
+      return view.state.sliceDoc(from, to);
+    }), '标题');
+    await input.press('Control+z'); await text(insert('/lin')); await gone(slash);
+    await reset(mode); await place(2); await input.press('/');
+    await slash.getByRole('option', { name: '面板' }).click();
+    await text(insert('> [!NOTE]\n> 内容\n'));
+    await page.locator('.markdown-alert-note').waitFor();
+    await input.press('Control+z'); await text(insert('/'));
+    checks.push(`${mode}: slash order, filtered keyboard link with title selected, pointer panel renders, independent undo`);
+    for (const [label, template] of [
+      ['一级标题', '# '], ['二级标题', '## '], ['三级标题', '### '],
+      ['表格', '| 标题 | 标题 |\n| --- | --- |\n| 内容 | 内容 |\n'],
+      ['代码', '```\n\n```\n'], ['清单', '- [ ] '],
+    ]) {
+      await reset(mode); await place(2); await input.press('/');
+      await slash.getByRole('option', { name: label, exact: true }).click();
+      await text(insert(template));
+      if (label === '表格') await page.locator('.markdown-preview-body table').waitFor();
+      await input.press('Control+z'); await text(insert('/'));
+    }
+    checks.push(`${mode}: all eight slash templates insert usable Markdown and independently undo`);
+    await reset(mode); await place(2); await input.press('/');
+    await slash.waitFor();
+    const untouched = await snapshot();
+    await input.press('Escape'); await gone(slash);
+    assert.deepEqual(await snapshot(), untouched);
+    await reset(mode); await place(2); await input.press('/');
+    await slash.waitFor();
+    await input.press('Enter'); await text(insert('/\n')); await gone(slash);
+    checks.push(`${mode}: slash Escape does not write, unselected Enter stays an ordinary newline`);
+
+    await reset(mode); await place(2);
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send('Input.imeSetComposition', { text: '【', selectionStart: 1, selectionEnd: 1 });
+      await gone(punct);
+      await cdp.send('Input.insertText', { text: '【' });
+      await punct.waitFor();
+    } finally { await cdp.detach(); }
+    await text(insert('【'));
+    if (mode === 'compatible') {
+      assert.ok((await input.inputValue()).includes('Body text'), 'the native source projection includes the joined paragraph');
+      assert.equal(await source.locator('.cm-content .cm-line:not(.cm-native-source-line)').filter({ hasText: 'Body text' }).count(), 0,
+        'joined source lines must not also be painted by CodeMirror after composition');
+    }
+    await screenshot(`${mode}-10-punctuation-committed`);
+    await punct.getByRole('option', { name: '[]', exact: true }).click();
+    await text(insert('[]'));
+    assert.equal((await snapshot()).selection, fixture.indexOf('\n\n') + 2);
+    await input.press('Control+z'); await text(insert('【')); await gone(punct);
+    await reset(mode); await place(2);
+    await input.press('`'); await punct.waitFor();
+    await input.press('`'); await punct.waitFor();
+    assert.deepEqual(await punct.getByRole('option').allTextContents(), ['行内代码', '代码块']);
+    const beforePunctuationEscape = await snapshot();
+    await input.press('Escape'); await gone(punct);
+    assert.deepEqual(await snapshot(), beforePunctuationEscape);
+    checks.push(`${mode}: browser IME composition suppresses candidates until commit, paired replacement/undo, and backtick suggestions`);
 
     await reset(mode); await place(2);
     await input.pressSequentially('```');

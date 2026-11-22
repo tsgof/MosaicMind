@@ -1,17 +1,19 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import type { EditorState } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
-import { focusMarkdownInput, nativeMarkdownElement } from '../markdownInputFocus';
+import { focusMarkdownInput, nativeInputOffset, nativeMarkdownElement } from '../markdownInputFocus';
 import { sourceOffsetMapper } from '../sourceChanges';
 import type { DocumentSession } from '../documentSession';
 import { selectionChangedEvent } from './markdownSelectionTarget';
-import { createWritingAssistDom, renderWritingFenceOptions } from './writingAssistDom';
+import { createWritingAssistDom, renderWritingOptions } from './writingAssistDom';
 import { emptyWritingLine, fenceWritingLine, nextWritingFence, writingFenceOptions } from './writingAssistTarget';
+import { candidateOptions, committedWritingCandidate, nextWritingCandidate, writingPunctuationCommit, type WritingCandidate, type WritingOption } from './writingAssistCandidates';
 import { placeWritingAssist } from './writingAssistPosition';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 import './markdownWritingAssist.css';
 
 type Context = Pick<CherryEditorPanelModel, 'view' | 'store' | 'composing' | 'canEdit' | 'run' | 'tablePatch' | 'setNotice'>;
+type CompositionStart = { editor: EditorView; session: DocumentSession; state: EditorState; from: number };
 type Target = { editor: EditorView; session: DocumentSession; version: number; state: EditorState; from: number };
 const modal = 'dialog[open],[role="dialog"][aria-modal="true"]';
 const pickerLayer = '.cherry-table-size-layer';
@@ -31,7 +33,11 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
     let frame = 0, armed: number | null = null, tableTaken = false;
     let barTarget: Target | null = null, listTarget: Target | null = null;
     let dismissed: { doc: EditorState['doc']; from: number } | null = null;
-    let options: string[] = [], query: string | null = null, selected = -1;
+    let options: WritingOption[] = [], query: string | null = null, selected = -1;
+    let candidate: WritingCandidate | null = null;
+    let composingAt: CompositionStart | null = null;
+    let pendingCommit: { start: CompositionStart; token: string; expires: number } | null = null;
+    const resetCandidates = () => { armed = null; candidate = null; pendingCommit = null; };
     let described: { field: HTMLElement; controls: string | null; descendant: string | null } | null = null;
 
     const body = (editor: EditorView) => nativeMarkdownElement(editor) ?? editor.contentDOM;
@@ -43,7 +49,7 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
           closing || !canEdit.current || composing.current || session.composing || editor.compositionStarted ||
           editor.state.readOnly || editor.dom.querySelector('.cm-search') || doc.querySelector(modal)) return null;
       const native = nativeMarkdownElement(editor), { main } = editor.state.selection;
-      if (native && (native.selectionStart !== main.from || native.selectionEnd !== main.to)) return null;
+      if (native && (nativeInputOffset(native) + native.selectionStart !== main.from || nativeInputOffset(native) + native.selectionEnd !== main.to)) return null;
       return { editor, session, version: session.localVersion, state: editor.state };
     };
     const valid = (item: Target | null) => {
@@ -93,19 +99,23 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
         actions.current.run(action);
       }
     }, signal);
-    const choose = (language: string) => {
-      const target = valid(listTarget), open = target && fenceWritingLine(target.state);
+    const choose = (index: number) => {
+      const target = valid(listTarget), item = options[index];
       const content = target?.session.draft.content;
-      if (!target || !open || open.line.from !== armed || list.hidden || !options.includes(language) || content?.format !== 'markdown') return;
-      armed = null;
+      if (!target || !item || list.hidden || content?.format !== 'markdown') return;
+      const { from } = target, to = target.state.selection.main.head;
+      resetCandidates();
       clearList();
       try {
-        const offset = sourceOffsetMapper(content.source, target.state.doc), { line } = open;
+        const offset = sourceOffsetMapper(content.source, target.state.doc);
         const eol = content.textFormat.eol === 'crlf' ? '\r\n' : '\n';
-        const insert = ['```' + language, '', '```', ''].join(eol);
-        if (!tablePatch.current?.([{ from: offset(line.from), to: offset(line.to), expected: line.text, insert }], { caretFromInsertion: 4 + language.length })) {
-          setNotice('正文或光标已变化，未补全代码围栏。');
-        } else setNotice('');
+        const insert = item.insert.replaceAll('\n', eol);
+        const lo = offset(from), hi = offset(to);
+        if (!tablePatch.current?.([{ from: lo, to: hi, expected: content.source.slice(lo, hi), insert }], {
+          caretFromInsertion: item.caret ?? item.insert.length,
+          ...(item.selectTo === undefined ? {} : { selectionEndFromInsertion: item.selectTo }),
+        })) setNotice('正文或光标已变化，未应用候选。');
+        else setNotice('');
       } catch (error) {
         setNotice(error instanceof Error ? error.message : String(error));
       }
@@ -130,23 +140,40 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
       const toolbarFocused = bar.contains(focus);
       const gridFocused = tableTaken && inGrid(focus);
       if (!gridFocused && !doc.querySelector(pickerLayer)) tableTaken = false;
+      if (pendingCommit) {
+        const { start, token, expires } = pendingCommit;
+        if (performance.now() >= expires || view.current !== start.editor || store.getState().session !== start.session ||
+            !isBody(start.editor, focus)) pendingCommit = null;
+        else if (now && bodyFocused) {
+          const committed = committedWritingCandidate(start.state, start.from, token, now.state);
+          if (committed) { candidate = committed; pendingCommit = null; }
+        }
+        if (pendingCommit) { clearList(); clearBar(); schedule(); return; }
+      }
       if (!now || !bodyFocused && !toolbarFocused && !gridFocused) {
-        armed = null;
+        resetCandidates();
         clearList(); clearBar();
         return;
       }
       const { editor, state } = now;
       const fence = armed !== null && bodyFocused ? fenceWritingLine(state) : null;
-      if (fence && fence.line.from === armed) {
-        if (query !== fence.query) {
-          query = fence.query;
-          options = writingFenceOptions(query);
+      const extra = candidate && bodyFocused ? candidateOptions(state, candidate) : null;
+      const panel = fence && fence.line.from === armed ? {
+        from: fence.line.from, label: '代码围栏语言候选', input: fence.query,
+        options: writingFenceOptions(fence.query).map(language => ({ label: language, insert: `\`\`\`${language}\n\n\`\`\`\n`, caret: 4 + language.length })),
+      } : extra && candidate ? { ...extra, from: candidate.from } : null;
+      if (panel?.options.length) {
+        const key = `${panel.label}:${panel.input}`;
+        if (query !== key) {
+          query = key;
+          options = panel.options;
           selected = -1;
           clearAria();
-          renderWritingFenceOptions(list, options);
+          list.setAttribute('aria-label', panel.label);
+          renderWritingOptions(list, options);
         }
-        if (options.length && placeWritingAssist(editor, layer, list, fence.line.from, false)) {
-          listTarget = { ...now, from: fence.line.from };
+        if (placeWritingAssist(editor, layer, list, panel.from, false)) {
+          listTarget = { ...now, from: panel.from };
           describe(editor);
           clearBar();
           return;
@@ -167,8 +194,8 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
       if (event.button === 0 && (event.target instanceof Element && event.target.closest('button,[role="option"]'))) event.preventDefault();
     }, { signal });
     list.addEventListener('click', event => {
-      const option = event.target instanceof Element && event.target.closest<HTMLElement>('[role="option"]');
-      if (option && option.dataset.language) choose(option.dataset.language);
+      const option = event.target instanceof Element ? event.target.closest<HTMLElement>('[role="option"]') : null;
+      if (option?.dataset.optionIndex !== undefined) choose(Number(option.dataset.optionIndex));
     }, { signal });
     const focusButton = (index: number) => {
       buttons.forEach((button, i) => { button.tabIndex = i === index ? 0 : -1; });
@@ -199,10 +226,10 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
       } else if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && valid(listTarget)) {
         if (event.key === 'ArrowDown') select((selected + 1) % options.length);
         else if (event.key === 'ArrowUp') select(selected <= 0 ? options.length - 1 : selected - 1);
-        else if (event.key === 'Enter' && selected >= 0) choose(options[selected]!);
-        else if (event.key === 'Escape') { armed = null; clearList(); }
+        else if (event.key === 'Enter' && selected >= 0) choose(selected);
+        else if (event.key === 'Escape') { resetCandidates(); clearList(); }
         else {
-          if (event.key === 'Tab' || event.key === 'Enter') { armed = null; clearList(); }
+          if (event.key === 'Tab' || event.key === 'Enter') { resetCandidates(); clearList(); }
           return;
         }
       } else if (event.key === 'Escape' && valid(barTarget)) dismissBar(barTarget!, false);
@@ -213,18 +240,36 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
       const update = (event as CustomEvent<ViewUpdate>).detail;
       if (!update || update.view !== view.current) return;
       const focus = doc.activeElement;
-      armed = isBody(update.view, focus) && !composing.current && !update.view.compositionStarted && !store.getState().session?.composing
-        ? nextWritingFence(armed, update.transactions) : null;
+      if (isBody(update.view, focus) && !composing.current && !update.view.compositionStarted && !store.getState().session?.composing) {
+        armed = nextWritingFence(armed, update.transactions);
+        candidate = nextWritingCandidate(candidate, update.transactions);
+        if (pendingCommit && update.transactions.some(tx => tx.docChanged && !tx.isUserEvent('input.type.compose'))) {
+          // A platform may deliver the final part as a normal insertion after compositionend.
+          const { start, token } = pendingCommit;
+          if (!committedWritingCandidate(start.state, start.from, token, update.state)) pendingCommit = null;
+        }
+      } else { armed = null; candidate = null; }
       if (update.docChanged || !update.startState.selection.eq(update.state.selection)) dismissed = null;
       schedule();
     }, { signal });
     source.addEventListener('markdown-reading-layout', schedule, { signal });
-    source.addEventListener('compositionstart', () => { armed = null; clearList(); clearBar(); }, { capture: true, signal });
-    source.addEventListener('compositionend', schedule, { signal });
+    source.addEventListener('compositionstart', event => {
+      resetCandidates(); clearList(); clearBar();
+      const editor = view.current, { session } = store.getState();
+      const selection = editor?.state.selection;
+      composingAt = editor && session && isBody(editor, event.target) && selection?.ranges.length === 1 && selection.main.empty
+        ? { editor, session, state: editor.state, from: selection.main.head } : null;
+    }, { capture: true, signal });
+    source.addEventListener('compositionend', event => {
+      const token = event.data;
+      if (composingAt && writingPunctuationCommit(token)) pendingCommit = { start: composingAt, token, expires: performance.now() + 350 };
+      composingAt = null;
+      schedule();
+    }, { signal });
     for (const event of ['focusin', 'focusout']) doc.addEventListener(event, schedule, { signal });
     doc.addEventListener('pointerdown', event => {
       if (layer.contains(event.target as Node) || tableTaken && inGrid(event.target)) return;
-      armed = null;
+      resetCandidates();
       clearList();
       schedule();
     }, { capture: true, signal });
@@ -233,11 +278,11 @@ export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { o
       if (target === doc || target instanceof Node && (source.contains(target) && !list.contains(target) || target.contains(source))) schedule();
     }, { capture: true, passive: true, signal });
     win.addEventListener('resize', schedule, { signal });
-    win.addEventListener('blur', () => { armed = null; clearList(); clearBar(); }, { signal });
+    win.addEventListener('blur', () => { resetCandidates(); clearList(); clearBar(); }, { signal });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(layer);
     const unsubscribe = store.subscribe((next, previous) => {
-      if (next.session !== previous.session) { armed = null; dismissed = null; clearList(); clearBar(); }
+      if (next.session !== previous.session) { resetCandidates(); composingAt = null; dismissed = null; clearList(); clearBar(); }
       if (next.closing !== previous.closing || next.session !== previous.session || next.session?.composing) schedule();
     });
     schedule();

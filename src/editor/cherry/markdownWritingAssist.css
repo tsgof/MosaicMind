@@ -96,3 +96,4 @@
   .cherry-writing-assist .cherry-toolbar-button:focus-visible { outline-color: Highlight; }
   .cherry-writing-assist .cherry-suggester-panel__item--selected { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+.cherry-writing-assist .cherry-suggester-panel__item svg { width: 14px; height: 14px; display: block; }

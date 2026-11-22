@@ -6,7 +6,7 @@ import { liveFrontMatter } from '../liveFrontMatter';
 const opener = /^```([a-z\d+#-]{0,32})$/i;
 
 const metadataEnds = new WeakMap<Text, number>();
-function inMetadata(state: EditorState, from: number) {
+export function inWritingMetadata(state: EditorState, from: number) {
   let end = metadataEnds.get(state.doc);
   if (end === undefined) {
     const metadata = liveFrontMatter(state);
@@ -27,7 +27,7 @@ function caretLine(state: EditorState) {
 // at a line boundary so the parser has actually seen the next block/container.
 export function emptyWritingLine(state: EditorState) {
   const line = caretLine(state);
-  if (!line || line.length || inMetadata(state, line.from)) return null;
+  if (!line || line.length || inWritingMetadata(state, line.from)) return null;
   const tree = ensureSyntaxTree(state, Math.min(line.to + 1, state.doc.length), 20);
   if (!tree) return null;
   const at = tree.resolve(line.from, 0);
@@ -43,7 +43,7 @@ export function emptyWritingLine(state: EditorState) {
 export function fenceWritingLine(state: EditorState) {
   const line = caretLine(state);
   const match = line && opener.exec(line.text);
-  if (!line || !match || inMetadata(state, line.from)) return null;
+  if (!line || !match || inWritingMetadata(state, line.from)) return null;
   const tree = ensureSyntaxTree(state, Math.min(line.to + 1, state.doc.length), 20);
   const mark = tree?.resolveInner(line.from + 1, 1);
   const fence = mark?.parent;

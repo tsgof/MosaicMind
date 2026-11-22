@@ -11,7 +11,7 @@ import { planMarkdownImageReplacement, type MarkdownImageReplacement } from '../
 import type { NoteDraft } from '../../domain/notes';
 
 type HostPatchInput = 'typing-start' | 'typing';
-type HostPatchEffect = HostPatchInput | { caretFromInsertion: number };
+type HostPatchEffect = HostPatchInput | { caretFromInsertion: number; selectionEndFromInsertion?: number };
 export type HostMarkdownPatch = (patches: readonly SourcePatch[], effect?: HostPatchEffect) => boolean;
 
 /** Private Cherry integration. Only the host sees EditorView; AI/MCP retain the
@@ -70,9 +70,10 @@ export function createCherryAdapter(options: {
     const caret = typeof effect === 'object' ? effect.caretFromInsertion : undefined;
     if (caret !== undefined) {
       const insertion = patches[0];
-      if (patches.length !== 1 || !insertion || !Number.isSafeInteger(caret) ||
-          caret < 0 || caret > insertion.insert.replace(/\r\n/g, '\n').length) return false;
-      selection = EditorSelection.single(offset(insertion.from) + caret);
+      const end = typeof effect === 'object' ? effect.selectionEndFromInsertion ?? caret : caret;
+      if (patches.length !== 1 || !insertion || !Number.isSafeInteger(caret) || !Number.isSafeInteger(end) ||
+          caret < 0 || end < caret || end > insertion.insert.replace(/\r\n/g, '\n').length) return false;
+      selection = EditorSelection.single(offset(insertion.from) + caret, offset(insertion.from) + end);
     }
     const input = typeof effect === 'string' ? effect : undefined;
     instance.dispatch({ changes, selection, scrollIntoView: !!paste || caret !== undefined,

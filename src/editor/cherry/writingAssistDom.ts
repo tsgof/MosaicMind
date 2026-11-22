@@ -8,6 +8,22 @@ import checklist from './writingAssistIcons/uEA39-checklist.svg?raw';
 import quote from './writingAssistIcons/uEA18-blockquote.svg?raw';
 import table from './writingAssistIcons/uEA14-table.svg?raw';
 import code from './writingAssistIcons/uEA74-codeBlock.svg?raw';
+import inlineCode from './writingAssistIcons/uEA0B-code.svg?raw';
+import link from './writingAssistIcons/uEA10-link.svg?raw';
+import tips from './writingAssistIcons/uEA64-tips.svg?raw';
+import type { WritingOption } from './writingAssistCandidates';
+
+const icons: Record<string, string> = { h1, h2, h3, checklist, quote, table, code, inlineCode, link, tips };
+function graphic(doc: Document, asset: string) {
+  const svg = new DOMParser().parseFromString(asset.slice(asset.indexOf('<svg')), 'image/svg+xml').documentElement;
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.querySelectorAll('[fill]').forEach(element => {
+    if (element.getAttribute('fill') !== 'none') element.setAttribute('fill', 'currentColor');
+  });
+  svg.setAttribute('fill', 'currentColor');
+  return doc.importNode(svg, true);
+}
 
 type Action = MarkdownFormatAction | { kind: 'table-size' };
 const controls: readonly (readonly [string, string, string, Action] | null)[] = [
@@ -47,14 +63,7 @@ export function createWritingAssistDom(layer: HTMLElement, listId: string, apply
     button.title = label;
     if (action.kind === 'table-size') button.setAttribute('aria-haspopup', 'grid');
     // These are the seven checked-in SVGs above, not source/HTML candidate text.
-    const graphic = new DOMParser().parseFromString(asset.slice(asset.indexOf('<svg')), 'image/svg+xml').documentElement;
-    graphic.setAttribute('aria-hidden', 'true');
-    graphic.setAttribute('focusable', 'false');
-    graphic.querySelectorAll('[fill]').forEach(element => {
-      if (element.getAttribute('fill') !== 'none') element.setAttribute('fill', 'currentColor');
-    });
-    graphic.setAttribute('fill', 'currentColor');
-    button.append(doc.importNode(graphic, true));
+    button.append(graphic(doc, asset));
     button.addEventListener('click', () => apply(action, button), { signal });
     buttons.push(button);
     bar.append(button);
@@ -69,19 +78,21 @@ export function createWritingAssistDom(layer: HTMLElement, listId: string, apply
   return { bar, buttons, list };
 }
 
-export function renderWritingFenceOptions(list: HTMLElement, languages: readonly string[]) {
+export function renderWritingOptions(list: HTMLElement, options: readonly WritingOption[]) {
   const doc = list.ownerDocument, fragment = doc.createDocumentFragment();
-  for (const [i, language] of languages.entries()) {
+  for (const [i, item] of options.entries()) {
     const option = doc.createElement('div');
     option.id = `${list.id}-${i}`;
     option.className = 'cherry-suggester-panel__item';
-    option.dataset.language = language;
+    option.dataset.optionIndex = String(i);
     option.setAttribute('role', 'option');
     option.setAttribute('aria-selected', 'false');
     // This is an empty icon slot in the original language entries (FullWidth).
     const icon = doc.createElement('i');
     icon.setAttribute('aria-hidden', 'true');
-    option.append(icon, doc.createTextNode(language));
+    const asset = item.icon && icons[item.icon];
+    if (asset) icon.append(graphic(doc, asset));
+    option.append(icon, doc.createTextNode(item.label));
     fragment.append(option);
   }
   list.replaceChildren(fragment);

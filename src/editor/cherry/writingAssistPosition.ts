@@ -1,14 +1,15 @@
 import type { EditorView } from '@codemirror/view';
-import { nativeMarkdownElement } from '../markdownInputFocus';
+import { fullNativeMarkdownElement, nativeInputOffset, nativeMarkdownElement } from '../markdownInputFocus';
 import { withNativeTextGeometry } from '../nativeMarkdownNavigation';
 
 export function placeWritingAssist(editor: EditorView, layer: HTMLElement, popup: HTMLElement, from: number, toolbar: boolean) {
   const input = nativeMarkdownElement(editor);
-  const anchor = input
-    ? withNativeTextGeometry(input, at => at(from, from + 1))
+  const offset = input ? from - nativeInputOffset(input) : -1;
+  const anchor = input && offset >= 0 && offset <= input.value.length
+    ? withNativeTextGeometry(input, at => at(offset, offset + 1))
     : editor.coordsAtPos(from, 1);
   if (!anchor) return false;
-  const rect = layer.getBoundingClientRect(), scroller = (input ?? editor.scrollDOM).getBoundingClientRect();
+  const rect = layer.getBoundingClientRect(), scroller = (fullNativeMarkdownElement(editor) ?? editor.scrollDOM).getBoundingClientRect();
   const win = layer.ownerDocument.defaultView!;
   const left = Math.max(rect.left, scroller.left, 0), right = Math.min(rect.right, scroller.right, win.innerWidth);
   const top = Math.max(rect.top, scroller.top, 0), bottom = Math.min(rect.bottom, scroller.bottom, win.innerHeight);
