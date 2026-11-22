@@ -127,7 +127,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
       {menu('diagram', objects ? picker() : <>
         <div className="writing-diagram-actions">
           <VectorButton type="button" data-writing-object-entry="diagram" onClick={() => pick('diagram')}><FileSearch size={14} aria-hidden="true" />文中图示…</VectorButton>
-          <VectorButton type="button" data-writing-object-entry="chart" onClick={() => pick('chart')}><ChartNoAxesColumn size={14} aria-hidden="true" />选择来源表格制图…</VectorButton>
+          <VectorButton type="button" data-writing-object-entry="chart" onClick={() => pick('chart')}><ChartNoAxesColumn size={14} aria-hidden="true" />从文中表格制图…</VectorButton>
         </div>
         <label className="writing-diagram-search">搜索图型<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
         {search.trim() && !groups.some(group => group.entries.length) && <p role="status">没有匹配的图型</p>}

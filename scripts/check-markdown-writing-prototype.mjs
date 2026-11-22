@@ -145,7 +145,12 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   check('whole table patch has one undo', await source() === writingFixture);
 
   await button('图示').click();
-  await button('选择来源表格制图…').click();
+  const examples = page.getByRole('group', { name: '插入示例图表模板', exact: true });
+  check('example chart insertion is visibly separated from the real-data action',
+    await examples.getByRole('button', { name: '柱状图模板' }).isVisible() && await examples.getByRole('button', { name: '从文中表格制图…' }).count() === 0);
+  await screenshot('writing-chart-entries');
+  await button('从文中表格制图…').click();
+  check('choosing the real-data action does not write sample Markdown', await source() === writingFixture);
   await page.getByRole('button', { name: /模块 \/ 缺陷数/ }).click();
   await button('预览图表').click();
   await page.getByAltText('表格数据图表预览，原始数据见下方明细').waitFor();
