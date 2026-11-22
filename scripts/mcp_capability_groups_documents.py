@@ -22,7 +22,7 @@ GROUPS = [
     ('note.gfm_task', 'src/application/markdownTasks.ts;src/application/markdownTaskTool.ts;src/editor/PreviewTaskCheckbox.tsx', 'GFM 任务标记', 'projectId/noteId/sessionId/localVersion/itemFrom/operationId', 2,
      'query:固定快照任务状态查询,set:勾选与取消勾选,create:插入任务项（原文补丁）,delete:删除任务项（原文补丁）,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('note.table_chart', 'src/application/markdownTableChart.ts;src/application/markdownTableChartTool.ts;src/editor/cherry/MarkdownTableChart.tsx', '表格生成 Mermaid 数据快照', 'projectId/noteId/sessionId/localVersion/revision/tableFrom/operationId', 2,
-     'preview:生成只读预览,insert:显式插入,update:编辑生成的代码块,delete:删除生成的代码块,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
+     'preview:生成只读预览,insert:显式插入,update:编辑生成的代码块,refresh:按当前表显式重生成选定图表,delete:删除生成的代码块,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('note.link_object', 'src/application/markdownLinkActions.ts;src/application/markdownLinkTool.ts;src/editor/PreviewObjectActions.tsx', 'Markdown 链接就地操作', 'projectId/noteId/sessionId/localVersion/expectedRevision/linkFrom/operationId', 2,
      'query:固定快照链接查询,set:修改地址,unlink:取消链接并保留标签,status:原任务结果,cancel:原任务取消,retry:原任务重试,copy:复制链接地址,open:系统浏览器打开'),
     ('note.reading_ui', 'src/editor/MarkdownReadingSearch.tsx;src/editor/PreviewObjectActions.tsx;src/editor/cherry/MarkdownDisplayModes.tsx', 'Markdown 本地阅读操作', '当前窗口/活动 Markdown', 2,

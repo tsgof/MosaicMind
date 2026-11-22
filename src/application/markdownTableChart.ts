@@ -3,6 +3,8 @@ import { analyzeMarkdown } from '../services/markdownPipeline';
 import { validateSourcePatches, type SourcePatch } from './markdownPatch';
 import { editableTable, queryMarkdownTables } from '../editor/markdownTables';
 
+export const tableChartLabelPattern = /^(?:[\p{L}\p{N}][\p{L}\p{M}\p{N} _().、·-]*)(?![\s\S])/u;
+
 export const chartKindSchema = z.enum(['bar', 'line', 'pie']);
 const column = z.number().int().min(0).max(31);
 export const tableChartOptionsSchema = z.strictObject({ kind: chartKindSchema, category: column, value: column });
@@ -16,8 +18,8 @@ export const tableChartPreviewSchema = z.strictObject({
 });
 export type TableChartPreview = z.infer<typeof tableChartPreviewSchema>;
 
-/** Pure preview and insert plan; UI and application tools use the same fixed-source rules. */
-export function planTableChart(input: z.input<typeof tableChartPlanSchema>): { preview: TableChartPreview; patch: SourcePatch } {
+/** Chart data rules are shared by insertion and explicit replacement. */
+export function tableChartData(input: z.input<typeof tableChartPlanSchema>) {
   const { source, tableFrom, options: { kind, category, value } } = tableChartPlanSchema.parse(input);
   const raw = queryMarkdownTables(source).find(item => item.from === tableFrom);
   if (!raw) throw new Error('找不到该顶层 GFM 表格，请重新选择。');
@@ -30,7 +32,7 @@ export function planTableChart(input: z.input<typeof tableChartPlanSchema>): { p
     const label = row[category]!.normalize('NFC');
     const decimal = row[value]!;
     // Accept plain labels only. No quotes, entities, directives, fences, escapes or Markdown to reinterpret.
-    if (label.length > 40 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _().、·-]*$/u.test(label))
+    if (label.length > 40 || !tableChartLabelPattern.test(label))
       throw new Error(`第 ${index + 1} 个数据行的类别须为 1–40 字的纯文本，以字母或数字开头。`);
     if (labels.has(label)) throw new Error(`第 ${index + 1} 个数据行的类别重复，请为每行使用不同的类别。`);
     labels.add(label);
@@ -45,6 +47,14 @@ export function planTableChart(input: z.input<typeof tableChartPlanSchema>): { p
     ? ['pie showData', ...points.map(point => `    "${point.label}" : ${point.value}`)].join('\n')
     : ['xychart', `    x-axis [${points.map(point => `"${point.label}"`).join(', ')}]`,
        `    ${kind} [${points.map(point => point.value).join(', ')}]`].join('\n');
+
+  return { table, mermaid, points };
+}
+
+/** Pure preview and insert plan; UI and application tools use the same fixed-source rules. */
+export function planTableChart(input: z.input<typeof tableChartPlanSchema>): { preview: TableChartPreview; patch: SourcePatch } {
+  const { source } = input;
+  const { table, mermaid, points } = tableChartData(input);
 
   // Insert only at the end of the table's last physical line, leaving the original
   // table, trailing spaces and all subsequent bytes intact (including CRLF).

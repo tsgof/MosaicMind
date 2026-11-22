@@ -47,6 +47,7 @@
 | Markdown 列表项就地改字 | [T05 上游对照、局部事务与验收](markdown-list-inline.md) |
 | W07 段落把手 | [顶层段落拖动、引用转换、原文与撤销验收](markdown-block-handle-w07.md) · [W04／W07 WebView2 续验](markdown-w0407-native.md) |
 | 表格生成 Mermaid 图表 | [校验、预览、一次插入/撤销与验收](markdown-table-chart.md) |
+| 按当前表格重新生成图表 | [选定围栏、前后预览、一次撤销](markdown-table-chart-refresh.md) |
 | Markdown 受管图片裁剪 | [裁剪副本、原图保护与像素验收](markdown-image-crop.md) |
 | Markdown 受管图片引用替换 | [固定引用、资源授权与独立桌面验收](markdown-image-replacement.md) |
 | Markdown 图片调整与 AI/MCP | [拖宽、尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |

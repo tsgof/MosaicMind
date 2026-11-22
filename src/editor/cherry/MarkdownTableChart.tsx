@@ -1,60 +1,92 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { VectorButton } from '../../ui/VectorButton';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { chartKindSchema, planTableChart, type TableChartOptions } from '../../application/markdownTableChart';
+import { planTableChartRefresh, tableChartSnapshots } from '../../application/markdownTableChartRefresh';
 import type { SourcePatch } from '../../application/markdownPatch';
 import type { MarkdownTable } from '../markdownTables';
 import { renderMermaidDataUrl } from '../../services/mermaidRender';
 import './markdownTableChart.css';
 
-export function MarkdownTableChart({ source, table, disabled, apply, initiallyOpen = false, writingPrototype = false }: {
-  source: string; table: MarkdownTable; disabled: boolean; initiallyOpen?: boolean; writingPrototype?: boolean; apply(patch: SourcePatch): boolean;
+export function MarkdownTableChart({ source, version, table, disabled, apply, initiallyOpen = false, writingPrototype = false }: {
+  source: string; version: number; table: MarkdownTable; disabled: boolean; initiallyOpen?: boolean; writingPrototype?: boolean;
+  apply(patch: SourcePatch, replacing: boolean): boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(initiallyOpen);
   const [options, setOptions] = useState<TableChartOptions>({ kind: 'bar', category: 0, value: 1 });
-  const [rendered, setRendered] = useState<Awaited<ReturnType<typeof planTableChart>> & { url: string; source: string }>();
+  const [destination, setDestination] = useState('insert');
+  const [rendered, setRendered] = useState<{
+    patch: SourcePatch; points: ReturnType<typeof planTableChart>['preview']['points'];
+    url: string; beforeUrl?: string; source: string; version: number;
+  }>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const candidates = useMemo(() => open && !disabled ? tableChartSnapshots(source, table.from) : [], [open, disabled, source, table.from]);
+  const target = candidates.find(chart => String(chart.from) === destination);
+  const replacing = destination !== 'insert';
   const update = (next: Partial<TableChartOptions>) => { setOptions({ ...options, ...next }); setRendered(undefined); setError(''); };
   const preview = async () => {
     setPending(true); setError(''); setRendered(undefined);
     try {
-      const result = planTableChart({ source, tableFrom: table.from, options });
+      const input = { source, tableFrom: table.from, options };
+      if (replacing && !target) throw new Error('替换目标已失效，请重新选择。');
+      const result = target ? planTableChartRefresh({ ...input, chartFrom: target.from }) : planTableChart(input);
       const url = await renderMermaidDataUrl(result.preview.mermaid);
-      setRendered({ ...result, url, source });
+      const beforeUrl = target ? await renderMermaidDataUrl(target.mermaid) : undefined;
+      setRendered({ patch: result.patch, points: result.preview.points, url, ...(beforeUrl ? { beforeUrl } : {}), source, version });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally { setPending(false); }
   };
-  const ready = rendered?.source === source ? rendered : undefined;
+  const ready = rendered?.source === source && rendered.version === version && (!replacing || target) ? rendered : undefined;
+  const kindLabels = { bar: '柱图', line: '折线图', pie: '饼图' };
+  const confirm = <VectorButton type="button" disabled={disabled || pending || !ready} onClick={() => {
+    if (!ready || !apply(ready.patch, replacing)) setError('未应用：请核对活动正文并结束输入或弹窗后重试。');
+    else { setOpen(false); setDestination('insert'); setRendered(undefined); setError(''); trigger.current?.focus({ preventScroll: true }); }
+  }}>{replacing ? '确认替换图表' : writingPrototype ? '插入独立图表' : '在表格下方插入图表'}</VectorButton>;
   const columns = table.rows[0]?.map((name, index) => <option key={index} value={index}>第 {index + 1} 列 · {name.slice(0, 32) || '无表头'}</option>);
   return <div className="table-chart-workflow">
     <VectorButton type="button" ref={trigger} aria-expanded={open} disabled={pending || table.align.length < 2 || !open && disabled} onClick={() => {
       setOpen(!open);
-      if (open) { setError(''); setRendered(undefined); }
+      if (open) { setError(''); setRendered(undefined); setDestination('insert'); }
     }}>{writingPrototype ? '由此表制图' : '从表格生成图表'}</VectorButton>
     {open && <section aria-label="表格图表">
-      <VectorCopy as="p" className="table-editor-hint">预览已应用的表格数据。图表插在表格下方，是独立快照，不随表格更新。</VectorCopy>
+      <VectorCopy as="p" className="table-editor-hint">用已应用的表格数据制图。图表是独立快照，不会自动更新。</VectorCopy>
       <div className="table-chart-options">
+        {(candidates.length > 0 || replacing) && <VectorCopy as="label">图表位置 <VectorSelect aria-label="图表位置" value={target || !replacing ? destination : ''} disabled={disabled || pending} onChange={e => {
+          const value = e.target.value;
+          const chart = candidates.find(item => String(item.from) === value);
+          setDestination(value);
+          update(chart ? { kind: chart.kind } : {});
+        }}>
+          {replacing && !target && <option value="" disabled>请重新选择图表</option>}
+          <option value="insert">在表格下方插入新图表</option>
+          {candidates.map(chart => <option key={chart.from} value={chart.from}>替换第 {chart.line} 行 · {kindLabels[chart.kind]}</option>)}
+        </VectorSelect></VectorCopy>}
         <VectorCopy as="label">图表类型 <VectorSelect aria-label="图表类型" value={options.kind} disabled={disabled || pending} onChange={e => update({ kind: chartKindSchema.parse(e.target.value) })}><option value="bar">柱图</option><option value="line">折线图</option><option value="pie">饼图</option></VectorSelect></VectorCopy>
         <VectorCopy as="label">类别列 <VectorSelect aria-label="类别列" value={options.category} disabled={disabled || pending} onChange={e => update({ category: Number(e.target.value) })}>{columns}</VectorSelect></VectorCopy>
         <VectorCopy as="label">数值列 <VectorSelect aria-label="数值列" value={options.value} disabled={disabled || pending} onChange={e => update({ value: Number(e.target.value) })}>{columns}</VectorSelect></VectorCopy>
       </div>
       <div className="table-editor-footer">
-        <VectorButton type="button" disabled={disabled || pending} onClick={() => void preview()}>{error ? '重新预览图表' : '预览图表'}</VectorButton>
-        <VectorButton type="button" disabled={disabled || pending || !ready} onClick={() => {
-          if (!ready || !apply(ready.patch)) setError('未插入：请核对活动正文并结束输入或弹窗后重试。');
-          else { setOpen(false); setRendered(undefined); setError(''); trigger.current?.focus({ preventScroll: true }); }
-        }}>{writingPrototype ? '插入独立图表' : '在表格下方插入图表'}</VectorButton>
+        <VectorButton type="button" disabled={disabled || pending || replacing && !target} onClick={() => void preview()}>{error ? '重新预览图表' : '预览图表'}</VectorButton>
+        {!replacing && confirm}
       </div>
       {pending && <VectorCopy as="p" role="status">正在渲染预览…</VectorCopy>}
       {error && <VectorCopy as="p" role="alert">{error}</VectorCopy>}
-      {ready && <figure>
-        <img src={ready.url} alt="表格数据图表预览，原始数据见下方明细" />
-        <details><summary>查看数据明细</summary><ul>{ready.preview.points.map(point => <li key={point.label}>{point.label}：{point.value}</li>)}</ul></details>
-      </figure>}
+      {ready && <div className={ready.beforeUrl ? 'table-chart-comparison' : undefined}>
+          {ready.beforeUrl && <figure>
+            <figcaption>替换前 · 第 {target?.line} 行</figcaption>
+            <img src={ready.beforeUrl} alt="原图表" />
+          </figure>}
+          <figure>
+            {ready.beforeUrl && <figcaption>替换后 · 当前表格</figcaption>}
+            <img src={ready.url} alt="表格数据图表预览，原始数据见下方明细" />
+            <details><summary>查看数据明细</summary><ul>{ready.points.map(point => <li key={point.label}>{point.label}：{point.value}</li>)}</ul></details>
+          </figure>
+        </div>}
+      {replacing && <div className="table-editor-footer table-chart-confirm">{confirm}</div>}
     </section>}
   </div>;
 }

@@ -7,3 +7,7 @@
 .table-chart-workflow figure { margin: 10px 0 0; }
 .table-chart-workflow figure img { display: block; max-width: min(100%, 560px); max-height: 35vh; background: #fff; border-radius: 4px; }
 .table-chart-workflow summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.table-chart-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.table-chart-comparison figure { min-inline-size: 0; }
+.table-chart-comparison figcaption { margin-block-end: 4px; color: var(--muted); }
+.table-chart-confirm { margin-block-start: 8px; }

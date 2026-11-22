@@ -88,7 +88,14 @@ def update_markdown_object_evidence(row, tool, cid):
             tests='src/application/markdownTaskTool.test.ts；scripts/check-markdown-tasks.mjs；scripts/check-markdown-tasks-desktop.mjs',
             hostEvidence='见 docs/verification/markdown-preview-tasks.md',
             gap='partial：GFM 标记定位；UI 仅分栏可改，阅读只读；系统人工与真实模型跨进程验收待补。')
-    if cid.startswith('note.table_chart.'):
+    if cid == 'note.table_chart.refresh':
+        row.update(entry='src/application/markdownTableChartRefresh.ts;src/editor/cherry/MarkdownTableChart.tsx;src/editor/cherry/MarkdownTableEditor.tsx',
+            permission='本机可写文档；外部通用补丁仍需原动作授权', confirmation='明确选择相邻围栏、审阅新旧渲染后确认',
+            concurrency_undo='固定活动原文、会话和 localVersion；仅替换围栏正文，一次撤销',
+            tests='src/application/markdownTableChartRefresh.test.ts；scripts/check-markdown-table-chart-refresh.mjs',
+            hostEvidence='见 docs/verification/markdown-table-chart-refresh.md；无专用 MCP 工具',
+            gap='未接入专用工具。替代入口：本机可视表格面板；外部可由现有授权 notes_patch 显式修改已定位原文。验收人：产品负责人。复查条件：独立版本固定图表目标、预览与回执契约。')
+    elif cid.startswith('note.table_chart.'):
         symbol = {'markdown_table_chart_preview_v1': 'markdownTableChartPreviewTool',
                   'markdown_table_chart_insert_v1': 'markdownTableChartInsertTool'}.get(tool)
         if symbol:

@@ -38,4 +38,4 @@
 ## T06 特殊表格与图表联动：按需，不阻塞首批
 
 - **嵌套、脚注、HTML、合并格。** `C/utils/tableContentHandler.js` 有引用/脚注/HTML 源码定位分支，不等于组合已实测。`C/addons/advance/cherry-tapd-table-plugin.js` 用专用标记生成 `rowspan`/`colspan`，非标准 GFM。本项目继续以顶层 GFM 为首发范围。有真实引用/脚注用例再做 AST 支持，不放宽任意 HTML 或引入 TAPD 合并格式来凑功能数。
-- **表格与图表联动。** 基础库可选 `C/addons/advance/cherry-table-echarts-plugin.js`，独立 Milkdown 有 `M/wysiwyg/table-chart-plugin.ts` 和更新节流测试。本项目的[表格到 Mermaid](../verification/markdown-table-chart.md)已完成数据快照插入；缺的是数据更新联动及额外 ECharts/地图类型。若确认长期需求，先做明确的「按当前表重新生成」或可审阅的更新预览，再讨论持久绑定；不要默认双向同步、静默重写或新增 ECharts 运行时。
+- **表格与图表联动。** 基础库可选 `C/addons/advance/cherry-table-echarts-plugin.js`，独立 Milkdown 有 `M/wysiwyg/table-chart-plugin.ts` 和更新节流测试。本项目已接入[数据快照插入](../verification/markdown-table-chart.md)及[按当前表显式重生成](../verification/markdown-table-chart-refresh.md)：选择相邻图、预览确认后只替换围栏正文。持久绑定、实时联动、ECharts／地图类型仍待需求，不默认双向同步或静默重写。
