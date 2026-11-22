@@ -1,9 +1,9 @@
-﻿import { Bold, Code2, Ellipsis, Italic, Link2, Strikethrough } from 'lucide-react';
+import { Bold, Code2, Ellipsis, Italic, Link2, Strikethrough } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { VectorButton } from '../../ui/VectorButton';
-import { focusMarkdownInput, nativeMarkdownElement } from '../markdownInputFocus';
+import { focusMarkdownInput, nativeInputOffset, nativeMarkdownElement } from '../markdownInputFocus';
 import type { MarkdownCommand } from '../markdownCommands';
 import { proseSelection, selectionChangedEvent, selectionToolbarPosition } from './markdownSelectionTarget';
 import type { useCherryController } from './useCherryController';
@@ -34,7 +34,7 @@ export function MarkdownSelectionToolbar({ store, view, canEdit, composing, run 
     if (!current || current.editor !== item.editor || current.session.sessionId !== item.sessionId || current.session.localVersion !== item.version || item.doc !== item.editor.state.doc) return false;
     const { main, ranges } = item.editor.state.selection, input = nativeMarkdownElement(item.editor);
     return ranges.length === 1 && main.anchor === item.anchor && main.head === item.head && (!input || (
-      input.selectionStart === main.from && input.selectionEnd === main.to && (input.selectionDirection === 'backward') === (main.anchor > main.head)));
+      nativeInputOffset(input) + input.selectionStart === main.from && nativeInputOffset(input) + input.selectionEnd === main.to && (input.selectionDirection === 'backward') === (main.anchor > main.head)));
   }
 
   function dismiss(returnFocus = false) {

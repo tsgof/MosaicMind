@@ -18,6 +18,19 @@ export async function checkSelectionToolbar(page, check, screenshot) {
     await page.reload();
     if (!intercepted) throw new Error('Selection negative control did not intercept the format call');
   }
+  if (process.argv.includes('--selection-negative-stale-dom')) {
+    // Restore the old suppression so CM can keep a cached projected range.
+    let intercepted = false;
+    await page.route(/\/src\/editor\/nativeMarkdownSession\.ts(?:\?.*)?$/u, async route => {
+      const response = await route.fetch(), original = await response.text();
+      const body = original.replace(/if \(this\.live && this\.composing\) \{\s*event\.stopImmediatePropagation\(\);\s*return;\s*\}\s*if \(this\.live\) clearProjectedDomSelection\(this\.view\);/u,
+        'if (this.live) event.stopImmediatePropagation();');
+      intercepted ||= body !== original;
+      await route.fulfill({ response, body });
+    });
+    await page.reload();
+    if (!intercepted) throw new Error('Selection negative control did not restore stale DOM suppression');
+  }
   const original = await source(page), word = '格式目标';
   const bar = page.locator(toolbar);
   const firstLine = async () => {
@@ -99,6 +112,7 @@ export async function checkSelectionToolbar(page, check, screenshot) {
   await bar.waitFor({ state: 'visible' });
   await page.evaluate(() => window.editorAcceptance.renderEditor(true));
   await bar.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => window.editorAcceptance.view().state.readOnly);
   await page.keyboard.press('Alt+F10');
   check('freezing the same host removes available writes', await bar.count() === 0 && await source(page) === original && await page.evaluate(() => window.editorAcceptance.view().state.readOnly));
   await page.evaluate(() => window.editorAcceptance.renderEditor(false));
@@ -113,7 +127,22 @@ export async function checkSelectionToolbar(page, check, screenshot) {
   await selectMarkdownDisplay(page, '分栏');
   const native = page.locator('textarea.markdown-native-input');
   await native.waitFor({ state: 'visible' });
+  await frame(page);
+  // A projected desktop selection may remain during a keyboard/focus handoff.
+  // Reproduce a nonempty readonly highlight while only the textarea owns focus.
+  const cleared = await native.evaluate(input => {
+    input.focus();
+    const cm = input.closest('.cm-editor'), domSelection = document.getSelection();
+    const line = cm.querySelector('.cm-content .cm-line');
+    domSelection.selectAllChildren(line);
+    if (!domSelection.toString()) throw new Error('Expected a nonempty projected selection');
+    document.dispatchEvent(new Event('selectionchange'));
+    return document.activeElement === input && domSelection.toString() === '';
+  });
+  check('compatible input clears a stale readonly highlight without losing focus', cleared);
   await firstLine();
+  check('Shift+End selects the first source line in both the textarea and editor', (await selection()).join() === `0,${word.length}` &&
+    await native.evaluate(input => input.selectionStart === 0 && input.selectionEnd === input.value.length));
   await page.keyboard.press('Alt+F10');
   await bar.waitFor({ state: 'visible' });
   const panel = await page.locator('.markdown-source').boundingBox(), placement = await bar.boundingBox();

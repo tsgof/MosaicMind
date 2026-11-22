@@ -1,7 +1,7 @@
-﻿import { ensureSyntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { nativeMarkdownElement } from '../markdownInputFocus';
+import { fullNativeMarkdownElement, nativeInputOffset, nativeMarkdownElement } from '../markdownInputFocus';
 import { withNativeTextGeometry } from '../nativeMarkdownNavigation';
 
 export const selectionChangedEvent = 'markdown-selection-toolbar-change';
@@ -28,11 +28,12 @@ export function selectionToolbarPosition(view: EditorView, host: HTMLElement) {
   const range = view.state.selection.main, input = nativeMarkdownElement(view);
   const start = input ? null : view.coordsAtPos(range.from, 1);
   const end = input ? null : view.coordsAtPos(range.to, -1);
-  const bounds = input && input.selectionStart === range.from && input.selectionEnd === range.to
-    ? withNativeTextGeometry(input, selected => selected(range.from, range.to))
+  const offset = input ? nativeInputOffset(input) : 0;
+  const bounds = input && offset + input.selectionStart === range.from && offset + input.selectionEnd === range.to
+    ? withNativeTextGeometry(input, selected => selected(range.from - offset, range.to - offset))
     : start && end && { top: Math.min(start.top, end.top), bottom: Math.max(start.bottom, end.bottom), left: Math.min(start.left, end.left), right: Math.max(start.right, end.right) };
   if (!bounds) return null;
-  const rect = host.getBoundingClientRect(), editor = (input ?? view.scrollDOM).getBoundingClientRect();
+  const rect = host.getBoundingClientRect(), editor = (fullNativeMarkdownElement(view) ?? view.scrollDOM).getBoundingClientRect();
   const win = host.ownerDocument.defaultView;
   if (!win) return null;
   const left = Math.max(rect.left, editor.left, 0), right = Math.min(rect.right, editor.right, win.innerWidth);

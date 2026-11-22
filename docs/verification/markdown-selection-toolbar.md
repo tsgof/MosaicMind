@@ -32,3 +32,10 @@ node scripts/check-cherry-workbench.mjs --selection-only --selection-negative-co
 | 工程回归 | 9 项检查通过，含 Vitest 1,283 项、仓储集成 131 项、类型、lint、生产构建与 MCP 覆盖；Rust 111 项通过。补上无 `ResizeObserver` 时的回退后全量通过。Cherry 浏览器通用回归 391 项通过。`checks-20261118-175909-3999c3df/`、`markdown-selection-rust-20261118.log`、`cherry-workbench-1794995808279/`。 |
 
 真人中文 IME、系统读屏、物理 DPI 和真实模型会话未重验：本轮使用合成候选输入、CDP 键盘和实际 MCP SDK，不能替代人工与正式模型验收。发布阻断不变。
+
+## 2026-11-22：兼容输入选区回归修复
+
+兼容源码的原生 textarea 取得焦点后，W06 的只读投影可能仍有文档级选区。录制到 CodeMirror 更新该残留选区时会折叠 textarea 真选区：`Shift+End` 先选中首行，随后被清回光标，导致 `Alt+F10` 不弹浮条。现在只清理只读投影内的残留范围，允许 CodeMirror 观察清理结果；真实组合期间仍拦截投影的选区同步。不改浮条样式、原文、保存或撤销协议。
+
+- `node scripts/check-cherry-workbench.mjs --selection-only`：25 项通过，新增验证残留范围清理及真实 `Shift+End` 后 textarea、CodeMirror 一致；源码窄分栏、浮条键盘运行、焦点、一次撤销、陈旧选区、只读和组合态保留。`--selection-only --selection-negative-stale-dom` 仅恢复旧拦截行为，在 `Shift+End` 断言按预期失败。截图 `docs/audit/cherry-workbench-1795329741117/`；负对照 `docs/audit/cherry-followup-selection-negative.log`。
+- 同一新构建在隔离 Win11 / WebView2 用合成 CRLF/BOM 笔记通过 4 项真实控件及 SQLite 断言：`Shift+End`、`Alt+F10`、`Esc`、选区操作不改变原文或 revision。系统微软拼音另过 5 项：候选到达，候选期间不弹浮条／不落盘，确认只改光标处，单次撤销完整还原。证据 `docs/audit/cherry-followup-w06-20261122-143456/`。初次脚本对 `compositionend.isTrusted` 的过严断言保留在证据内；改由真实系统按键、可信候选更新和字节级落盘共同验证。
