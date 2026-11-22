@@ -1,7 +1,7 @@
 import { Text as EditorText } from '@codemirror/state';
 import { SearchCursor } from '@codemirror/search';
 
-const block = 'article,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre,td,th,dd,dt,div,section';
+const block = 'article,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre,td,th,dd,dt,div,section,details,summary';
 const skip = '[aria-hidden="true"],.katex-mathml,[hidden],button:not([role="link"]),.preview-language,[data-reading-search-ignore]';
 const characterLimit = 262144;
 const matchLimit = 5000;

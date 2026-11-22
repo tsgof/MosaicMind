@@ -1,3 +1,4 @@
+import { revealPreviewDetail } from '../previewDetailTarget';
 import { sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentEdit } from '../pendingDocumentEdits';
 import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
@@ -188,6 +189,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (!instance || !session || !validMapping(analysisRef.current, session.noteId, session.localVersion) || pane.current?.querySelector('[role="alert"]')) { setNotice('目录正在更新，请稍后定位。'); return; }
     const offset = blockPosition(instance, entry);
     if (offset === null) return;
+    revealPreviewDetail(element);
     instance.dispatch({ selection: { anchor: offset }, effects: EditorView.scrollIntoView(offset, { y: 'start' }) });
     const element = pane.current && previewBlock(pane.current, entry);
     if (element && pane.current) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;

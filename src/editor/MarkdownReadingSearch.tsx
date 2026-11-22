@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { VectorButton } from '../ui/VectorButton';
+import { revealPreviewDetail } from './previewDetailTarget';
 import { revealCodeMatch } from './previewCodeMatch';
 import { findReadingMatches } from './findReadingMatches';
 import './markdownReadingSearch.css';
@@ -51,7 +52,8 @@ export function MarkdownReadingSearch({ request, pane, close }: { request: numbe
         if (bounds.left < box.left || bounds.right > box.right) scrollBox.scrollLeft += bounds.left - box.left - 12;
       }
     };
-    // Let React open the clipped range before measuring its scroll target.
+    revealPreviewDetail(range.startContainer.parentElement);
+    // Let React open any clipped code range before measuring its scroll target.
     const frame = revealCodeMatch(range) ? requestAnimationFrame(scrollToMatch) : null;
     if (frame === null) scrollToMatch();
     return () => {

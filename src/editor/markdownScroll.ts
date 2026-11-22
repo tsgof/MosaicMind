@@ -1,3 +1,4 @@
+import { visiblePreviewDetailTarget } from './previewDetailTarget';
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
@@ -17,7 +18,7 @@ export function previewLocations(pane: HTMLElement) {
   const locations = new Map<number, HTMLElement>();
   for (const node of pane.querySelectorAll<HTMLElement>('[data-source-start]')) {
     const offset = Number(node.dataset.sourceStart);
-    if (!locations.has(offset) && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'NAV', 'HR', 'CODE'].includes(node.tagName)) locations.set(offset, node);
+    if (!locations.has(offset) && ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'DIV', 'NAV', 'HR', 'CODE', 'SUMMARY'].includes(node.tagName)) locations.set(offset, node);
   }
   return locations;
 }
@@ -63,7 +64,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
           const offset = blockPosition(view, candidate);
           if (offset !== null && offset <= position) block = candidate; else break;
         }
-        const target = previewBlock(pane, block), offset = blockPosition(view, block);
+        const target = visiblePreviewDetailTarget(previewBlock(pane, block)), offset = blockPosition(view, block);
         if (!target || offset === null) return;
         const coords = view.coordsAtPos(offset);
         const within = coords ? Math.max(0, top - coords.top) : 0;
@@ -79,6 +80,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
         let block = blocks[0]!, element: HTMLElement | undefined;
         for (const candidate of blocks) {
           const node = byOffset.get(candidate.start);
+          if (visiblePreviewDetailTarget(node) !== node) continue;
           if (node && node.getBoundingClientRect().top <= top + 12) { block = candidate; element = node; }
           else if (node) break;
         }

@@ -1,3 +1,4 @@
+import { visiblePreviewDetailTarget } from '../previewDetailTarget';
 import { EditorView } from '@codemirror/view';
 import { nativeMarkdownElement } from '../nativeMarkdownInput';
 import { nativeViewportPosition, withNativeTextGeometry } from '../nativeMarkdownNavigation';
@@ -55,7 +56,7 @@ export function capturePreviewModeScroll(view: EditorView, pane: HTMLElement, bl
   let position = 0;
   for (const block of blocks) {
     const element = locations.get(block.start);
-    if (!element) continue;
+    if (!element || visiblePreviewDetailTarget(element) !== element) continue;
     const start = blockPosition(view, block), rect = element.getBoundingClientRect();
     if (start === null || rect.top > top + 1) break;
     const ratio = Math.max(0, Math.min(1, (top - rect.top) / Math.max(1, rect.height)));
@@ -69,7 +70,7 @@ function alignPreviewModeScroll(view: EditorView, pane: HTMLElement, blocks: rea
   const locations = previewLocations(pane);
   let target: { block: SourceBlock; position: number; element: HTMLElement } | undefined;
   for (const block of blocks) {
-    const position = blockPosition(view, block), element = locations.get(block.start);
+    const position = blockPosition(view, block), element = visiblePreviewDetailTarget(locations.get(block.start));
     if (position === null || position > anchor.position) break;
     if (element) target = { block, position, element };
   }

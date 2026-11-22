@@ -70,7 +70,7 @@ async function staticHtml(body: string): Promise<string> {
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
 
 function exportBody(tree: HastRoot, title: string, hasHeading: boolean, images?: ReadonlyMap<string, string>) {
-  return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node, false, images)).join('')}`;
+  return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node, false, images, false, true)).join('')}`;
 }
 
 export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeading: boolean, images: ReadonlyMap<string, string>, signal?: AbortSignal) {
@@ -123,7 +123,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
   if (format === 'epub') {
-    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'));
+    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node, false, undefined, false, true)).join('\n'));
     const options = { title: title || 'MosaicMind 文档', lang: 'zh-CN', css: 'body{font-family:serif;line-height:1.6}' + tableCss + extensionCss + mathExportCss(body) };
     const chapters = [{ title: title || '正文', content: `<h1>${escapeHtml(title)}</h1>${body}` }];
     if (typeof process !== 'undefined' && process.versions?.node) {

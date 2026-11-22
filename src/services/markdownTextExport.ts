@@ -1,3 +1,4 @@
+import { isCherryDetail } from './cherryDetails';
 import type { RootContent as MarkdownNode } from 'mdast';
 
 export const escapeHtml = (s: string) =>
@@ -6,6 +7,7 @@ export const escapeHtml = (s: string) =>
 export const escapeXml = (s: string) => escapeHtml(s);
 
 export const markdownText = (node: MarkdownNode): string =>
+  isCherryDetail(node) ? node.children.map(markdownText).join('\n\n') :
   'value' in node
     ? String(node.value)
     : 'children' in node
@@ -50,9 +52,10 @@ export function latex(s: string) {
   );
 }
 
-export function outline(nodes: readonly MarkdownNode[], depth = 0): string {
+export function outline(nodes: readonly MarkdownNode[], depth = 0, detailBody = false): string {
   return nodes
     .flatMap((node) => {
+      if (isCherryDetail(node)) return [outline(node.children, depth, true)];
       if (node.type === 'heading') {
         const title = markdownText(node);
         return [`${title}\n${'='.repeat(Math.max(1, Array.from(title).length))}`];
@@ -68,15 +71,18 @@ export function outline(nodes: readonly MarkdownNode[], depth = 0): string {
             .map((line) => `  ${line}`)
             .join('\n'),
         ];
-      return [];
+      if (detailBody && node.type === 'table')
+        return node.children.map((row) => row.children.map(markdownText).join(' | '));
+      return detailBody && node.type !== 'definition' && node.type !== 'footnoteDefinition' ? [markdownText(node)] : [];
     })
     .join('\n');
 }
 
 export function opml(nodes: readonly MarkdownNode[]): string {
   const rows = nodes
-    .filter((node) => node.type === 'heading' || node.type === 'list' || node.type === 'paragraph')
+    .filter((node) => isCherryDetail(node) || node.type === 'heading' || node.type === 'list' || node.type === 'paragraph')
     .map((node) => {
+      if (isCherryDetail(node)) return `<outline text="${escapeXml(markdownText(node).replace(/\n+/g, ' '))}"/>`;
       if (node.type === 'heading') return `<outline text="${escapeXml(markdownText(node))}"/>`;
       if (node.type === 'paragraph') return `<outline text="${escapeXml(markdownText(node))}"/>`;
       if (node.type !== 'list') return '';

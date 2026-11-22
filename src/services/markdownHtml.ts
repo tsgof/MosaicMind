@@ -17,12 +17,14 @@ const clipboardStyles: Readonly<Record<string, string>> = {
   td: 'border:1px solid #aeb7be;padding:4px 8px',
 };
 
-export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap<string, string>, clipboard = false): string {
+export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap<string, string>, clipboard = false, staticDetails = false): string {
   if (node.type === 'text') return escapeHtml(node.value);
   if (node.type !== 'element') return '';
   const { tagName: tag, properties } = node;
   inMath ||= isMathRoot(properties);
-  const body = node.children.map(child => htmlNode(child, inMath, images, clipboard)).join('');
+  const body = node.children.map(child => htmlNode(child, inMath, images, clipboard, staticDetails)).join('');
+  if (tag === 'details') return clipboard || staticDetails ? `<div>${body}</div>` : `<details${properties.open === true ? ' open' : ''}>${body}</details>`;
+  if (tag === 'summary') return clipboard || staticDetails ? `<p><strong>${body}</strong></p>` : `<summary>${body}</summary>`;
   if (clipboard && tag === 'span' && Array.isArray(properties.className) && properties.className.includes('md-image-placeholder')) {
     const label = typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '图片';
     return `<span>${escapeHtml(`[图片：${label}]`)}</span>`;

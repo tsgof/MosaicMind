@@ -24,6 +24,8 @@ import { MermaidDiagram } from './MermaidDiagram';
 import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from '../services/markdownMath';
 import { cherryStyle } from '../services/cherryStyles';
 import 'katex/dist/katex.min.css';
+import { revealPreviewDetail } from './previewDetailTarget';
+import './markdownDetails.css';
 import { defaultImagePresentation, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
 const allowedTags = new Set(previewTags);
@@ -285,7 +287,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
               (value) =>
                 typeof value === 'string' &&
                 (/^hljs-[\w-]+$/.test(value) ||
-                  /^(?:markdown-auto-toc|cherry-align|markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(
+                  /^(?:markdown-auto-toc|cherry-align|cherry-detail(?:__single|__multiple|-body)?|markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(
                     value,
                   )),
             )
@@ -316,6 +318,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
               ),
             }
           : {}),
+        ...(node.tagName === 'details' ? { open: properties.open === true } : {}),
         ...(node.tagName === 'ol' && typeof properties.start === 'number' ? { start: properties.start } : {}),
         ...(['th', 'td'].includes(node.tagName) && ['left', 'center', 'right'].includes(String(properties.align))
           ? { align: properties.align }
@@ -366,6 +369,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
             return;
           }
           const target = event.currentTarget.querySelector<HTMLElement>(`[id="${id}"]`);
+          revealPreviewDetail(target);
           target?.scrollIntoView({ block: 'start' });
           target?.setAttribute('tabindex', '-1');
           target?.focus({ preventScroll: true });

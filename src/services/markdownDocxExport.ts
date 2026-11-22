@@ -1,3 +1,4 @@
+import { isCherryDetail } from './cherryDetails';
 import type { RootContent as MarkdownNode } from 'mdast';
 import type * as Docx from 'docx';
 import type { Paragraph,Table } from 'docx';
@@ -16,6 +17,9 @@ export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boole
 
 export function docxBlocks(nodes: readonly MarkdownNode[], api: DocxApi): (Paragraph | Table)[] {
   return nodes.flatMap((node): (Paragraph | Table)[] => {
+    if (isCherryDetail(node)) return docxBlocks(node.children, api);
+    if (node.type === 'paragraph' && node.data?.hName === 'summary')
+      return [new api.Paragraph({ children: docxRuns(node, api, { bold: true }) })];
     if (node.type === 'heading') {
       const heading = [api.HeadingLevel.HEADING_1, api.HeadingLevel.HEADING_2, api.HeadingLevel.HEADING_3, api.HeadingLevel.HEADING_4, api.HeadingLevel.HEADING_5, api.HeadingLevel.HEADING_6][node.depth - 1] ?? api.HeadingLevel.HEADING_1;
       return [new api.Paragraph({ heading, children: docxRuns(node, api) })];

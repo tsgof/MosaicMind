@@ -6,6 +6,8 @@
 - 兼容输入仍由原生 textarea 负责输入，同一 CodeMirror 会话保存原文、选区和撤销。无标题候选的文本保留原整篇 textarea 路径；候选判断只选输入布局，实际折叠由 Markdown 语法决定。同步调整打字机、写作辅助和选择工具栏，使它们使用真实滚动容器和局部输入偏移。
 - 人工读屏和实机缩放由用户在启用前确认通过，见[补验记录](markdown-source-fold-release-gates.md)。启用后在默认构建上复跑四种模式／输入组合的无障碍树断言；没有重复宣称实机听读。
 
+> 本页保留仅标题阶段的验收范围。围栏、引用、列表项、表格扩展见[源码块折叠与详情](markdown-block-fold-and-details.md)，原生验收不继承此页结论。
+
 ## 证据
 
 - `scripts/build-w06-workbench.ps1` 现在用默认 Vite 构建，沿用隔离 appId、独立 Cargo 目录和合成数据，不修改默认安装。验收 EXE SHA-256：`6e1af97ddafe130407330ef6c07db76987aacbd8529182e8fe83b222d69d4542`。
