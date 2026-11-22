@@ -23,6 +23,7 @@
 | W04 · 扩展已接入 | **顶层空行斜杠菜单、标点候选**；保留空行七按钮与三反引号语言候选。确认才应用，不在输入法组合中替换 | [W04 对照与验收](../verification/markdown-writing-assist-w04.md) |
 | W05 · 已接入 | **打字机视口**：外观默认关闭，可写源码／分栏双输入 40% 光标锚定；保留查找、目录和手动滚动优先权 | [W05 对照与验收](../verification/markdown-typewriter-w05.md) |
 | 工作台已接入 · 浏览器已验 | **聚焦当前行**：可写源码／分栏左侧淡化光标视觉行上下的正文；独立外观开关，不滚动、不改文档 | [双输入与验收边界](../verification/markdown-line-focus.md) |
+| 工作台已接入 · 浏览器已验 | **格式快捷键重绑（首期）**：加粗、斜体、删除线可录入、禁用、恢复默认；不开放全局键 | [录入范围与验收](../verification/markdown-shortcuts.md) |
 | W06 · 默认构建已启用 | **源码标题折叠**：源码与分栏左侧，标准／兼容输入；右侧全文预览不随源码折叠 | [标题阶段回归](../verification/markdown-source-fold-default.md) |
 | 工作台已接入 · 浏览器已验 | **源码块折叠**：扩展到围栏、引用、多行列表项和表格；**正文可折叠详情**：原生披露、完整静态导出。未补跑隔离桌面 | [两项验收](../verification/markdown-block-fold-and-details.md) |
 | W07 · 扩展已接入 | **连续顶层普通段落鼠标重排、普通段落／单段引用转换**；可写源码／分栏左侧，保留上／下移、复制、删除 | [W07 对照与验收](../verification/markdown-block-handle-w07.md) |

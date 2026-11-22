@@ -18,7 +18,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import type * as React from 'react';
 import { useLayoutEffect } from 'react';
 import { attachMarkdownEditor } from '../../application/editorPort';
-import { markdownCommand } from '../markdownCommands';
+import { writingShortcutKeymap } from './writingShortcutKeymap';
 import { sourceStats } from '../markdownDerived';
 import { liveMarkdown } from '../markdownLive';
 import { markdownPlainRuns } from '../markdownPlainRuns';
@@ -95,8 +95,7 @@ useLayoutEffect(() => {
         ])),
         markdownSearch(() => canEdit.current && !store.getState().closing, () => undefined, () => composing.current || !!store.getState().session?.composing),
         keymap.of(([
-          { key: 'Mod-b', run: target => { if (target.composing || !canEdit.current) return false; return markdownCommand('bold')(target); } },
-          { key: 'Mod-i', run: target => { if (target.composing || !canEdit.current) return false; return markdownCommand('italic')(target); } },
+          ...writingShortcutKeymap(() => settings.getState().value.writingShortcuts, () => canEdit.current && !store.getState().closing),
           { key: 'Enter', run: target => !target.composing && canEdit.current && (cherryInsertNewlineContinueMarkup(target) || insertNewlineAndIndent(target)) },
           { key: 'Backspace', run: target => !target.composing && canEdit.current && deleteMarkupBackward(target) },
           { key: 'Tab', run: target => tabStep(target, false), shift: target => tabStep(target, true) },

@@ -1,3 +1,4 @@
+import { writingShortcutsSchema } from './markdownShortcutSettings';
 import { imageThemeSchema, defaultImageTheme } from '../theme/settings';
 import { createStore } from 'zustand/vanilla';
 import { z } from 'zod';
@@ -24,6 +25,7 @@ const appearanceFields = z.object({
   previewHeadingNumbers: z.boolean().catch(false),
   quickNavigation: z.boolean().catch(true),
   typewriter: z.boolean().catch(false),
+  writingShortcuts: writingShortcutsSchema,
   focusWritingLine: z.boolean().catch(false),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),

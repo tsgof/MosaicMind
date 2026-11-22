@@ -1,0 +1,12 @@
+.markdown-help.markdown-shortcut-help { max-height: min(340px, 45%); }
+.markdown-shortcut-actions, .markdown-shortcut-list > div, .markdown-shortcut-list dd {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+}
+.markdown-shortcut-list { margin: 6px 0; }
+.markdown-shortcut-list > div { min-height: 30px; }
+.markdown-shortcut-list dt { width: 4em; }
+.markdown-shortcut-list dd, .markdown-help.markdown-shortcut-help button { margin: 0; }
+.markdown-shortcut-help p { margin: 4px 0; }
+.markdown-shortcut-help details { margin: 4px 0 6px; }
+.markdown-shortcut-help summary { cursor: pointer; width: fit-content; }
+.markdown-shortcut-input input { width: 10em; }

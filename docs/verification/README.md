@@ -22,6 +22,7 @@
 | Markdown 空行工具栏、围栏／斜杠／标点候选 | [W04 原版对照、双输入和保存／撤销验收](markdown-writing-assist-w04.md) |
 | Markdown 打字机视口 | [W05 原版锚点、定位优先级与桌面重启验收](markdown-typewriter-w05.md) |
 | Markdown 聚焦当前行 | [双输入、软换行、独立外观开关及浏览器验收](markdown-line-focus.md) |
+| Markdown 格式快捷键 | [录入、冲突、禁用、重置和双输入验收](markdown-shortcuts.md) |
 | Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
 | W06 源码标题折叠（仅源码和分栏左侧） | [默认构建回归](markdown-source-fold-default.md) · [启用前补验](markdown-source-fold-release-gates.md) |
 | 文字颜色、背景及真实系统选图 | [外观专项](cherry-document-subsystem.appearance.md#文字背景回归入口) |
