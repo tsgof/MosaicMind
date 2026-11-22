@@ -2,29 +2,23 @@
  * Cherry Markdown 0.11.13 sass/cherry.scss: .cherry-floatmenu and .cherry-suggester-panel.
  * Scope to the host source viewport; keyboard focus, forced colors and clipping are host adaptations. */
 .markdown-source:has(> .cherry-writing-assist) { position: relative; }
+/* The active empty line sits behind the bar; a shell hover surface can be
+   much lighter than a custom document backdrop. Tint the actual backdrop. */
+.markdown-source:has(> .cherry-writing-assist .cherry-floatmenu:not([hidden])) .cm-activeLine {
+  background-color: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.markdown-source:has(> .cherry-writing-assist .cherry-floatmenu:not([hidden])) .cm-cursor {
+  border-left-color: var(--text);
+}
 .cherry-writing-assist {
   position: absolute;
   inset: 0;
   z-index: 6;
   pointer-events: none;
-  --assist-ink: #343a40;
-  --assist-split: #339af0;
-  --assist-hover: #e9ecef;
-  --assist-hover-ink: #228be6;
-  --assist-bg: #fff;
-  --assist-border: #339af0;
-  --assist-selected: #e7f5ff;
-  --assist-selected-ink: #1971c2;
-}
-:root[data-theme="dark"] .cherry-writing-assist {
-  --assist-ink: #ced4da;
-  --assist-split: #adb5bd;
-  --assist-hover: #868e96;
-  --assist-hover-ink: #fff;
-  --assist-bg: #343a40;
-  --assist-border: #adb5bd;
-  --assist-selected: #495057;
-  --assist-selected-ink: #ffd8a8;
+  --assist-bg: var(--assist-resolved-bg, var(--plate-bg, var(--bg)));
+  --assist-ink: var(--assist-resolved-ink, var(--text));
+  --assist-active: var(--assist-resolved-active, color-mix(in srgb, var(--assist-bg) 93%, var(--assist-ink)));
+  --assist-active-ink: var(--assist-ink);
 }
 .cherry-writing-assist .cherry-floatmenu {
   position: absolute;
@@ -34,6 +28,8 @@
   align-items: stretch;
   user-select: none;
   border-radius: 6px;
+  color: var(--assist-ink);
+  background: var(--assist-bg);
   pointer-events: auto;
 }
 .cherry-writing-assist .cherry-toolbar-button {
@@ -42,6 +38,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--assist-ink);
+  transition: none;
   margin: 0;
   padding: 0 clamp(1px, calc((var(--assist-available, 198px) - 85px) / 14), 8px);
   display: grid;
@@ -49,9 +46,9 @@
   cursor: pointer;
 }
 .cherry-writing-assist .cherry-toolbar-button svg { width: 12px; height: 12px; display: block; }
-.cherry-writing-assist .cherry-toolbar-button:hover { background: var(--assist-hover); color: var(--assist-hover-ink); }
-.cherry-writing-assist .cherry-toolbar-button:focus-visible { outline: 2px solid var(--focus, #228be6); outline-offset: -2px; }
-.cherry-writing-assist .cherry-toolbar-split { border-left: 1px solid var(--assist-split); }
+.cherry-writing-assist .cherry-toolbar-button:hover { background: var(--assist-active); color: var(--assist-active-ink); }
+.cherry-writing-assist .cherry-toolbar-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.cherry-writing-assist .cherry-toolbar-split { border-left: 1px solid var(--assist-ink); }
 .cherry-writing-assist .cherry-suggester-panel {
   position: absolute;
   width: max-content;
@@ -59,7 +56,7 @@
   box-sizing: border-box;
   color: var(--assist-ink);
   background: var(--assist-bg);
-  border: 1px solid var(--assist-border);
+  border: 1px solid var(--assist-ink);
   border-radius: 9px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
   padding: 4px 0;
@@ -79,18 +76,27 @@
   align-items: center;
   line-height: 1.6;
   cursor: pointer;
+  transition: none;
   border-radius: 9px;
   font: 14px/1.6 system-ui, sans-serif;
   margin: 2px 4px;
 }
 .cherry-writing-assist .cherry-suggester-panel__item i { margin-inline-end: 8px; }
-.cherry-writing-assist .cherry-suggester-panel__item:hover { background: var(--assist-hover); color: var(--assist-hover-ink); }
+.cherry-writing-assist .cherry-suggester-panel__item:hover { background: var(--assist-active); color: var(--assist-active-ink); }
 .cherry-writing-assist .cherry-suggester-panel__item--selected {
-  background: var(--assist-selected);
-  color: var(--assist-selected-ink);
+  background: var(--assist-active);
+  color: var(--assist-active-ink);
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
 }
 .cherry-writing-assist [hidden] { display: none; }
 @media (forced-colors: active) {
+  .cherry-writing-assist {
+    --assist-bg: Canvas;
+    --assist-ink: CanvasText;
+    --assist-active: Highlight;
+    --assist-active-ink: HighlightText;
+  }
   .cherry-writing-assist .cherry-toolbar-split,
   .cherry-writing-assist .cherry-suggester-panel { border-color: CanvasText; }
   .cherry-writing-assist .cherry-toolbar-button:focus-visible { outline-color: Highlight; }

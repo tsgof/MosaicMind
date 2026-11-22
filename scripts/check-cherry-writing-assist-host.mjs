@@ -6,6 +6,7 @@ import { withCherryTestBrowser } from './cherry-test-browser.mjs';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { cherryWorkbenchHtml } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+import { checkWritingAssistColors } from './cherry-writing-assist-color-cases.mjs';
 import { writingAssistFixture as fixture } from './cherry-writing-assist-fixture.mjs';
 
 // Product-flow acceptance against real components with synthetic in-memory documents only.
@@ -67,6 +68,9 @@ async function exercise({ page, address, screenshot }) {
     return input;
   };
   await page.setViewportSize({ width: 1200, height: 700 });
+  await reset();
+  await place(2);
+  await checkWritingAssistColors(page, checks, screenshot);
   for (const mode of ['standard', 'compatible']) {
     const input = await reset(mode);
     await place(2);

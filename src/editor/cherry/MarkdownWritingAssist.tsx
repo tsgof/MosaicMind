@@ -10,9 +10,10 @@ import { emptyWritingLine, fenceWritingLine, nextWritingFence, writingFenceOptio
 import { candidateOptions, committedWritingCandidate, nextWritingCandidate, writingPunctuationCommit, type WritingCandidate, type WritingOption } from './writingAssistCandidates';
 import { placeWritingAssist } from './writingAssistPosition';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
+import { useWritingAssistColors } from './useWritingAssistColors';
 import './markdownWritingAssist.css';
 
-type Context = Pick<CherryEditorPanelModel, 'view' | 'store' | 'composing' | 'canEdit' | 'run' | 'tablePatch' | 'setNotice'>;
+type Context = Pick<CherryEditorPanelModel, 'view' | 'store' | 'composing' | 'canEdit' | 'run' | 'tablePatch' | 'setNotice' | 'appearance'>;
 type CompositionStart = { editor: EditorView; session: DocumentSession; state: EditorState; from: number };
 type Target = { editor: EditorView; session: DocumentSession; version: number; state: EditorState; from: number };
 const modal = 'dialog[open],[role="dialog"][aria-modal="true"]';
@@ -20,6 +21,7 @@ const pickerLayer = '.cherry-table-size-layer';
 
 export function MarkdownWritingAssist({ openTableSize, ...model }: Context & { openTableSize(anchor: HTMLElement): void }) {
   const host = useRef<HTMLDivElement>(null);
+  useWritingAssistColors(host, model.appearance);
   const listId = useId();
   const actions = useRef({ run: model.run, openTableSize });
   const { view, store, composing, canEdit, tablePatch, setNotice } = model;

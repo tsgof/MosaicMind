@@ -2,6 +2,12 @@
 
 2026-11-21 · **已接入确认范围。** 在源码／分栏把光标放到真正的顶层空行，显示 Cherry 七按钮工具栏；`Alt+F10` 进入，方向键切换，Esc 关闭并回到正文。在顶层开头键入三个反引号后可继续键入语言前缀，方向键选中再按 Enter，或直接点击一项。补全会把光标放入代码正文；一次撤销只撤回补全，不撤回手输的反引号和前缀。
 
+## 2026-11-22 配色修复
+
+空行插入和写作候选共用文档的配色角色：跟随深浅主题和图片自动配色；纯色文档使用所选底色；手动文字色优先，必要时只换控件底色以保持可读。保留原按钮、图标形状和键盘顺序，空行高亮叠染当前背景；绘制光标使用文档文字色。强制颜色使用系统色，未改文档背景或正文原文。
+
+`node scripts/check-cherry-writing-assist-host.mjs` 31 组、`node scripts/check-image-theme.mjs` 25 项通过。前者含两张合成图片换色、手动色冲突、候选选中态对比、实际 SVG 像素、空行高亮与光标；附加 `--color-negative-control` 锁定固定色后按预期失败。证据 `docs/audit/cherry-writing-assist-host-1795345083686/`、`docs/audit/image-theme-browser-1795345015808/`。 隔离 WebView2 首次 8 项、重启 4 项通过，无页面错误；通过真实外观控件设置深底浅字，核对 SVG 实际填色和原文无改写，完成后正常关闭。证据 `docs/audit/cherry-writing-assist-desktop-20261122185923/`。真实输入法、读屏和物理 DPI 不在本次验收范围。
+
 ## 上游对照与已确认差异
 
 固定基础库 **0.11.13**、提交 `3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`，校验发布包 SHA-512，默认 `toolbars.float`／`editor.showSuggestList`、`zh_CN`。双方使用同一合成 Markdown，1200×700 浅色分栏和 640×560 深色源码。本项不是桌面 Milkdown 斜杠菜单。
