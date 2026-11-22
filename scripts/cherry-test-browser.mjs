@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 
 // Dedicated synthetic browser. Verify the live child against its launch record
 // and private CDP connection, without inspecting or closing other browsers.
-export async function withCherryTestBrowser({ out, address }, exercise) {
+export async function withCherryTestBrowser({ out, address, expectedErrors = [] }, exercise) {
   const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/cherry-browser-tools/node_modules';
   const { chromium } = createRequire(path.resolve(runtime, '__cherry_browser__.cjs'))('playwright');
   const executablePath = path.resolve(process.env.MOSAICMIND_CHROMIUM ?? chromium.executablePath());
@@ -36,7 +36,7 @@ export async function withCherryTestBrowser({ out, address }, exercise) {
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
     await exercise({ page, address, screenshot });
-    assert.deepEqual(errors, []);
+    assert.deepEqual(errors, expectedErrors);
   } catch (error) {
     errors.push(error.stack ?? String(error));
     await page?.screenshot({ path: path.join(out, 'failure.png') }).catch(() => {});

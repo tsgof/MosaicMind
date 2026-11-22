@@ -31,7 +31,7 @@ export async function runCherryUpstream({ feature, fixture, init = {}, exercise,
 window.fixture = ${scriptLiteral(fixture)};
 const params = new URLSearchParams(location.search);
 window.cherry = new Cherry({...${scriptLiteral(init)},id:'cherry',value:fixture,locale:'zh_CN',
-  editor:{defaultModel:params.get('mode') || 'edit&preview',convertWhenPaste:true},
+  editor:{...${scriptLiteral(init.editor ?? {})},defaultModel:params.get('mode') || 'edit&preview',convertWhenPaste:true},
   themeSettings:{mainTheme:params.get('theme') || 'light'}});
 </script></html>`,
   );
