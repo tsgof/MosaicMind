@@ -1,0 +1,126 @@
+﻿/* Six-dot handle/menu adapted from Cherry desktop 0.5.3, milkdown-plugins.css,
+ * commit 3a5868d51ce28634cafbf4259e4ff6e3eb36fb57.
+ * Copyright (C) 2021 Tencent. Apache-2.0 (vendor/cherry-editor/LICENSE).
+ * Host changes: visible trigger, pane clipping, semantic buttons, focus and system colors. */
+.markdown-source:has(> .markdown-paragraph-layer) {
+  position: relative;
+}
+.markdown-paragraph-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.markdown-paragraph-handle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.markdown-paragraph-handle:hover,
+.markdown-paragraph-handle[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--accent);
+  border-color: var(--border);
+}
+.markdown-paragraph-dots {
+  display: grid;
+  grid-template-columns: repeat(2, 3px);
+  grid-template-rows: repeat(3, 3px);
+  gap: 2px;
+}
+.markdown-paragraph-dots span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.markdown-paragraph-menu {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: auto;
+  pointer-events: auto;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #0003;
+  font-size: 13px;
+}
+.markdown-paragraph-menu > button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: start;
+  border-radius: 6px;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.markdown-paragraph-menu > button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.markdown-paragraph-menu > button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.markdown-paragraph-menu > button[data-danger] {
+  color: var(--danger);
+  border-top: 1px solid var(--border);
+}
+.markdown-paragraph-handle:focus-visible,
+.markdown-paragraph-menu > button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .markdown-paragraph-handle {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .markdown-paragraph-handle,
+  .markdown-paragraph-menu {
+    background: Canvas;
+    color: CanvasText;
+    border-color: ButtonText;
+  }
+  .markdown-paragraph-dots span {
+    forced-color-adjust: none;
+  }
+  .markdown-paragraph-handle:focus-visible,
+  .markdown-paragraph-menu > button:focus-visible {
+    outline-color: Highlight;
+  }
+  .markdown-paragraph-menu > button:disabled {
+    color: GrayText;
+  }
+}
+
+.markdown-paragraph-drop-line {
+  position: absolute;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--accent);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .markdown-paragraph-drop-line { background: Highlight; forced-color-adjust: none; }
+}
