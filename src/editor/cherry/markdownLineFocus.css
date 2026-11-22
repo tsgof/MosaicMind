@@ -1,0 +1,8 @@
+/* Alpha-only: the existing text, code colors and background remain the theme's. */
+.markdown-source:not(:has(.markdown-find)) [data-markdown-focus-line] {
+  mask-image: linear-gradient(to bottom,
+    #0009 calc(var(--markdown-focus-line-start) - 12px),
+    #000 var(--markdown-focus-line-start),
+    #000 var(--markdown-focus-line-end),
+    #0009 calc(var(--markdown-focus-line-end) + 12px));
+}

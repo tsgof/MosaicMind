@@ -14,6 +14,7 @@ import { MarkdownSelectionToolbar } from './MarkdownSelectionToolbar';
 import { MarkdownParagraphHandle } from './MarkdownParagraphHandle';
 import { MarkdownWritingAssist } from './MarkdownWritingAssist';
 import { useMarkdownTypewriter } from './useMarkdownTypewriter';
+import { useMarkdownLineFocus } from './useMarkdownLineFocus';
 import { MarkdownEditorSettings } from './MarkdownEditorSettings';
 import { useCompactWritingHeader } from './useCompactWritingHeader';
 import { MarkdownWritingToolbar, type WritingToolbarHandle } from './MarkdownWritingToolbar';
@@ -44,6 +45,7 @@ export function CherryEditorPanel(model: CherryEditorPanelModel) {
 const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsError, parent, pane, analysis }=model;
 const { writingPrototype } = model;
 useMarkdownTypewriter({ ...model, enabled: appearance.typewriter });
+useMarkdownLineFocus({ ...model, enabled: appearance.focusWritingLine });
 const composingInEditor = () => composing.current || view.current?.compositionStarted || pendingDocumentComposition(store.getState().session);
 const pasteSwitch = useRichPasteSwitch(model);
 const tableSize = useTableSizePicker(model);

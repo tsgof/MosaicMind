@@ -55,10 +55,13 @@ describe('typed SQLite appearance settings', () => {
     let stored: unknown;
     const backend = { get: async <T,>() => (stored ?? null) as T | null, set: vi.fn(async (_key, value) => { stored = structuredClone(value); }) };
     const first = createMarkdownSettings(async () => backend); await first.getState().load();
-    const writes = [first.getState().change({ font: 'serif' }), first.getState().change({ fontSize: 19, split: 62, width: 920, wrap: false, sync: false })];
+    expect(first.getState().value.focusWritingLine).toBe(false);
+    expect(appearanceSchema.parse({ focusWritingLine: 'yes' }).focusWritingLine).toBe(false);
+    const writes = [first.getState().change({ font: 'serif', focusWritingLine: true }), first.getState().change({ fontSize: 19, split: 62, width: 920, wrap: false, sync: false })];
     await first.getState().flush(); await Promise.all(writes);
     const second = createMarkdownSettings(async () => backend); await second.getState().load();
     expect(second.getState().value).toEqual(first.getState().value); expect(second.getState().status).toBe('saved');
+    expect(second.getState().value).toMatchObject({ focusWritingLine: true, typewriter: false });
     expect(backend.set).toHaveBeenCalledTimes(2);
   });
   it('reports failed persistence, keeps local appearance and retries explicitly', async () => {

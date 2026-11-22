@@ -18,7 +18,7 @@ GROUPS = DOCUMENTS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORM
     ('settings.reading_preset', 'src/application/markdownReadingPresetTool.ts;src/editor/cherry/AppearancePopover.tsx', '实色阅读预设', '本机外观', 2,
      'get:查询,change:应用浅色或深色,reset:恢复原外观,retry:重试保存'),
     ('workbench.local_view', 'src/AppTopbar.tsx;src/workbench/CommandPalette.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
-     'focus:进入或退出专注写作,palette:命令面板显示与搜索,section_path:细条卡片章节路径,mobile_preview:切换当前 Markdown 手机画布,writing_assist:空行插入工具栏及围栏语言候选窗口,typewriter:本机打字机视口偏好'),
+     'focus:进入或退出专注写作,palette:命令面板显示与搜索,section_path:细条卡片章节路径,mobile_preview:切换当前 Markdown 手机画布,writing_assist:空行插入工具栏及围栏语言候选窗口,typewriter:本机打字机视口偏好,line_focus:本机聚焦当前写作行偏好'),
 ]
 WIRED = {'workbench.list': 'notes_list', 'workbench.search': 'notes_list', 'workbench.open': 'notes_open',
          'note.create': 'notes_create', 'note.read_saved': 'notes_read', 'note.read_draft': 'notes_read',
