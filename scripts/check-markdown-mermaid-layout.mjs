@@ -47,13 +47,22 @@ async function exercise({ page, address, screenshot }) {
     await trigger.press('Enter');
     await diagram.getByRole('combobox', { name: '宽度' }).selectOption('50%');
     await diagram.getByRole('combobox', { name: '对齐' }).selectOption('right');
+    await diagram.getByRole('spinbutton', { name: '高度（px）' }).fill('240');
   };
   const expected = fixture.slice(0, fixture.indexOf(chart) + chart.length) + fixture.slice(fixture.indexOf(chart) + chart.length)
-    .replace('```mermaid', '```mermaid mm-width=50% mm-align=right');
+    .replace('```mermaid', '```mermaid mm-width=50% mm-align=right mm-height=240px');
   await selectMarkdownDisplay(page, '分栏');
   await getImages();
   const original = await snapshot();
   await check('01-cancel', async () => {
+    await trigger.press('Enter');
+    const height = diagram.getByRole('spinbutton', { name: '高度（px）' });
+    await height.fill('801');
+    assert.equal(await apply.isDisabled(), true);
+    await diagram.getByRole('alert').filter({ hasText: '高度须为' }).waitFor();
+    await height.press('Escape');
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(await snapshot(), original);
     assert.equal(await figures.nth(2).getByRole('button', { name: '图表布局' }).count(), 0);
     await draft();
     assert.deepEqual(await snapshot(), original);
@@ -76,6 +85,7 @@ async function exercise({ page, address, screenshot }) {
     await draft(); await screenshot('03-controls'); await apply.press('Enter');
     assert.equal((await snapshot()).source, expected);
     if (process.argv.includes('--negative-ignore-width')) await page.addStyleTag({ content: '.markdown-mermaid img { width: 100% !important; }' });
+    if (process.argv.includes('--negative-ignore-height')) await page.addStyleTag({ content: '.markdown-mermaid img { height: auto !important; }' });
     await assertDimensions();
     assert.equal(await figures.first().getByRole('img').evaluate(node => node.style.width), '');
     await image.scrollIntoViewIfNeeded();
@@ -96,14 +106,15 @@ async function exercise({ page, address, screenshot }) {
       const { convertMarkdownExport, markdownPrintHtml } = await import('/src/services/markdownFormatExport.ts');
       const { analyzeMarkdown } = await import('/src/services/markdownPipeline.ts');
       const parse = html => new DOMParser().parseFromString(html, 'text/html');
-      const mark = doc => [...doc.querySelectorAll('.markdown-mermaid > img, .markdown-mermaid > svg')].map(el => [el.style.width, el.style.marginRight]);
+      const mark = doc => [...doc.querySelectorAll('.markdown-mermaid > img, .markdown-mermaid > svg')].map(el => [el.style.width, el.style.marginRight, el.style.height, el.getAttribute("preserveAspectRatio")]);
       const generate = async format => parse(new TextDecoder().decode((await convertMarkdownExport(source, '', format)).data));
       return { html: mark(await generate('html')), plain: mark(await generate('html-plain')),
         print: mark(parse(await markdownPrintHtml(analyzeMarkdown(source).tree, '', true, new Map()))) };
     }, expected);
-    assert.deepEqual(actual.html, [['', ''], ['50%', '0px'], ['', '']]);
-    assert.deepEqual(actual.plain, [['', ''], ['', ''], ['', '']]);
-    assert.deepEqual(actual.print[1], ['50%', '0px']);
+    const unstyled = ['', '', '', null];
+    assert.deepEqual(actual.html, [unstyled, ['50%', '0px', '240px', null], unstyled]);
+    assert.deepEqual(actual.plain, [unstyled, unstyled, unstyled]);
+    assert.deepEqual(actual.print[1], ['50%', '0px', '240px', 'xMaxYMid meet']);
   });
   await check('06-undo-redo-reset', async () => {
     await page.setViewportSize({ width: 1220, height: 900 });
@@ -112,6 +123,11 @@ async function exercise({ page, address, screenshot }) {
     assert.equal((await snapshot()).source, fixture);
     await page.getByRole('button', { name: '重做编辑' }).click();
     assert.equal((await snapshot()).source, expected);
+    await trigger.click();
+    await diagram.getByRole('spinbutton', { name: '高度（px）' }).fill('');
+    await apply.click();
+    assert.equal((await snapshot()).source, expected.replace(' mm-height=240px', ''));
+    await page.waitForFunction(() => document.querySelectorAll('.markdown-preview-body .markdown-mermaid img')[1]?.style.height === 'auto');
     await trigger.click();
     await diagram.getByRole('button', { name: '恢复默认', exact: true }).click();
     await apply.click();
@@ -124,8 +140,10 @@ async function exercise({ page, address, screenshot }) {
     await page.waitForFunction(() => document.querySelectorAll('.markdown-preview-body .markdown-mermaid img')[1]?.style.width === '50%');
     const widths = await image.evaluate(node => {
       const bounds = node.getBoundingClientRect(), pane = node.parentElement.getBoundingClientRect();
-      return [bounds.width / pane.width, Math.abs(bounds.right - pane.right)];
+      return [bounds.width / pane.width, Math.abs(bounds.right - pane.right), bounds.height, getComputedStyle(node).objectFit];
     });
+    assert.equal(widths[2], 240, 'fixed height geometry');
+    assert.equal(widths[3], 'contain');
     assert.ok(Math.abs(widths[0] - .5) < .025 && widths[1] < 3, `layout geometry ${JSON.stringify(widths)}`);
   }
 }

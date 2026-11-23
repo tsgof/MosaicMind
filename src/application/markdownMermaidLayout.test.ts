@@ -36,12 +36,26 @@ describe('Mermaid layout', () => {
     expect(() => planMermaidLayout(source, source.indexOf('```'), layout)).toThrow();
   });
   it('keeps diagram source as code in Word without copying host-only metadata', async () => {
-    const source = apply(chart, 0);
+    const source = apply(chart, 0, { ...layout, height: 240 });
     const doc = await convertMarkdownExport(source, '', 'docx');
     const xml = strFromU8(unzipSync(doc.data)['word/document.xml']!);
     expect(xml).toContain('graph TD');
     expect(xml).toContain('A --&gt; B');
     expect(xml).not.toContain('mm-width');
+    expect(xml).not.toContain('mm-height');
+  });
+  it('adds or clears only the bounded height while retaining legacy width and alignment', () => {
+    const original = apply(chart, 0);
+    const height = { ...layout, height: 240 };
+    const updated = apply(original, 0, height);
+    expect(updated).toBe(original.replace(info, info + ' mm-height=240px'));
+    expect(parseMermaidLayout(info + ' mm-height=240px')).toEqual(height);
+    expect(apply(updated, 0, layout)).toBe(original);
+    expect(apply(updated, 0, defaultMermaidLayout)).toBe(chart);
+    for (const px of [99, 801, 240.5, Infinity, NaN]) expect(() => planMermaidLayout(chart, 0, { ...layout, height: px })).toThrow('不支持');
+    for (const bad of ['99px', '801px', '0240px', '50%', '240px;display:none', '240px mm-height=240px']) {
+      expect(parseMermaidLayout(`${info} mm-height=${bad}`)).toBeNull();
+    }
   });
   it('ignores untrusted layout strings and rejects unsafe layout parameters', () => {
     expect(parseMermaidLayout(info)).toEqual(layout);

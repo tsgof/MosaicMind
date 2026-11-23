@@ -31,7 +31,7 @@
 
 ## R05 Mermaid 源码切换与图表布局
 
-**只读页签已接入。** 在分栏／阅读的图表内切换「预览／源码」，支持复制本图源码；放大／滚动和返回正文围栏仍在。另有独立的[持久宽度及对齐入口](../verification/markdown-mermaid-layout.md)，只写围栏附加信息；不支持固定高度或拖动。[R05 验收](../verification/markdown-mermaid-tabs.md)。`C/toolbars/PreviewerBubble.js` 有只读源码页签，`C/toolbars/MermaidBubbleSession.js` 有图表缩放边界、尺寸与对齐写回。
+**只读页签已接入。** 在分栏／阅读的图表内切换「预览／源码」，支持复制本图源码；放大／滚动和返回正文围栏仍在。另有独立的[持久宽度、高度及对齐入口](../verification/markdown-mermaid-layout.md)，只写围栏附加信息；不支持拖动。[R05 验收](../verification/markdown-mermaid-tabs.md)。`C/toolbars/PreviewerBubble.js` 有只读源码页签，`C/toolbars/MermaidBubbleSession.js` 有图表缩放边界、尺寸与对齐写回。
 
 - **借鉴** 「临时放大」「查看/复制源码」「改正文布局」是三类动作。前两类已沿现有源码定位和本机隔离渲染实现。布局写入已按围栏信息格式实施；见专项的外部兼容、HTML/PDF 打印输入及 Word 降级边界。图表渲染失败保留源码，不用过期 SVG 做坐标依据。
 - **验收** 异步重渲染、相同图重复、切页不改正文、导航原位置；布局候选要验一次应用/撤销、冲突、只读、授权和导出。上游图形尺寸代码可借手柄/定位，不默认引入其 `#...px` 和对齐标记。

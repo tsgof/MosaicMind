@@ -56,8 +56,13 @@ async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?
       if (layout && figure.firstElementChild instanceof Element) {
         const graphic = figure.firstElementChild as HTMLElement | SVGElement;
         const style = mermaidLayoutStyle(layout);
-        const intrinsic = inlineSvg && layout.width === 'auto' ? /^\d+(?:\.\d+)?px$/u.exec(graphic.style.maxWidth)?.[0] : undefined;
+        const intrinsic = inlineSvg && layout.height === undefined && layout.width === 'auto' ? /^\d+(?:\.\d+)?px$/u.exec(graphic.style.maxWidth)?.[0] : undefined;
         Object.assign(graphic.style, style, intrinsic ? { maxWidth: `min(100%, ${intrinsic})` } : {});
+        if (inlineSvg && layout.height !== undefined) {
+          if (layout.width === 'auto') graphic.style.width = 'auto';
+          const anchor = { left: 'xMin', center: 'xMid', right: 'xMax' }[layout.align];
+          graphic.setAttribute('preserveAspectRatio', `${anchor}YMid meet`);
+        }
       }
       block.replaceWith(figure);
     } catch (error) {
