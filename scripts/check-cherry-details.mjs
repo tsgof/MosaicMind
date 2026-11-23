@@ -74,9 +74,22 @@ try {
       await selectMarkdownDisplay(page, label);
       const before = await snapshot();
       const blocks = await exercise(context, page.locator('.markdown-preview-body'), theme);
+      const cdp = await page.context().newCDPSession(page);
+      const readDisclosure = async expanded => {
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        const item = nodes.find(node => node.role?.value === 'DisclosureTriangle' && node.name?.value === 'Extra notes');
+        assert.ok(item, 'the native disclosure name must be exactly the authored title, without the visual marker');
+        assert.equal(item.properties.find(prop => prop.name === 'expanded')?.value?.value, expanded);
+      };
+      try {
+        await readDisclosure(false);
+        await blocks.first().locator('summary').press('Enter');
+        await readDisclosure(true);
+        await blocks.first().locator('summary').press('Space');
+      } finally { await cdp.detach(); }
       assert.equal(before.source, detailFixture);
       assert.deepEqual(await snapshot(), before);
-      observations.push({ label, theme, width, result: 'mouse and keyboard disclosure leave source/revision/version unchanged' });
+      observations.push({ label, theme, width, result: 'native title and expanded state; mouse and keyboard disclose without a write' });
       if (label === '阅读预览') {
         await page.locator('.markdown-preview-pane').focus();
         await page.keyboard.press('Control+f');

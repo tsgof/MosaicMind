@@ -65,6 +65,10 @@ export function sourceFoldProtection(active: () => boolean, composing: () => boo
       };
       const protect = (event: Event) => {
         if (active() && composing() && event.target instanceof Element && event.target.closest('.cm-foldGutter,.cm-foldPlaceholder,.cm-search')) {
+          // WebView2 can end preedit before forwarding the mouse press to DOM.
+          // Discard that buffered completion when this fold gesture is blocked.
+          if (event.type === 'pointerdown' && event.target.closest('.cm-foldGutter,.cm-foldPlaceholder'))
+            view.dom.querySelector('.markdown-native-input:focus')?.dispatchEvent(new Event('markdown-cancel-fold-preedit'));
           event.preventDefault(); event.stopPropagation();
         }
       };

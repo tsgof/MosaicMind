@@ -37,7 +37,7 @@
 .markdown-preview-body .cherry-detail summary:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .markdown-preview-body .cherry-detail summary::marker { content: ''; }
 .markdown-preview-body .cherry-detail summary::before {
-  content: '▼';
+  content: '▼' / ''; /* Decorative: keep the disclosure control's name stable. */
   position: absolute;
   left: 12px;
   top: 50%;

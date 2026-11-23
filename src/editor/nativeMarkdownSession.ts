@@ -46,6 +46,11 @@ export class NativeMarkdownSession {
     input.addEventListener('beforeinput', this.beforeInput);
     input.addEventListener('compositionstart', this.startComposition);
     input.addEventListener('compositionend', this.endComposition);
+    input.addEventListener('markdown-cancel-fold-preedit', () => {
+      if (this.ending === undefined || !this.inputRange) return;
+      input.value = this.source();
+      input.setSelectionRange(this.inputRange.from, this.inputRange.to);
+    });
     input.addEventListener('keydown', this.keydown);
     input.addEventListener('select', this.readSelection);
     input.addEventListener('click', this.readSelection);

@@ -8,6 +8,7 @@ import { act,fireEvent,screen,waitFor } from '@testing-library/react';
 import { describe,expect,it,vi } from 'vitest';
 
 import { EditorView } from '@codemirror/view';
+import { foldEffect } from '@codemirror/language';
 
 import { redo,undo,undoDepth } from '@codemirror/commands';
 
@@ -69,6 +70,33 @@ describe('native Markdown input compatibility', () => {
     expect(input.value).toBe('前文\n你好'); expect(store.getState().draft!.content).toMatchObject({ source: '前文\r\n你好' });
     await act(async () => { expect(await store.getState().save()).toBe(true); });
     expect(save.mock.calls[0]![1].content).toMatchObject({ source: '前文\r\n你好' });
+  });
+
+  it('does not save raw preedit when WebView2 ends composition before a blocked fold press', async () => {
+    const source = 'Outside text.\n\n```js\nHidden code\n```\n';
+    const { input, editor, store } = await compatible(source);
+    const caret = 'Outside text.'.length;
+    act(() => {
+      editor.dispatch({ selection: { anchor: caret }, effects: foldEffect.of({
+        from: source.indexOf('```js') + '```js'.length, to: source.lastIndexOf('```') + 3,
+      }) });
+      input.focus();
+    });
+    const control = editor.dom.querySelector('.cm-foldPlaceholder')!;
+    expect(control).toBeInTheDocument();
+    const before = store.getState().draft!.content;
+    act(() => {
+      fireEvent.compositionStart(input);
+      fireEvent.input(input, { target: { value: "Outside text.ni'hao" }, inputType: 'insertCompositionText', isComposing: true });
+      fireEvent.compositionEnd(input, { data: "ni'hao" });
+      fireEvent.pointerDown(control);
+      fireEvent.click(control);
+    });
+    await waitFor(() => expect(store.getState().session!.composing).toBe(false));
+    expect(editor.state.doc.toString()).toBe(source);
+    expect(store.getState().draft!.content).toEqual(before);
+    expect(input.selectionStart).toBe(caret);
+    expect(editor.dom.querySelector('.cm-foldPlaceholder')).toBeInTheDocument();
   });
 
   it('undoes a complete native composition without removing an earlier typing group', async () => {
