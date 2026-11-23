@@ -1,3 +1,4 @@
+import { cherryTabClasses } from './cherryTabs';
 import type { Options } from 'rehype-sanitize';
 
 export const previewTags = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'em', 'strong', 'blockquote', 'hr',
@@ -9,12 +10,13 @@ export const previewSchema: Options = {
   tagNames: previewTags,
   attributes: {
     '*': [['id', /^markdown-preview-heading-\d+$/]],
+    p: [['className', cherryTabClasses.title]],
     nav: ['ariaLabel', ['className', 'markdown-auto-toc']],
     a: ['href', 'title', 'dataFootnoteLabel', ['id', /^markdown-preview-fnref-/], 'ariaLabel', ['className', 'data-footnote-backref', 'data-footnote-ref']],
     code: ['dataLanguage', ['className', 'hljs', 'language-math', 'math-inline', 'math-display']],
     span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right'], 'dataCherryColor', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
     details: [['open', true]],
-    div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align', 'cherry-detail', 'cherry-detail__single', 'cherry-detail__multiple', 'cherry-detail-body']],
+    div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align', 'cherry-detail', 'cherry-detail__single', 'cherry-detail__multiple', 'cherry-detail-body', cherryTabClasses.group, cherryTabClasses.item]],
     pre: [['className', 'md-frontmatter'], ['dataFoldableCode', true], 'dataMermaidLayout'],
     input: [['type', 'checkbox'], ['disabled', true], ['checked', true]],
     ul: [['className', 'contains-task-list']],

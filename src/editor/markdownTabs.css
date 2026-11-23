@@ -1,0 +1,36 @@
+﻿/* Layout follows Cherry 0.11.13 Panel tabs; use host colors and focus. */
+.markdown-preview-body .cherry-tabs { margin: 16px 0; min-width: 0; }
+.cherry-tabs--labels { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.cherry-tabs--label {
+  position: relative;
+  padding: 8px 16px;
+  margin-bottom: -1px;
+  max-width: 100%;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cherry-tabs--label:hover { background: var(--hover); }
+.cherry-tabs--label:has(> input:checked) { color: var(--accent); border-bottom-color: currentColor; }
+.cherry-tabs--label:has(> input:focus-visible) { outline: 2px solid var(--focus, currentColor); outline-offset: -2px; }
+.cherry-tabs--radio { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.cherry-tabs--panels { padding: 12px 0; }
+.cherry-tabs--panel { display: none; line-height: 1.7; overflow-wrap: break-word; }
+.cherry-tabs--panel > :first-child { margin-top: 0; }
+.cherry-tabs--panel > :last-child { margin-bottom: 0; }
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(1) > input:checked) > .cherry-tabs--panels > :nth-child(1),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(2) > input:checked) > .cherry-tabs--panels > :nth-child(2),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(3) > input:checked) > .cherry-tabs--panels > :nth-child(3),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(4) > input:checked) > .cherry-tabs--panels > :nth-child(4),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(5) > input:checked) > .cherry-tabs--panels > :nth-child(5),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(6) > input:checked) > .cherry-tabs--panels > :nth-child(6),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(7) > input:checked) > .cherry-tabs--panels > :nth-child(7),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(8) > input:checked) > .cherry-tabs--panels > :nth-child(8),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(9) > input:checked) > .cherry-tabs--panels > :nth-child(9),
+.cherry-tabs:has(> .cherry-tabs--labels > :nth-child(10) > input:checked) > .cherry-tabs--panels > :nth-child(10) { display: block; }
+@media (forced-colors: active) {
+  .cherry-tabs--label:has(> input:checked) { color: Highlight; border-bottom-color: Highlight; }
+  .cherry-tabs--label:has(> input:focus-visible) { outline-color: Highlight; }
+}

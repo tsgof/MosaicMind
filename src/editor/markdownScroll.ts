@@ -1,4 +1,4 @@
-import { visiblePreviewDetailTarget } from './previewDetailTarget';
+import { visiblePreviewTarget } from './previewDisclosureTarget';
 import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../services/markdownPipeline';
 import { ScrollSyncGuard, validMapping, type SourceBlock } from './markdownDerived';
@@ -64,7 +64,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
           const offset = blockPosition(view, candidate);
           if (offset !== null && offset <= position) block = candidate; else break;
         }
-        const target = visiblePreviewDetailTarget(previewBlock(pane, block)), offset = blockPosition(view, block);
+        const target = visiblePreviewTarget(previewBlock(pane, block)), offset = blockPosition(view, block);
         if (!target || offset === null) return;
         const coords = view.coordsAtPos(offset);
         const within = coords ? Math.max(0, top - coords.top) : 0;
@@ -80,7 +80,7 @@ export function connectMarkdownScroll(view: EditorView, pane: HTMLElement, curre
         let block = blocks[0]!, element: HTMLElement | undefined;
         for (const candidate of blocks) {
           const node = byOffset.get(candidate.start);
-          if (visiblePreviewDetailTarget(node) !== node) continue;
+          if (visiblePreviewTarget(node) !== node) continue;
           if (node && node.getBoundingClientRect().top <= top + 12) { block = candidate; element = node; }
           else if (node) break;
         }

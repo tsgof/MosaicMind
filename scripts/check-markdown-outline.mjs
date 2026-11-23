@@ -51,7 +51,10 @@ export async function checkMarkdownOutline(page, check, screenshot) {
     await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '开发约定');
     check(inputMode + ': caret updates the heading section', await current('开发约定') === 'location');
     await page.evaluate(() => {
-      const view = window.editorAcceptance.view(), node = document.querySelector('.markdown-native-input') ?? view.scrollDOM;
+      const view = window.editorAcceptance.view();
+      // With source folding the textarea projects only an active block; the CM scroller owns the document.
+      const fullInput = !view.dom.classList.contains('cm-native-live') && view.dom.querySelector('.markdown-native-input');
+      const node = fullInput || view.scrollDOM;
       node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 500 })); node.scrollTop = node.scrollHeight;
     });
     await page.waitForFunction(() => document.querySelector('.markdown-outline [aria-current="location"]')?.textContent === '插件化与可扩展性');

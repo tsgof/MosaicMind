@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createServer } from 'vite';
+import { tabsFixture } from './cherry-tabs-fixture.mjs';
+import { withCherryTestBrowser } from './cherry-test-browser.mjs';
+import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
+import { cherryWorkbenchHtml } from './cherry-workbench-source.mjs';
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+
+const source = tabsFixture.replace('Open the macOS installer needle.', 'Open the macOS installer needle.\n\nTab reference.[^tab]') + `\n+++ Supplement\nDetail reference.[^detail]\n+++\n\n[^tab]: Tab definition.\n[^detail]: Detail definition.\n`;
+const out = path.resolve(`docs/audit/cherry-tabs-host-${Date.now()}`);
+fs.mkdirSync(out, { recursive: true });
+const index = path.join(out, 'index.html');
+fs.writeFileSync(index, cherryWorkbenchHtml);
+fs.writeFileSync(path.join(out, 'editor.tsx'), cherryWorkbenchEntry(source, { writing: true }));
+const server = await createServer({ optimizeDeps: { entries: [index] },
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+const observations = [];
+try {
+  await server.listen();
+  const address = `http://127.0.0.1:${server.httpServer.address().port}/${path.relative(process.cwd(), index).split(path.sep).join('/')}?layout=writing`;
+  await withCherryTestBrowser({ out, address }, async ({ page, screenshot }) => {
+    page.setDefaultTimeout(7000);
+    const snapshot = () => page.evaluate(() => {
+      const { session } = window.editorAcceptance.store.getState();
+      return { source: session.draft.content.source, revision: session.expectedRevision, version: session.localVersion };
+    });
+    for (const [mode, theme, width] of [['分栏', 'light', 1200], ['阅读预览', 'dark', 520]]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(address);
+      await page.waitForFunction(() => !!window.editorAcceptance?.view());
+      await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+      await selectMarkdownDisplay(page, mode);
+      if (process.argv.includes('--negative-all-panels')) await page.addStyleTag({ content: '.cherry-tabs--panel { display:block !important }' });
+      const before = await snapshot();
+      const preview = page.locator('.markdown-preview-body');
+      const groups = preview.getByRole('radiogroup', { name: '正文选项卡' });
+      const first = groups.nth(0), second = groups.nth(1);
+      const windows = first.getByRole('radio', { name: 'Windows' }), mac = first.getByRole('radio', { name: 'macOS' });
+      const linux = first.getByRole('radio', { name: 'Linux' });
+      const quick = second.getByRole('radio', { name: 'Quick start' });
+      const advanced = second.getByRole('radio', { name: 'Advanced' });
+      const macBody = preview.getByText('Open the macOS installer needle.');
+      const advancedBody = preview.getByText('Advanced settings needle.');
+      await windows.waitFor();
+      assert.equal(await groups.count(), 2);
+      assert.equal(await windows.isChecked(), true);
+      assert.equal(await quick.isChecked(), true);
+      assert.equal(await macBody.isVisible(), false, 'inactive panel must be hidden');
+      assert.equal(await advancedBody.isVisible(), false);
+      assert.equal(await preview.getByText('Run the Windows setup.').isVisible(), true);
+      await screenshot(`${theme}-01-default`);
+      await first.locator('label').filter({ hasText: 'macOS' }).click();
+      await macBody.waitFor();
+      assert.equal(await mac.isChecked(), true);
+      assert.equal(await quick.isChecked(), true);
+      await screenshot(`${theme}-02-click`);
+      await mac.press('ArrowRight');
+      assert.equal(await linux.isChecked(), true);
+      assert.equal(await linux.evaluate(node => node === document.activeElement), true);
+      await linux.press('Tab');
+      assert.equal(await quick.evaluate(node => node === document.activeElement), true);
+      await quick.press('ArrowRight');
+      await advancedBody.waitFor();
+      assert.equal(await advanced.isChecked(), true);
+      assert.equal(await linux.isChecked(), true);
+      assert.equal(await macBody.isVisible(), false);
+      await screenshot(`${theme}-03-keyboard`);
+      assert.equal(before.source, source);
+      assert.deepEqual(await snapshot(), before);
+      observations.push({ mode, theme, width, result: 'defaults, click, arrows and tab focus; independent groups, no write' });
+      if (mode === '阅读预览') {
+        await page.locator('.markdown-preview-pane').focus();
+        await page.keyboard.press('Control+f');
+        const query = page.getByRole('textbox', { name: '查找阅读正文' });
+        await query.fill('macOS installer needle');
+        await macBody.waitFor();
+        assert.equal(await mac.isChecked(), true);
+        assert.equal(await advanced.isChecked(), true);
+        assert.equal(await query.evaluate(node => node === document.activeElement), true);
+        await screenshot('dark-04-search');
+        await query.press('Escape');
+        await mac.press('ArrowRight');
+        assert.equal(await macBody.isVisible(), false);
+        await preview.getByRole('navigation', { name: '自动目录' }).getByRole('link', { name: 'Mac setup' }).click();
+        await macBody.waitFor();
+        assert.equal(await mac.isChecked(), true);
+        assert.equal(await advanced.isChecked(), true);
+        assert.deepEqual(await snapshot(), before);
+        const tabReference = preview.locator('.cherry-tabs--panel a[data-preview-footnote-label]');
+        const detail = preview.locator('details').filter({ hasText: 'Supplement' });
+        const detailReference = detail.locator('a[data-preview-footnote-label]');
+        const backlinkFor = async reference => preview.locator(`a.data-footnote-backref[href="#${await reference.getAttribute('id')}"]`);
+        await tabReference.press('Enter');
+        await mac.press('ArrowRight');
+        assert.equal(await tabReference.isVisible(), false);
+        await (await backlinkFor(tabReference)).press('Enter');
+        assert.equal(await tabReference.isVisible(), true, 'footnote backlink must reveal the inactive tab');
+        assert.equal(await tabReference.evaluate(node => node === document.activeElement), true);
+        assert.equal(await advanced.isChecked(), true);
+        await screenshot('dark-05-footnote-tab-return');
+        const summary = detail.locator('summary');
+        await summary.click();
+        await detailReference.press('Enter');
+        await summary.click();
+        assert.equal(await detailReference.isVisible(), false);
+        await (await backlinkFor(detailReference)).press('Enter');
+        assert.equal(await detailReference.isVisible(), true, 'footnote backlink must open the closed detail');
+        assert.equal(await detailReference.evaluate(node => node === document.activeElement), true);
+        assert.deepEqual(await snapshot(), before);
+        await screenshot('dark-06-footnote-detail-return');
+        observations.push({ mode, result: 'keyboard footnote backlinks reveal inactive tab and closed detail without writes' });
+        await page.emulateMedia({ forcedColors: 'active' });
+        await mac.press('ArrowRight');
+        assert.equal(await linux.evaluate(node => getComputedStyle(node.parentElement).outlineStyle), 'solid');
+        assert.equal(await preview.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
+        await screenshot('dark-07-toc-forced-colors');
+        observations.push({ mode, result: 'search and TOC reveal only target tab; retained search focus, forced-colors ring, no horizontal overflow' });
+        await page.setViewportSize({ width, height: 440 });
+        await advanced.focus();
+        await advanced.evaluate(radio => {
+          const label = radio.parentElement;
+          const scroll = label.closest('.markdown-preview-pane');
+          const bottom = scroll.getBoundingClientRect().bottom;
+          scroll.scrollTop += label.getBoundingClientRect().top - bottom + 12;
+        });
+        const fullyVisible = control => control.evaluate(radio => {
+          const label = radio.parentElement.getBoundingClientRect();
+          const pane = radio.closest('.markdown-preview-pane').getBoundingClientRect();
+          return label.bottom <= pane.bottom + 1 && label.top >= pane.top - 1;
+        });
+        assert.equal(await fullyVisible(advanced), false, 'fixture must initially clip the visible label');
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(await quick.isChecked(), true);
+        assert.equal(await fullyVisible(quick), true, 'arrow navigation must scroll the whole focused label into view');
+        assert.deepEqual(await snapshot(), before);
+        await screenshot('dark-08-short-preview-focus');
+        observations.push({ mode, result: 'short preview reveals the complete focus ring when arrows change tabs' });
+      }
+    }
+  });
+} finally {
+  fs.writeFileSync(path.join(out, 'observations.json'), JSON.stringify(observations, null, 2));
+  await server.close();
+}
+console.log(JSON.stringify({ out, observations: observations.length }));

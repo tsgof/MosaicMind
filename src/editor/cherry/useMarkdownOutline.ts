@@ -3,7 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
 import { validMapping, type OutlineEntry } from '../markdownDerived';
 import { fullNativeMarkdownElement } from '../markdownInputFocus';
-import { visiblePreviewDetailTarget } from '../previewDetailTarget';
+import { visiblePreviewTarget } from '../previewDisclosureTarget';
 import { previewLocations } from '../markdownScroll';
 import type { WorkspaceStore } from '../../state/workspace';
 
@@ -62,7 +62,7 @@ export function useMarkdownOutline({ analysis, mode, view, pane, store, compatib
         const top = preview.getBoundingClientRect().top, locations = previewLocations(preview);
         for (const entry of entries) {
           const element = locations.get(entry.start);
-          if (visiblePreviewDetailTarget(element) !== element) continue;
+          if (visiblePreviewTarget(element) !== element) continue;
           if (element && element.getBoundingClientRect().top > top + 32) break;
           if (element) key = entry.key;
         }

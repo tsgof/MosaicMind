@@ -1,3 +1,4 @@
+import { cherryTabClasses } from './cherryTabs';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root, RootContent } from 'hast';
 import { resourceId } from '../domain/resourceReferences';
@@ -24,6 +25,7 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
   const { tagName: tag, properties } = node;
   inMath ||= isMathRoot(properties);
   const body = node.children.map(child => htmlNode(child, inMath, images, clipboard, staticDetails)).join('');
+  if (tag === 'p' && Array.isArray(properties.className) && properties.className.includes(cherryTabClasses.title)) return `<p><strong>${body}</strong></p>`;
   if (tag === 'details') return clipboard || staticDetails ? `<div>${body}</div>` : `<details${properties.open === true ? ' open' : ''}>${body}</details>`;
   if (tag === 'summary') return clipboard || staticDetails ? `<p><strong>${body}</strong></p>` : `<summary>${body}</summary>`;
   if (clipboard && tag === 'span' && Array.isArray(properties.className) && properties.className.includes('md-image-placeholder')) {

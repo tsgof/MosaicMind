@@ -1,3 +1,4 @@
+import { cherryTabClasses } from '../services/cherryTabs';
 import { PreviewFormula } from './PreviewFormula';
 import { PreviewListText } from './PreviewListText';
 import type { MarkdownListTextTarget } from '../application/markdownListText';
@@ -24,7 +25,8 @@ import { MermaidDiagram } from './MermaidDiagram';
 import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from '../services/markdownMath';
 import { cherryStyle } from '../services/cherryStyles';
 import 'katex/dist/katex.min.css';
-import { revealPreviewDetail } from './previewDetailTarget';
+import { MarkdownPreviewTabs } from './MarkdownPreviewTabs';
+import { revealFootnoteBacklink, revealPreviewTarget } from './previewDisclosureTarget';
 import './markdownDetails.css';
 import { defaultImagePresentation, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
@@ -136,6 +138,8 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       const isTask = Array.isArray(node.properties.className) && node.properties.className.includes('task-list-item');
       taskItem = from !== undefined && isTask ? { from, label: node.children.filter(child => child.type !== 'element' || !['ul', 'ol'].includes(child.tagName)).map(textValue).join('').trim().slice(0, 100) } : undefined;
     }
+    if (node.tagName === 'div' && Array.isArray(node.properties.className) && node.properties.className.includes(cherryTabClasses.group))
+      return <MarkdownPreviewTabs key={`${noteId}:${key}:${node.position?.start.offset}`} nodes={node.children} render={(child, i) => nodeView(child, i, inMath, taskItem, inLink, inFootnoteCard)} />;
     const tableContainer = ['table', 'thead', 'tbody', 'tr'].includes(node.tagName);
     const children = node.children
       .filter((child) => !tableContainer || child.type !== 'text' || child.value.trim() !== '')
@@ -197,6 +201,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
           <a key={key} {...location} id={targetId} href={properties.href}
             aria-label={footnoteLabel !== undefined ? `脚注 ${textValue(node)}` : typeof properties.ariaLabel === 'string' ? properties.ariaLabel : undefined}
             className={backref ? 'data-footnote-backref' : undefined}
+            onClick={backref ? revealFootnoteBacklink : undefined}
             data-preview-footnote-label={footnoteLabel}
             aria-keyshortcuts={footnoteLabel !== undefined ? 'ArrowDown' : undefined}>
             {children}
@@ -369,7 +374,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
             return;
           }
           const target = event.currentTarget.querySelector<HTMLElement>(`[id="${id}"]`);
-          revealPreviewDetail(target);
+          revealPreviewTarget(target);
           target?.scrollIntoView({ block: 'start' });
           target?.setAttribute('tabindex', '-1');
           target?.focus({ preventScroll: true });

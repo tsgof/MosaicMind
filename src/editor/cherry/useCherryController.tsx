@@ -1,4 +1,4 @@
-import { revealPreviewDetail } from '../previewDetailTarget';
+import { revealPreviewTarget } from '../previewDisclosureTarget';
 import { sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentEdit } from '../pendingDocumentEdits';
 import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
@@ -189,7 +189,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (offset === null) return;
     instance.dispatch({ selection: { anchor: offset }, effects: EditorView.scrollIntoView(offset, { y: 'start' }) });
     const element = pane.current && previewBlock(pane.current, entry);
-    revealPreviewDetail(element);
+    revealPreviewTarget(element);
     if (element && pane.current) pane.current.scrollTop += element.getBoundingClientRect().top - pane.current.getBoundingClientRect().top;
     if (modeRef.current !== 'preview') focusMarkdownInput(instance);
     else if (element) { element.tabIndex = -1; element.focus({ preventScroll: true }); }

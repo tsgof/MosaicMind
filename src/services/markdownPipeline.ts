@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkDirective from 'remark-directive';
 import { remarkCherryInline } from './cherryInlineSyntax';
+import { parseCherryTabs } from './cherryTabs';
 import { parseCherryDetails } from './cherryDetails';
 import { remarkCherryDirectives } from './cherryDirectives';
 import remarkRehype, { type Options } from 'remark-rehype';
@@ -199,7 +200,7 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   const matter = frontMatter(source);
   const end = matter?.position.end.offset ?? 0;
   // Mask only derived parser input, preserving UTF-16 offsets and all line endings.
-  const ast = parseCherryDetails(matter ? source.slice(0, end).replace(/[^\r\n]/g, ' ') + source.slice(end) : source, value => processor.parse(value));
+  const ast = parseCherryDetails(matter ? source.slice(0, end).replace(/[^\r\n]/g, ' ') + source.slice(end) : source, value => parseCherryTabs(value, masked => processor.parse(masked)));
   // micromark consumes ONE leading FEFF before assigning positions. It is still
   // authoritative source here (the codec already removed the encoding BOM).
   // Translate derived positions back instead of altering Markdown semantics.

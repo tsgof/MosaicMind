@@ -70,9 +70,35 @@ try {
     + '![未授权图片](mosaicmind-resource:dbe9f9eb-b60b-4bbf-a2db-4ded90205ace)\n\n'
     + '![远程图片](https://pdf-no-fetch.invalid/a.png) ![磁盘图片](file:///C:/secret-fixture.png)\n\n'
     + Array.from({ length: 65 }, (_, i) => `第 ${i + 1} 段，多页版面不会裁掉这行正文。`).join('\n\n')
-    + '\n\n末页文字层校验码。\n';
+    + `
+
++++ 补充说明
+详情折叠正文校验码
++++
+
+:::tabs
+:: Windows 安装
+选项卡第一页校验码
+
+:: macOS 安装
+选项卡第二页校验码
+:::
+
+末页文字层校验码。
+`;
+
   await body.fill(source);
   await waitForSavedMarkdown(page, source);
+  await selectMarkdownDisplay(page, '分栏');
+  const preview = page.locator('.markdown-preview-body');
+  const firstTab = preview.getByRole('radio', { name: 'Windows 安装' });
+  const secondTab = preview.getByRole('radio', { name: 'macOS 安装' });
+  await firstTab.waitFor();
+  await firstTab.press('ArrowRight');
+  check('export starts with first tab inactive and the details closed', await secondTab.isChecked() &&
+    !await preview.getByText('选项卡第一页校验码', { exact: true }).isVisible() &&
+    !await preview.getByText('详情折叠正文校验码', { exact: true }).isVisible());
+  await shot('preview-before-pdf');
   await button('命令面板').click();
   await page.getByRole('combobox', { name: '搜索命令' }).fill('转换为其他格式');
   await page.getByRole('option', { name: /导出当前文档 · 转换为其他格式/ }).click();
@@ -105,7 +131,8 @@ try {
   check('real save dialog rejected an occupied destination and preserved its bytes', fs.readFileSync(occupied, 'utf8') === marker);
   await shot('export-no-overwrite');
   await button('返回编辑').click();
-  check('export left source exactly unchanged', await body.inputValue() === source);
+  const raw = await page.locator('.markdown-source .cm-content').evaluate(node => node.cmTile.root.view.state.doc.toString());
+  check('export left source exactly unchanged', raw === source);
   check('no request for the remote Markdown image', forbidden.length === 0);
   check('no main renderer console errors', errors.length === 0);
 } finally {

@@ -1,4 +1,4 @@
-﻿"""Inspect the actual published PDF using PyMuPDF (separate QA tool, not shipped)."""
+"""Inspect the actual published PDF using PyMuPDF (separate QA tool, not shipped)."""
 import json
 import sys
 from pathlib import Path
@@ -16,6 +16,17 @@ with fitz.open(pdf) as doc:
     checks.append("Chinese and Latin extract and search; last page is not clipped")
     assert all(f"第 {i} 段" in text for i in range(1, 66)), "pagination lost body text"
     checks.append("all 65 body paragraphs survive pagination")
+    disclosure_text = ["补充说明", "详情折叠正文校验码", "Windows 安装", "选项卡第一页校验码",
+                       "macOS 安装", "选项卡第二页校验码"]
+    cursor = 0
+    for expected in disclosure_text:
+        assert text.count(expected) == 1, f"expected exactly one occurrence of {expected}"
+        position = text.find(expected, cursor)
+        assert position >= 0, f"disclosure text is out of document order: {expected}"
+        assert any(page.search_for(expected) for page in doc), f"disclosure text is not searchable: {expected}"
+        cursor = position + len(expected)
+    assert ":::tabs" not in text and "+++ 补充说明" not in text, "unrendered delimiters leaked into the PDF"
+    checks.append("closed details and all tabs print once in document order and remain searchable")
     images = [(page, image) for page in doc for image in page.get_image_info(xrefs=True)]
     managed = [(page, image) for page, image in images if (image['width'], image['height']) == (240, 120)]
     assert len(managed) == 1, f"expected one embedding of the synthetic image, found {len(managed)}"
