@@ -24,4 +24,4 @@ npm run build
 - 标题输入布局 **120 项**、工作台视口 **56 项**通过：`docs/audit/heading-input-1795352540049/`、`docs/audit/ui-workbench-1795352575741/`。
 - 标题输入的旧 `--negative-control` 本次未能重现其历史失败（退出 0）；当前预览已移除造成换行的常驻格式说明，不把旧负对照计为本轮通过。日志 `docs/audit/markdown-cursor-engineering-20261122210247/heading-negative.log`。
 - 全量测试 **1,442 项**、集成 **132 项**、类型、lint、写作动作契约、能力矩阵、两个生产 Worker 及生产构建通过。日志 `docs/audit/markdown-cursor-engineering-20261122210247/`。
-- 未重跑原生 Tauri/WebView2、真实中文输入法、实体读屏和物理 DPI。结构统计与切换口径是后续候选，不计入此项。
+- 未重跑原生 Tauri/WebView2、真实中文输入法、实体读屏和物理 DPI。结构统计由[独立专项](markdown-structure-stats.md)验收，不计入本轮行列号历史检查。

@@ -24,6 +24,7 @@
 | Markdown 聚焦当前行 | [双输入、软换行、独立外观开关及浏览器验收](markdown-line-focus.md) |
 | Markdown 格式快捷键 | [录入、冲突、禁用、重置和双输入验收](markdown-shortcuts.md) |
 | Markdown 状态栏行列号 | [主光标、中文兼容、窄窗与统计回归](markdown-cursor-position.md) |
+| Markdown 结构统计 | [全文口径、选区区分与浏览器验收](markdown-structure-stats.md) |
 | Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
 | Markdown 正文选项卡 | [语法、键盘、查找定位和导出](markdown-body-tabs.md) |
 | W06 源码标题折叠（仅源码和分栏左侧） | [默认构建回归](markdown-source-fold-default.md) · [启用前补验](markdown-source-fold-release-gates.md) |

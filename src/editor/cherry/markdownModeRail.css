@@ -56,3 +56,7 @@
   .markdown-mode-option > button:focus-visible { outline-color: Highlight; }
   .markdown-mode-hint { border-color: CanvasText; }
 }
+.markdown-statistics-detail summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+.markdown-statistics-detail-body { padding: 4px 0 2px; }
+.markdown-statistics-detail-body p { margin: 0 0 4px; }
+.markdown-statistics-detail-body p:first-child { color: var(--text); font-variant-numeric: tabular-nums; }

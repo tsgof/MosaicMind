@@ -1,10 +1,13 @@
+import { imageDirective } from '../domain/markdownImagePresentation';
+import { cherryTabClasses } from '../services/cherryTabs';
 import type { Nodes, Root } from 'mdast';
 import { framedHash } from '../services/historyHash';
 
 export interface SourceBlock { start: number; end: number; line: number; column: number; type: string; text?: string }
 export interface OutlineEntry extends SourceBlock { key: string; depth: number; text: string }
 export interface SourceStats { characters: number; han: number; english: number }
-export interface MarkdownDerived { outline: OutlineEntry[]; blocks: SourceBlock[]; stats: SourceStats; sourceHash?: string }
+export interface MarkdownStructureStats { lines: number; paragraphs: number; images: number; codeBlocks: number }
+export interface MarkdownDerived { outline: OutlineEntry[]; blocks: SourceBlock[]; stats: SourceStats; structure: MarkdownStructureStats; sourceHash?: string }
 
 /** Counts source, including syntax and whitespace, with one code point per logical LF. */
 export function sourceStats(source: string): SourceStats {
@@ -21,7 +24,19 @@ function label(node: Nodes): string {
 export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
   const outline: OutlineEntry[] = [], blocks: SourceBlock[] = [], used = new Set<string>();
   const nextSuffix = new Map<string, number>();
-  function visit(node: Nodes) {
+  const structure: MarkdownStructureStats = { lines: 1, paragraphs: 0, images: 0, codeBlocks: 0 };
+  for (let i = 0; i < source.length; i++) {
+    const code = source.charCodeAt(i);
+    if (code === 13 || code === 10 && source.charCodeAt(i - 1) !== 13) structure.lines++;
+  }
+  function countNode(node: Nodes) {
+    if (node.type === 'paragraph' && node.data?.hName !== 'summary' &&
+      !(Array.isArray(node.data?.hProperties?.className) && node.data.hProperties.className.includes(cherryTabClasses.title))) structure.paragraphs++;
+    if (node.type === 'image' || node.type === 'imageReference') structure.images++;
+    if (node.type === 'code') structure.codeBlocks++;
+  }
+  function visit(node: Nodes, countStructure = true) {
+    if (countStructure) countNode(node);
     const p = node.position;
     if (p?.start.offset !== undefined && p.end.offset !== undefined) {
       const block = { start: p.start.offset, end: p.end.offset, line: p.start.line, column: p.start.column, type: node.type,
@@ -39,10 +54,13 @@ export function deriveMarkdown(ast: Root, source: string): MarkdownDerived {
     }
     // Raw blocks have no Markdown children; front matter / fenced # never become headings.
     if (node.type === 'containerDirective' && !node.data?.hName) return;
-    if ('children' in node) node.children.forEach(visit);
+    if ('children' in node) {
+      const rendered = countStructure && node.type !== 'leafDirective' && (node.type !== 'textDirective' || !!imageDirective(node));
+      node.children.forEach(child => visit(child, rendered));
+    }
   }
   visit(ast);
-  return { outline, blocks, stats: sourceStats(source), sourceHash: framedHash('mosaicmind.navigation.source.v1', source) };
+  return { outline, blocks, stats: sourceStats(source), structure, sourceHash: framedHash('mosaicmind.navigation.source.v1', source) };
 }
 
 export function validMapping(result: { noteId: string; localVersion: number } | null, noteId: string, localVersion: number, failed = false) {

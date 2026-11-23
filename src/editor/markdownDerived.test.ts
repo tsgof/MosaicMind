@@ -39,3 +39,17 @@ describe('derived outline, block mapping and source statistics', () => {
     guard.enabled = false; expect(guard.accept('source', 600)).toBe(false); expect(guard.accept('preview', 600)).toBe(false);
   });
 });
+
+it('counts logical lines and actual Markdown structure, not heading, code or hidden markup lookalikes', () => {
+  const source = [
+    '---', 'thumbnail: "![fake](front.png)"', '---', '', '# Title', '', 'Two source lines', 'in one paragraph.', '',
+    '> Quoted paragraph.', '', '![Direct](example.png) and ![ref][id]', '', '[id]: example.png', '',
+    '```md', '![fake](literal.png)', '```', '', '    indented code', '',
+    ':unknown[![fake](directive.png)]', '', ':::unknown', '![fake](unknown.png)', ':::', '',
+    '<img src="blocked.png">', '', '+++ Disclosure', 'Detail paragraph.', '+++', '',
+    ':::tabs', ':: One', 'First tab body.', ':: Two', 'Second tab body.', ':::', '',
+  ].join('\r\n');
+  expect(analyzeMarkdown(source).derived?.structure).toEqual({ lines: 40, paragraphs: 7, images: 2, codeBlocks: 2 });
+  expect(analyzeMarkdown('a\rb\n\r\n').derived?.structure).toEqual({ lines: 4, paragraphs: 1, images: 0, codeBlocks: 0 });
+  expect(analyzeMarkdown('').derived?.structure).toEqual({ lines: 1, paragraphs: 0, images: 0, codeBlocks: 0 });
+});

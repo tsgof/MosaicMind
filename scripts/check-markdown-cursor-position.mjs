@@ -109,7 +109,7 @@ async function exercise({ page, address, screenshot }) {
   await check('compatible-08-narrow-footer', async () => {
     const actualSource = footer.getByText(/源码 .*字符/);
     await actualSource.waitFor();
-    await footer.getByText('统计规则', { exact: true }).waitFor();
+    await footer.getByText('统计详情', { exact: true }).waitFor();
     assert.equal(await footer.evaluate(el => {
       const current = el.querySelector('.markdown-cursor-position')?.getBoundingClientRect();
       const controls = el.querySelector('.markdown-display-modes')?.getBoundingClientRect();

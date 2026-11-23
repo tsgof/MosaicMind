@@ -1,4 +1,4 @@
-import { MarkdownCursorPosition } from './MarkdownCursorPosition';
+import { MarkdownStatusStatistics } from './MarkdownStatusStatistics';
 import { MarkdownShortcutHelp } from './MarkdownShortcutHelp';
 import { writingShortcutFromEvent, writingShortcutOwner } from '../markdownShortcutSettings';
 import { ImageThemeForeground } from '../../theme/ImageThemeForeground';
@@ -188,12 +188,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       </div>
     </div>
     <div className="markdown-editor-footer">
-    <VectorCopy as="div" className="markdown-statistics" title="源码统计：包含 Markdown 标记和空白；CRLF/CR 按一个 LF 计；字符为 Unicode 码点（Emoji 序列可能多个）；中文为 Han 字符；英文为连续 A–Z 词，可含内部撇号或连字符。多选区合计，不含选区间的分隔。">
-      {mode !== 'preview' && <MarkdownCursorPosition source={parent} view={view} />}
-      <VectorCopy as="span">{analysis?.analysis.derived ? `源码 ${analysis.analysis.derived.stats.characters} 字符 · 中文 ${analysis.analysis.derived.stats.han} · 英文 ${analysis.analysis.derived.stats.english} 词` : '源码统计更新中…'}</VectorCopy>
-      {selectionStats && <VectorCopy as="span">选区 {selectionStats.characters} 字符 · 中文 {selectionStats.han} · 英文 {selectionStats.english} 词</VectorCopy>}
-      <details><VectorCopy as="summary">统计规则</VectorCopy>统计源码，含语法与空白；换行算一个字符，字符按 Unicode 码点；中文计 Han 字符，英文计 A–Z 连续词（可含内部撇号/连字符）。多选区分别统计后相加；不等于渲染后的字数。</details>
-    </VectorCopy>
+    <MarkdownStatusStatistics analysis={analysis} selectionStats={selectionStats} source={parent} view={view} showCursor={mode !== 'preview'} store={store} />
     <MarkdownDisplayModes mode={mode} change={changeMode} />
     </div>
   </section>;
