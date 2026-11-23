@@ -54,6 +54,7 @@
 | Markdown 受管图片裁剪 | [裁剪副本、原图保护与像素验收](markdown-image-crop.md) |
 | Markdown 受管图片引用替换 | [固定引用、资源授权与独立桌面验收](markdown-image-replacement.md) |
 | Markdown 图片调整与 AI/MCP | [拖宽、尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |
+| Markdown 图片浮动绕排 | [分栏／阅读、窄栏回退与导出](markdown-image-float.md) |
 | Markdown 正文图片查看 | [授权、缩放和验证](markdown-image-viewer.md) |
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md)；[W01 切换格式与上游对照](markdown-paste-format-switch.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |

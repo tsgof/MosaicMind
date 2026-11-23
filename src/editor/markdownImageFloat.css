@@ -1,0 +1,19 @@
+/* Query the actual text column, not the window: a wide split can have a
+   narrow preview. Only top-level prose participates. */
+.markdown-preview-body:has(> p > .preview-managed-image > [data-image-float]) { container: markdown-prose / inline-size; }
+@container markdown-prose (min-width: 520px) {
+  .markdown-preview-body > p:has(> .preview-managed-image > [data-image-float]),
+  .markdown-preview-body > p:has(> .preview-managed-image > [data-image-float]) + p {
+    content-visibility: visible;
+  }
+  .markdown-preview-body > p > .preview-managed-image > [data-image-float] {
+    --image-float-width-cap: 0.55;
+    clear: both;
+    max-width: calc(100% * var(--image-float-width-cap)) !important;
+  }
+  .markdown-preview-body > p > .preview-managed-image > [data-image-float='left'] { float: left; margin-inline: 0 1em !important; }
+  .markdown-preview-body > p > .preview-managed-image > [data-image-float='right'] { float: right; margin-inline: 1em 0 !important; }
+  /* Non-prose and the block after the first following paragraph start below. */
+  .markdown-preview-body > p:has(> .preview-managed-image > [data-image-float]) + :not(p),
+  .markdown-preview-body > p:has(> .preview-managed-image > [data-image-float]) + p + * { clear: both; }
+}

@@ -1,4 +1,5 @@
 import { cherryTabClasses, isCherryTabContainer } from './cherryTabs';
+import { imageDirective, imageFloatSide } from '../domain/markdownImagePresentation';
 import { isCherryDetail } from './cherryDetails';
 import type { RootContent as MarkdownNode } from 'mdast';
 import type * as Docx from 'docx';
@@ -9,6 +10,12 @@ export type DocxApi = typeof Docx;
 export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boolean; italics?: boolean; strike?: boolean } = {}): InstanceType<DocxApi['TextRun']>[] {
   if (node.type === 'text') return [new api.TextRun({ text: node.value, ...style })];
   if (node.type === 'break') return [new api.TextRun({ break: 1, ...style })];
+  if (node.type === 'textDirective') {
+    const presentation = imageDirective(node);
+    const image = node.children[0];
+    if (presentation && imageFloatSide(presentation.align) && (image?.type === 'image' || image?.type === 'imageReference'))
+      return [new api.TextRun({ text: `[图片：${image.alt || '图片'}]`, ...style })];
+  }
   if ('children' in node) {
     const next = { ...style, ...(node.type === 'strong' ? { bold: true } : {}), ...(node.type === 'emphasis' ? { italics: true } : {}), ...(node.type === 'delete' ? { strike: true } : {}) };
     return node.children.flatMap((child) => docxRuns(child as MarkdownNode, api, next));

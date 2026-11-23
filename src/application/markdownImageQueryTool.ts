@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandRegistry, requests, type ApplicationResult } from './contracts';
-import { imagePresentationSchema } from '../domain/markdownImagePresentation';
+import { imagePresentationV1Schema, staticImagePresentation } from '../domain/markdownImagePresentation';
 import { queryMarkdownImages } from '../editor/markdownImages';
 import { readActiveMarkdownSnapshot } from './readActiveMarkdownSnapshot';
 import { resourceId } from '../domain/resourceReferences';
@@ -11,7 +11,7 @@ export const markdownImageQueryTool = {
   input: requests.notes_patch.omit({ patches: true, operationId: true }).extend({ sourceOffset: z.number().int().nonnegative().default(0) }),
   output: z.strictObject({ version: z.literal(1), result: commandRegistry.notes_read!.output,
     images: z.array(z.strictObject({ id: z.string().max(128), imageFrom: z.number().int().nonnegative(), imageTo: z.number().int().nonnegative(), line: z.number().int().positive(),
-      resourceId: z.string().length(36).refine(value => resourceId(`mosaicmind-resource:${value}`) !== null), label: z.string().max(512), presentation: imagePresentationSchema })).max(64), nextSourceOffset: z.number().int().nonnegative().nullable() }),
+      resourceId: z.string().length(36).refine(value => resourceId(`mosaicmind-resource:${value}`) !== null), label: z.string().max(512), presentation: imagePresentationV1Schema })).max(64), nextSourceOffset: z.number().int().nonnegative().nullable() }),
 };
 export async function runMarkdownImageQueryTool(run: (name: 'notes_read', args: unknown, signal?: AbortSignal) => Promise<ApplicationResult>, input: unknown, signal?: AbortSignal) {
   const { sourceOffset, ...snapshot } = markdownImageQueryTool.input.parse(input);
@@ -19,7 +19,7 @@ export async function runMarkdownImageQueryTool(run: (name: 'notes_read', args: 
   const images = source === null ? [] : queryMarkdownImages(source).filter(item => item.from >= sourceOffset);
   return markdownImageQueryTool.output.parse({ version: 1, result, images: images.slice(0, 64).map(item => ({
     id: `${snapshot.sessionId}:${snapshot.localVersion}:${item.from}`, imageFrom: item.from, imageTo: item.to, line: item.line,
-    resourceId: item.resourceId, label: item.label.slice(0, 512), presentation: item.presentation,
+    resourceId: item.resourceId, label: item.label.slice(0, 512), presentation: staticImagePresentation(item.presentation),
   })), nextSourceOffset: images[64]?.from ?? null });
 }
 export const markdownImageQueryDescriptor = () => ({ name: markdownImageQueryTool.name, description: markdownImageQueryTool.description,

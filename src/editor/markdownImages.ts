@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Definition, Nodes } from 'mdast';
 import { analyzeMarkdown } from '../services/markdownPipeline';
-import { defaultImagePresentation, imageDirective, imagePresentationSchema, type ImagePresentation } from '../domain/markdownImagePresentation';
+import { defaultImagePresentation, imageDirective, imagePresentationSchema, imagePresentationV1Schema, type ImagePresentation } from '../domain/markdownImagePresentation';
 import type { ResourceReceipt } from '../domain/documentResources';
 import { resourceId } from '../domain/resourceReferences';
 import { validateSourcePatches, type SourcePatch } from '../application/markdownPatch';
@@ -15,6 +15,9 @@ export const imageActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('reset') }), z.strictObject({ kind: z.literal('delete') }),
 ]);
 export const imagePlanSchema = z.strictObject({ source: z.string().max(262144), imageFrom: z.number().int().nonnegative(), action: imageActionSchema });
+export const imagePlanV1Schema = imagePlanSchema.extend({ action: z.discriminatedUnion('kind', [
+  imageActionSchema.options[0].extend({ presentation: imagePresentationV1Schema }), ...imageActionSchema.options.slice(1),
+]) });
 
 /** Exact instance positions, including reference images. Definitions are never
  * edited: two uses of one resource may have independent presentations. */

@@ -1,4 +1,5 @@
-﻿.managed-resource-image:has(> .preview-image-width-handle) { position: relative; }
+.managed-resource-image:has(.preview-image-width-handle), .managed-image-media { position: relative; }
+.managed-image-media { display: block; }
 .preview-image-width-handle {
   position: absolute;
   inset-block-end: 0;

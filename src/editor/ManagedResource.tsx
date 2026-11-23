@@ -1,11 +1,13 @@
+import './markdownImageFloat.css';
 import { ManagedImageViewer, type ViewerImage } from './ManagedImageViewer';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { usePreviewImageWidth, type BeginImageResize } from './usePreviewImageWidth';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { managedImageLease, saveManagedAttachment } from '../services/resourceResolver';
 import {
   defaultImagePresentation,
+  imageFloatSide,
   imagePresentationStyle,
   type ImagePresentation,
 } from '../domain/markdownImagePresentation';
@@ -17,6 +19,8 @@ export function ManagedImage({
   presentation = defaultImagePresentation,
   beginResize,
   viewerScope,
+  floatActions,
+  allowFloat = false,
 }: {
   noteId: string;
   id: string;
@@ -24,6 +28,8 @@ export function ManagedImage({
   presentation?: ImagePresentation;
   beginResize?: BeginImageResize | undefined;
   viewerScope?: string | undefined;
+  floatActions?: ReactNode;
+  allowFloat?: boolean;
 }) {
   const host = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
@@ -53,6 +59,7 @@ export function ManagedImage({
   };
   const resize = usePreviewImageWidth(host, presentation.align, url && !error ? beginResize : undefined);
   const width = resize.width ?? presentation.width;
+  const float = allowFloat ? imageFloatSide(presentation.align) : undefined;
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     if (!host.current) return;
@@ -94,22 +101,28 @@ export function ManagedImage({
       setError('图片解码失败；保留源码，可重试或明确选择资源重新插入。');
     }}
   />;
+  const media = url && !error && (
+    <>
+      {viewerScope !== undefined ? <VectorButton type="button" className="preview-image-view-trigger"
+        aria-label={`查看图片：${label}`} title="查看大图" aria-haspopup="dialog"
+        data-viewer-image={id} data-viewer-scope={scope}
+        style={{ width: width ? '100%' : undefined }} onClick={event => openViewer(event.currentTarget)}>{image}</VectorButton> : image}
+      {resize.handle}
+    </>
+  );
   return (
     <VectorCopy
       as="span"
       className="managed-resource-image"
       ref={host}
       data-resource-id={id}
+      data-image-float={float}
       style={imagePresentationStyle({ ...presentation, width })}
     >
       {url && !error ? (
         <>
-          {viewerScope !== undefined ? <VectorButton type="button" className="preview-image-view-trigger"
-            aria-label={`查看图片：${label}`} title="查看大图" aria-haspopup="dialog"
-            data-viewer-image={id} data-viewer-scope={scope}
-            style={{ width: width ? '100%' : undefined }} onClick={event => openViewer(event.currentTarget)}>{image}</VectorButton> : image}
+          {float ? <span className="managed-image-media">{media}</span> : media}
           {viewing && <ManagedImageViewer noteId={noteId} selected={viewing.selected} candidates={viewing.candidates} close={closeViewer} />}
-          {resize.handle}
         </>
       ) : (
         <span role="status">
@@ -121,6 +134,7 @@ export function ManagedImage({
           重试读取图片
         </VectorButton>
       )}
+      {float && floatActions}
     </VectorCopy>
   );
 }

@@ -71,3 +71,13 @@ it('replaces one reference image without editing its shared definition, preservi
   expect(() => planMarkdownImageReplacement(target, { ...receipt, noteId: 'other-note' })).toThrow();
   expect(() => planMarkdownImageReplacement(target, { ...receipt, image: false })).toThrow();
 });
+
+it.each(['float-left', 'float-right'] as const)('stores %s as layout metadata without changing the source image or resource URL', align => {
+  const source = `\ufeff前言\r\n\r\n${ref}\r\n\r\n文字绕排\r\n\r\n${ref}`;
+  const first = queryMarkdownImages(source)[0]!;
+  const changed = apply(source, first.from, { kind: 'set', presentation: { width: '40%', align } });
+  expect(changed).toBe(source.replace(ref, `:image[${ref}]{width="40%" align="${align}"}`));
+  expect(queryMarkdownImages(changed).map(image => [image.resourceId, image.presentation.align])).toEqual([[id, align], [id, 'inline']]);
+  expect(JSON.stringify(analyzeMarkdown(changed).tree)).toContain(`"dataImageAlign":"${align}"`);
+  expect(apply(changed, first.from, { kind: 'reset' })).toBe(source);
+});

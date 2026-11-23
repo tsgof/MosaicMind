@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { MoveHorizontal } from 'lucide-react';
-import type { ImagePresentation } from '../domain/markdownImagePresentation';
+import { staticImagePresentation, type ImagePresentation } from '../domain/markdownImagePresentation';
 import './previewImageWidth.css';
 
 export type BeginImageResize = () => ((width: number) => void) | null;
@@ -22,6 +22,7 @@ function columnWidth(host: HTMLElement) {
 }
 
 export function usePreviewImageWidth(host: RefObject<HTMLSpanElement | null>, align: ImagePresentation['align'], begin: BeginImageResize | undefined) {
+  const right = staticImagePresentation({ width: null, align }).align === 'right';
   const drag = useRef<Drag | null>(null);
   const [pending, setPending] = useState<number | null>(null);
   const release = () => {
@@ -56,7 +57,8 @@ export function usePreviewImageWidth(host: RefObject<HTMLSpanElement | null>, al
     const handle = event.currentTarget, id = event.pointerId;
     handle.setPointerCapture(id);
     const listeners = new AbortController();
-    drag.current = { handle, id, startX: event.clientX, width, max: columnWidth(host.current), scale: align === 'right' ? -1 : align === 'center' ? 2 : 1, apply, listeners };
+    const cap = Number(getComputedStyle(host.current).getPropertyValue('--image-float-width-cap')) || 1;
+    drag.current = { handle, id, startX: event.clientX, width, max: Math.max(1, Math.floor(columnWidth(host.current) * cap)), scale: right ? -1 : align === 'center' ? 2 : 1, apply, listeners };
     const options = { capture: true, signal: listeners.signal };
     window.addEventListener('blur', cancel, options);
     window.addEventListener('resize', cancel, options);
@@ -75,7 +77,7 @@ export function usePreviewImageWidth(host: RefObject<HTMLSpanElement | null>, al
     // setting (plus units/alignment) to keyboard, touch and assistive tech.
     handle: begin && (
       <span aria-hidden="true" title="拖动调整显示宽度；Esc 取消"
-        className="preview-image-width-handle" data-edge={align === 'right' ? 'left' : 'right'}
+        className="preview-image-width-handle" data-edge={right ? 'left' : 'right'}
         onPointerDown={start}
         onClick={event => { event.preventDefault(); event.stopPropagation(); }}
         onPointerMove={event => {

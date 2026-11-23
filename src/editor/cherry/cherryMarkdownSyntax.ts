@@ -7,7 +7,7 @@ export const cherryMarkdownSyntax: MarkdownConfig = {
   parseInline: [{ name: 'ImagePresentation', before: 'Link', parse(context, next, position) {
     if (next !== 58) return -1;
     const value = context.slice(position, Math.min(context.end, position + 16384));
-    const match = /^:image\[([^\r\n]+)\]\{(?:width="(?:[1-9]\d{0,3}px|(?:[1-9]|[1-9]\d|100)%)" )?align="(?:inline|left|center|right)"\}/.exec(value);
+    const match = /^:image\[([^\r\n]+)\]\{(?:width="(?:[1-9]\d{0,3}px|(?:[1-9]|[1-9]\d|100)%)" )?align="(?:inline|left|center|right|float-left|float-right)"\}/.exec(value);
     if (!match) return -1;
     const from = position + 7;
     const children = context.parser.parseInline(match[1]!, from);

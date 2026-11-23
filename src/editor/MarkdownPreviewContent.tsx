@@ -28,7 +28,7 @@ import 'katex/dist/katex.min.css';
 import { MarkdownPreviewTabs } from './MarkdownPreviewTabs';
 import { revealFootnoteBacklink, revealPreviewTarget } from './previewDisclosureTarget';
 import './markdownDetails.css';
-import { defaultImagePresentation, imagePresentationSchema } from '../domain/markdownImagePresentation';
+import { defaultImagePresentation, imageFloatSide, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
 const allowedTags = new Set(previewTags);
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -162,6 +162,11 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
           align: properties.dataImageAlign ?? 'inline',
         });
         const offset = node.position?.start.offset;
+        const presentation = parsed.success ? parsed.data : defaultImagePresentation;
+        const float = !inLink && imageFloatSide(presentation.align);
+        const adjust = onEditImage && offset !== undefined && (
+          <VectorButton type="button" className="preview-image-edit" onClick={onEditImage.bind(null, offset)}>调整图片</VectorButton>
+        );
         return (
           <span key={key} {...location} className="preview-managed-image">
             <ManagedImage
@@ -171,13 +176,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
               id={id}
               label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}
               beginResize={resolveImageResize && offset !== undefined ? resolveImageResize.bind(null, offset) : undefined}
-              presentation={parsed.success ? parsed.data : defaultImagePresentation}
+              presentation={presentation} allowFloat={!inLink} floatActions={float ? adjust : undefined}
             />
-            {onEditImage && offset !== undefined && (
-              <VectorButton type="button" className="preview-image-edit" onClick={onEditImage.bind(null, offset)}>
-                调整图片
-              </VectorButton>
-            )}
+            {!float && adjust}
           </span>
         );
       }

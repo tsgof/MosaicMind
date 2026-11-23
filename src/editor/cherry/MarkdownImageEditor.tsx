@@ -287,6 +287,8 @@ export function MarkdownImageEditor({
                 <option value="left">左对齐</option>
                 <option value="center">居中</option>
                 <option value="right">右对齐</option>
+                <option value="float-left">左浮动</option>
+                <option value="float-right">右浮动</option>
               </VectorSelect>
             </VectorCopy>
             <VectorButton
