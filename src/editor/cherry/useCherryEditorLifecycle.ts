@@ -1,4 +1,5 @@
 import { sourceFoldProtection, sourceFoldSyntax, sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
+import { protectInsertComposition, restoreInsertComposition } from './insertCompositionGuard';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
 import { closeSearchPanel } from '@codemirror/search';
 import { parkedMarkdownView, parkMarkdownView } from './parkedMarkdownView';
@@ -76,11 +77,15 @@ useLayoutEffect(() => {
       nativeInput: () => needsNativeMarkdownInput(settings.getState().value.inputMode, isTauri(), navigator.userAgent),
       notice: setNotice,
     });
+    // The adapter can publish during construction, before the DOM guard is attached.
+    // eslint-disable-next-line prefer-const
+    let compositionGuard: ReturnType<typeof protectInsertComposition> | undefined;
     const adapter = createCherryAdapter({
       parent: parent.current, session, resume: parkedMarkdownView(session), current: () => store.getState().session,
       editable: () => canEdit.current && !store.getState().closing,
       composing: () => composing.current,
       changed: draft => store.getState().acceptEditorUpdate(draft),
+      holdPublication: () => !!compositionGuard?.holding(),
       failed: () => store.getState().reportEditorError(),
       extensions: [
         drawSelection(), highlightActiveLine(), quickTargetHighlight,
@@ -132,6 +137,21 @@ useLayoutEffect(() => {
       ],
     });
     const instance = adapter.view;
+    const compositionPanel = instance.dom.closest<HTMLElement>('.cherry-markdown-panel') ?? instance.dom;
+    compositionGuard = protectInsertComposition(instance, compositionPanel, {
+      windowsWebView: isTauri() && /Windows/u.test(navigator.userAgent),
+      active: () => store.getState().session === session,
+      setComposing(value) {
+        composing.current = value;
+        compositionPanel.toggleAttribute('data-w06-composing', value && sourceFoldView(modeRef.current));
+        store.getState().setComposition(value);
+      },
+      publish: adapter.publish,
+      restore(state) {
+        restoreInsertComposition(instance, state);
+        setDepth({ undo: undoDepth(state), redo: redoDepth(state) });
+      },
+    });
     view.current = instance;
     setDepth({ undo: undoDepth(instance.state), redo: redoDepth(instance.state) });
     const preview = pane.current;
@@ -153,6 +173,8 @@ useLayoutEffect(() => {
     }) : () => undefined;
     const readingReturn = () => ({ writingScroll: writingScroll.current, writingMode: writingMode.current, writingAnchor: scrollAnchor.current });
     return () => {
+      compositionGuard?.destroy();
+      compositionPanel.removeAttribute('data-w06-composing');
       if (store.getState().documentTabs.some(tab => tab.session === session) && !session.composing && !instance.compositionStarted) {
         const scroll = captureWritingScroll(instance, preview);
         const cmScroll = instance.scrollSnapshot();

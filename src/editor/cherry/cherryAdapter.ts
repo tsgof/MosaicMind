@@ -23,6 +23,7 @@ export function createCherryAdapter(options: {
   editable(): boolean;
   composing(): boolean;
   changed(draft: NoteDraft): void;
+  holdPublication?(): boolean;
   failed(): void;
   extensions: Extension;
   resume?: { state: EditorState; fields: ReturnType<typeof sourceHistory>; config: Compartment } | undefined;
@@ -35,16 +36,20 @@ export function createCherryAdapter(options: {
   const cherry = new CherryEditor({});
   let disposed = false;
   const ownsSession = () => !disposed && options.current() === session;
+  const publish = (state: EditorState) => {
+    if (!ownsSession() || session.draft.content.format !== 'markdown') return;
+    const raw = state.field(source.source);
+    if (raw === session.draft.content.source) return;
+    try { options.changed({ ...session.draft, content: { ...session.draft.content, source: raw } }); }
+    catch { options.failed(); }
+  };
   const extensions: Extension = [
     history(), source.extensions, EditorState.allowMultipleSelections.of(true),
     EditorState.changeFilter.of(transaction => !transaction.docChanged || ownsSession() &&
       (options.editable() || options.composing() && transaction.isUserEvent('input.type'))),
     options.extensions,
     EditorView.updateListener.of(update => {
-      if (!update.docChanged || !ownsSession() || session.draft.content.format !== 'markdown') return;
-      try {
-        options.changed({ ...session.draft, content: { ...session.draft.content, source: update.state.field(source.source) } });
-      } catch { options.failed(); }
+      if (update.docChanged && !options.holdPublication?.()) publish(update.state);
     }),
   ];
   const instance = cherry.initHost(options.parent, session.draft.content.source, config.of(extensions));
@@ -86,6 +91,7 @@ export function createCherryAdapter(options: {
     sourceFields: source,
     config,
     source: () => instance.state.field(source.source),
+    publish: () => publish(instance.state),
     patch: (patches: readonly SourcePatch[], effect?: HostPatchEffect) => patch(patches, false, undefined, effect),
     paste: (change: SourcePatch, select: boolean) => patch([change], false, { select }),
     replaceImage(target: MarkdownImageReplacement, receipt: ResourceReceipt) {

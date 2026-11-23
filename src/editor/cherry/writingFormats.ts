@@ -22,6 +22,7 @@ export const insertFormats: WritingFormat[] = [
   writingBasic('fence', '代码块'), { id: 'math-inline', label: '行内公式', action: { kind: 'math', block: false } },
   { id: 'math-block', label: '独立公式', action: { kind: 'math', block: true } },
   ...(['info', 'success', 'warning', 'danger'] as const).map((tone, i) => ({ id: `panel-${tone}`, label: ['信息提示块', '成功提示块', '警告提示块', '危险提示块'][i]!, action: { kind: 'panel' as const, tone } })),
+  { id: 'body-tabs', label: '正文选项卡', action: { kind: 'bodyTabs' } },
   { id: 'toc', label: '自动目录', action: { kind: 'toc' } }, writingBasic('rule', '分隔线'),
 ];
 type DiagramAction = Extract<MarkdownFormatAction, { kind: 'diagram' }>;

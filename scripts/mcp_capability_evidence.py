@@ -1,4 +1,12 @@
 def update_evidence(rows, tool, cid, prefix, key):
+    if cid == 'note.body_tabs.create':
+        rows[-1].update(command='local:markdown-writing-body-tabs', inputSchema='内部类型化 bodyTabs 命令；尚无独立对外 schema',
+            outputSchema='本机选区事务；尚无独立对外结果', permission='UI 可写；替代 notes_patch 仍需 edit 与固定草稿范围',
+            confirmation='单一选区；只读或组合输入不写入', session='仅活动编辑器', async_cancel_retry='同步命令无后台任务',
+            concurrency_undo='原编辑器单次隔离撤销；不改原选区文字',
+            tests='src/editor/markdownTabsInsert.test.ts；scripts/check-markdown-tabs-insert.mjs',
+            hostEvidence='隔离浏览器标准和兼容输入已验；无跨进程工具',
+            gap='本轮仅提供宿主插入入口；替代：已授权的 notes_patch 写入合法选项卡语法。负责人／验收人：产品负责人；复查条件：明确远程模板用例后提供独立固定快照命令并完成授权／回执验收。')
     if cid == 'history.note.diff':
         rows[-1].update(entry='src/NoteHistoryPanel.tsx;src/NoteHistoryDiff.tsx;src/services/noteHistoryLines.ts;src/services/noteHistory.ts',
             permission='沿本机笔记历史；不扩大外部历史或草稿权限', confirmation='用户选择历史版本及点击时的比较对象',

@@ -50,6 +50,7 @@ GROUPS = [
      'query:固定草稿的字面全字与正则匹配查询,select_all:标准输入多选区,replace:按固定原文替换'),
     ('note.paste', 'src/editor/richPaste.ts;src/editor/richPasteConversion.ts;src/editor/cherry/richPasteEvent.ts;src/editor/cherry/useRichPasteSwitch.ts;src/application/markdownRichPasteTool.ts', 'Word/网页富内容粘贴', 'projectId/noteId/sessionId/localVersion/operationId', 2,
      'html:调用者提供HTML插入或替换,clipboard:系统剪贴板富内容及粘贴后格式切换,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
+    ('note.body_tabs', 'src/editor/markdownTabsInsert.ts;src/editor/cherry/writingFormats.ts', 'Markdown 正文选项卡', '当前 Markdown 活动编辑会话', 2, 'create:插入双页模板'),
     ('note.toc', 'src/services/markdownToc.ts;src/editor/markdownFormatting.ts;src/application/markdownTocTool.ts', 'Cherry 自动目录', 'projectId/noteId/sessionId/localVersion/operationId', 2,
      'query:固定草稿目录与标题,create:插入自动目录,update:修改或移动目录标记,delete:删除目录标记,status:原任务结果,cancel:原任务取消,retry:原任务重试'),
     ('history.note', 'src/NoteHistoryPanel.tsx;src/services/noteHistory.ts;src/repositories/libraryRepository.ts', '笔记历史', 'projectId/noteId/versionId', 2,

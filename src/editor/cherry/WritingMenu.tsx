@@ -42,7 +42,7 @@ export function WritingMenu({ label, icon: Icon, open, toggle, close, back, maxH
       items[next]?.focus();
     }
   }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
-    <VectorButton type="button" data-writing-trigger={label} ref={node => { trigger.current = node; refs.setReference(node); }}
+    <VectorButton type="button" data-writing-trigger={label} data-markdown-insert-trigger={label === '插入' || undefined} ref={node => { trigger.current = node; refs.setReference(node); }}
       aria-expanded={open} aria-controls={open ? id : undefined} onMouseDown={event => event.preventDefault()}
       onClick={event => { if (toggle()) event.currentTarget.focus({ preventScroll: true }); }}>
       <Icon size={15} aria-hidden="true" />{label}<ChevronDown className="writing-chevron" size={12} aria-hidden="true" />

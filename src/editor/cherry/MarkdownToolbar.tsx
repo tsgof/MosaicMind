@@ -57,6 +57,7 @@ export function MarkdownToolbar({
         disabled={disabled}
         aria-expanded={open === label}
         aria-controls={open === label ? id + label : undefined}
+        data-markdown-insert-trigger={label === '插入' || undefined}
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           trigger.current = event.currentTarget;
@@ -131,6 +132,7 @@ export function MarkdownToolbar({
           <VectorCopy as="span">插入</VectorCopy>
         </>,
         [
+          { label: '正文选项卡', action: { kind: 'bodyTabs' } },
           { label: '自动目录', action: { kind: 'toc' } },
           basic('插入链接', 'link'),
           { label: '按尺寸插入表格', invoke() { if (trigger.current) openTableSize(trigger.current); } },

@@ -1,4 +1,5 @@
 import { EditorSelection, EditorState, Transaction, type StateCommand } from '@codemirror/state';
+import { insertMarkdownTabs } from './markdownTabsInsert';
 import { isolateHistory } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
@@ -35,12 +36,14 @@ export const markdownFormatActionSchema = z.discriminatedUnion('kind', [
 // The original format tool's v1 schema stays frozen. Custom color has its own descriptor.
 export const customColorActionSchema = z.strictObject({ kind: z.literal('customColor'), color: hexColorSchema });
 export const tocActionSchema = z.strictObject({ kind: z.literal('toc') });
-const internalFormatActionSchema = z.union([markdownFormatActionSchema, customColorActionSchema, tocActionSchema]);
+const tabsActionSchema = z.strictObject({ kind: z.literal('bodyTabs') });
+const internalFormatActionSchema = z.union([markdownFormatActionSchema, customColorActionSchema, tocActionSchema, tabsActionSchema]);
 export type MarkdownFormatAction = z.infer<typeof internalFormatActionSchema>;
 
 /** UI and external tools use exactly the same typed source transaction. */
 export function formatMarkdown(action: MarkdownFormatAction): StateCommand {
   internalFormatActionSchema.parse(action);
+  if (action.kind === 'bodyTabs') return insertMarkdownTabs;
   if (action.kind === 'basic') return markdownCommand(action.command);
   if (action.kind === 'heading') return markdownCommand('heading', action.level);
   if (action.kind === 'indent') return markdownTab(action.outdent, () => ({ onList: 'demote', unit: action.unit }));

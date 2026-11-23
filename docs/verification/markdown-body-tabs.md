@@ -1,6 +1,8 @@
 # Markdown · 正文选项卡
 
-在 Markdown 原文写入下面的块；分栏和阅读预览显示为选项卡。每组默认显示第一页，点击标题或用 Tab 聚焦一组后按方向键切换。切换不写入 Markdown、版本或撤销历史，重新打开文档不记忆选中页。
+在可写工作台选择「插入 → 正文选项卡」，或在命令面板执行「正文选项卡」。它会插入两页并选中第一个标题，直接输入可替换。光标或单一选区在普通段落／标题内时，模板接在整段之后；也可在顶层空行插入。不会覆盖选区文字、拆段、转换面板或在代码、详情、已有选项卡内嵌套。一次撤销移除整组。
+
+也可以在 Markdown 原文写入下面的块；分栏和阅读预览显示为选项卡。每组默认显示第一页，点击标题或用 Tab 聚焦一组后按方向键切换。切换不写入 Markdown、版本或撤销历史，重新打开文档不记忆选中页。
 
 ```markdown
 :::tabs
@@ -25,7 +27,16 @@
 | 脚注回链返回被隐藏的引用 | 按 Enter 激活回链，会先切换目标选项卡或打开详情，再把焦点交回对应引用；不切换其他选项卡，不写原文 | 2026-11-23 浏览器已验证 |
 | 不支持交互的输出保留全部文字 | HTML、打印输入、复制和 EPUB 按源顺序显示标题和每页正文，没有隐藏页或选项卡脚本；DOCX 保留独立标题和段落，RST 保留正文与表格文字 | 已验证输出，含原生 PDF；实体 Office 未验 |
 
-首期仅支持文档顶层、闭合的 `:::tabs`，每组 1–10 个有标题的 `:: 标题`。正文可含代码围栏、标题、列表、引用、表格及引用链接。普通代码围栏内的标记保持字面。未实现空标题、嵌套组、对齐后缀、多列、时间线和工具栏插入；不接受任意 HTML，不将整个文档重写成序列化 Markdown。Markdown 原文和文档包保留原语法。独立导出 HTML 故意展开所有页，而不是复制预览的临时状态。
+首期仅支持文档顶层、闭合的 `:::tabs`，每组 1–10 个有标题的 `:: 标题`。正文可含代码围栏、标题、列表、引用、表格及引用链接。普通代码围栏内的标记保持字面。未实现空标题、嵌套组、对齐后缀、多列和时间线；不接受任意 HTML，不将整个文档重写成序列化 Markdown。Markdown 原文和文档包保留原语法。独立导出 HTML 故意展开所有页，而不是复制预览的临时状态。
+
+## 插入菜单对照
+
+Cherry 0.11.13 显式配置工具栏 `['align']`，浏览器基线确认「对齐 → 选项卡」会插入两页（`Align.js` / `Panel.js`）。经用户确认，宿主改用写作栏已有的「插入」菜单与中文「正文选项卡」，不新增顶栏按钮、弹窗或样式；只创建独立选项卡，不复用上游转换／拆除原面板的写入行为。保留两页起步和直接回正文编辑，使用宿主既有的保存与撤销链。
+
+浏览器覆盖标准输入浅色分栏（键盘插入）与兼容输入深色窄窗（鼠标插入），验证 Esc 返回、CRLF、反向选区不丢正文、首标题焦点、一次撤销／重做、第二页可切换、代码与已有选项卡中拒写、阅读模式隐藏入口。原生验收与输入法阻断见下。
+
+- **Windows Release／WebView2（独立 appId）**：首次运行 18 条、正常重启 6 条断言通过，控制台错误 0。标准、兼容输入均验证具名菜单、键盘焦点与 Escape、首标题选中、一次撤销；另验证代码中拒绝、预览切页、阅读无写入入口、SQLite 原文及重启恢复默认页。两次均正常退出。证据 `docs/audit/cherry-tabs-insert-desktop-20261123122049/`。
+- **真实微软拼音（隔离 Win11／WebView2 Release，标准与兼容输入）**：旧构建中，`compositionend` 比鼠标 `pointerdown` 早到，候选 `ni'hao` 被误提交；点击选项又写入第二组，两者都曾出现在隔离 SQLite（原负例证据 `docs/audit/cherry-tabs-insert-desktop-20261123122049/`）。修复后，输入 `nihao` 保持候选窗打开再点「插入」，菜单不打开，未确认的拼音不进入草稿／SQLite，返回原光标与编辑焦点。重新输入并按空格选「你好」可写入，一次撤销恢复原文；Enter 显式确认字面拼音也保留输入法原行为。之后单独操作可以正常插入模板。真实按键与鼠标、状态读取、基线事件顺序及截图见 `docs/audit/cherry-tabs-insert-desktop-20261123123705/vm-ime/` 及同目录的 HyperHand 证据（12 条断言通过）；同一 Release 常规桌面 18 条、重启 6 条再次通过。读屏语音、实体 DPI 和其他输入法未验。
 
 ## 复现
 
@@ -34,6 +45,9 @@ $env:MOSAICMIND_CHROMIUM='C:\Program Files (x86)\Microsoft\Edge\Application\msed
 $env:MOSAICMIND_BROWSER_NODE_MODULES=(Resolve-Path 'docs/audit/cherry-browser-tools/node_modules').Path
 node scripts/check-cherry-tabs-upstream.mjs docs/audit/cherry-markdown-0.11.13.tgz
 node scripts/check-cherry-tabs-host.mjs
+node scripts/check-markdown-tabs-insert.mjs
+npm test -- src/editor/cherry/insertCompositionGuard.test.ts
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-markdown-chart-desktop.ps1 -Scenario tabs-insert -CdpPort 19924
 node scripts/check-cherry-tabs-host.mjs --negative-all-panels # 应因非活动页可见而退出 1
 npm test -- src/services/cherryTabs.test.ts src/services/cherryDetails.test.ts src/services/markdownFormatExport.test.ts
 npm run test:markdown-format-render

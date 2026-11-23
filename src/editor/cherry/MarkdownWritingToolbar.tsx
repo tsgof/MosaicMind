@@ -41,7 +41,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
   const invoke = (action: () => void) => { if (!blocked()) { close(); action(); } };
   const format = ({ action }: WritingFormat) => {
     const instance = view.current;
-    if (instance && canApplyWritingFormat(instance.state)) run(action);
+    if (instance && (action.kind === 'bodyTabs' || canApplyWritingFormat(instance.state))) run(action);
     else setNotice('写作栏仅操作单一选区，代码和 HTML 范围请使用源码。');
   };
   const actions = (items: WritingFormat[]) => items.map(item => <VectorButton key={item.id} type="button" onClick={() => invoke(() => format(item))}>{item.label}</VectorButton>);

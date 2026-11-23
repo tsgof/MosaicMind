@@ -53,7 +53,7 @@ export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entr
       id: `markdown-writing-${item.id}`, label: item.label,
       canExecute: writingAvailable,
       execute() {
-        if (view.current && !composing.current && !view.current.compositionStarted && canApplyWritingFormat(view.current.state)) run(item.action);
+        if (view.current && !composing.current && !view.current.compositionStarted && (item.action.kind === 'bodyTabs' || canApplyWritingFormat(view.current.state))) run(item.action);
         else report('当前位置不支持此写作命令。');
       },
     })) : [];

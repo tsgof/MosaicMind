@@ -1,5 +1,5 @@
 import { revealPreviewTarget } from '../previewDisclosureTarget';
-import { sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
+import { sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentEdit } from '../pendingDocumentEdits';
 import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
 import { parkedMarkdownView } from './parkedMarkdownView';
@@ -165,8 +165,13 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       return;
     }
     if (!canEdit.current) { setNotice(disabled ? '当前文档已冻结或只读，可查找，不能修改。' : '预览模式不可编辑，请切换到源码或分栏。'); return; }
+    if (action.kind === 'bodyTabs' && (store.getState().closing || store.getState().session?.composing ||
+      instance.dom.ownerDocument.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'))) return;
     if (action.kind === 'indent') action = { ...action, unit: indentString(settings.getState().value) };
-    if (!formatMarkdown(action)(instance)) setNotice('当前位置或选区不支持此格式。行内格式请选择同一行，块格式请选择单一选区；代码与 HTML 保持原样。'); else setNotice('');
+    if (!formatMarkdown(action)(instance)) setNotice(action.kind === 'bodyTabs'
+      ? '请在普通正文或块之间的空行插入选项卡，不跨块选取。'
+      : '当前位置或选区不支持此格式。行内格式请选择同一行，块格式请选择单一选区；代码与 HTML 保持原样。');
+    else setNotice('');
     focusMarkdownInput(instance);
   };
 
@@ -301,24 +306,6 @@ export function useCherryController({ store, disabled, settings = markdownSettin
   useEffect(() => {
     const element = panel.current, session = store.getState().session;
     if (!element || !session) return;
-    let pendingEnd: ReturnType<typeof setTimeout> | undefined;
-    const start = () => {
-      clearTimeout(pendingEnd);
-      composing.current = true;
-      if (sourceFoldView(modeRef.current)) element.setAttribute('data-w06-composing', '');
-      store.getState().setComposition(true);
-    };
-    const end = () => {
-      clearTimeout(pendingEnd);
-      // Native IME commits and CodeMirror's DOM observer must finish before
-      // saves/checkpoints resume. Capture-phase React callbacks run too early.
-      pendingEnd = setTimeout(() => {
-        if (store.getState().session !== session) return;
-        composing.current = false;
-        element.removeAttribute('data-w06-composing');
-        store.getState().setComposition(false);
-      }, 0);
-    };
     const paneInteraction = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -330,14 +317,8 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const interaction = new AbortController();
     for (const type of ['wheel', 'pointerdown', 'keydown', 'focusin'])
       element.addEventListener(type, paneInteraction, { capture: true, passive: true, signal: interaction.signal });
-    element.addEventListener('compositionstart', start, true);
-    element.addEventListener('compositionend', end);
     return () => {
-      clearTimeout(pendingEnd);
-      element.removeAttribute('data-w06-composing');
       interaction.abort();
-      element.removeEventListener('compositionstart', start, true);
-      element.removeEventListener('compositionend', end);
       composing.current = false;
       session.composing = false;
     };

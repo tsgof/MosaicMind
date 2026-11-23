@@ -12,7 +12,9 @@ import { checkNativeTypewriter } from './check-markdown-typewriter-desktop.mjs';
 
 import { checkNativeDisclosures } from './check-markdown-disclosures-desktop.mjs';
 
-const tests = { disclosures: checkNativeDisclosures, 'code-body': checkNativeCodeBody, 'table-cell': checkNativeTableCell, 'mermaid-tabs': checkNativeMermaidTabs, 'formula-copy': checkNativeFormulaCopy, 'history-diff': checkNativeHistoryDiff, 'mobile-preview': checkNativeMobilePreview, 'writing-assist': checkNativeWritingAssist, typewriter: checkNativeTypewriter };
+import { checkNativeTabsInsert } from './check-markdown-tabs-insert-desktop.mjs';
+
+const tests = { 'tabs-insert': checkNativeTabsInsert, disclosures: checkNativeDisclosures, 'code-body': checkNativeCodeBody, 'table-cell': checkNativeTableCell, 'mermaid-tabs': checkNativeMermaidTabs, 'formula-copy': checkNativeFormulaCopy, 'history-diff': checkNativeHistoryDiff, 'mobile-preview': checkNativeMobilePreview, 'writing-assist': checkNativeWritingAssist, typewriter: checkNativeTypewriter };
 export async function checkNativeInlineScenario(page, { phase, out, check, shot, checks, errors }) {
   const restart = phase === 'restart';
   const scenario = Object.keys(tests).find(name => phase === name ||

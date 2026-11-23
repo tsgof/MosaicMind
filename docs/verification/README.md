@@ -26,7 +26,7 @@
 | Markdown 状态栏行列号 | [主光标、中文兼容、窄窗与统计回归](markdown-cursor-position.md) |
 | Markdown 结构统计 | [全文口径、选区区分与浏览器验收](markdown-structure-stats.md) |
 | Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
-| Markdown 正文选项卡 | [语法、键盘、查找定位和导出](markdown-body-tabs.md) |
+| Markdown 正文选项卡 | [工具栏插入、语法、键盘、查找定位和导出](markdown-body-tabs.md) |
 | W06 源码标题折叠（仅源码和分栏左侧） | [默认构建回归](markdown-source-fold-default.md) · [启用前补验](markdown-source-fold-release-gates.md) |
 | 文字颜色、背景及真实系统选图 | [外观专项](cherry-document-subsystem.appearance.md#文字背景回归入口) |
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
