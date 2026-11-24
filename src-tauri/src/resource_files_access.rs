@@ -23,9 +23,20 @@ pub(crate) async fn resource_bytes(app:&tauri::AppHandle,note_id:&str,id:&str)->
 #[tauri::command]
 pub async fn read_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<Value,String> {
     main_window(&window)?; let (bytes,info)=resource_bytes(&app,&note_id,&id).await?;
-    // Attachments have no automatic byte-read path. They are copied only on an explicit action.
-    if info["kind"]!="image" {return Err("附件仅允许用户明确另存副本，不自动读取预览".into());}
+    // This automatic preview entry remains image-only.
+    if info["kind"]!="image" {return Err("附件不允许通过图片预览接口读取".into());}
     Ok(json!({"bytes":bytes,"mime":info["mime"],"name":info["name"]}))
+}
+/// The renderer calls this only on explicit load. The claimed MIME is not trusted.
+#[tauri::command]
+pub async fn read_document_media(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String,mime:String)->Result<tauri::ipc::Response,String>{
+    main_window(&window)?;
+    if !matches!(mime.as_str(),"audio/mpeg"|"audio/wav"|"video/mp4") {return Err("不支持的正文媒体格式".into());}
+    static READS: std::sync::LazyLock<tokio::sync::Semaphore> = std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(2));
+    let _permit=READS.try_acquire().map_err(|_|"媒体读取繁忙，请稍后重试")?;
+    let (bytes,info)=resource_bytes(&app,&note_id,&id).await?;
+    if info["kind"]!="attachment" || info["mime"].as_str()!=Some(mime.as_str()) {return Err("媒体类型与正文引用不匹配".into());}
+    Ok(tauri::ipc::Response::new(bytes))
 }
 #[tauri::command]
 pub async fn verify_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<(),String>{

@@ -1,3 +1,4 @@
+import { markdownMediaMime } from '../domain/markdownMedia';
 import { z } from 'zod';
 import type { Asset, AssetAttachment, NoteVersion, ProcessingStatus } from '../domain/library';
 import { decodeNoteContent } from '../domain/noteContent';
@@ -57,7 +58,8 @@ export class LibraryRepository implements AssetImportRepository, ResourceBackend
     const row = rows[0]; if (!row) return null;
     const file = request.file;
     if (row.note_id !== request.noteId || row.project_id !== request.projectId || row.storage_id !== file.storageId || row.name !== file.name || row.sha256 !== file.sha256 || row.mime !== file.mime || row.kind !== file.kind || row.size !== file.size) throw new Error('资源重试请求与原收据不符；已停止。');
-    return { id: request.id, noteId: request.noteId, assetId: z.string().uuid().parse(row.asset_id), name: file.name, image: file.kind === 'image' };
+    const mediaMime = file.kind === 'attachment' ? markdownMediaMime(file.mime) : undefined;
+    return { id: request.id, noteId: request.noteId, assetId: z.string().uuid().parse(row.asset_id), name: file.name, image: file.kind === 'image', ...(mediaMime ? { mediaMime } : {}) };
   }
   async commitResource(request: ResourceRequest): Promise<ResourceReceipt> {
     z.string().uuid().parse(request.id); z.string().uuid().parse(request.noteId); z.string().uuid().nullable().parse(request.projectId);

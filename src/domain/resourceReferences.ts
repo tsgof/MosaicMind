@@ -1,3 +1,4 @@
+import { markdownMediaTitle } from './markdownMedia';
 import type { ResourceReceipt } from './documentResources';
 
 // Exact grammar, no URL normalization, path resolving or regex replacement of Markdown source.
@@ -7,5 +8,6 @@ export function resourceId(value: string): string | null {
 export function resourceReference(resource: ResourceReceipt): string {
   if (!resourceId(`mosaicmind-resource:${resource.id}`)) throw new Error('资源逻辑身份无效。');
   const label = resource.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/[\\`*_[\]<>!&]/g, character => `\\${character}`);
-  return `${resource.image ? '!' : ''}[${label}](mosaicmind-resource:${resource.id})`;
+  const title = resource.mediaMime ? ` "${markdownMediaTitle(resource.mediaMime)}"` : '';
+  return `${resource.image ? '!' : ''}[${label}](mosaicmind-resource:${resource.id}${title})`;
 }

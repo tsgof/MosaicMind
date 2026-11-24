@@ -15,10 +15,11 @@ import { createElement, memo, useEffect, useRef, useState, type ReactNode } from
 import type { Element, RootContent } from 'hast';
 import type { MarkdownAnalysis } from '../services/markdownPipeline';
 import { previewTags } from '../services/markdownPreviewSchema';
-import { externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
+import { activatePreviewLink, externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
 import { resourceId } from '../domain/resourceReferences';
 import type { ResolveImageResize } from './usePreviewImageWidth';
-import { ManagedAttachment, ManagedImage } from './ManagedResource';
+import { ManagedImage } from './ManagedResource';
+import { PreviewResourceLink } from './PreviewResourceLink';
 import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -31,7 +32,6 @@ import './markdownDetails.css';
 import { defaultImagePresentation, imageFloatSide, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
 const allowedTags = new Set(previewTags);
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const textValue = (node: RootContent): string =>
   node.type === 'text' ? node.value : node.type === 'element' ? node.children.map(textValue).join('') : '';
 // These bound callbacks must not close over a render's complete analysis.
@@ -43,18 +43,6 @@ function usePreviewImages(noteId: string | undefined) {
     },
     [noteId],
   );
-}
-async function activatePreviewLink(
-  openLink: (url: string) => Promise<void>,
-  setError: (error: string | null) => void,
-  value: string,
-) {
-  setError(null);
-  try {
-    await openLink(value);
-  } catch (error) {
-    setError(message(error));
-  }
 }
 export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
   analysis,
@@ -188,9 +176,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       if (id && inFootnoteCard) return <span key={key}>{children}</span>;
       if (id && noteId)
         return (
-          <ManagedAttachment key={key} noteId={noteId} id={id} allowed={accessAllowed}>
-            {children}
-          </ManagedAttachment>
+          <PreviewResourceLink key={key} noteId={noteId} id={id} title={properties.title} allowed={accessAllowed}>{children}</PreviewResourceLink>
         );
       if (typeof properties.href === 'string' && properties.href.startsWith('#') && isPreviewAnchorId(properties.href.slice(1))) {
         const targetId = !inFootnoteCard && isPreviewAnchorId(properties.id) ? properties.id : undefined;

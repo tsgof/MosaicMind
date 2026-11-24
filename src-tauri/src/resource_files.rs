@@ -5,6 +5,9 @@ use sha2::{Digest, Sha256};
 use tauri::{Emitter, Manager};
 use crate::document_files::{validate_file_path, open_selected};
 
+#[path = "resource_media.rs"]
+mod media;
+
 pub const FILE_LIMIT: u64 = 8 * 1024 * 1024;
 const BATCH_LIMIT: u64 = 32 * 1024 * 1024;
 const COUNT_LIMIT: usize = 16;
@@ -90,9 +93,10 @@ pub(crate) fn inspect(bytes: &[u8], name: &str) -> Result<Value, String> {
             if leading.starts_with('<') || text.contains('\0') || bytes.starts_with(b"MZ") || bytes.starts_with(b"\x7fELF") { return Err("策略拒绝：主动内容或伪装文本附件".into()); }
             ("text/plain", if extension == "md" { "markdown" } else { "text" }, Value::Null)
         },
+        "mp3" | "wav" | "mp4" => (media::inspect_media(bytes, &extension).ok_or("类型：音视频文件头损坏或与扩展名不符")?, "attachment", Value::Null),
         "pdf" if bytes.starts_with(b"%PDF-") => ("application/pdf", "pdf", Value::Null),
         "zip" | "docx" | "xlsx" | "pptx" if bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06") => ("application/zip", "attachment", Value::Null),
-        _ => return Err("策略拒绝：仅接受 PNG/JPEG、UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx；SVG/HTML/可执行文件不导入".into()),
+        _ => return Err("策略拒绝：仅接受 PNG/JPEG、UTF-8 txt/md/csv/json、PDF、ZIP/docx/xlsx/pptx、MP3/WAV/MP4；SVG/HTML/可执行文件不导入".into()),
     };
     Ok(json!({ "name":name, "mime":mime, "kind":kind, "size":bytes.len(), "sha256":format!("{:x}", Sha256::digest(bytes)), "dimensions":dimensions }))
 }
@@ -133,7 +137,7 @@ pub async fn select_document_resources(app: tauri::AppHandle, window: tauri::Web
                 return Ok(paths.into_iter().map(PathBuf::from).collect());
             }
         }
-        #[cfg(windows)] { crate::document_files::native_pick_files("图片与附件\0*.png;*.jpg;*.jpeg;*.txt;*.md;*.csv;*.json;*.pdf;*.zip;*.docx;*.xlsx;*.pptx\0所有文件\0*.*\0\0", "插入当前文档资源（单项 8 MiB，16 项 / 32 MiB）\0",COUNT_LIMIT) }
+        #[cfg(windows)] { crate::document_files::native_pick_files("图片与附件\0*.png;*.jpg;*.jpeg;*.txt;*.md;*.csv;*.json;*.pdf;*.zip;*.docx;*.xlsx;*.pptx;*.mp3;*.wav;*.mp4\0所有文件\0*.*\0\0", "插入当前文档资源（单项 8 MiB，16 项 / 32 MiB）\0",COUNT_LIMIT) }
         #[cfg(not(windows))] { Err("此版本原生选择暂支持 Windows".into()) }
     }).await.map_err(|_| "资源选择任务失败")??;
     let mut grants=state.0.lock().map_err(|_| "资源授权不可用")?;

@@ -14,3 +14,16 @@ export async function openMarkdownLink(value: string): Promise<void> {
   if (!url) throw new Error('仅支持由用户点击打开的 HTTP/HTTPS 外部链接。');
   await invoke('open_markdown_link', { url });
 }
+
+export async function activatePreviewLink(
+  openLink: (url: string) => Promise<void>,
+  setError: (error: string | null) => void,
+  value: string,
+) {
+  setError(null);
+  try {
+    await openLink(value);
+  } catch (error) {
+    setError(error instanceof Error ? error.message : String(error));
+  }
+}

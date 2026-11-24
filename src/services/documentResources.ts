@@ -1,3 +1,4 @@
+import { markdownMediaMime } from '../domain/markdownMedia';
 import type { MarkdownImageReplacement } from '../editor/markdownImages';
 import { invoke } from '@tauri-apps/api/core';
 import { createStore } from 'zustand/vanilla';
@@ -90,6 +91,7 @@ export function createResourceTasks(backend: ResourceBackend | undefined, curren
       const request = item.request ?? get().items.find(candidate => candidate.id === item.id)?.request;
       if (!request || receipt.id !== request.id || receipt.noteId !== request.noteId ||
         receipt.name !== request.file.name || receipt.image !== (request.file.kind === 'image') ||
+        receipt.mediaMime !== (request.file.kind === 'attachment' ? markdownMediaMime(request.file.mime) : undefined) ||
         !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(receipt.assetId)) {
         update(item.id, { status: '未确认', stage: '数据库', problem: '资源回执与原固定请求不匹配；保留原任务，请核实重试。' });
         return;

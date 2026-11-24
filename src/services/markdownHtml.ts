@@ -1,3 +1,4 @@
+import { mimeFromMarkdownMediaTitle } from '../domain/markdownMedia';
 import { cherryTabClasses } from './cherryTabs';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root, RootContent } from 'hast';
@@ -44,6 +45,8 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
   if (image) return `<img src="${escapeHtml(image)}" alt="${escapeHtml(String(properties.dataResourceLabel ?? ''))}" style="${escapeHtml(cherryStyles)}">`;
   if (tag === 'a') {
     const href = String(properties.href ?? '');
+    const media = resourceId(href) && mimeFromMarkdownMediaTitle(properties.title);
+    if (media) return `<span>${body}（${media === 'video/mp4' ? '视频' : '音频'}附件）</span>`;
     if (clipboard) {
       const allowed = /^#markdown-preview-[^\s<>]+$/u.test(href) ? href : externalMarkdownUrl(href);
       if (!allowed) return `<span>${body}</span>`;

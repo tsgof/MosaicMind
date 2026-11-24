@@ -1,3 +1,4 @@
+import type { MarkdownMediaMime } from './markdownMedia';
 import { z } from 'zod';
 
 export const RESOURCE_LIMITS = { files: 16, fileBytes: 8 * 1024 * 1024, batchBytes: 32 * 1024 * 1024 } as const;
@@ -9,7 +10,7 @@ export const preparedResourceSchema = z.object({
 });
 export type PreparedResource = z.infer<typeof preparedResourceSchema>;
 export interface ResourceRequest { id: string; noteId: string; projectId: string | null; file: PreparedResource }
-export interface ResourceReceipt { id: string; noteId: string; assetId: string; name: string; image: boolean }
+export interface ResourceReceipt { id: string; noteId: string; assetId: string; name: string; image: boolean; mediaMime?: MarkdownMediaMime }
 export interface ResourceBackend {
   commitResource(request: ResourceRequest): Promise<ResourceReceipt>;
   inspectResource(request: ResourceRequest): Promise<ResourceReceipt | null>;

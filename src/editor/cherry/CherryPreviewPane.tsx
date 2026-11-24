@@ -1,3 +1,4 @@
+import { MarkdownMediaScope } from '../markdownMediaScope';
 import { MarkdownPreview } from '../MarkdownPreview';
 import type { useCherryController } from './useCherryController';
 import './cherryMobilePreview.css';
@@ -9,6 +10,7 @@ export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherr
   const writableSplit = mode === 'split' && !disabled;
   return <>
     <div ref={pane} className="markdown-preview-pane" tabIndex={0} data-mobile-preview={mobilePreview.enabled || undefined}>
+      <MarkdownMediaScope value={visiblePreview}>
       <MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'}
         codeLineNumbers={appearance.codeLineNumbers} numberHeadings={visiblePreview && appearance.previewHeadingNumbers}
         onEditTable={!disabled && mode !== 'preview' ? openTable : undefined}
@@ -30,6 +32,7 @@ export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherr
           const entry = analysisRef.current?.analysis.derived?.outline.find(item => item.start === offset);
           if (entry) jump(entry);
         }} />
+      </MarkdownMediaScope>
     </div>
     {mobilePreview.visible && <button type="button" className="markdown-mobile-preview-toggle" title="移动端预览"
       aria-label="移动端预览" aria-pressed={mobilePreview.enabled} onClick={mobilePreview.toggle}>

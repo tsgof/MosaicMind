@@ -1,0 +1,13 @@
+.markdown-inline-media {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45em .65em;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.markdown-inline-media-name { overflow-wrap: anywhere; }
+.markdown-inline-media :is(audio, video) { display: block; max-inline-size: 100%; flex-basis: 100%; }
+.markdown-inline-media audio { inline-size: min(28rem, 100%); }
+.markdown-inline-media video { inline-size: min(36rem, 100%); max-block-size: 65vh; background: #101010; }
+.markdown-inline-media [role='alert'] { color: var(--danger); }
