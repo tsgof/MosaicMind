@@ -1,5 +1,5 @@
 import type { MarkdownConfig } from '@lezer/markdown';
-import { validCherryColor } from '../../services/cherryInlineSyntax';
+import { parseCherryInlineColor } from '../../services/cherryInlineSyntax';
 
 /** Bounded syntax projection; CodeMirror keeps the original source and selections. */
 export const cherryMarkdownSyntax: MarkdownConfig = {
@@ -18,9 +18,14 @@ export const cherryMarkdownSyntax: MarkdownConfig = {
     const value = context.slice(position, Math.min(context.end, position + 8192));
     let match: RegExpExecArray | null = null, name = '', prefix = 0, suffix = 0;
     if (next === 33) {
-      match = /^!!(#[\da-f]{3}(?:[\da-f]{3})?|[a-z]+) ([^\n]+?)!!/i.exec(value);
-      if (match && validCherryColor(match[1]!)) { name = 'CherryColor'; prefix = match[1]!.length + 3; suffix = 2; }
-      else { match = /^!([1-9]|[1-6]\d|7[0-2]) ([^\n]+?)!/.exec(value); if (match) { name = 'CherrySize'; prefix = match[1]!.length + 2; suffix = 1; } }
+      const color = parseCherryInlineColor(value);
+      if (color) {
+        const from = position + color.prefix, end = position + color.length, to = end - color.suffix;
+        return context.addElement(context.elt('CherryColor', position, end, [context.elt('CherryMark', position, from),
+          ...context.parser.parseInline(context.slice(from, to), from), context.elt('CherryMark', to, end)]));
+      }
+      match = /^!([1-9]|[1-6]\d|7[0-2]) ([^\n]+?)!/.exec(value);
+      if (match) { name = 'CherrySize'; prefix = match[1]!.length + 2; suffix = 1; }
     } else if (next === 94) {
       match = /^(\^\^|\^)([^\n]+?)\1/.exec(value);
       if (match) { name = match[1] === '^^' ? 'CherrySub' : 'CherrySup'; prefix = suffix = match[1]!.length; }

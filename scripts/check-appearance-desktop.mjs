@@ -1,3 +1,4 @@
+import { openPageAppearance, setDefaultTextColor } from './page-appearance-controls.mjs';
 // Run only with the identity manifest produced for an independent synthetic app.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,11 +8,15 @@ import { execFile, execFileSync } from 'node:child_process';
 import { checkReadingPlate } from './check-reading-plate.mjs';
 import { checkTextHalo } from './check-text-halo.mjs';
 import { checkReadingEnhancement } from './check-reading-enhancement.mjs';
+import { blurScrollFixture, checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { checkTitleBackdrop } from './check-title-backdrop.mjs';
 const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''));
 const phase = process.argv[3] ?? 'after';
 const { out, appId, pid, executable, startedAt, port } = manifest;
-assert.ok(appId.startsWith('com.mosaicmind.releasesmoke.appearance'));
+assert.match(appId, /^com\.mosaicmind\.releasesmoke\.appearance\d+$/u);
+assert.ok(Number.isSafeInteger(pid) && pid > 0);
+assert.ok(Number.isSafeInteger(port) && port > 0 && port < 65536);
 const require = createRequire(path.resolve('docs/audit/browser-runtime/node_modules/runtime.cjs'));
 const { chromium } = require('playwright');
 const browser = await chromium.connectOverCDP('http://127.0.0.1:' + port);
@@ -22,20 +27,35 @@ const shot = name => page.screenshot({ path: path.join(out, phase + '-' + name +
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 try {
+  assert.ok(page, 'Isolated Tauri page missing');
   const identity = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('draft_recovery_environment', {}));
   const actual = JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', `Get-Process -Id ${Number(pid)} | Select-Object Id,Path,@{Name='startedAt';Expression={$_.StartTime.ToString('o')}} | ConvertTo-Json`], { encoding: 'utf8' }));
-  assert.equal(actual.Path.toLowerCase(), executable.toLowerCase()); assert.equal(Date.parse(actual.startedAt), Date.parse(startedAt));
+  assert.equal(actual.Id, pid); assert.equal(actual.Path.toLowerCase(), executable.toLowerCase()); assert.equal(Date.parse(actual.startedAt), Date.parse(startedAt));
   assert.equal(identity.appId, appId); assert.equal(identity.pid, pid);
   assert.equal(path.resolve(identity.database).toLowerCase(), path.join(process.env.APPDATA, appId, 'mosaicmind.db').toLowerCase());
   fs.writeFileSync(path.join(out, 'verified-identity.json'), JSON.stringify({ ...identity, ...actual }, null, 2));
+  if (phase === 'reading-scroll-restart') fs.writeFileSync(path.join(out, 'verified-identity-reading-scroll-restart.json'), JSON.stringify({ ...identity, ...actual }, null, 2));
   if (!await page.locator('.cm-editor').count()) {
     if (phase.endsWith('restart')) await page.locator('.note-list-item').first().click();
     else await page.locator('[aria-label="新建笔记"]').click();
   }
   await page.locator('.cm-editor').waitFor({ state: 'attached' });
-  const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click(); };
+  if (phase === 'reading-scroll') assert.equal(await page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString()), '', 'Scroll probe requires a blank synthetic note');
+  const open = () => openPageAppearance(page);
   const source = '颜色目标\n\n其他段落';
-  if (phase === 'title') {
+  if (phase === 'reading-scroll-restart') {
+    await checkBlurRestart(page, check, shot);
+  } else if (phase === 'reading-scroll') {
+    await checkLocalBlurScroll(page, check, shot, (name, bytes, ext = 'png') => fs.writeFileSync(path.join(out, `${name}.${ext}`), bytes));
+    const preview = page.locator('.markdown-preview-pane');
+    const beforeWheel = await preview.evaluate(el => ({ top: el.scrollTop, mask: document.querySelector('.markdown-local-background-blur path').getAttribute('d') }));
+    await preview.hover();
+    await page.mouse.wheel(0, 190);
+    await page.waitForFunction(before => document.querySelector('.markdown-preview-pane').scrollTop > before.top
+      && document.querySelector('.markdown-local-background-blur path').getAttribute('d') !== before.mask, beforeWheel);
+    check('WebView2 wheel input scrolls the split preview and updates the mask', true);
+    await shot('webview2-wheel');
+  } else if (phase === 'title') {
     await checkTitleBackdrop(page, check, shot, { desktop: true });
   } else if (phase === 'enhancement' || phase.startsWith('enhancement-final')) {
     const pixels = path.join(out, phase + '-pixels-' + Date.now()); fs.mkdirSync(pixels, { recursive: true });
@@ -86,19 +106,15 @@ try {
     check('restart keeps selected image', await page.locator('.markdown-panes').evaluate(n => getComputedStyle(n.closest('.markdown-document'), '::before').backgroundImage.includes('data:image/')));
     await shot('persisted-preview');
   } else {
-  await open(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await open();
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off'); await page.keyboard.press('Escape');
   for (const [index, mode] of ['源码', '分栏', '即时编辑', '阅读预览'].entries()) {
     await page.getByRole('button', { name: '源码', exact: true }).click();
     const input = page.locator('.markdown-native-input');
     await input.fill(source); await input.focus(); await page.keyboard.press('Control+Home');
     await page.getByRole('button', { name: mode, exact: true }).click();
-    await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
     const color = ['#d6214e', '#285fcd', '#197646', '#8e44ad'][index];
-    const apply = page.getByRole('button', { name: '应用颜色', exact: true });
-    check(mode + ': default color remains available', await apply.isEnabled());
-    if (await apply.isEnabled()) { await page.getByRole('textbox', { name: '文字颜色 HEX' }).fill(color); await apply.click(); }
-    else await page.keyboard.press('Escape');
+    await setDefaultTextColor(page, color);
     await page.waitForTimeout(500);
     check(mode + ': default color leaves exact source untouched', await page.evaluate(() => document.querySelector('.cm-content').cmTile.root.view.state.doc.toString()) === source);
     const expected = ['rgb(214, 33, 78)', 'rgb(40, 95, 205)', 'rgb(25, 118, 70)', 'rgb(142, 68, 173)'][index];
@@ -107,7 +123,7 @@ try {
   }
   for (const [index, mode] of ['源码', '分栏', '即时编辑', '阅读预览'].entries()) {
     await page.getByRole('button', { name: mode, exact: true }).click();
-    await open(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await open();
     await page.getByRole('button', { name: '图片', exact: true }).click();
     const replacement = await page.evaluate(i => {
       const c = document.createElement('canvas'); c.width = 800; c.height = 600;
@@ -152,3 +168,34 @@ try {
 assert.ok(checks.every(c => c.passed), JSON.stringify(checks.filter(c => !c.passed)));
 assert.deepEqual(errors, []);
 console.log(JSON.stringify({ passed: checks.length, errors: errors.length, out }));
+
+async function checkBlurRestart(page, check, shot) {
+  check('cold restart restores exact synthetic source', await page.locator('.cm-content').evaluate(el => el.cmTile.root.view.state.doc.toString()) === blurScrollFixture);
+  await selectMarkdownDisplay(page, '阅读预览');
+  await page.getByRole('heading', { name: '滚动模糊回归', exact: true }).waitFor();
+  const appearance = await page.evaluate(async () => {
+    const rows = await window.__TAURI_INTERNALS__.invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT value_json FROM app_settings WHERE key=$1', values: ['markdown.editor.appearance.v1'] });
+    return JSON.parse(rows[0].value_json);
+  });
+  check('durable appearance has the synthetic bitmap and blur mode', appearance.backdrop.kind === 'image' && appearance.backdrop.name === 'scroll-check.png'
+    && /^data:image\/webp;base64,/.test(appearance.backdrop.image) && appearance.readingEnhancement.mode === 'blur' && appearance.readingEnhancement.blur.strength > 0);
+  const host = page.locator('.markdown-document');
+  const actual = await host.evaluate((el, saved) => {
+    const blur = el.querySelector('.markdown-local-background-blur');
+    return { name: el.dataset.readingEnhancement, bitmapMatches: getComputedStyle(el, '::before').backgroundImage === `url("${saved.backdrop.image}")`,
+      blurMatches: getComputedStyle(blur).filter.startsWith(`blur(${saved.readingEnhancement.blur.strength}px)`),
+      maskPainted: !!blur.querySelector('path')?.getAttribute('d'), exclusive: !el.hasAttribute('data-text-halo') && !el.hasAttribute('data-reading-plate')
+        && !el.querySelector('.markdown-adaptive-glass') && getComputedStyle(el, '::after').display === 'none' };
+  }, appearance);
+  check('first paint reuses saved image and strength without reapplying settings', actual.name === 'blur' && actual.bitmapMatches && actual.blurMatches);
+  check('restored local mask paints without a second material', actual.maskPainted && actual.exclusive);
+  await shot('restored-before-wheel');
+  const preview = page.locator('.markdown-preview-pane');
+  const before = await preview.evaluate(el => ({ top: el.scrollTop, mask: document.querySelector('.markdown-local-background-blur path').getAttribute('d') }));
+  await preview.hover();
+  await page.mouse.wheel(0, 190);
+  await page.waitForFunction(previous => document.querySelector('.markdown-preview-pane').scrollTop > previous.top
+    && document.querySelector('.markdown-local-background-blur path').getAttribute('d') !== previous.mask, before);
+  check('restored mask updates on the first wheel scroll', true);
+  await shot('restored-after-wheel');
+}

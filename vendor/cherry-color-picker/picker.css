@@ -1,0 +1,160 @@
+/* Tencent Cherry Markdown 0.11.13 · Apache-2.0 · original picker selectors */
+.cherry-color-wrap {
+  display: none;
+  position: fixed;
+  width: 300px;
+  padding: 16px;
+  z-index: 13;
+}
+.cherry-color-wrap .cherry-color-tabs {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-tab-group {
+  display: flex;
+  background: var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 2px;
+  width: auto;
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-tab {
+  padding: 8px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--toolbar-btn-color);
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-tab.active {
+  background: var(--dropdown-item-active-bg);
+  color: var(--dropdown-item-active-color);
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-tab:hover:not(.active) {
+  background-color: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-color);
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-clear {
+  font-size: 12px;
+  color: var(--toolbar-btn-color);
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: var(--radius-lg);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.cherry-color-wrap .cherry-color-tabs .cherry-color-clear:hover {
+  background-color: var(--dropdown-item-hover-bg);
+  color: var(--dropdown-item-hover-color);
+}
+.cherry-color-wrap .cherry-color-picker {
+  margin-bottom: 16px;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-main {
+  width: 100%;
+  height: 160px;
+  border-radius: 6px;
+  position: relative;
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-main .cherry-color-saturation {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  cursor: crosshair;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-main .cherry-color-saturation .cherry-color-pointer {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-hue-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-hue {
+  flex: 1;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(to right, #ff0000 7px, #ffff00 calc(17% + 7px), #00ff00 calc(33% + 7px), #00ffff calc(50% + 7px), #0000ff calc(67% + 7px), #ff00ff calc(83% + 7px), #ff0000 calc(100% - 7px));
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-hue .cherry-color-hue-pointer {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 2;
+}
+.cherry-color-wrap .cherry-color-picker .cherry-color-preview {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+}
+.cherry-color-wrap .cherry-color-recent .cherry-color-section-title,
+.cherry-color-wrap .cherry-color-presets .cherry-color-section-title {
+  font-size: 12px;
+  color: var(--toolbar-btn-color);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.cherry-color-wrap .cherry-color-recent {
+  margin-bottom: 16px;
+}
+.cherry-color-wrap .cherry-color-recent .cherry-color-recent-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cherry-color-wrap .cherry-color-recent .cherry-color-recent-grid .cherry-color-recent-empty {
+  background: var(--bg-color-lighter);
+  border-style: dashed;
+  cursor: default;
+}
+.cherry-color-wrap .cherry-color-recent .cherry-color-recent-grid .cherry-color-recent-empty:hover {
+  transform: none;
+}
+.cherry-color-wrap .cherry-color-presets .cherry-color-preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cherry-color-wrap .cherry-color-presets .cherry-color-preset-grid .cherry-color-preset-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  width: 100%;
+}
+.cherry-color-wrap .cherry-color-item {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  border: 1px solid var(--dropdown-border);
+}
+.cherry-color-wrap .cherry-color-item:hover {
+  transform: scale(1.15);
+  z-index: 1;
+  position: relative;
+}
+

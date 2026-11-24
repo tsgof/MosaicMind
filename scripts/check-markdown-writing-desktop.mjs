@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,9 +65,9 @@ try {
   await page.getByRole('tab', { name: '文档', exact: true }).click();
   check('returning to the document does not bring back the inspector', !await inspector.count());
   await mode('源码');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   await page.locator('textarea.markdown-native-input').fill(writingFixture);
   await select('格式目标');
   await button('标题').press('Enter');

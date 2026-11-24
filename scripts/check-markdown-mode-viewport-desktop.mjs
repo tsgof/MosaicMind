@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,10 +18,10 @@ try {
   if (await preferences.count()) await preferences.press('Escape');
 
   const setInput = async channel => {
-    await button('编辑外观').click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(channel);
     await page.getByRole('checkbox', { name: '双向滚动同步（仅分栏）' }).uncheck();
-    await button('编辑外观').click();
+    await button('页面与阅读').click();
   };
   const check = (name, pass) => { assert.ok(pass, name); checks.push(name); };
   await page.setViewportSize({ width: 1248, height: 813 });

@@ -35,7 +35,7 @@ const append=async text=>{
   // Explicitly select standard input in this independent synthetic app so crash
   // recovery also exercises the live decoration path. Real IME remains manual.
   if(await evaluate(`!!document.querySelector('.markdown-native-input')`)){
-    await click('编辑外观');await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await until(`!document.querySelector('.markdown-native-input')`);await click('编辑外观');
+    await click('页面与阅读');await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`);await until(`!document.querySelector('.markdown-native-input')`);await click('页面与阅读');
   }
   await button('即时编辑');await evaluate(`${editor}.dispatch({selection:{anchor:${editor}.state.doc.length}});${editor}.focus()`);await call('Input.insertText',{text});
 };

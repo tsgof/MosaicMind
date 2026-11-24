@@ -38,7 +38,7 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   await screenshot('09-t5-outline');
   await evaluate(`${editorView}.focus()`); await key('z', 'KeyZ', 2); check('T5 TOC jump preserves undo history', await evaluate(editorSource) === source);
   await click('收起文档目录'); await previewReady();
-  await click('编辑外观');
+  await click('页面与阅读');
   const select = async (label, value) => evaluate(`(() => { const n=document.querySelector('select[aria-label=${JSON.stringify(label)}]'); n.value=${JSON.stringify(value)}; n.dispatchEvent(new Event('change',{bubbles:true})); })()`);
   const range = async (label, value) => evaluate(`(() => { const n=document.querySelector('input[aria-label=${JSON.stringify(label)}]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(n,${JSON.stringify(String(value))}); n.dispatchEvent(new Event('input',{bubbles:true})); })()`);
   const checkbox = async text => evaluate(`Array.from(document.querySelectorAll('.markdown-settings label')).find(n=>n.textContent.includes(${JSON.stringify(text)})).querySelector('input').click()`);
@@ -69,7 +69,7 @@ export async function interactionChecks({ evaluate, call, check, click, key, inp
   await until(`document.querySelector('.markdown-settings [role=status]').textContent==='外观已保存'`);
   const settings = JSON.parse((await rows('SELECT value_json FROM app_settings WHERE key=$1', ['markdown.editor.appearance.v1']))[0].value_json);
   check('T5 native SQLite contains all typed appearance settings', settings.font === 'serif' && settings.fontSize === 20 && settings.width === 920 && settings.split === 60 && settings.wrap === false && settings.sync === false, settings);
-  await screenshot('11-t5-settings-wide'); await click('编辑外观');
+  await screenshot('11-t5-settings-wide'); await click('页面与阅读');
   await evaluate(`${editorView}.focus()`); await key('z', 'KeyZ', 2);
   check('T5 settings and panel toggles preserve the original insertion history', await evaluate(editorSource) === '');
   await key('y', 'KeyY', 2); check('T5 history redo restores the exact original source after settings', await evaluate(editorSource) === source);

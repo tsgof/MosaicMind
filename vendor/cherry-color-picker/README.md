@@ -1,0 +1,3 @@
+﻿# Cherry color picker
+
+Extracted `BubbleColor`, color math and picker selectors from Tencent Cherry Markdown 0.11.13, commit `3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`, using the npm distribution source map and unminified stylesheet. Apache-2.0; see LICENSE. No Cherry editor, network, or package runtime dependency is included. Host changes: inject the settings/read/commit boundary, dispose document listeners, color drag updates the palette while held and asks the host for one transaction on release, expose keyboard nudge/commit. DOM, swatch order and visual controls are upstream. MosaicMind owns the focus adaptation and CSS positioning/theme.

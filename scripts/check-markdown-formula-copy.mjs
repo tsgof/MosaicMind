@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -119,9 +120,9 @@ async function exercise({ page, address, screenshot }) {
 
   await page.setViewportSize({ width: 480, height: 520 });
   await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
-  await page.getByRole('button', { name: '编辑外观' }).click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await page.getByRole('button', { name: '编辑外观' }).click();
+  await page.getByRole('button', { name: '页面与阅读' }).click();
   await page.locator('textarea.markdown-native-input').waitFor();
   await select(buttons.nth(1));
   await latex.click();

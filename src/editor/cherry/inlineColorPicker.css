@@ -1,0 +1,9 @@
+﻿.markdown-inline-picker { z-index: 50; width: min(334px, calc(100vw - 16px)); overflow: auto;
+  --dropdown-bg: var(--panel); --dropdown-border: var(--border-strong, var(--border)); --dropdown-item-hover-bg: var(--hover);
+  --dropdown-item-hover-color: var(--accent); --toolbar-btn-color: var(--text); --bg-color-lighter: var(--surface); --radius-lg: 6px; }
+.markdown-inline-picker .cherry-color-wrap { position: static; width: auto; box-sizing: border-box;
+  color: var(--text); background: var(--dropdown-bg); border: 1px solid var(--dropdown-border); border-radius: 8px; box-shadow: 0 4px 12px #0002; }
+.markdown-inline-picker .cherry-color-item { box-sizing: content-box; min-width: 0; flex-shrink: 1; }
+.markdown-inline-picker [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .markdown-inline-picker .cherry-color-item { transition: none; } .markdown-inline-picker .cherry-color-item:hover { transform: none; } }
+@media (forced-colors: active) { .markdown-inline-picker [data-color], .markdown-inline-picker .cherry-color-picker { forced-color-adjust: none; } }

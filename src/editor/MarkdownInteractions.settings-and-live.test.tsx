@@ -22,7 +22,7 @@ describe('selection, settings, TOC and input boundaries', () => {
   it('toggles code line numbers without replacing the editor or changing its draft and history', async () => {
     const { editor, body, settings, store } = await show('```js\r\nconst a = 1;\r\n```\r\n');
     const draft = structuredClone(store.getState().draft), selection = editor.state.selection.toJSON(), depth = undoDepth(editor.state);
-    fireEvent.click(screen.getByRole('button', { name: '编辑外观' }));
+    fireEvent.click(screen.getByRole('button', { name: '页面与阅读' }));
     const toggle = screen.getByRole('checkbox', { name: '代码块行号' });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
@@ -70,8 +70,8 @@ describe('selection, settings, TOC and input boundaries', () => {
     const host = editor.contentDOM, size = document.querySelector('.markdown-panel')!.getAttribute('style');
     fireEvent.compositionStart(body);
     const controlMouse = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    act(() => screen.getByRole('button', { name: '编辑外观' }).dispatchEvent(controlMouse));
-    fireEvent.click(screen.getByRole('button', { name: '编辑外观' }));
+    act(() => screen.getByRole('button', { name: '页面与阅读' }).dispatchEvent(controlMouse));
+    fireEvent.click(screen.getByRole('button', { name: '页面与阅读' }));
     expect(controlMouse.defaultPrevented).toBe(true); expect(screen.queryByRole('group', { name: 'Markdown 外观设置' })).toBeNull();
     fireEvent.mouseDown(screen.getByRole('button', { name: '源码' })); fireEvent.click(screen.getByRole('button', { name: '源码' }));
     await act(async () => { await settings.getState().change({ fontSize: 25, inputMode: 'compatible' }); });

@@ -20,7 +20,7 @@ export async function checkNativeMobilePreview(page, { restart, check, shot }) {
   if (await openNav.isVisible()) await openNav.click();
   await selectMarkdownDisplay(page, '源码');
   if (!restart) {
-    const appearance = button('编辑外观');
+    const appearance = button('页面与阅读');
     await appearance.click();
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
     await appearance.click();

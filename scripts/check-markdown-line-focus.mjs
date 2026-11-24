@@ -59,7 +59,7 @@ async function exercise({ page, address, screenshot }) {
     const view = window.editorAcceptance.view();
     view.dispatch({ selection: { anchor: view.state.doc.line(9).from + length }, scrollIntoView: true });
   }, repeated.length * 2);
-  const outer = page.getByRole('button', { name: '编辑外观', exact: true });
+  const outer = page.getByRole('button', { name: '页面与阅读', exact: true });
   const toggle = page.getByRole('checkbox', { name: '聚焦当前行', exact: true });
   for (const mode of ['standard', 'compatible']) {
     await page.setViewportSize(mode === 'standard' ? { width: 1200, height: 800 } : { width: 520, height: 740 });

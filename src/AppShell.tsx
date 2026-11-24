@@ -1,3 +1,4 @@
+import { WorkbenchSettingsNavigation } from './workbench/workbenchSettingsNavigation';
 import { useState } from 'react';
 import { createEditorCommandRegistry, EditorCommandRegistry } from './workbench/editorCommandRegistry';
 import { useFocusWriting } from './workbench/useFocusWriting';
@@ -17,7 +18,7 @@ import { ConnectionsPanel } from './application/ConnectionsPanel';
 import { TaskStatus } from './workbench/TaskStatus';
 import { PowerMonitor } from './workbench/PowerMonitor';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
-import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Search,Trash2,X } from 'lucide-react';
+import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Search,Settings,Trash2,X } from 'lucide-react';
 import { NoteLibrary } from './NoteLibrary';
 import { MarkdownImportControl } from './MarkdownImportDialog';
 import { DocumentExportControl } from './DocumentExportDialog';
@@ -33,7 +34,8 @@ import type { useAppController } from './useAppController';
 
 export type AppShellModel = ReturnType<typeof useAppController>;
 export function AppShell(model: AppShellModel) {
-const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, themePreference, setThemePreference, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const openWorkbenchSettings = () => setSettingsOpen(true);
 const [editorCommands] = useState(createEditorCommandRegistry);
 const focusWriting = useFocusWriting(store, noteVisible && !!active);
 const showInspector = inspectorOpen && !noteVisible && !mapVisible && !boardVisible;
@@ -73,7 +75,7 @@ return (
             {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
           </nav>
           <NoteLibrary store={store} onOpen={showDocument} onRename={() => filesRef.current?.rename()}/>
-          <VectorBox className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton></VectorBox>
+          <VectorBox className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton><VectorButton className="icon-button sidebar-settings" type="button" aria-label="工作台设置：主题与纸面" title="主题与纸面" onClick={openWorkbenchSettings}><Settings size={16} aria-hidden="true" /><span className="sidebar-settings-caption" aria-hidden="true">主题与纸面</span></VectorButton></VectorBox>
         </aside>
         <main className="main-panel vector-panel"><VectorSurface tone="background" />
           {whiteboards && <div className="map-host" hidden={!boardVisible}><WhiteboardWorkbench workspace={whiteboards} projectId={projectId ?? null} visible={boardVisible}/></div>}
@@ -114,7 +116,9 @@ return (
               </VectorButton>
             </VectorBox>
           )}
-          <DocumentTabWorkspace store={store} visible={noteVisible} busy={busy} />
+          <WorkbenchSettingsNavigation.Provider value={openWorkbenchSettings}>
+            <DocumentTabWorkspace store={store} visible={noteVisible} busy={busy} />
+          </WorkbenchSettingsNavigation.Provider>
           {navItem === 'review' && ai ? (
             <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
           ) : navItem === 'assets' || mapVisible || boardVisible ? null : activeTab !== 'notes' && activeTab !== 'standalone' && activeTab !== 'whiteboard' && explorer && viewStore ? (
@@ -143,7 +147,7 @@ return (
 
         {working && <VectorCopy as="span">任务进行中…</VectorCopy>}
       </footer>
-      {settingsOpen && <SettingsDialog close={() => setSettingsOpen(false)} theme={theme} toggleTheme={toggleTheme}/>}
+      {settingsOpen && <SettingsDialog close={() => setSettingsOpen(false)} preference={themePreference} setPreference={setThemePreference}/>}
       {connectionsOpen && connections && <ConnectionsPanel connections={connections} projectId={projectId} close={() => setConnectionsOpen(false)} />}
       {confirmDelete && (
         <ConfirmDelete

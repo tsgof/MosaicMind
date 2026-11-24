@@ -53,7 +53,7 @@ try {
       assert.equal((await snapshot(`${inputMode}-01-first-line-split`)).pos, 0);
       await input.press('Control+End');
       assert.equal((await snapshot(`${inputMode}-02-last-line-split`)).pos, fixture.length);
-      const appearance = page.getByRole('button', { name: '编辑外观', exact: true });
+      const appearance = page.getByRole('button', { name: '页面与阅读', exact: true });
       await appearance.click();
       await page.getByRole('group', { name: 'Markdown 外观设置' }).waitFor();
       await screenshot(`${inputMode}-03-existing-appearance`);

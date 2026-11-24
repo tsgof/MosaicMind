@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -46,25 +47,25 @@ export async function glassSpacingCases(page, check, out) {
     return v === window.spacingView && v.state.doc.toString() === original.source && JSON.stringify(v.state.selection.toJSON()) === JSON.stringify(original.selection);
   }, original));
   await page.setViewportSize({ width: 1200, height: 850 });
-  await button('分栏').click(); await button('编辑外观').click();
+  await button('分栏').click(); await openPageEditorOptions(page);
   await page.getByRole('slider', { name: '分栏比例', exact: true }).focus();
   await page.getByRole('slider', { name: '分栏比例', exact: true }).press('Home');
-  await button('编辑外观').click(); await settle();
+  await button('页面与阅读').click(); await settle();
   const unequal = await measure();
   check('unequal split panes each resolve spacing from their own width', unequal.panes.length === 2 && unequal.panes[1].left > unequal.panes[0].left + 4 && unequal.panes.every(p => p.glassInside));
   await page.screenshot({ path: path.join(out, 'spacing-unequal.png') });
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   const ratio = page.getByRole('slider', { name: '分栏比例', exact: true });
   await ratio.focus(); await ratio.press('Home'); for (let i = 0; i < 20; i++) await ratio.press('ArrowRight');
-  await button('编辑外观').click(); await button('阅读预览').click();
+  await button('页面与阅读').click(); await button('阅读预览').click();
   await page.setViewportSize({ width: 1440, height: 1000 }); await settle();
   const before = await measure();
-  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('页面与阅读').click();
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off'); await page.keyboard.press('Escape'); await settle();
   const after = await page.locator('.markdown-editor-layout').boundingBox();
   const root = await page.locator('.markdown-document').boundingBox();
   check('turning glass off preserves the reading viewport', Math.abs(after.y - root.y - before.top) < .1 && Math.abs(root.y + root.height - after.y - after.height - before.bottom) < .1);
-  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('页面与阅读').click();
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('glass'); await page.keyboard.press('Escape');
   await page.locator('.markdown-preview-pane').evaluate(n => n.scrollTop = 0); await settle();
 }

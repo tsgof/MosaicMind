@@ -1,3 +1,5 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { setDefaultTextColor } from './page-appearance-controls.mjs';
 // Native synthetic image import and foreground pixel proof; no direct DB writes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,20 +32,19 @@ try {
     await page.getByRole('button', { name: '关闭资源结果', exact: true }).click();
   }
   await page.getByRole('button', { name: '源码', exact: true }).click();
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式', exact: true }).selectOption('compatible');
   await page.getByRole('combobox', { name: '编辑字号', exact: true }).selectOption('18');
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
   await page.locator('.markdown-native-input').fill('# 阅读增强 · 清晰写作\n\n文字、插图和选区保持清晰，背景仅在文字附近柔化。\n\n短行 / Short line\n\n' + Array.from({ length: 50 }, (_, i) => `第 ${i + 1} 段：这是一份合成演示笔记，用于比较关闭、局部背景模糊、半透明底板与字形柔光。`).join('\n\n'));
-  await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-  await page.getByRole('button', { name: '默认颜色', exact: true }).click();
+  await setDefaultTextColor(page, null);
   const background = await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const x = c.getContext('2d');
     for (let y = 0; y < 800; y += 4) for (let a = 0; a < 1200; a += 4) { x.fillStyle = ((a + y) / 4) % 2 ? '#dfdfc6' : '#7a9b92'; x.fillRect(a, y, 4, 4); }
     return c.toDataURL().split(',')[1];
   });
   const backgroundFile = path.join(m.out, 'background-synthetic.png'); fs.writeFileSync(backgroundFile, Buffer.from(background, 'base64'));
-  await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
   await page.getByRole('button', { name: '图片', exact: true }).click();
   await chooseNative(backgroundFile, page.getByRole('button', { name: /更换本地图片|选择本地图片/ }));
   await page.locator('.appearance-image-name').filter({ hasText: 'background-synthetic.png' }).waitFor();
@@ -72,7 +73,7 @@ try {
   await foreground.evaluate(n => n.decode());
   check('actual managed image is decoded from authorized native import', await foreground.evaluate(n => n.naturalWidth === 120 && n.naturalHeight === 64 && n.src.startsWith('blob:')));
   const select = async value => {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
     await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value);
     if (value === 'halo') {
       await page.getByRole('combobox', { name: '柔光色调', exact: true }).selectOption('light');

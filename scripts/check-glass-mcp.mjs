@@ -44,7 +44,7 @@ try {
   const on = await call('markdown_reading_enhancement_v3', await command('glass'));
   await page.waitForFunction(() => document.querySelector('.markdown-adaptive-glass')?.dataset.status === 'adaptive');
   check('v3 glass returns saved state and paints exclusively', on.snapshot.persistence === 'saved' && await page.locator('.markdown-panes').evaluate(n => n.dataset.readingEnhancement === 'glass' && !n.dataset.readingPlate && !n.dataset.textHalo && !n.parentElement.querySelector('.markdown-local-background-blur')));
-  await button('关闭面板').click(); await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('关闭面板').click(); await button('页面与阅读').click();
   check('real UI selector matches external MCP result', await page.getByRole('combobox', { name: '阅读增强' }).inputValue() === 'glass');
   await page.screenshot({ path: path.join(m.out, 'mcp-ui-glass.png') }); await page.keyboard.press('Escape');
   const clarityGet = () => call('markdown_glass_clarity_v1', { action: 'get' });
@@ -52,7 +52,7 @@ try {
   const clarityArgs = { action: 'change', sessionId: s.sessionId, expectedVersion: s.version, operationId: crypto.randomUUID(), patch: { clarity: 75 } };
   const clarityResult = await call('markdown_glass_clarity_v1', clarityArgs);
   check('external SDK saves clarity and keeps its original receipt', clarityResult.snapshot.persistence === 'saved' && clarityResult.snapshot.value.clarity === 75 && JSON.stringify(await call('markdown_glass_clarity_v1', clarityArgs)) === JSON.stringify(clarityResult));
-  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('页面与阅读').click();
   check('external clarity change synchronizes the actual UI slider', await page.getByRole('slider', { name: '玻璃清晰度', exact: true }).inputValue() === '75');
   await page.screenshot({ path: path.join(m.out, 'mcp-ui-clarity.png') }); await page.keyboard.press('Escape');
   const presetArgs = (snapshot, action) => ({ action, sessionId: snapshot.sessionId, expectedVersion: snapshot.version, operationId: crypto.randomUUID() });
@@ -60,7 +60,7 @@ try {
   const applied = await call(preset, apply);
   check('MCP preset saves and returns its original receipt', applied.snapshot.persistence === 'saved' && applied.snapshot.value.preset === 'light' && JSON.stringify(await call(preset, apply)) === JSON.stringify(applied));
   await page.locator('.markdown-document[data-backdrop="color"]').waitFor();
-  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('页面与阅读').click();
   check('MCP preset updates mounted renderer and enables restore', await button('恢复原设置').isVisible());
   await page.screenshot({ path: path.join(m.out, 'mcp-ui-reading-preset.png') }); await page.keyboard.press('Escape');
   const restored = await call(preset, presetArgs(applied.snapshot, 'reset'));

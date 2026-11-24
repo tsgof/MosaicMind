@@ -1,3 +1,5 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { openPageAppearance } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +14,7 @@ const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 page.on('pageerror', e => errors.push(e.message)); page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
 const button = name => page.getByRole('button', { name, exact: true });
 const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click(); };
+const open = () => openPageAppearance(page);
 const mode = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强' }).selectOption(value); await page.keyboard.press('Escape'); await settle(); };
 const foreground = () => previewForeground(page);
 const source = () => page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString());
@@ -23,7 +25,7 @@ try {
   }
   await page.locator('.cm-content').waitFor({ state: 'attached' });
   if (phase === 'initial') {
-    await button('源码').click(); await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+    await button('源码').click(); await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
     const text = '# 桌面自适应柔光玻璃 · Sharp\n\n隔离身份与合成文档，原图只在本机处理。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 清晰表格 | 42 |\n\n```ts\nconst sharp = true;\n```\n\n' + Array.from({ length: 80 }, (_, i) => `第 ${i + 1} 段。${'真实 WebView2 阅读和连续滚动。'.repeat(7)}`).join('\n\n');
     await page.locator('.markdown-native-input').fill(text); fs.writeFileSync(path.join(m.out, 'expected-source.md'), text);
     await mode('glass'); await open(); await button('图片').click();
@@ -44,7 +46,7 @@ try {
     await page.waitForFunction(() => document.querySelector('.markdown-adaptive-glass')?.dataset.status === 'adaptive');
     check('actual Windows picker imports authorized original into isolated app', true);
     for (const input of ['standard', 'compatible']) {
-      await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('编辑外观').click();
+      await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('页面与阅读').click();
       for (const display of ['源码', '分栏', '即时编辑', '阅读预览']) {
         await button(display).click(); await settle();
         const before = await page.locator('.markdown-adaptive-glass').evaluate(n => [...n.children].filter(n => !n.hidden).map(n => n.getBoundingClientRect().toJSON()));

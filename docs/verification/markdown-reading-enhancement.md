@@ -1,6 +1,6 @@
 # Markdown 统一阅读增强（2026-11-11）
 
-“文字与背景 → 背景 → 阅读增强”只选择关闭、自适应柔光玻璃、文字附近背景模糊、半透明底板、文字柔光之一。玻璃为首个推荐启用选项，旧效果在更多效果组；旧偏好不迁移为玻璃。参数分别保存，切换不清参数；只有选定模式绘制。底板、柔光沿用现有控件、CSS 与设置保存链，不重建编辑器。无背景图片时局部模糊提示选图后生效，不自行选图。2026-11-16 产品玻璃实现、独立 v3 契约与本轮验收见[自适应玻璃](adaptive-glass.md)，下列旧轮次结果不替代本轮通过项。
+“页面与阅读 → 阅读增强”只选择关闭、自适应柔光玻璃、文字附近背景模糊、半透明底板、文字柔光之一。玻璃为首个推荐启用选项，旧效果在更多效果组；旧偏好不迁移为玻璃。参数分别保存，切换不清参数；只有选定模式绘制。底板、柔光沿用现有控件、CSS 与设置保存链，不重建编辑器。无背景图片时局部模糊提示选图后生效，不自行选图。2026-11-16 产品玻璃实现、独立 v3 契约与本轮验收见[自适应玻璃](adaptive-glass.md)，下列旧轮次结果不替代本轮通过项。
 
 ## 状态与兼容
 
@@ -16,6 +16,21 @@
 复用现有 Apache-2.0 Cherry、MIT CodeMirror 6.43.14 的宿主和可见行 DOM；无新依赖。浏览器没有 textarea 可见字形范围 API；通用 caret mirror 会复制正文，故用少量画布行宽适配，而非引入另一编辑器或第二正文副本。正文/保存/撤销/IME 协议不变。
 
 ## 验证及原始证据
+
+### 2026-11-24 滚动截图采样复核
+
+诊断复现了 3/255 通道差；对应四次采样的 SVG 蒙版路径、层几何和滚动位置完全相同（`docs/audit/paper-reading-1795499839625/blur-scroll-compatible-即时编辑-state.json`）。Playwright 默认隐藏光标会写入、恢复正文控件的行内样式，这些变化可唤醒局部模糊的 DOM 观察器。回归先聚焦模式按钮，再以 `caret: 'initial'` 采集滚动帧与稳定帧，展示截图放到断言后；产品绘制代码不改。
+
+`node scripts/check-paper-appearance-regression.mjs scroll` 覆盖双输入 × 四模式，每模式 12 次正反滚动，仍要求两帧内更新蒙版、截图最大通道差 ≤1/255。最终滚动专项串行三次均 16/16；附加 `--blur-scroll-negative-control` 注入 60 ms 延迟，八组两帧断言均失败并退出 1。`--blur-scroll-diagnostics` 可留存蒙版与几何；日志见 `docs/audit/paper-scope/capture-final-*.log`。完整 `reading` 套件仍有一次 78/79，未将其标为稳定通过。用 `reading --blur-scroll-diagnostics --blur-scroll-viewport-capture` 改从固定视口裁片截图，也复现了 3/255。标准源码组不再滚动、蒙版路径／几何／滚动位置保持相同，两张相隔 180 ms 的稳定截图仍相差 3/255；滚动帧与第二张稳定截图则逐像素相同。该样本不能归因为蒙版延迟，证据在 `docs/audit/paper-reading-1795500537670/blur-scroll-standard-源码-{moving,settled,control,state}.*`。保留原像素阈值及间歇失败，不把浏览器采样差异直接当作产品绘制回归。本次只改浏览器验收脚本，不替代隔离 WebView2 和物理显示器人工验证。
+
+### 2026-11-24 隔离 WebView2 Release 滚动
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-glass-desktop.ps1 -ReadingScroll -CdpPort 19939`：独立 Cargo 输出、独立 EXE/appId/存储，核对 PID、EXE、StartTime、应用身份和数据库路径后，才创建合成笔记、导入合成背景并操作。默认 Release 输出被现用进程占用，构建拒绝覆盖；未关闭该进程，改用独立构建输出。两次合成笔记均在正常退出前核对已保存，无强制终止。
+
+- 首跑 **15/17**：八组两帧蒙版更新和 WebView2 输入滚轮均通过；两种输入的分栏截图各有 164/574692 像素超过原 1/255 阈值，最大差 2/255；其余六组像素一致。见 `docs/audit/adaptive-glass-desktop-20261124142202/`。
+- 新 appId 诊断复跑 **17/17**，控制台错误 0；八组的滚动帧、稳定帧和再次稳定帧逐像素相同，采样状态一致。见 `docs/audit/adaptive-glass-desktop-20261124142953/` 中的 `reading-scroll-desktop-results.json`、`reading-scroll-webview2-wheel.png` 和 `blur-scroll-*-state.json`。
+- 冷启动复核 **5/5**，控制台错误 0。核对第二轮 EXE 的 SHA-256 和前次正常退出、合成正文已落盘的回执后，以相同 appId 和独立数据库重新启动；PID 与 StartTime 重新核验。`node scripts/check-appearance-desktop.mjs <新进程清单> reading-scroll-restart` 不重新设置外观：正文逐字一致，实际 CSS 使用 SQLite 中保存的图片和模糊强度，仅局部模糊绘制，首次滚轮后蒙版更新。再核对正文落盘并正常退出。截图、身份、结果及退出回执见同一证据目录的 `reading-scroll-restart-*`、`verified-identity-reading-scroll-restart.json`、`close-reading-scroll-restart.log`。
+- 结论：隔离桌面能复现长文滚动、WebView2 滚轮输入及冷启动回读，未观察到两帧蒙版超时；像素检查两次结果不同，不标记为稳定通过。保留 1/255 阈值。未验物理屏幕观感、真实 IME、系统图片选择对话框及完整桌面外观套件。
 
 ### 2026-11-15 滚动模糊层更新
 

@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { startImageWidthDrag } from './check-markdown-image-width-drag.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
@@ -55,8 +56,8 @@ try {
     check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 200 && n.getBoundingClientRect().height === 100));
     await shot('restart');
   } else {
-    await selectMarkdownDisplay(page, '源码'); await button('编辑外观').click();
-    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+    await selectMarkdownDisplay(page, '源码'); await openPageEditorOptions(page);
+    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
     await body.fill('图片桌面验收\n\n受管原图，尺寸可撤销。\n\n'); await body.focus(); await body.press('Control+End');
     const bytes = await page.evaluate(() => {
       const c = document.createElement('canvas'); c.width = 640; c.height = 320; const x = c.getContext('2d');

@@ -28,8 +28,8 @@ try {
   if (await preview.getAttribute('aria-pressed') !== 'true') await preview.click();
   await page.locator('.markdown-preview-body h1').waitFor();
   if (stage === 'before') {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
+
     await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(mode);
     await page.keyboard.press('Escape');
   }

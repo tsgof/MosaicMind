@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import type { markdownSettings } from '../editor/markdownSettings';
 import { VectorToggle } from '../ui/VectorToggle';
-import { VectorPaintInput } from '../ui/VectorPaintInput';
+import { ThemeSeedPicker } from './ThemeSeedPicker';
 import { VectorButton } from '../ui/VectorButton';
 import { changeImageTheme } from '../application/imageThemeTool';
 import { imageThemeRuntime } from './runtime';
@@ -14,7 +14,7 @@ export function ImageThemeControls({ settings }: { settings: typeof markdownSett
     {value.enabled && <>
       <label className="appearance-color-field">指定主题色
         <VectorToggle type="checkbox" aria-label="使用指定主题色" checked={value.seed !== null} onChange={e => change({ seed: e.target.checked ? report.result?.seed.seed ?? '#157b66' : null })} />
-        {value.seed && <VectorPaintInput type="color" aria-label="主题种子颜色" value={value.seed} onChange={e => change({ seed: e.target.value })} />}
+        {value.seed && <ThemeSeedPicker settings={settings} seed={value.seed} />}
       </label>
       <p className="appearance-hint" role="status">{report.status === 'computing' ? '正在计算图片配色…' : report.status === 'ready' ? `已应用${report.result?.seed.source === 'theme' ? '指定主题' : '图片'}配色` : report.status === 'cancelled' ? '配色已取消，保留上次结果' : report.status === 'error' ? '配色计算失败' : '无背景图片时保留原有主题'}</p>
       {report.error && <p role="alert" className="appearance-error">{report.error}</p>}

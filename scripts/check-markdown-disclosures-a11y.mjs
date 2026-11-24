@@ -74,7 +74,7 @@ const click = (name, selector = 'body') => run((name, selector) => {
   if (!button) throw Error(`Missing button: ${name}`);
   button.click();
 }, name, selector);
-const appearance = '编辑外观';
+const appearance = '页面与阅读';
 const mode = name => click(name, '[role="group"][aria-label="Markdown 显示方式"]');
 const input = async kind => {
   await click(appearance);

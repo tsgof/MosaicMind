@@ -39,7 +39,7 @@ async function exercise({ page, address, screenshot }) {
   const source = page.locator('.markdown-source');
   const typewriter = '.markdown-source[data-markdown-typewriter]';
   const preview = page.locator('.markdown-preview-pane');
-  const appearance = page.getByRole('button', { name: '编辑外观', exact: true });
+  const appearance = page.getByRole('button', { name: '页面与阅读', exact: true });
   const checkbox = page.getByRole('checkbox', { name: '打字机模式' });
   const frames = (n = 4) => page.evaluate(n => new Promise(resolve => {
     const step = () => { if (n-- <= 0) resolve(); else requestAnimationFrame(step); }; step();

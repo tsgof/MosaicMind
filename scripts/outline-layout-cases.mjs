@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import path from 'node:path';
 
 export async function outlineLayoutCases(page, check, out) {
@@ -9,7 +10,7 @@ export async function outlineLayoutCases(page, check, out) {
   for (const [width, theme, input, mode] of [[560, 'dark', 'compatible', '源码'], [1440, 'light', 'standard', '分栏'], [2560, 'dark', 'compatible', '阅读预览'], [1440, 'dark', 'standard', '即时编辑']]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.locator('html').evaluate((n, theme) => n.dataset.theme = theme, theme);
-    await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('编辑外观').click();
+    await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('页面与阅读').click();
     if (await button(mode).getAttribute('aria-pressed') !== 'true') await button(mode).click();
     if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
     await button('展开文档目录').click();

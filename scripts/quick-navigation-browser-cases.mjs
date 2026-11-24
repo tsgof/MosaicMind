@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { nativeTargetPixels } from './quick-navigation-pixel-checks.mjs';
 import { checkNavigationFeedback } from './quick-navigation-feedback-cases.mjs';
 export async function checkQuickNavigation(page, check, shot) {
@@ -153,13 +154,13 @@ export async function checkQuickNavigation(page, check, shot) {
   await page.setViewportSize({ width: 1360, height: 920 });
   await page.evaluate(() => document.documentElement.dataset.theme = 'light');
   await shot('light');
-  await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
+  await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
   check('appearance setting hides quick navigation', !await rail.isVisible());
   await button('展开文档目录').press('Enter');
   check('directory remains accessible when compact navigation is disabled', await rail.getByRole('navigation', { name: '当前文档目录' }).isVisible());
   await button('收起文档目录').click();
-  check('closing directory respects the disabled compact-navigation setting', !await rail.isVisible() && await button('编辑外观').evaluate(node => node === document.activeElement));
-  await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
+  check('closing directory respects the disabled compact-navigation setting', !await rail.isVisible() && await button('页面与阅读').evaluate(node => node === document.activeElement));
+  await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('页面与阅读').click();
   if (await button('展开文档目录').count()) await button('展开文档目录').click();
   check('outline is merged into the left navigation with no right directory', await button('收起文档目录').count() === 1 && await rail.locator('.markdown-outline').count() === 1 && await page.locator('.markdown-editor-layout > .markdown-outline').count() === 0);
   await button('收起文档目录').click();

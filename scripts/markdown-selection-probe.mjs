@@ -13,9 +13,9 @@ export async function selectionProbe(c) {
   await evaluate(`window.__selectionView=${editor};void(window.__selectionDoc=${editor}.state.doc)`);
   try {
     for (const channel of ['auto', 'standard']) {
-      await click('编辑外观');
+      await click('页面与阅读');
       await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value=${JSON.stringify(channel)};s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-      await click('编辑外观');
+      await click('页面与阅读');
       for (const mode of ['即时编辑', '分栏']) {
         await button(mode); await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`); await saved(); await wait(300);
         const before = await call('Performance.getMetrics'), rows = [];

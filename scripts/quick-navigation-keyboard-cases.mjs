@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 export async function checkNavigationKeyboard(page, check, shot) {
   const button = name => page.getByRole('button', { name, exact: true });
   const rail = page.getByRole('navigation', { name: '文档左侧快速导航' });
@@ -63,10 +64,10 @@ export async function checkNavigationKeyboard(page, check, shot) {
   await shot('keyboard-narrow');
   await collapse.press('Enter');
   check('collapsed narrow control name and state agree', await expand.getAttribute('aria-expanded') === 'false' && await focus(expand));
-  await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
+  await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
   await button('展开文档目录').press('Enter'); await page.keyboard.press('Escape');
-  check('temporary directory restores focus to Appearance with the rail hidden', await focus(button('编辑外观')) && await rail.count() === 0);
-  await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
+  check('temporary directory restores focus to Appearance with the rail hidden', await focus(button('页面与阅读')) && await rail.count() === 0);
+  await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('页面与阅读').click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await replace('');
   await page.waitForFunction(() => document.querySelector('.quick-navigation [role="status"]')?.textContent === '没有可导航的标题或段落');

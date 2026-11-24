@@ -18,8 +18,8 @@ export async function attributionProbe(c) {
     result.natural.push({ cycle, mode, time: new Date().toISOString(), metrics, dom: await call('Memory.getDOMCounters'), state, processTree: processTree() }); save('attribution-progress', result);
   };
   try {
-    await open('T13-1MiB'); await click('编辑外观');
-    await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await click('编辑外观');
+    await open('T13-1MiB'); await click('页面与阅读');
+    await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await click('页面与阅读');
     await button('分栏'); await evaluate(`${editor}.dispatch({selection:{anchor:0}});${editor}.scrollDOM.scrollTop=0`); await settle();
     for (let cycle = 0; cycle < 9; cycle++) {
       if (cycle) {

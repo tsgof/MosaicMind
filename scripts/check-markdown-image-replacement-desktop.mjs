@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -49,8 +50,8 @@ export async function checkNativeImageReplacement({ page, body, button, check, s
     await Promise.all([button(label).click(), picker]);
     check(`real Windows picker handled ${path.basename(file)}`, fs.existsSync(file + '.picker.json'));
   };
-  await selectMarkdownDisplay(page, '源码'); await button('编辑外观').click();
-  await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+  await selectMarkdownDisplay(page, '源码'); await openPageEditorOptions(page);
+  await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
   await page.locator('[data-file-trigger]').click();
   await page.getByRole('menuitem', { name: '重命名…' }).click();
   await page.getByRole('textbox', { name: '新文档名称' }).fill(originalTitle);

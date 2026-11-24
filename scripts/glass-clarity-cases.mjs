@@ -1,3 +1,4 @@
+import { openPageAppearance } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { captureGlyphs, compareGlyphs, previewForeground } from './glass-glyphs.mjs';
@@ -7,7 +8,7 @@ import { glassPixels, materialCapture } from './glass-pixels.mjs';
 export async function glassClarityCases(page, check, out, { desktop = false } = {}) {
   const button = name => page.getByRole('button', { name, exact: true });
   const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click(); };
+  const open = () => openPageAppearance(page);
   const slider = () => page.getByRole('slider', { name: '玻璃清晰度', exact: true });
   const clarity = async key => { await open(); await slider().focus(); await slider().press(key); await page.keyboard.press('Escape'); await settle(); };
   const foreground = () => previewForeground(page);

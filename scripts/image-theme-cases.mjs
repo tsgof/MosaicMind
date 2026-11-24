@@ -1,3 +1,4 @@
+import { openPageAppearance } from './page-appearance-controls.mjs';
 import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,7 +86,7 @@ export async function imageThemeCases(page, check, out, negative = false) {
   await page.evaluate(async () => { const s = window.editorAcceptance.settings; await s.getState().change({ textColor: null }); });
   await call('change', { kind: 'cancel' }); check('cancel exposes real task state', (await call('get')).snapshot.value.computation.status === 'cancelled');
   await call('change', { kind: 'recompute' }); await settle();
-  await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await openPageAppearance(page);
   check('real UI reflects MCP configuration', await page.getByRole('checkbox', { name: '使用指定主题色' }).isChecked()); await shot('controls'); await page.keyboard.press('Escape');
   await page.evaluate(() => { const input=document.querySelector('.cm-content'); input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:'拼'})); window.__paintCountBefore=window.__themePaintCount; });
   await call('change', { kind: 'settings', value: { enabled: true, seed: '#993355' } }); await page.waitForTimeout(300);
@@ -101,10 +102,7 @@ export async function imageThemeCases(page, check, out, negative = false) {
     return { tone: pane.dataset.readingPlate, paint: getComputedStyle(n.closest('.markdown-preview-pane')).backgroundImage,
       sharp: css.filter === 'none' && css.opacity === '1', color: css.color, bound: n.hasAttribute('data-theme-foreground') };
   });
-  const openBackground = async () => {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
-  };
+  const openBackground = () => openPageAppearance(page);
   const beforePlate = await page.evaluate(() => window.__themePaintCount);
   await openBackground();
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('plate');

@@ -1,3 +1,5 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { openPageAppearance } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { glassPixels, materialCapture } from './glass-pixels.mjs';
@@ -6,7 +8,7 @@ import { checkGlassMapping } from './glass-mapping-pixels.mjs';
 
 export async function checkAdaptiveGlass(page, check, out, { negative = false, quick = false } = {}) {
   const button = name => page.getByRole('button', { name, exact: true });
-  const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click(); };
+  const open = () => openPageAppearance(page);
   const mode = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value); await page.keyboard.press('Escape'); await settle(); };
   const settle = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
   const waitMaterial = async () => { await page.waitForFunction(() => document.querySelector('.markdown-adaptive-glass')?.dataset.status === 'adaptive'); await settle(); };
@@ -15,7 +17,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
     await page.locator('.appearance-image-name').filter({ hasText: name + '.png' }).waitFor(); await page.keyboard.press('Escape'); await waitMaterial(); };
   const metrics = [];
   const actualForeground = () => previewForeground(page);
-  await button('源码').click(); await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+  await button('源码').click(); await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
   const source = '# 自适应柔光玻璃 · Sharp 清晰\n\n这是合成文档，用于核对正文、标题、表格和代码，背景材质只在正文列绘制。\n\n| 项目 | 数值 |\n| --- | ---: |\n| 玻璃 | 42 |\n\n```ts\nconst sharp = true;\n```\n\n' + Array.from({ length: 90 }, (_, i) => `第 ${i + 1} 段：正文不进入滤镜。${'连续滚动和长段落。'.repeat(8)}`).join('\n\n');
   await page.locator('.markdown-native-input').fill(source);
   const original = await page.locator('.cm-content').evaluate(n => { const v = n.cmTile.root.view; window.glassView = v; return { source: v.state.doc.toString(), selection: v.state.selection.toJSON() }; });
@@ -61,7 +63,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   check('outside column margins remain clear', pixel.outside > 1000 && pixel.outsideChanged === 0);
   check('glass produces a visible material change', pixel.regions.some(r => r.changed > 1000));
   for (const input of ['standard', 'compatible']) {
-    await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('编辑外观').click();
+    await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('页面与阅读').click();
     for (const display of ['源码', '分栏', '即时编辑', '阅读预览']) {
       await button(display).click(); await settle();
       const geometry = await page.locator('.markdown-adaptive-glass').evaluate(n => {
@@ -127,7 +129,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   }
   let originalMaterial;
   for (const width of [480, 1200]) {
-    await button('编辑外观').click(); const slider = page.getByRole('slider', { name: '编辑宽度', exact: true }); await slider.focus(); await slider.press(width === 480 ? 'Home' : 'End'); await button('编辑外观').click(); await settle();
+    await openPageEditorOptions(page); const slider = page.getByRole('slider', { name: '编辑宽度', exact: true }); await slider.focus(); await slider.press(width === 480 ? 'Home' : 'End'); await button('页面与阅读').click(); await settle();
     const geometry = await page.locator('.markdown-document').evaluate(n => ({
       column: n.querySelector('.markdown-preview-body').getBoundingClientRect().width,
       material: n.querySelector('[data-region="preview"]').getBoundingClientRect().toJSON(),

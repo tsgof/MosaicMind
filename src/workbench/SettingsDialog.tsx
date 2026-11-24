@@ -4,22 +4,22 @@ import { VectorCopy } from '../ui/VectorCopy';
 import { VectorButton } from '../ui/VectorButton';
 import { useStore } from 'zustand';
 import { markdownSettings } from '../editor/markdownSettings';
+import { EditorAppearanceSettings } from './EditorAppearanceSettings';
+import type { ThemePreference } from '../useTheme';
 import { WorkspaceDialog } from './WorkspaceDialog';
 
-export function SettingsDialog({ close, theme, toggleTheme }: { close(): void; theme: string; toggleTheme(): void }) {
-  const state = useStore(markdownSettings);
+export function SettingsDialog({ close, preference, setPreference, settings = markdownSettings }: { close(): void; preference: ThemePreference; setPreference(theme: ThemePreference): void; settings?: typeof markdownSettings }) {
+  const state = useStore(settings);
   return (
     <WorkspaceDialog
       title="工作台设置"
+      className="editor-workbench-settings"
       description="编辑设置与正文分别保存，切换外观不会替换编辑会话。AI 服务与上传范围在 AI 审核中配置。"
       close={close}
+      closeButton
     >
-      <VectorCopy as="label">
-        主题
-        <VectorButton type="button" onClick={toggleTheme}>
-          {theme === 'dark' ? '深色 · 切换到浅色' : '浅色 · 切换到深色'}
-        </VectorButton>
-      </VectorCopy>
+      <div className="workbench-settings-scroll">
+      <EditorAppearanceSettings settings={settings} preference={preference} setPreference={setPreference} />
       <VectorCopy as="label">
         正文输入方式
         <VectorSelect
@@ -104,9 +104,11 @@ export function SettingsDialog({ close, theme, toggleTheme }: { close(): void; t
         />
         缩进使用空格（否则制表符）
       </VectorCopy>
+      </div>
+      <footer className="workbench-settings-footer">
       <VectorCopy as="p" role="status">
         {state.status === 'saved'
-          ? '设置已保存在本机'
+          ? '设置已自动保存'
           : state.status === 'saving'
             ? '正在保存设置…'
             : state.status === 'loading'
@@ -126,6 +128,7 @@ export function SettingsDialog({ close, theme, toggleTheme }: { close(): void; t
           关闭设置
         </VectorButton>
       </div>
+      </footer>
     </WorkspaceDialog>
   );
 }

@@ -1,12 +1,11 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { openPageAppearance, pageAppearance, setDefaultTextColor } from './page-appearance-controls.mjs';
 import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import assert from 'node:assert/strict';
 
 // Used by the isolated browser and desktop drivers; all actions target synthetic data.
 export async function checkReadingPlate(page, check, screenshot, { desktop = false } = {}) {
-  const open = async () => {
-    if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
-  };
+  const open = () => openPageAppearance(page);
   const tone = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value === 'off' ? 'off' : 'plate'); if (value !== 'off') await page.getByRole('combobox', { name: '底板色调', exact: true }).selectOption(value); };
   const range = async (name, value) => {
     const slider = page.getByRole('slider', { name, exact: true });
@@ -25,8 +24,7 @@ export async function checkReadingPlate(page, check, screenshot, { desktop = fal
   };
   await page.getByRole('button', { name: '源码', exact: true }).click();
   await page.getByRole('textbox', { name: '笔记正文', exact: true }).click(); await page.keyboard.press('Control+Home');
-  await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-  await page.getByRole('button', { name: '默认颜色', exact: true }).click();
+  await setDefaultTextColor(page, null);
   const original = await page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString());
   await page.locator('.cm-content').evaluate(n => { window.readingPlateView = n.cmTile.root.view; window.readingPlateSelection = window.readingPlateView.state.selection.toJSON(); });
   await tone('off');
@@ -46,9 +44,9 @@ export async function checkReadingPlate(page, check, screenshot, { desktop = fal
   await page.keyboard.press('Escape');
   await screenshot('reading-plate-before');
   for (const inputMode of ['standard', 'compatible']) {
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式', exact: true }).selectOption(inputMode);
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
     for (const mode of ['源码', '即时编辑', '分栏', '阅读预览']) {
       await page.getByRole('button', { name: mode, exact: true }).click();
       await tone('off'); await page.keyboard.press('Escape');
@@ -90,18 +88,15 @@ export async function checkReadingPlate(page, check, screenshot, { desktop = fal
   await tone('off'); await page.keyboard.press('Escape');
   check('off never restores legacy global blur', await page.locator('.markdown-panes').evaluate(n => getComputedStyle(n.closest('.markdown-document'), '::after').display === 'none' && !n.hasAttribute('data-reading-plate')));
   await tone('light');
-  await page.getByRole('tab', { name: '文字', exact: true }).click();
-  await page.getByRole('textbox', { name: '文字颜色 HEX', exact: true }).fill('#8e44ad');
-  await page.getByRole('button', { name: '应用颜色', exact: true }).click();
+  await setDefaultTextColor(page, '#8e44ad');
   check('explicit default text color overrides plate tone without modifying the source', await page.locator('.markdown-preview-body p').first().evaluate(n => getComputedStyle(n).color === 'rgb(142, 68, 173)'));
-  await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-  await page.getByRole('button', { name: '默认颜色', exact: true }).click();
+  await setDefaultTextColor(page, null);
   check('resetting default color restores the plate text tone', await page.locator('.markdown-preview-body p').first().evaluate(n => getComputedStyle(n).color === 'rgb(29, 41, 39)'));
   await open();
   if (!desktop) {
     for (const width of [375, 560, 1280]) {
       await page.setViewportSize({ width, height: 850 }); await settle();
-      const box = await page.getByRole('dialog', { name: '文字与背景', exact: true }).boundingBox();
+      const box = await pageAppearance(page).boundingBox();
       check('plate controls fit ' + width + 'px', box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 850);
       await screenshot('reading-plate-controls-' + width);
       await page.keyboard.press('Escape'); await screenshot('reading-plate-body-' + width); await open();
@@ -129,5 +124,5 @@ export async function checkReadingPlate(page, check, screenshot, { desktop = fal
   check('plate keeps exact source, editor and selection', await page.locator('.cm-content').evaluate((n, original) => {
     const view = n.cmTile.root.view; return view === window.readingPlateView && view.state.doc.toString() === original && JSON.stringify(view.state.selection.toJSON()) === JSON.stringify(window.readingPlateSelection);
   }, original));
-  assert.ok(await page.getByRole('button', { name: '文字颜色', exact: true }).isEnabled());
+  assert.ok(await page.getByRole('button', { name: '页面与阅读', exact: true }).isEnabled());
 }

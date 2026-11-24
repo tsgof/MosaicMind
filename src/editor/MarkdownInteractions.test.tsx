@@ -24,9 +24,9 @@ import type { HistoryBackend,HistoryDetail } from '../domain/noteHistory';
 it('uses toolbar dropdowns on the same source selection and keeps one undo across modes', async () => {
   const { editor, body, store, settings } = await show('目标\r\n\r\n原文  \r\n');
   act(() => editor.dispatch({ selection: { anchor: 0, head: 2 } }));
-  fireEvent.click(screen.getByRole('button', { name: '文字颜色' }));
-  fireEvent.click(screen.getByRole('button', { name: '蓝色' }));
-  expect(store.getState().draft!.content).toMatchObject({ source: '!!blue 目标!!\r\n\r\n原文  \r\n' });
+  fireEvent.click(screen.getByRole('button', { name: 'Aa 文字与底色' }));
+  fireEvent.click(screen.getByRole('button', { name: '颜色 #004D99' }));
+  expect(store.getState().draft!.content).toMatchObject({ source: '!!#004d99 目标!!\r\n\r\n原文  \r\n' });
   expect(undoDepth(editor.state)).toBe(1);
   for (const name of ['即时编辑', '源码', '分栏']) fireEvent.click(screen.getByRole('button', { name }));
   expect(EditorView.findFromDOM(body)).toBe(editor);
@@ -42,19 +42,19 @@ it('uses toolbar dropdowns on the same source selection and keeps one undo acros
 
 it('closes toolbar options with Escape and blocks formatting during composition or preview', async () => {
   const { body, editor, store } = await show('输入');
-  const colors = screen.getByRole('button', { name: '文字颜色' });
-  fireEvent.click(colors); const blue = screen.getByRole('button', { name: '蓝色' });
-  fireEvent.keyDown(blue, { key: 'Escape' }); expect(colors).toHaveFocus(); expect(screen.queryByRole('button', { name: '蓝色' })).toBeNull();
-  fireEvent.click(colors); fireEvent.compositionStart(body); fireEvent.click(screen.getByRole('button', { name: '蓝色' }));
+  const colors = screen.getByRole('button', { name: 'Aa 文字与底色' });
+  fireEvent.click(colors); const blue = screen.getByRole('button', { name: '颜色 #004D99' });
+  fireEvent.keyDown(blue, { key: 'Escape' }); expect(colors).toHaveFocus(); expect(screen.queryByRole('button', { name: '颜色 #004D99' })).toBeNull();
+  fireEvent.click(colors); fireEvent.compositionStart(body); fireEvent.click(screen.getByRole('button', { name: '颜色 #004D99' }));
   expect(store.getState().draft!.content).toMatchObject({ source: '输入' });
   fireEvent.compositionEnd(body);
   await waitFor(() => expect(store.getState().session!.composing).toBe(false));
   act(() => editor.dispatch({ selection: { anchor: 0, head: 2 } }));
   fireEvent.click(screen.getByRole('button', { name: '阅读预览' }));
-  expect(colors).toBeEnabled(); expect(screen.getByRole('button', { name: '蓝色' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('tab', { name: '背景' }));
-  fireEvent.click(screen.getByRole('button', { name: '纯色' }));
-  expect(screen.getByLabelText('背景颜色')).toBeEnabled();
+  expect(colors).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '页面与阅读' }));
+  expect(screen.getByLabelText('阅读增强')).toBeEnabled();
+  fireEvent.keyDown(screen.getByLabelText('阅读增强'), { key: 'Escape' });
   expect(screen.queryByRole('button', { name: '增加缩进' })).not.toBeInTheDocument();
   expect(EditorView.findFromDOM(body)).toBe(editor); expect(undoDepth(editor.state)).toBe(0);
 });
@@ -62,11 +62,17 @@ it('closes toolbar options with Escape and blocks formatting during composition 
 it('changes and resets selected text color without nesting unsupported markers', async () => {
   const { editor, store } = await show('目标\r\n');
   act(() => editor.dispatch({ selection: { anchor: 0, head: 2 } }));
-  for (const [label, source] of [['蓝色', '!!blue 目标!!\r\n'], ['红色', '!!red 目标!!\r\n'], ['默认颜色', '目标\r\n']] as const) {
-    fireEvent.click(screen.getByRole('button', { name: '文字颜色' })); fireEvent.click(screen.getByRole('button', { name: label }));
-    expect(store.getState().draft!.content).toMatchObject({ source });
-  }
-  act(() => undo(editor)); expect(store.getState().draft!.content).toMatchObject({ source: '!!red 目标!!\r\n' });
+  const aa = screen.getByRole('button', { name: 'Aa 文字与底色' });
+  fireEvent.click(aa);
+  fireEvent.click(screen.getByRole('button', { name: '颜色 #004D99' }));
+  expect(store.getState().draft!.content).toMatchObject({ source: '!!#004d99 目标!!\r\n' });
+  fireEvent.click(screen.getByRole('button', { name: '背景' }));
+  fireEvent.click(screen.getByRole('button', { name: '颜色 #FFE6CC' }));
+  expect(store.getState().draft!.content).toMatchObject({ source: '!!#004d99 !!!#ffe6cc 目标!!!!!\r\n' });
+  fireEvent.click(screen.getByRole('button', { name: '清除颜色' }));
+  expect(store.getState().draft!.content).toMatchObject({ source: '目标\r\n' });
+  act(() => undo(editor));
+  expect(store.getState().draft!.content).toMatchObject({ source: '!!#004d99 !!!#ffe6cc 目标!!!!!\r\n' });
 });
 
 it.each(['standard', 'compatible'] as const)('changes the default text color without a selection or source edits in %s input and reading preview', async inputMode => {
@@ -76,14 +82,12 @@ it.each(['standard', 'compatible'] as const)('changes the default text color wit
   for (const mode of ['分栏', '即时编辑', '阅读预览']) {
     act(() => editor.dispatch({ selection: { anchor: 0 } }));
     fireEvent.click(screen.getByRole('button', { name: mode }));
-    fireEvent.click(screen.getByRole('button', { name: '文字颜色' }));
-    fireEvent.click(screen.getByRole('button', { name: '红色' }));
+    await act(async () => { await settings.getState().change({ textColor: '#ff0000' }); });
     expect(settings.getState().value.textColor).toBe('#ff0000');
     expect(store.getState().draft!.content).toMatchObject({ source: original });
     expect(undoDepth(editor.state)).toBe(0);
-    expect(document.querySelector('.markdown-panes')).toHaveStyle({ '--text': '#ff0000' });
-    fireEvent.click(screen.getByRole('button', { name: '文字颜色' }));
-    fireEvent.click(screen.getByRole('button', { name: '默认颜色' }));
+    expect(document.querySelector('.markdown-document')).toHaveStyle({ '--editor-plate-override': '#ff0000' });
+    await act(async () => { await settings.getState().change({ textColor: null }); });
     expect(settings.getState().value.textColor).toBeNull();
     if (mode === '阅读预览') fireEvent.click(screen.getByRole('button', { name: '源码' }));
   }

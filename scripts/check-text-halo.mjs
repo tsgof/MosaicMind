@@ -1,12 +1,11 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { openPageAppearance, pageAppearance } from './page-appearance-controls.mjs';
 import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import assert from 'node:assert/strict';
 
 // Both runners use an isolated identity and synthetic documents.
 export async function checkTextHalo(page, check, screenshot, { desktop = false, artifact } = {}) {
-  const open = async () => {
-    if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
-  };
+  const open = () => openPageAppearance(page);
   const tone = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value === 'off' ? 'off' : 'halo'); if (value !== 'off') await page.getByRole('combobox', { name: '柔光色调', exact: true }).selectOption(value); };
   const slider = async (name, value, min = 0) => {
     await page.getByRole('slider', { name, exact: true }).focus(); await page.keyboard.press('Home');
@@ -34,9 +33,9 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
     return pixels;
   };
   await page.getByRole('button', { name: '源码', exact: true }).click();
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '编辑字号', exact: true }).selectOption('28');
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
   const original = await page.locator('.cm-content').evaluate(n => {
     window.haloView = n.cmTile.root.view;
     return { source: window.haloView.state.doc.toString(), selection: window.haloView.state.selection.toJSON() };
@@ -48,9 +47,9 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');
   await page.keyboard.press('Escape');
   for (const input of ['standard', 'compatible']) {
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式', exact: true }).selectOption(input);
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
     for (const mode of ['源码', '即时编辑', '分栏', '阅读预览']) {
       await page.getByRole('button', { name: mode, exact: true }).click();
       await page.evaluate(() => document.querySelectorAll('.cm-scroller,.markdown-native-input,.markdown-preview-pane').forEach(n => { n.scrollTop = 0; }));
@@ -118,7 +117,7 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
     for (const width of [375, 560, 1280]) {
       await page.setViewportSize({ width, height: 850 }); await open();
       await page.getByRole('combobox', { name: '柔光色调', exact: true }).scrollIntoViewIfNeeded();
-      const box = await page.getByRole('dialog', { name: '文字与背景', exact: true }).boundingBox();
+      const box = await pageAppearance(page).boundingBox();
       check('halo controls fit ' + width + 'px', box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 850);
       await screenshot('text-halo-controls-' + width); await page.keyboard.press('Escape');
     }
@@ -143,5 +142,5 @@ export async function checkTextHalo(page, check, screenshot, { desktop = false, 
     const view = n.cmTile.root.view;
     return view === window.haloView && view.state.doc.toString() === original.source && JSON.stringify(view.state.selection.toJSON()) === JSON.stringify(original.selection);
   }, original));
-  assert.ok(await page.getByRole('button', { name: '文字颜色', exact: true }).isEnabled());
+  assert.ok(await page.getByRole('button', { name: '页面与阅读', exact: true }).isEnabled());
 }

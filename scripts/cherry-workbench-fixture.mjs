@@ -1,8 +1,16 @@
-export function cherryWorkbenchEntry(fixture, { app = false, title = false, writing = false, switchDocuments = false } = {}) {
-const context = writing ? ' context={<div className="document-context"><span title={store.getState().draft.title}>{store.getState().draft.title}</span></div>} writingPrototype={prototype}' : title ? ' context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}' : '';
+export function cherryWorkbenchEntry(fixture, { app = false, title = false, writing = false, switchDocuments = false, appearanceSettings = false } = {}) {
+const context = title ? ` context={<input className="title-input" aria-label="合成笔记标题" defaultValue="Cherry Markdown · 合成文档"/>}${writing ? ' writingPrototype={prototype}' : ''}` : writing ? ' context={<div className="document-context"><span title={store.getState().draft.title}>{store.getState().draft.title}</span></div>} writingPrototype={prototype}' : '';
 const editor = app ? '<App store={store}/>' : `<${switchDocuments ? 'SessionEditor' : 'CherryMarkdownHost'} store={store} settings={settings} disabled={disabled}${context}/>`;
+const settingsFixture = appearanceSettings ? `import { SettingsDialog } from '/src/workbench/SettingsDialog';
+import { useTheme } from '/src/useTheme';
+function TestSettings() {
+  const [, , preference, setPreference] = useTheme();
+  const [open, toggle] = React.useState(false);
+  return <><button style={{position:'absolute',bottom:0,left:0,zIndex:1}} onClick={() => toggle(true)}>工作台设置：主题与纸面</button>{open && <SettingsDialog settings={settings} preference={preference} setPreference={setPreference} close={() => toggle(false)} />}</>;
+}` : '';
 const entry = `import React from 'react';
 import {createRoot} from 'react-dom/client';
+${settingsFixture}
 ${switchDocuments ? `import {flushSync} from 'react-dom';
 import {useStore} from 'zustand';
 function SessionEditor(props){const sessionId=useStore(props.store,state=>state.session?.sessionId);return <CherryMarkdownHost key={sessionId} {...props}/>;}` : ''}
@@ -44,7 +52,7 @@ const store=createWorkspaceStore(repo,60000,undefined,resources,undefined,{port:
 await store.getState().openNote(id);
 ${switchDocuments ? `const other=crypto.randomUUID(), otherSource='# Next document\\n\\nThis is a different source.';
 repo.records.set(other,{...repo.records.get(id),id:other,title:'Next document',content:markdownContent(otherSource),plainText:otherSource});` : ''}
-const settings=createMarkdownSettings(async()=>({get:async()=>null,set:async()=>undefined}));
+const settings=createMarkdownSettings(async()=>({get:async()=>null,set:async()=>${appearanceSettings ? "{ if (window.paperSaveFails) throw Error('synthetic paper save failure'); }" : 'undefined'}}));
 await settings.getState().load(); await settings.getState().change({inputMode:'standard'});
 const grant={clientId:'synthetic-table-editor',projectId:null,objects:'all',actions:['read','draft_read','edit','save']};
 const mcp=createMcpSession(createApplicationService(repo,store,()=>grant), {navigation:createNavigationTool(store,()=>grant),markdownFormatting:true,backdrop:{settings,authorize:()=>({principalId:'synthetic-reader',generation:'synthetic-grant'})}});
@@ -54,7 +62,7 @@ window.editorAcceptance={store,settings,mcp,navigation:input=>navigationHandler(
 ${switchDocuments ? `Object.assign(window.editorAcceptance,{openOther:()=>store.getState().openNote(other),otherSource,flushSync});` : ''}
 const root=createRoot(document.getElementById('root'));
 ${writing ? 'const commands=createEditorCommandRegistry();' : ''}
-window.editorAcceptance.renderEditor=(disabled=false,prototype=false)=>root.render(${writing ? `<EditorCommandRegistry.Provider value={commands}><div className="synthetic-resource-control"><DocumentResourceControl store={store}/><CommandPaletteControl registry={commands} store={store} visibleObject="document" showDocument={()=>{}} prepareDocument={async()=>true} openExport={()=>{}}/></div>${editor}</EditorCommandRegistry.Provider>` : editor});
+window.editorAcceptance.renderEditor=(disabled=false,prototype=false)=>root.render(${writing ? `<EditorCommandRegistry.Provider value={commands}><div className="synthetic-resource-control"><DocumentResourceControl store={store}/><CommandPaletteControl registry={commands} store={store} visibleObject="document" showDocument={()=>{}} prepareDocument={async()=>true} openExport={()=>{}}/></div>${appearanceSettings ? "<TestSettings/>" : ""}${editor}</EditorCommandRegistry.Provider>` : appearanceSettings ? `<><TestSettings/>${editor}</>` : editor});
 window.editorAcceptance.multiSelect=()=>window.editorAcceptance.view().dispatch({selection:EditorSelection.create([EditorSelection.range(0,2),EditorSelection.range(3,4)])});
 window.editorAcceptance.renderEditor(false, ${writing} && new URLSearchParams(location.search).get('layout')==='writing');`;
 return entry;

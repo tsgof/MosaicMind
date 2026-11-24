@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { syntheticArticle } from './ui-workbench-fixture.mjs';
 
@@ -48,7 +49,7 @@ export async function checkWritingAndCommands(page, check, shot) {
   await selectMarkdownDisplay(page, '源码');
   const header = page.getByRole('toolbar', { name: '源码编辑' });
   const title = page.getByRole('tablist', { name: '已打开文档' }).getByRole('tab', { selected: true });
-  const appearanceActions = ['编辑外观', '文字颜色', '快捷键帮助'];
+  const appearanceActions = ['页面与阅读', '文字颜色', '快捷键帮助'];
   check('the document header has no duplicate file or directory trigger',
     !await button('文档操作菜单').count() && !await header.getByRole('button', { name: /目录/ }).count());
   check('document name is in a separate strip above the writing toolbar', !await header.locator('[data-document-title]').count() &&
@@ -60,7 +61,7 @@ export async function checkWritingAndCommands(page, check, shot) {
   check('closing the file menu returns keyboard focus to File', await button('文件').evaluate(node => node === document.activeElement));
   await shot('document-header-after');
   await page.setViewportSize({ width: 560, height: 780 });
-  await button('编辑外观').focus();
+  await button('页面与阅读').focus();
   for (const name of appearanceActions.slice(1)) {
     await page.keyboard.press('Tab');
     check(`narrow header Tab reaches ${name}`, await button(name).evaluate(node => node.matches(':focus-visible') && node.getBoundingClientRect().right <= innerWidth));
@@ -198,10 +199,10 @@ export async function checkReadingPresets(page, check, shot) {
   check('light preset applies solid appearance to editor', await reading.getAttribute('data-backdrop') === 'color' && await reading.getAttribute('data-tone') === 'dark');
   await shot('reading-light');
   await page.keyboard.press('Escape');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '编辑字号' }).selectOption('23');
   check('manual font-size override applies while the preset is active', await page.locator('.cherry-markdown-panel').evaluate(node => node.style.getPropertyValue('--markdown-size') === '23px'));
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   await appearance();
   await page.evaluate(() => { window.failAppearance = true; });
   await button('深色实色').click();

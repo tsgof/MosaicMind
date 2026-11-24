@@ -56,8 +56,8 @@ try {
   await call('markdown_text_halo_v1', { action: 'change', operationId: crypto.randomUUID(), sessionId: snapshot.sessionId, expectedVersion: snapshot.version, patch: { tone: 'light', opacity: 75 } });
   check('legacy explicit enable switches through the exclusive domain rule', await page.locator('.markdown-panes').evaluate(n => n.dataset.readingEnhancement === 'halo' && n.hasAttribute('data-text-halo') && !n.hasAttribute('data-reading-plate') && !n.querySelector('.markdown-local-background-blur')));
   await page.getByRole('button', { name: '关闭面板', exact: true }).click();
-  await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-  await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
+
   check('MCP state appears in the same real UI controls', await page.getByRole('combobox', { name: '阅读增强', exact: true }).inputValue() === 'halo'
     && await page.getByRole('combobox', { name: '柔光范围', exact: true }).count() === 0
     && await page.getByRole('slider', { name: '柔光范围', exact: true }).inputValue() === '9');

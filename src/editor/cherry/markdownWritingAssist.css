@@ -5,10 +5,10 @@
 /* The active empty line sits behind the bar; a shell hover surface can be
    much lighter than a custom document backdrop. Tint the actual backdrop. */
 .markdown-source:has(> .cherry-writing-assist .cherry-floatmenu:not([hidden])) .cm-activeLine {
-  background-color: color-mix(in srgb, var(--text) 8%, transparent);
+  background-color: var(--paper-line, color-mix(in srgb, var(--text) 8%, transparent));
 }
 .markdown-source:has(> .cherry-writing-assist .cherry-floatmenu:not([hidden])) .cm-cursor {
-  border-left-color: var(--text);
+  border-left-color: var(--paper-text, var(--text));
 }
 .cherry-writing-assist {
   position: absolute;

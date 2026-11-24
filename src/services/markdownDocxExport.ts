@@ -1,3 +1,4 @@
+import { cherryStyle } from './cherryStyles';
 import { containsCell, type LayoutTable } from './markdownTableLayout';
 import { cherryTabClasses, isCherryPanelContainer } from './cherryPanels';
 import { imageDirective, imageFloatSide } from '../domain/markdownImagePresentation';
@@ -8,7 +9,7 @@ import type { Paragraph,Table } from 'docx';
 
 export type DocxApi = typeof Docx;
 
-export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boolean; italics?: boolean; strike?: boolean } = {}): InstanceType<DocxApi['TextRun']>[] {
+export function docxRuns(node: MarkdownNode, api: DocxApi, style: Pick<Docx.IRunOptions, 'bold' | 'italics' | 'strike' | 'color' | 'shading'> = {}): InstanceType<DocxApi['TextRun']>[] {
   if (node.type === 'text') return [new api.TextRun({ text: node.value, ...style })];
   if (node.type === 'break') return [new api.TextRun({ break: 1, ...style })];
   if (node.type === 'textDirective') {
@@ -16,6 +17,15 @@ export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boole
     const image = node.children[0];
     if (presentation && imageFloatSide(presentation.align) && (image?.type === 'image' || image?.type === 'imageReference'))
       return [new api.TextRun({ text: `[图片：${image.alt || '图片'}]`, ...style })];
+  }
+  if (node.type === 'cherryInline') {
+    const color = cherryStyle(node.data.hProperties ?? {});
+    // The DOCX writer takes RGB (without #), not CSS names or shorthand.
+    const hex = (value: string | undefined) => /^#[\da-f]{6}$/i.test(value ?? '') ? value?.slice(1) : undefined;
+    const foreground = hex(color.color), background = hex(color.backgroundColor);
+    const next = { ...style, ...(foreground ? { color: foreground } : {}),
+      ...(background ? { shading: { fill: background, type: api.ShadingType.CLEAR } } : {}) };
+    return node.children.flatMap(child => docxRuns(child as MarkdownNode, api, next));
   }
   if ('children' in node) {
     const next = { ...style, ...(node.type === 'strong' ? { bold: true } : {}), ...(node.type === 'emphasis' ? { italics: true } : {}), ...(node.type === 'delete' ? { strike: true } : {}) };

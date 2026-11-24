@@ -13,7 +13,7 @@ export function ReadingPlateControls({
   return (
     <div className="appearance-reading-plate">
       <VectorCopy as="label" className="appearance-tone">
-        底板色调
+        文字衬底色调
         <VectorSelect
           aria-label="底板色调"
           value={value.tone === 'off' ? 'auto' : value.tone}
@@ -26,7 +26,7 @@ export function ReadingPlateControls({
       </VectorCopy>
       <label className="appearance-range">
         <VectorCopy as="span">
-          底板不透明度<output>{value.opacity}%</output>
+          文字衬底不透明度<output>{value.opacity}%</output>
         </VectorCopy>
         <VectorPaintInput
           type="range"

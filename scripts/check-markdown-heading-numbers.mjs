@@ -32,7 +32,7 @@ export async function checkMarkdownHeadingNumbers(page, check, shot) {
   await toc.waitFor();
   const before = await current(), originalIds = await ids(), originalLinks = await linkTargets();
   check('headings render normally by default with existing TOC links', (await readHeadingNumbers(page)).length === 0 && originalIds.length === 5 && originalLinks.length === 5);
-  const settings = page.getByRole('button', { name: '编辑外观', exact: true });
+  const settings = page.getByRole('button', { name: '页面与阅读', exact: true });
   const toggle = page.getByRole('checkbox', { name: '预览标题编号', exact: true });
   await settings.click();
   check('numbering defaults off in the real settings panel', !await toggle.isChecked());

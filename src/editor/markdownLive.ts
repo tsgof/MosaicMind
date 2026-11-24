@@ -4,7 +4,7 @@ import { StateEffect,type EditorState,type Extension,type Range } from '@codemir
 import type {WidgetType} from '@codemirror/view';
 import { Decoration,EditorView,ViewPlugin,keymap,type DecorationSet,type ViewUpdate } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
-import { validCherryColor } from '../services/cherryInlineSyntax';
+import { parseCherryInlineColor } from '../services/cherryInlineSyntax';
 import { externalMarkdownUrl,openMarkdownLink } from '../services/markdownLinks';
 import { BulletWidget,ImageWidget,type LiveMarkdownContext,TaskWidget } from './markdownLiveWidgets';
 export type { LiveMarkdownContext,LiveTaskTarget } from './markdownLiveWidgets';
@@ -148,8 +148,9 @@ export function liveMarkdown(context: LiveMarkdownContext): Extension {
           }
           if (name === 'CherryColor' || name === 'CherrySize') {
             const header = state.sliceDoc(node.from, node.firstChild?.to ?? node.from);
-            const color = name === 'CherryColor' ? header.slice(2).trim() : '';
-            const style = name === 'CherryColor' && validCherryColor(color) ? `color:${color}` : name === 'CherrySize' ? `font-size:${Number(header.slice(1).trim())}px` : '';
+            const colors = name === 'CherryColor' ? parseCherryInlineColor(state.sliceDoc(node.from, node.to)) : null;
+            const style = colors ? `${colors.text ? `color:${colors.text};` : ''}${colors.background ? `background-color:${colors.background};` : ''}` :
+              name === 'CherrySize' ? `font-size:${Number(header.slice(1).trim())}px` : '';
             if (style) additions.push(Decoration.mark({ attributes: { style } }).range(node.from, node.to));
             if (!active(node)) for (const child of [node.firstChild, node.lastChild]) if (child?.name === 'CherryMark') hide(child.from, child.to);
           }

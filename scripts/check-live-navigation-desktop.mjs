@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -38,9 +39,9 @@ try {
   await page.keyboard.press('Control+s');
   await page.locator('.statusbar').getByText('正文 · 已保存在本机', { exact: true }).waitFor();
   await verifyLiveJump(page, (name, pass) => { assert.ok(pass, name); checks.push(name); }, shot, async channel => {
-    await button('编辑外观').click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(channel);
-    await button('编辑外观').click();
+    await button('页面与阅读').click();
   });
   assert.deepEqual(errors, []);
   console.log(`${checks.length} live navigation WebView2 checks passed`);

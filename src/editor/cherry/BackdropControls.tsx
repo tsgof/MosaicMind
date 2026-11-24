@@ -12,14 +12,6 @@ import type { z } from 'zod';
 import type { adaptiveEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV3';
 import { ReadingEnhancementControls } from './ReadingEnhancementControls';
 
-const papers = [
-  { name: '雾白', color: '#f5f4ef' },
-  { name: '暖砂', color: '#e8dfcf' },
-  { name: '薄荷', color: '#dce7e3' },
-  { name: '浅蓝', color: '#dae5ef' },
-  { name: '暮紫', color: '#ddd9e7' },
-  { name: '墨色', color: '#202b2a' },
-];
 export function BackdropControls({
   value,
   change,
@@ -27,6 +19,7 @@ export function BackdropControls({
   changeEnhancement,
   changeGlass,
   imageBudget,
+  hasPaperSettingsLink = false,
 }: {
   value: MarkdownBackdrop;
   change(patch: Partial<MarkdownBackdrop>): void;
@@ -34,6 +27,7 @@ export function BackdropControls({
   changeEnhancement(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
   changeGlass(value: number): void;
   imageBudget(): number;
+  hasPaperSettingsLink?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null);
@@ -66,8 +60,7 @@ export function BackdropControls({
     controller.current?.abort();
     setBusy(false);
     setError('');
-    change(defaultBackdrop);
-    changeEnhancement({ kind: 'mode', mode: 'off' });
+    if (value.kind !== 'color') change(defaultBackdrop);
   };
   const range = (
     label: string,
@@ -97,28 +90,28 @@ export function BackdropControls({
   return (
     <VectorCopy as="div" className="appearance-background-content">
       <div className="appearance-section-label">
-        <VectorCopy as="span">编辑区域背景</VectorCopy>
-        <VectorButton type="button" onClick={reset} title="恢复默认背景">
+        <VectorCopy as="span">页面图片</VectorCopy>
+        <VectorButton type="button" onClick={reset} disabled={value.kind === 'color'} title="重置页面图片">
           <RotateCcw size={12} />
           重置
         </VectorButton>
       </div>
       <VectorCopy as="div" className="appearance-segments" role="group" aria-label="背景类型">
-        {(['none', 'color', 'image'] as const).map((kind, i) => (
+        {(['none', 'image'] as const).map((kind, i) => (
           <VectorButton
             type="button"
             key={kind}
-            aria-pressed={value.kind === kind}
+            aria-pressed={kind === 'none' ? value.kind !== 'image' : value.kind === kind}
             disabled={busy}
-            onClick={() => change({ kind })}
+            onClick={() => { if (value.kind !== 'color' || kind === 'image') change({ kind }); }}
           >
-            {['跟随主题', '纯色', '图片'][i]}
+            {['关闭', '图片'][i]}
           </VectorButton>
         ))}
       </VectorCopy>
-      {value.kind === 'none' ? (
+      {value.kind !== 'image' ? !hasPaperSettingsLink && (
         <VectorCopy as="p" className="appearance-hint">
-          背景跟随深浅主题。选择纯色或图片，打造自己的写作空间。
+          整页底板可在工作台设置 → 主题与纸面中调整。
         </VectorCopy>
       ) : (
         <>
@@ -136,35 +129,6 @@ export function BackdropControls({
               <VectorCopy as="span">背景柔和，文字依然清晰。</VectorCopy>
             </div>
           </div>
-          {value.kind === 'color' && (
-            <>
-              <VectorCopy as="div" className="appearance-paper-colors">
-                {papers.map((paper) => (
-                  <VectorButton
-                    type="button"
-                    key={paper.name}
-                    title={paper.name}
-                    aria-label={`背景${paper.name}`}
-                    aria-pressed={value.color === paper.color}
-                    style={{ background: paper.color }}
-                    onClick={() => change({ color: paper.color })}
-                  >
-                    {value.color === paper.color ? '✓' : ''}
-                  </VectorButton>
-                ))}
-              </VectorCopy>
-              <VectorCopy as="label" className="appearance-color-field">
-                自定义底色
-                <VectorPaintInput
-                  type="color"
-                  aria-label="背景颜色"
-                  value={value.color}
-                  onChange={(event) => change({ color: event.target.value })}
-                />
-                <VectorCopy as="span">{value.color.toUpperCase()}</VectorCopy>
-              </VectorCopy>
-            </>
-          )}
           {value.kind === 'image' && (
             <>
               <VectorCopy as="div" className="appearance-image-actions">
@@ -265,7 +229,7 @@ export function BackdropControls({
         </VectorCopy>
       )}
       <VectorCopy as="p" className="appearance-hint">
-        仅保存在本机，应用于所有 Markdown 文档；不写入正文或导出。图片会压缩，动图使用静态帧。
+        应用于本机 Markdown 文档，不写入正文或导出。
       </VectorCopy>
     </VectorCopy>
   );

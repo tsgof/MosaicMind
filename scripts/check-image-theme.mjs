@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { imageThemeCases } from './image-theme-cases.mjs';
+import { themeSeedPickerCases } from './image-theme-seed-picker-cases.mjs';
 
 const out = path.resolve('docs/audit/image-theme-browser-' + Date.now()); fs.mkdirSync(out, { recursive: true });
 const require = createRequire(path.resolve(process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules', '__glass__.cjs'));
@@ -57,7 +58,8 @@ try {
   await page.goto('http://127.0.0.1:19943/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.locator('.cm-content').waitFor({ state: 'attached' });
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
-  if (process.argv.some(arg => ['--rail-theme-only', '--rail-theme-negative-control'].includes(arg))) {
+  if (process.argv.includes('--seed-picker-only')) await themeSeedPickerCases(page, check, name => page.screenshot({ path: path.join(out, name + '.png') }));
+  else if (process.argv.some(arg => ['--rail-theme-only', '--rail-theme-negative-control'].includes(arg))) {
     const { checkNavigationTheme } = await import('./navigation-theme-cases.mjs');
     await checkNavigationTheme(page, check, out);
   } else await imageThemeCases(page, check, out, process.argv.includes('--negative-control'));

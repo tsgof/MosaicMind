@@ -1,5 +1,6 @@
-param([int]$CdpPort=19897, [switch]$Workbench)
+param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll)
 $ErrorActionPreference='Stop'
+if($Workbench -and $ReadingScroll){throw 'Choose Workbench or ReadingScroll, not both'}
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp=Get-Date -Format yyyyMMddHHmmss
 $out=Join-Path $root "docs/audit/adaptive-glass-desktop-$stamp"
@@ -9,26 +10,38 @@ if(Get-NetTCPConnection -LocalPort $CdpPort -State Listen -ErrorAction SilentlyC
 New-Item -ItemType Directory -Path $out|Out-Null
 $config=Join-Path $out 'tauri.json'
 [IO.File]::WriteAllText($config,(@{identifier=$appId;productName='MosaicMind Glass Acceptance'}|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+$priorTarget=[Environment]::GetEnvironmentVariable('CARGO_TARGET_DIR','Process')
+$target=Join-Path $root 'src-tauri/target/glass-acceptance-build'
+$buildExe=Join-Path $target 'release/mosaicmind.exe'
+if(Get-Process mosaicmind -ErrorAction SilentlyContinue | Where-Object Path -eq $buildExe){throw 'Synthetic build executable is running'}
 $priorBrowser=[Environment]::GetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','Process')
 Push-Location $root
 try {
+  $env:CARGO_TARGET_DIR=$target
   $ErrorActionPreference='Continue'
   & node node_modules/@tauri-apps/cli/tauri.js build --no-bundle --config $config *> (Join-Path $out 'build.log')
   $ErrorActionPreference='Stop'
   if($LASTEXITCODE -ne 0){throw "Native build failed: $out"}
   $exe=Join-Path $out 'MosaicMind-Glass.exe'
-  Copy-Item -LiteralPath 'src-tauri/target/release/mosaicmind.exe' -Destination $exe
+  Copy-Item -LiteralPath $buildExe -Destination $exe
   if(-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)){throw 'Independent EXE identity missing'}
   Get-FileHash -Algorithm SHA256 -LiteralPath $exe | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'exe-sha256.json')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$CdpPort"
-  $phases = if ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
+  $phases = if ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
   foreach($phase in $phases){
     $process=Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -PassThru
     $process.Refresh(); $manifest=Join-Path $out "manifest-$phase.json"
     @{out=$out;appId=$appId;pid=$process.Id;executable=$exe;startedAt=$process.StartTime.ToString('o');port=$CdpPort}|ConvertTo-Json|Set-Content -Encoding utf8 $manifest
     Start-Sleep -Seconds 3
     $ErrorActionPreference='Continue'
-    if($phase -eq 'after-preset-restart'){
+    if($phase -eq 'reading-scroll'){
+      & node scripts/check-appearance-desktop.mjs $manifest $phase --blur-scroll-diagnostics *> (Join-Path $out "$phase.log")
+      $testExit=$LASTEXITCODE
+      & node scripts/close-appearance-desktop.mjs $manifest *> (Join-Path $out "close-$phase.log")
+      if($LASTEXITCODE -ne 0){throw "Verified normal close failed: $out"}
+      if($testExit -ne 0){throw "Desktop validation failed: $out/$phase.log"}
+      continue
+    } elseif($phase -eq 'after-preset-restart'){
       & node scripts/check-ui-workbench-desktop.mjs $manifest $phase *> (Join-Path $out "$phase.log")
     } else {
       & node scripts/check-glass-desktop.mjs $manifest $phase *> (Join-Path $out "$phase.log")
@@ -55,5 +68,6 @@ try {
   }
   Write-Output $out
 } finally {
+  [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR',$priorTarget,'Process')
   [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS',$priorBrowser,'Process'); Pop-Location
 }

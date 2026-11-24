@@ -65,12 +65,12 @@ const button = (name, root = 'body') => run((name, root) => {
   b.click();
 }, name, root);
 const inputMode = async name => {
-  await button('编辑外观');
+  await button('页面与阅读');
   await run(name => {
     const s = document.querySelector('select[aria-label="正文输入方式"]');
     s.value = name; s.dispatchEvent(new Event('change', { bubbles: true }));
   }, name);
-  await button('编辑外观');
+  await button('页面与阅读');
   await waitFor(async () => (await snap()).native === (name === 'compatible'));
 };
 const mode = async name => {

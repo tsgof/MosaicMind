@@ -1,3 +1,5 @@
+import { X } from 'lucide-react';
+import { VectorButton } from '../ui/VectorButton';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorDialog } from '../ui/VectorDialog';
 import { VectorText } from '../ui/VectorText';
@@ -9,12 +11,14 @@ export function WorkspaceDialog({
   description,
   className = '',
   close,
+  closeButton = false,
   children,
 }: {
   title: string;
   description?: string;
   className?: string;
   close(): void;
+  closeButton?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -43,6 +47,9 @@ export function WorkspaceDialog({
       <VectorCopy as="h2">
         <VectorText>{title}</VectorText>
       </VectorCopy>
+      {closeButton && <VectorButton className="workspace-dialog-close" type="button" aria-label="关闭工作台设置" title="关闭工作台设置" onClick={close}>
+        <X size={18} aria-hidden="true" />
+      </VectorButton>}
       {description && <VectorCopy as="p">{description}</VectorCopy>}
       {children}
     </VectorDialog>

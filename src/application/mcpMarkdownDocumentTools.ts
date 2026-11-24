@@ -1,3 +1,4 @@
+import { markdownInlineColorDescriptor, markdownInlineColorTool, runMarkdownInlineColorTool } from './markdownInlineColorTool';
 import { complexTableDescriptors, markdownComplexTableEdit, markdownComplexTableQuery, runComplexTableEdit, runComplexTableQuery } from './markdownComplexTableTool';
 import { markdownCodeLanguageDescriptors, markdownCodeLanguageQuery, markdownCodeLanguageSet, runMarkdownCodeLanguageQuery, runMarkdownCodeLanguageSet } from './markdownCodeLanguageTool';
 import { markdownTableSizeDescriptor, markdownTableSizeTool, runMarkdownTableSize } from './markdownTableSizeTool';
@@ -57,6 +58,7 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
   return [
     formatCallSchema,
     colorCallSchema,
+    callSchema.extend({ name: z.literal(markdownInlineColorTool.name) }),
     tableCallSchema,
     tableQueryCallSchema,
     callSchema.extend({ name: z.literal(markdownComplexTableQuery.name) }),
@@ -86,6 +88,7 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
 export const markdownDocumentDescriptors = () => [
   markdownFormatDescriptor(),
   markdownColorDescriptor(),
+  markdownInlineColorDescriptor(),
   markdownTableDescriptor(),
   markdownTableQueryDescriptor(),
   ...complexTableDescriptors(),
@@ -179,6 +182,10 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownColorTool.name) {
     if (!markdownColorTool.input.safeParse(call.arguments).success) return invalid('Invalid custom color parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownColorTool(run, call.arguments, signal))));
+  }
+  if (call.name === markdownInlineColorTool.name) {
+    if (!markdownInlineColorTool.input.safeParse(call.arguments).success) return invalid('Invalid custom color parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownInlineColorTool(run, call.arguments, signal))));
   }
   if (call.name === markdownTableSizeTool.name) {
     if (!markdownTableSizeTool.input.safeParse(call.arguments).success) return invalid('Invalid table size parameters');

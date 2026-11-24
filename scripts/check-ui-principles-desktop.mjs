@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,12 +103,12 @@ try {
   await directoryCloses('Escape');
   await shot('desktop-narrow-outline-return');
   await collapsed.press('Enter');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   const navigationSetting = page.getByRole('checkbox', { name: '左侧快速导航' });
   await navigationSetting.uncheck();
-  await directoryCloses('Escape', button('编辑外观'));
+  await directoryCloses('Escape', button('页面与阅读'));
   check('Appearance flow does not leave a rail behind', !await rail.count());
-  await button('编辑外观').click(); await navigationSetting.check(); await button('编辑外观').click();
+  await button('页面与阅读').click(); await navigationSetting.check(); await button('页面与阅读').click();
   await page.setViewportSize({ width: 1440, height: 900 });
   const table = '# Desktop Sharp 图表\n\n文中数据与图表预览。WebView2 清晰验证。\n\n| 模块 | 缺陷数 |\n| --- | ---: |\n| 编辑器 | 7 |\n| 导图 | 3 |\n';
   await replace(table);

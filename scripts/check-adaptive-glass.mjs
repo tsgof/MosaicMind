@@ -60,8 +60,8 @@ try {
   } else {
   const spacingOnly = process.argv.includes('--spacing-only');
   if (spacingOnly) {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
+
     await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('glass');
     await page.keyboard.press('Escape');
   } else {

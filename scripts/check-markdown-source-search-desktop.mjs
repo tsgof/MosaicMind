@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { searchFixture as fixture } from './cherry-workbench-source.mjs';
@@ -29,9 +30,9 @@ export async function checkNativeSourceSearch(page, { restart, out, check, shot 
   }
   await selectMarkdownDisplay(page, '源码');
   const setInput = async (inputMode) => {
-    await button('编辑外观').click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(inputMode);
-    await button('编辑外观').click();
+    await button('页面与阅读').click();
   };
   await setInput('standard');
   await standard.fill(fixture);

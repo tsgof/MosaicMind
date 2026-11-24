@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MosaicMind · 主题与底板</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--sans:"Helvetica Neue",Arial,"Hiragino Sans GB","STHeiti","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;--mono:Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace;--bg:#f6f8f7;--panel:#edf1f0;--surface:#fff;--border:#d2dbd8;--text:#1d2927;--muted:#56625e;--hover:#e3eae7;--accent:#157b66;--accent-text:#fff;--line:#c7d2ce}
+body[data-app=dark]{color-scheme:dark;--bg:#121416;--panel:#1a1e21;--surface:#22282c;--border:#30373b;--text:#edf1f2;--muted:#a7b0b5;--hover:#2a3135;--accent:#5bc0a5;--accent-text:#10201c;--line:#394247}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;transition:background .18s,color .18s}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.page{max-width:1120px;margin:0 auto;padding:22px 24px 32px}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 4px 12px;font-size:11px;color:var(--muted)}
+.caption b{color:var(--text);font-size:12px}.caption span{white-space:nowrap}
+.app{position:relative;display:flex;flex-direction:column;height:660px;min-height:560px;overflow:hidden;background:var(--bg);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 64px #0000001f,0 2px 6px #00000012}
+.toolbar{display:flex;align-items:center;gap:6px;height:44px;flex:none;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--border);font-size:11px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:7px;font-weight:600;margin-right:6px}.brandmark{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--accent);color:var(--accent-text);font-size:10px}
+.tool{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:var(--text);font-size:11.5px}.tool--active{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);font-weight:600}
+.swatch-dot{width:9px;height:9px;border-radius:50%;background:conic-gradient(var(--accent) 0 33%,#e0b36a 0 66%,#c96a6a 0);border:1px solid #0000001a}
+.crumb{color:var(--muted);font-size:10.5px;border-left:1px solid var(--border);padding-left:10px}.spacer{flex:1}
+.preview{flex:1;min-height:0;overflow:auto;padding:34px 42px;background:var(--plate-bg,#fff);color:var(--doc-text,#343a40)}
+.doc{max-width:680px;margin:0 auto}
+@media(min-width:900px){.app:has(.panel:not([hidden])) .doc{margin-left:396px;max-width:calc(100% - 396px)}}
+.preview h1,.preview h2{margin:0 0 16px;color:var(--doc-head,#228be6);font-weight:700;line-height:1.1}.preview h1{font-size:2em}.preview h2{font-size:1.5em;margin-top:30px}
+.preview p{margin:0 0 16px;font-size:16px;line-height:1.625}.preview a{color:var(--doc-link,#0978d2);text-underline-offset:2px}.preview code{font-family:var(--mono);font-size:.9em;color:var(--doc-code-text,#0971c6);background:var(--doc-code,#e7f5ff);border-radius:3px;padding:.08em .3em}
+.preview blockquote{margin:0 0 16px;padding:8px 12px;border-left:3px solid var(--doc-rule,#339af0);background:var(--doc-quote,#e7f5ff);color:var(--doc-quote-text,#343a40);font-size:14px}
+.preview ul{margin:0 0 16px;padding-left:1.3em;font-size:14px;line-height:1.8}.preview li::marker{color:var(--doc-link,#0978d2)}
+.preview table{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:13px}.preview th,.preview td{padding:6px 8px;border:1px solid var(--doc-rule,#339af0);text-align:left}.preview th{color:var(--doc-head,#228be6);font-weight:600}.preview hr{border:0;border-top:1px solid var(--doc-rule,#339af0);margin:22px 0}
+.panel{position:absolute;left:24px;top:54px;z-index:10;display:flex;flex-direction:column;width:372px;max-width:calc(100% - 24px);max-height:calc(100% - 66px);overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 18px 52px #00000030,0 2px 8px #00000014;animation:pop .16s ease-out}
+.panel[hidden]{display:none}.panel__head{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;flex:none;border-bottom:1px solid var(--border)}.panel__head strong{font-size:13px}.panel__head span{margin-left:7px;color:var(--muted);font-size:10px}
+.iconbtn{display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:16px}.iconbtn:hover{background:var(--hover);color:var(--text)}
+.panel__body{overflow:auto;min-height:0;scrollbar-width:thin}.sec{padding:13px 14px 12px;border-bottom:1px solid var(--border)}.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.sec-h h2{margin:0;font-size:12px;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:8px;background:var(--bg)}.seg button{height:26px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:11px}.seg button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px #00000012;font-weight:600}
+.hint{margin:8px 0 0;color:var(--muted);font-size:10.5px;line-height:1.65}.hint--alert{color:#b23b45}body[data-app=dark] .hint--alert{color:#e39a9a}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
+.card{display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:transparent;text-align:left;border-radius:8px}.card__page{position:relative;display:flex;flex-direction:column;gap:3px;height:74px;padding:8px;border-radius:6px;background:var(--t-bg);border:1px solid color-mix(in srgb,var(--t-text) 16%,transparent);color:var(--t-text);transition:transform .12s,box-shadow .12s}.card:hover .card__page{transform:translateY(-1px)}.card[aria-pressed=true] .card__page{outline:2px solid var(--accent);outline-offset:2px}.card:focus-visible{outline:none}.card:focus-visible .card__page{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.card__aa{font-size:17px;font-weight:700;line-height:1;color:var(--t-head);letter-spacing:-.02em}.card__line{display:block;height:3px;border-radius:2px;background:var(--t-text);opacity:.7}.card__line:nth-of-type(2){width:92%}.card__line:nth-of-type(3){width:64%}.card__link{display:block;width:20px;height:2px;border-radius:1px;background:var(--t-link);margin-top:1px}.card__code{display:block;width:26px;height:8px;border-radius:2px;background:var(--t-code);margin-top:auto}.card__check{position:absolute;top:5px;right:5px;display:none;width:14px;height:14px;place-items:center;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:9px;line-height:1}.card[aria-pressed=true] .card__check{display:grid}
+.card__name{color:var(--muted);font-size:10.5px;line-height:1.2}.card[aria-pressed=true] .card__name{color:var(--text);font-weight:600}
+.custom{margin-top:10px;padding-top:9px;border-top:1px solid var(--border);display:grid;gap:9px}.custom__row{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--muted)}.custom__row label:first-child{margin-right:auto}.custom__row:has(#autoText:disabled){opacity:.55}
+input[type=color]{width:26px;height:24px;padding:2px;border:1px solid var(--border);border-radius:5px;background:var(--surface);cursor:pointer}.hex{font-family:var(--mono);font-size:9.5px;color:var(--muted);letter-spacing:.03em}.link{padding:2px;border:0;background:transparent;color:var(--accent);font-size:10.5px}
+.switch{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10.5px;cursor:pointer;white-space:nowrap}.switch input{position:absolute;opacity:0;width:1px;height:1px}.track{position:relative;display:block;width:28px;height:15px;border-radius:999px;background:var(--line);transition:background .15s}.track::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px #0003;transition:transform .15s}.switch input:checked+.track{background:var(--accent)}.switch input:checked+.track::after{transform:translateX(13px)}.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+.ratio{margin-left:auto;padding:2px 6px;border-radius:999px;background:var(--bg);font-family:var(--mono);font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}.ratio[data-state=bad]{color:#b23b45;background:color-mix(in srgb,#b23b45 12%,var(--surface))}
+.panel__foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:8px 13px;border-top:1px solid var(--border);color:var(--muted);font-size:10px}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:899px){.app:has(.panel:not([hidden]))::after{content:"";position:absolute;inset:44px 0 0;background:#00000026;z-index:9;pointer-events:none}}
+@media(max-width:560px){.page{padding:16px 12px 28px}.caption{display:none}.preview{padding:24px 20px}.panel{left:10px;right:10px;width:auto;top:52px;max-height:calc(100% - 64px)}}
+@media(max-width:400px){.grid{grid-template-columns:repeat(2,1fr)}.app{height:620px}.card__page{height:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.card:hover .card__page{transform:none}}
+@media(forced-colors:active){.card__page,.track,.panel,.app{border:1px solid ButtonText}.card[aria-pressed=true] .card__page{outline:2px solid Highlight}}
+</style>
+<body data-app="light">
+<div class="page">
+  <header class="caption"><span><b>主题与底板</b> · MosaicMind 外观提案</span><span>可交互原型</span></header>
+  <div class="app" aria-label="MosaicMind 外观原型">
+    <div class="toolbar">
+      <span class="brand"><span class="brandmark" aria-hidden="true">M</span>MosaicMind</span>
+      <button class="tool tool--active" id="appearanceBtn" aria-haspopup="dialog" aria-expanded="true" aria-controls="panel"><span class="swatch-dot" aria-hidden="true"></span>外观</button>
+      <span class="crumb">预览</span>
+      <span class="spacer"></span><span class="crumb">1,248字</span>
+    </div>
+    <article class="preview" id="doc">
+      <div class="doc">
+        <h1>主题只做一件事</h1>
+        <p>Cherry 的主题，是文字与底色的成对设计。它不负责窗口，也不该出现第二套配色权威。</p>
+        <h2>两层就够了</h2>
+        <ul>
+          <li><b>应用主题</b>：只管外壳、工具栏与面板。</li>
+          <li><b>整篇文字底板</b>：管整页底色，并与文字色成对。</li>
+        </ul>
+        <blockquote>只取底色、不管文字，对比就会失控。</blockquote>
+        <p>行内 <code>code</code> 与 <a href="https://example.com" onclick="return false">链接</a> 共用同一套令牌。</p>
+        <table><thead><tr><th>层</th><th>范围</th><th>选项</th></tr></thead><tbody><tr><td>应用主题</td><td>外壳</td><td>浅 / 深 / 系统</td></tr><tr><td>文字底板</td><td>正文</td><td>预设 / 自定义</td></tr></tbody></table>
+        <hr>
+      </div>
+    </article>
+    <aside class="panel" id="panel" role="dialog" aria-label="外观">
+      <div class="panel__head"><div><strong>外观</strong><span>主题与底板</span></div><button class="iconbtn" id="closeBtn" aria-label="关闭外观">×</button></div>
+      <div class="panel__body">
+        <section class="sec">
+          <div class="sec-h"><h2>应用主题</h2><span class="hint" style="margin:0">外壳</span></div>
+          <div class="seg" role="group" aria-label="应用主题">
+            <button data-app="light" aria-pressed="true">浅色</button><button data-app="dark" aria-pressed="false">深色</button><button data-app="system" aria-pressed="false">跟随系统</button>
+          </div>
+          <p class="hint">仅外壳，不改底板。</p>
+        </section>
+        <section class="sec">
+          <div class="sec-h"><h2>整篇文字底板</h2><label class="switch"><input type="checkbox" id="auto" checked><span class="track"></span><span>跟随应用主题</span></label></div>
+          <p class="hint">铺满整页；预设含文字色。</p>
+          <div class="grid" id="grid" role="group" aria-label="整篇文字底板预设"></div>
+          <div class="custom">
+            <div class="custom__row"><label for="plateColor">自定义底色</label><input type="color" id="plateColor" value="#f5f4ef"><output class="hex" id="hex">#F5F4EF</output><button class="link" id="clear">清除</button></div>
+            <div class="custom__row"><label class="switch"><input type="checkbox" id="autoText" checked disabled><span class="track"></span><span>文字自动适配</span></label><output class="ratio" id="ratio" data-state="ok" aria-live="polite">正文 11.5:1</output></div>
+            <p class="hint hint--alert" id="ratioHint" hidden>对比不足，请开启自动适配。</p>
+          </div>
+        </section>
+      </div>
+      <div class="panel__foot"><span>设计原型</span><button class="link" id="reset">恢复默认</button></div>
+    </aside>
+  </div>
+</div>
+<script>
+const K=['id','label','bg','text','head','link','code','codeText','quote','quoteText','rule'];
+const A=[['default','默认','#ffffff','#343a40','#228be6','#0978d2','#e7f5ff','#0971c6','#e7f5ff','#343a40','#339af0'],['dark','暗黑','#343a40','#ced4da','#ff922b','#ffe066','#513838','#ffe066','#3b4247','#ced4da','#868e96'],['gray','沉稳','#ffffff','#495057','#495057','#0978d2','#e9ecef','#495057','#f1f3f5','#495057','#dee2e6'],['abyss','深海','#1e222a','#cecfcf','#8394ad','#4dabf7','#00203d','#8394ad','#2a2f3b','#cecfcf','#8394ad'],['green','清新','#ebfbee','#28803a','#32a246','#2b813a','#d3f9d8','#297b38','#d3f9d8','#28803a','#2f9e44'],['red','热情','#fff0f6','#a61e4d','#d6336c','#da1559','#ffdeeb','#ca1452','#ffdeeb','#a61e4d','#c2255c'],['violet','淡雅','#faf6f0','#3b3330','#3b3330','#bd4e3e','#f0e8de','#af483a','#f0e8de','#8a7968','#e0d6cc'],['blue','清幽','#fbfbfa','#1a1a1a','#1a1a1a','#1a6b8a','#f2f2f0','#1a6b8a','#f7f9f8','#5a5a58','#e2e2e0']].map(a=>Object.fromEntries(K.map((k,i)=>[k,a[i]])));
+const $=s=>document.querySelector(s),doc=$('#doc'),grid=$('#grid'),panel=$('#panel'),appBtn=$('#appearanceBtn');
+const state={app:'light',mode:'auto',preset:'default',color:'#f5f4ef',autoText:true,last:A[0]};
+const sys=matchMedia('(prefers-color-scheme: dark)'),resolved=()=>state.app==='system'?(sys.matches?'dark':'light'):state.app,byId=id=>A.find(t=>t.id===id)||A[0];
+function rgb(c){return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function lum(c){const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};const[r,g,b]=rgb(c);return .2126*f(r)+.7152*f(g)+.0722*f(b)}
+function cr(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function mix(a,b,t){const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function guard(c,bg,t){let out=c,dark=lum(bg)<.5;for(let i=0;i<30&&cr(out,bg)<t;i++)out=mix(out,dark?'#ffffff':'#000000',.04);return cr(out,bg)>=t?out:(dark?'#ffffff':'#000000')}
+function custom(){const bg=state.color,dark=lum(bg)<.42,text=guard(dark?'#edf1f2':'#1d2927',bg,4.6),link=guard(dark?'#5bc0a5':'#157b66',bg,4.5),code=mix(bg,text,dark?.1:.07),quote=mix(bg,text,dark?.08:.05);return{id:'custom',label:'自定义',bg,text,head:link,link,code,codeText:guard(link,code,4.5),quote,quoteText:guard(text,quote,4.6),rule:mix(bg,text,.22)}}
+function kit(){if(state.mode==='auto')return byId(resolved()==='dark'?'dark':'default');if(state.mode==='preset')return byId(state.preset);return state.autoText?custom():{...state.last,bg:state.color}}
+function paint(){
+  document.body.dataset.app=state.app==='system'?resolved():state.app;
+  const k=kit();if(state.mode!=='custom'||state.autoText)state.last=k;
+  for(const [p,v] of Object.entries({'--plate-bg':k.bg,'--doc-text':k.text,'--doc-head':k.head,'--doc-link':k.link,'--doc-code':k.code,'--doc-code-text':k.codeText,'--doc-quote':k.quote,'--doc-quote-text':k.quoteText,'--doc-rule':k.rule}))doc.style.setProperty(p,v);
+  const t=cr(k.text,k.bg).toFixed(1);$('#ratio').textContent='正文 '+t+':1';$('#ratio').dataset.state=Number(t)>=4.6?'ok':'bad';$('#ratioHint').hidden=Number(t)>=4.6;
+  grid.querySelectorAll('.card').forEach(c=>c.setAttribute('aria-pressed',(state.mode==='auto'?c.dataset.id===(resolved()==='dark'?'dark':'default'):state.mode==='preset'&&c.dataset.id===state.preset)?'true':'false'));
+  document.querySelectorAll('.seg [data-app]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.app===state.app?'true':'false'));
+  $('#auto').checked=state.mode==='auto';$('#autoText').checked=state.autoText;$('#autoText').disabled=state.mode!=='custom';$('#plateColor').value=state.color;$('#hex').textContent=state.color.toUpperCase();
+}
+grid.innerHTML=A.map(t=>`<button class="card" data-id="${t.id}" aria-pressed="false" aria-label="${t.label} 底板"><span class="card__page" style="--t-bg:${t.bg};--t-text:${t.text};--t-head:${t.head};--t-link:${t.link};--t-code:${t.code}"><span class="card__aa">Aa</span><span class="card__line"></span><span class="card__line"></span><span class="card__link"></span><span class="card__code"></span><span class="card__check" aria-hidden="true">✓</span></span><span class="card__name">${t.label}</span></button>`).join('');
+grid.addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;state.mode='preset';state.preset=c.dataset.id;state.autoText=true;paint()});
+grid.addEventListener('keydown',e=>{const cards=[...grid.children],i=cards.indexOf(document.activeElement);if(i<0)return;const n=getComputedStyle(grid).gridTemplateColumns.split(' ').length,step={ArrowRight:1,ArrowLeft:-1,ArrowDown:n,ArrowUp:-n}[e.key];if(!step)return;e.preventDefault();cards[Math.max(0,Math.min(cards.length-1,i+step))].focus()});
+document.querySelectorAll('.seg [data-app]').forEach(b=>b.addEventListener('click',()=>{state.app=b.dataset.app;paint()}));
+$('#auto').addEventListener('change',e=>{if(e.target.checked)state.mode='auto';else{state.preset=resolved()==='dark'?'dark':'default';state.mode='preset'}paint()});
+$('#plateColor').addEventListener('input',e=>{if(state.mode!=='custom')state.autoText=true;state.color=e.target.value;state.mode='custom';paint()});
+$('#clear').addEventListener('click',()=>{state.mode='auto';state.autoText=true;state.color='#f5f4ef';paint()});
+$('#autoText').addEventListener('change',e=>{state.autoText=e.target.checked;paint()});
+$('#reset').addEventListener('click',()=>{state.app='light';state.mode='auto';state.preset='default';state.color='#f5f4ef';state.autoText=true;paint()});
+function close(focus){panel.hidden=true;appBtn.setAttribute('aria-expanded','false');if(focus)appBtn.focus()}
+$('#closeBtn').addEventListener('click',()=>close(true));
+appBtn.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;appBtn.setAttribute('aria-expanded',String(open));if(open)panel.querySelector('.seg button,.card')?.focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close(true)}});
+panel.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),summary,[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}});
+sys.addEventListener('change',()=>{if(state.app==='system')paint()});paint();
+</script>
+</body>
+</html>

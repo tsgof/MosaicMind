@@ -38,7 +38,7 @@ export async function checkNativeDisclosures(page, { restart, check, shot }) {
     } else await page.locator('.view-empty').getByRole('button', { name: '新建笔记', exact: true }).click();
   }
   if (await button('隐藏导航').isVisible()) await button('隐藏导航').click();
-  const appearance = button('编辑外观');
+  const appearance = button('页面与阅读');
   const setInput = async value => {
     await appearance.click();
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(value);

@@ -56,3 +56,10 @@
 | 人工与性能 | 未补真人IME候选窗/物理DPI/读屏、长文配色性能、大图峰值/色彩管理或完整真实模型会话。沿原人工验收清单，不解除T14阻断 |
 
 复用 `@material/material-color-utilities@0.4.0`（Apache-2.0，Material Foundation GitHub）；依赖精确锁定，许可证由现有 `editor-license-notices.mjs` 收录到随包第三方声明。通过官方DynamicScheme构造参数替换研究中的只读色板赋值；Vitest内联该包以适配其分发产物中的无扩展名ESM导入，不修改node_modules。连续彩度/角色映射/材质适配属于本项目代码，不宣称MCU官方策略。
+
+### 2026-11-24 指定主题色取色性能
+
+原生取色输入曾把连续变更逐个交给设置保存与全窗口配色。取色控件现在只即时更新本地色样，停顿 180 ms 或关闭外观面板时提交最后一个候选；取消指定色、关闭自动配色或外部更新已存种子会作废未提交候选。仍用 `changeImageTheme` 和原设置队列，不改 MCP schema、算法、原文或图片处理。
+
+- `node scripts/check-image-theme.mjs --seed-picker-only`：独立 Edge、有合成背景的生产控件。在原实现上密集输入断言失败；修复后 7 项通过。37 个连续候选期间无设置版本或全局强调色变更，停止后只提交一次；另验浮层关闭保留最后一次、关闭指定色不回写、MCP 新种子不会被本地旧候选覆盖。截图 `docs/audit/image-theme-browser-1795503988947/seed-picker-committed.png`。
+- 图片配色综合 25 项，侧栏 21 项（首次强制颜色断言失败，原代码复跑通过，日志均保留），冻结实际前景绘制负例按预期失败。统一工程 9 项通过。日志 `docs/audit/image-theme-picker/`。未进行实体鼠标操作 Windows 原生色板的手感验收，浏览器事件回归不代替该项。

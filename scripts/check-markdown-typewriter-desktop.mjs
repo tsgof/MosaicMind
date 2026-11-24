@@ -7,7 +7,7 @@ export async function checkNativeTypewriter(page, { restart, check, shot }) {
   const button = name => page.getByRole('button', { name, exact: true });
   const source = page.locator('textarea.markdown-native-input');
   const active = page.locator('.markdown-source[data-markdown-typewriter]');
-  const appearance = button('编辑外观');
+  const appearance = button('页面与阅读');
   const toggle = page.getByRole('checkbox', { name: '打字机模式' });
   if (!(await page.locator('.cm-editor').count())) {
     if (restart) {

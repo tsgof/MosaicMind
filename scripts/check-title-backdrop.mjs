@@ -1,11 +1,9 @@
+import { openPageAppearance } from './page-appearance-controls.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 
 // Shared browser/WebView2 regression. The desktop caller verifies its synthetic identity first.
 export async function checkTitleBackdrop(page, check, screenshot, { desktop = false } = {}) {
-  const open = async () => {
-    if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
-  };
+  const open = () => openPageAppearance(page);
   const titleSelector = desktop ? '[data-document-title]' : 'input[aria-label="合成笔记标题"]';
   const title = page.locator(titleSelector);
   const documentBody = page.locator('.markdown-document');

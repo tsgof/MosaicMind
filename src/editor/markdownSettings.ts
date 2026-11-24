@@ -11,6 +11,8 @@ import { textHaloSchema } from './markdownTextHalo';
 import { glassClaritySchema } from './markdownGlassClarity';
 import { migrateReadingEnhancement, adaptiveReadingEnhancementSchema } from './markdownReadingEnhancement';
 
+import { defaultEditorPlate, editorPlateSchema } from './markdownEditorPlate';
+
 export const markdownSettingsKey = 'markdown.editor.appearance.v1';
 const appearanceFields = z.object({
   font: z.enum(['mono', 'sans', 'serif']).catch('mono'), fontSize: z.number().int().min(12).max(28).catch(15),
@@ -27,6 +29,7 @@ const appearanceFields = z.object({
   typewriter: z.boolean().catch(false),
   writingShortcuts: writingShortcutsSchema,
   focusWritingLine: z.boolean().catch(false),
+  editorPlate: editorPlateSchema.catch(defaultEditorPlate),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
   readingPlate: readingPlateSchema.catch(() => readingPlateSchema.parse({})),
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),

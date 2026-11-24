@@ -9,8 +9,8 @@ export async function isolateProbe(c) {
   const { out, pid, appId, call, evaluate, open, button, click, saved, until, wait, editor, save } = c;
   const result = { appId, pid, natural: [], diagnostics: [], boundary: 'Worker and main V8 isolates are separate. Process private bytes include both isolates and native/allocator allocations; subtraction is not native retained size. No GC during natural samples.' };
   await open('T13-1MiB'); await button('分栏');
-  await click('编辑外观');
-  await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await click('编辑外观');
+  await click('页面与阅读');
+  await evaluate(`(()=>{const s=document.querySelector('select[aria-label="正文输入方式"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await click('页面与阅读');
   await evaluate(`${editor}.dispatch({selection:{anchor:0}});${editor}.scrollDOM.scrollTop=0`);
   await until(`document.querySelector('.markdown-preview')?.getAttribute('aria-busy')==='false'`); await saved();
   const source = await evaluate(`${editor}.state.doc.toString()`);

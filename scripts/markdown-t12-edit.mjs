@@ -16,9 +16,9 @@ export async function editPhase(ctx) {
     ctx.check('theme screenshots start from an explicit dark theme', await ctx.evaluate(`document.documentElement.dataset.theme==='dark'`));
     await ctx.click('新建笔记'); await ctx.until('!!document.querySelector(".cm-content")');
     ctx.check('production Markdown uses the Cherry host', await ctx.evaluate(`document.querySelector('.markdown-panel')?.dataset.editor==='cherry' && !!document.querySelector('.markdown-source .cm-editor')`));
-    await ctx.click('编辑外观'); await ctx.until(`!!document.querySelector('[aria-label="正文输入方式"]')`);
+    await ctx.click('页面与阅读'); await ctx.until(`!!document.querySelector('[aria-label="正文输入方式"]')`);
     await ctx.evaluate(`(()=>{const node=document.querySelector('[aria-label="正文输入方式"]');node.value='standard';node.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-    await ctx.until('!document.querySelector(".markdown-native-input")'); await ctx.click('编辑外观');
+    await ctx.until('!document.querySelector(".markdown-native-input")'); await ctx.click('页面与阅读');
     const title = `Markdown Release 中文 ${Date.now()}`;
     await ctx.input('.title-input', title);
     const source = ctx.withPreview ? '---\ntitle: 不写入标题\n---\n\n# 中文 🧩 e\u0301\n\n**加粗** *强调* ~~删除~~ `inline`  \n硬换行\n\n> 引用\n\n---\n\n1. 外层\n   - 内层\n\n- [x] GFM\n- [ ] 待办\n\n| 名称 | 值 |\n| :--- | ---: |\n| a \\| b | 内容 |\n\n```unknown-lang\n# literal\n- [x] fence literal\n```\n\n~~~js\nconst value = "安全高亮";\n~~~\n\n```mermaid\ngraph TD; A-->B\n```\n\n[外链](https://example.com/) [危险](javascript:alert%281%29) [文件](file:///C:/secret) [IPC](ipc://invoke)\n\n![远程](https://markdown-t4.invalid/tracker.png)\n![绝对](file:///C:/secret.png)\n![穿越](../../secret.png)\n\n<script>window.__markdownPwned=1</script>\n<svg onload="window.__markdownPwned=1"><foreignObject>evil</foreignObject></svg>\n<iframe src="https://markdown-t4.invalid/frame"></iframe>\n\n$x^2$ [^n]\n\n[^n]: 脚注原文\n\n:::未知语法\n[[保留|别名]]\n:::\n' : '# 中文 🧩 e\u0301  \n\n```custom-lang\n# literal\n```\n\n1. 外层\n   - 内层\n\n- [x] GFM\n\n:::未知语法\n[[保留|别名]]\n:::\n';
@@ -92,9 +92,9 @@ export async function editPhase(ctx) {
     if (ctx.withInteractions) {
       const actual = ctx.nativeSize(760, 560);
       ctx.check('T5 native minimum window size applied', actual.clientWidth === 760 * actual.dpi / 96 && actual.clientHeight === 560 * actual.dpi / 96, actual);
-      await ctx.click('编辑外观');
+      await ctx.click('页面与阅读');
       const settingsUsable = await ctx.evaluate(`document.querySelector('.markdown-settings').getBoundingClientRect().height>40 && document.documentElement.scrollWidth<=innerWidth`);
-      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('编辑外观'); await ctx.click('展开快速导航'); await ctx.click('展开文档目录');
+      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('页面与阅读'); await ctx.click('展开快速导航'); await ctx.click('展开文档目录');
       const outlineUsable = await ctx.evaluate(`document.querySelector('.markdown-outline').getBoundingClientRect().height>20`);
       await ctx.screenshot('12b-t5-outline-760x560'); await ctx.evaluate(`${ctx.editorView}.focus()`); await ctx.key('f', 'KeyF', 2);
       await ctx.screenshot('12-t5-controls-760x560');

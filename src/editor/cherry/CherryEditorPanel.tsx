@@ -8,7 +8,7 @@ import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { redo,undo } from '@codemirror/commands';
-import { Redo2,Undo2 } from 'lucide-react';
+import { CircleHelp, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { focusMarkdownInput } from '../nativeMarkdownInput';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
 import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
@@ -25,6 +25,8 @@ import type { WritingEntry } from './writingFormats';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { MarkdownRichCopyButton } from './MarkdownRichCopyButton';
 import { AppearancePopover } from './AppearancePopover';
+import { InlineColorPicker } from './InlineColorPicker';
+import { editorPlateCss } from './editorPlateCss';
 import { MarkdownDisplayModes, MarkdownSplitHandle } from './MarkdownDisplayModes';
 import { editorFonts } from '../markdownSettings';
 import { backdropStyle } from '../markdownBackdrop';
@@ -118,9 +120,11 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       if (event.clipboardData.files.length && !plainPaste.current && (event.target as HTMLElement).closest('.cm-content,.markdown-native-input')) { event.preventDefault(); event.stopPropagation(); receiveFiles(event.clipboardData.files); }
     }}>
     <VectorBox copy as="div" className="editor-toolbar" role="toolbar" aria-label="源码编辑">
-      <VectorButton ref={settingsTrigger} type="button" aria-label="编辑外观" aria-expanded={settingsOpen} onClick={() => { setSettingsOpen(value => !value); setOutlineOpen(false); setHelpOpen(false); }}>外观</VectorButton>
-      <AppearancePopover settings={settings} disabled={(disabled || mode === 'preview') && selectionStats !== null} hasSelection={selectionStats !== null} run={run} />
-      <VectorButton type="button" aria-label="快捷键帮助" aria-expanded={helpOpen} onClick={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }}>?</VectorButton>
+      <div className="writing-appearance-tools">
+        <VectorButton ref={settingsTrigger} type="button" aria-label="页面与阅读" aria-expanded={settingsOpen} title={writingPrototype ? '页面与阅读' : undefined} onClick={() => { setSettingsOpen(value => !value); setOutlineOpen(false); setHelpOpen(false); }}>{writingPrototype ? <><SlidersHorizontal size={15} aria-hidden="true" />页面与阅读</> : '页面与阅读'}</VectorButton>
+        {!disabled && mode !== 'preview' && <InlineColorPicker model={model} />}
+        <VectorButton type="button" aria-label="快捷键帮助" title={writingPrototype ? '快捷键帮助' : undefined} aria-expanded={helpOpen} onClick={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }}>{writingPrototype ? <CircleHelp size={14} aria-hidden="true" /> : '?'}</VectorButton>
+      </div>
       {context}
       {!compact && writingTools}
       {writingPrototype && mode === 'preview' && <VectorCopy as="span" className="writing-readonly">只读</VectorCopy>}
@@ -150,16 +154,16 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
     </div>
     {tableSize.picker}
     {helpOpen && <MarkdownShortcutHelp {...model} close={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }} />}
-    {settingsOpen && <MarkdownEditorSettings {...model} />}
+    {settingsOpen && <AppearancePopover settings={settings} anchor={settingsTrigger} close={() => setSettingsOpen(false)}><MarkdownEditorSettings {...model} /></AppearancePopover>}
     {settingsError && <VectorCopy as="div" className="markdown-setting-error" role="alert">{settingsError}<VectorButton type="button" onClick={() => { void settings.getState().retry(); }}>重试保存外观</VectorButton></VectorCopy>}
     {notice && <VectorCopy as="div" className="markdown-notice" role="status">{notice}{pasteSwitch.snapshot && ` ${pasteSwitch.shortcut} 切换粘贴格式。`}<VectorButton type="button" aria-label="关闭编辑提示" onClick={() => setNotice('')}>×</VectorButton></VectorCopy>}
-    <div className="markdown-document" data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
+    <div className="markdown-document" data-editor-plate={appearance.editorPlate.mode !== 'auto' || undefined} data-backdrop={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.kind}
       data-tone={appearance.backdrop.kind === 'none' ? undefined : appearance.backdrop.tone}
       data-reading-enhancement={appearance.readingEnhancement.mode}
       data-reading-plate={appearance.readingEnhancement.mode === 'plate' ? appearance.readingPlate.tone === 'off' ? 'auto' : appearance.readingPlate.tone : undefined}
       data-text-halo={appearance.readingEnhancement.mode === 'halo' && appearance.textHalo.opacity > 0 ? appearance.textHalo.tone === 'off' ? 'auto' : appearance.textHalo.tone : undefined}
       data-text-color={appearance.textColor ? 'custom' : undefined}
-      style={{ ...backdropStyle(appearance.backdrop), ...readingPlateStyle(appearance.readingPlate), ...textHaloStyle(appearance.textHalo), ...(appearance.textColor ? { '--text': appearance.textColor } : {}) } as CSSProperties}>
+      style={{ ...editorPlateCss(appearance), ...backdropStyle(appearance.backdrop), ...readingPlateStyle(appearance.readingPlate), ...textHaloStyle(appearance.textHalo) } as CSSProperties}>
       <LocalBackgroundBlur enabled={appearance.readingEnhancement.mode === 'blur' && appearance.backdrop.kind === 'image' && !!appearance.backdrop.image}
         strength={appearance.readingEnhancement.blur.strength} spread={appearance.readingEnhancement.blur.spread} view={view} paintLayout={model.paintBlurLayout} />
       <AdaptiveGlass appearance={appearance} displayMode={mode} />
@@ -171,8 +175,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
         data-reading-enhancement={appearance.readingEnhancement.mode}
         data-reading-plate={appearance.readingEnhancement.mode === 'plate' ? appearance.readingPlate.tone === 'off' ? 'auto' : appearance.readingPlate.tone : undefined}
         data-text-halo={appearance.readingEnhancement.mode === 'halo' && appearance.textHalo.opacity > 0 ? appearance.textHalo.tone === 'off' ? 'auto' : appearance.textHalo.tone : undefined}
-        data-text-color={appearance.textColor ? 'custom' : undefined}
-        style={appearance.textColor ? { '--text': appearance.textColor } as CSSProperties : undefined}>
+        data-text-color={appearance.textColor ? 'custom' : undefined}>
       <div ref={parent} className="markdown-source">
         <RichPasteBubble {...pasteSwitch} />
         {(mode === 'source' || mode === 'split') && !disabled && !settingsOpen && !outlineOpen && !helpOpen && tableOpen === null && imageOpen === null &&

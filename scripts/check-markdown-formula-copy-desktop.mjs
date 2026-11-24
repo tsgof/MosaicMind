@@ -17,7 +17,7 @@ export async function checkNativeFormulaCopy(page, { restart, check, shot }) {
     else await page.getByRole('button', { name: '新建笔记', exact: true }).click();
   }
   const source = page.locator('textarea.markdown-native-input');
-  const editAppearance = page.getByRole('button', { name: '编辑外观', exact: true });
+  const editAppearance = page.getByRole('button', { name: '页面与阅读', exact: true });
   const formula = text => page.getByRole('button', { name: `公式操作：${text}`, exact: true });
   const menu = page.getByRole('group', { name: '公式操作', exact: true });
   const group = menu.getByRole('button', { name: '输出代码' });

@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,9 +42,9 @@ try {
   if (await connection.count()) await connection.press('Escape');
   if (!await page.locator('.cm-editor').count()) await page.locator('[aria-label="新建笔记"]').click();
   await selectMarkdownDisplay(page, '源码');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   const body = page.locator('textarea.markdown-native-input');
   const fixture = fs.readFileSync('docs/verification/fixtures/markdown-format-test.md', 'utf8');
   await body.fill('中文检索唯一标记。\n\n');

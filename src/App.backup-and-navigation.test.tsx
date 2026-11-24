@@ -171,6 +171,18 @@ describe('desktop workspace UI', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: '搜索笔记' })).toHaveFocus());
     await user.type(screen.getByRole('textbox', { name: '搜索笔记' }), '世界观');
     await screen.findByRole('button', { name: /星港世界观/ });
+    const gear = screen.getByRole('button', { name: '工作台设置：主题与纸面' });
+    await user.click(gear);
+    const settings = screen.getByRole('dialog', { name: '工作台设置' });
+    expect(within(settings).getByRole('heading', { name: '主题与纸面' })).toBeInTheDocument();
+    expect(within(settings).getByRole('group', { name: '整页底板' })).toBeInTheDocument();
+    await user.click(within(settings).getByRole('button', { name: '关闭设置' }));
+    expect(gear).toHaveFocus();
+    const pageAndReading = screen.getByRole('button', { name: '页面与阅读' });
+    await user.click(pageAndReading);
+    await user.click(screen.getByRole('button', { name: '整页底板 → 主题与纸面' }));
+    await user.click(within(screen.getByRole('dialog', { name: '工作台设置' })).getByRole('button', { name: '关闭工作台设置' }));
+    expect(pageAndReading).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '切换深色主题' }));
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(localStorage.getItem('mosaicmind-theme')).toBe('dark');

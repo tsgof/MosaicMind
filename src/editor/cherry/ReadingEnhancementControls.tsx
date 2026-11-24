@@ -50,7 +50,7 @@ export function ReadingEnhancementControls({
           <option value="glass">自适应柔光玻璃（推荐）</option>
           <optgroup label="更多效果">
           <option value="blur">文字附近背景模糊</option>
-          <option value="plate">半透明底板</option>
+          <option value="plate">文字衬底</option>
           <option value="halo">文字柔光</option>
           </optgroup>
         </VectorSelect>

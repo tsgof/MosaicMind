@@ -106,9 +106,9 @@ describe('typed application / MCP boundaries', () => {
     await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'format', version: '1' } } });
     await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
     const discovered = await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) as { result: { tools: { name: string }[] } };
-    expect(discovered.result.tools).toHaveLength(47); expect(discovered.result.tools.some(tool => tool.name === 'markdown_format_v1')).toBe(true);
+    expect(discovered.result.tools).toHaveLength(50); expect(discovered.result.tools.some(tool => tool.name === 'markdown_format_v1')).toBe(true);
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_table_v1')).toBe(true);
-    expect(discovered.result.tools.map(tool => tool.name)).toEqual(expect.arrayContaining(['markdown_table_chart_preview_v1', 'markdown_table_chart_insert_v1', 'markdown_tasks_v1', 'markdown_task_set_v1', 'markdown_table_sort_v1', 'markdown_table_paste_v1', 'markdown_table_move_v1', 'markdown_search_v1', 'markdown_table_size_insert_v1', 'markdown_list_text_query_v1', 'markdown_list_text_set_v1', 'markdown_code_language_query_v1', 'markdown_code_language_set_v1']));
+    expect(discovered.result.tools.map(tool => tool.name)).toEqual(expect.arrayContaining(['markdown_inline_color_v1', 'markdown_complex_tables_v1', 'markdown_complex_table_edit_v1', 'markdown_table_chart_preview_v1', 'markdown_table_chart_insert_v1', 'markdown_tasks_v1', 'markdown_task_set_v1', 'markdown_table_sort_v1', 'markdown_table_paste_v1', 'markdown_table_move_v1', 'markdown_search_v1', 'markdown_table_size_insert_v1', 'markdown_list_text_query_v1', 'markdown_list_text_set_v1', 'markdown_code_language_query_v1', 'markdown_code_language_set_v1']));
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_image_v1')).toBe(true);
     expect(discovered.result.tools.some(tool => tool.name === 'markdown_images_v1')).toBe(true);
     const invalid = await mcp.handle({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'markdown_format_v1', arguments: { ...c.args(), plan: {} } } }) as { error: { code: number } };

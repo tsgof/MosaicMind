@@ -1,12 +1,12 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { setDefaultTextColor } from './page-appearance-controls.mjs';
+import { openPageAppearance, pageAppearance } from './page-appearance-controls.mjs';
 import { disableAppearanceAutoColor } from './disable-appearance-auto-color.mjs';
 import { checkAppearanceRangePointer } from './check-appearance-range-pointer.mjs';
 import { checkLocalBlurScroll } from './check-local-blur-scroll.mjs';
 // Shared synthetic browser/WebView2 acceptance; the desktop caller verifies identity first.
 export async function checkReadingEnhancement(page, check, screenshot, { desktop = false, artifact = () => {} } = {}) {
-  const open = async () => {
-    if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
-  };
+  const open = () => openPageAppearance(page);
   const mode = async value => { await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption(value); };
   await open(); await disableAppearanceAutoColor(page); await page.keyboard.press('Escape');
   const range = async (name, value) => {
@@ -50,22 +50,21 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   }, { a: a.toString('base64'), b: b.toString('base64'), regions });
   const capture = async name => { await page.waitForTimeout(180); const value = await page.locator('.markdown-panes').screenshot(); artifact(name, value); return value; };
   await page.getByRole('button', { name: '源码', exact: true }).click();
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式', exact: true }).selectOption('compatible');
   await page.getByRole('combobox', { name: '编辑字号', exact: true }).selectOption('28');
-  await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+  await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
   const source = '# 阅读增强 · Sharp 文字\n\n文字附近的图片细节应柔和，文字本身保持清晰。\n\n短行 / Short line\n\n' + Array.from({ length: 65 }, (_, i) => `第 ${i + 1} 段：合成文档验证局部背景模糊、互斥模式与滚动后的清晰边缘。`).join('\n\n');
   await page.locator('.markdown-native-input').fill(source);
   // The preceding appearance suite may leave a custom default text color.
   // Glyph pixel comparisons below deliberately use the explicit dark tone.
-  await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-  await page.getByRole('button', { name: '默认颜色', exact: true }).click(); await close();
+  await setDefaultTextColor(page, null);
   const original = await page.locator('.cm-content').evaluate(n => {
     window.readingEnhancementView = n.cmTile.root.view; return { source: window.readingEnhancementView.state.doc.toString(), selection: window.readingEnhancementView.state.selection.toJSON() };
   });
   await mode('blur');
   await checkAppearanceRangePointer(page, check, screenshot);
-  await page.getByRole('button', { name: '跟随主题', exact: true }).click();
+  await page.getByRole('button', { name: '关闭', exact: true }).click();
   check('blur without an image gives explicit guidance', await page.getByText('选择背景图片后生效', { exact: true }).isVisible());
   await page.getByRole('button', { name: '图片', exact: true }).click();
   const bitmap = await page.evaluate(() => {
@@ -81,7 +80,7 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   await page.getByRole('combobox', { name: '正文色调', exact: true }).selectOption('dark');
   await range('饱和度', 100); await range('亮度', 100); await close();
   await page.getByRole('button', { name: '阅读预览', exact: true }).click();
-  await page.locator('.markdown-preview-body h1').waitFor();
+  await page.getByRole('heading', { name: '阅读增强 · Sharp 文字', exact: true }).waitFor();
   await page.locator('.markdown-preview-pane').evaluate(n => n.scrollTop = 0);
   const regions = await page.locator('.markdown-panes').evaluate(n => {
     const pane = n.getBoundingClientRect(), p = n.querySelector('.markdown-preview-body p'), r = document.createRange(); r.selectNodeContents(p);
@@ -143,9 +142,9 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
   }
   await page.locator('.markdown-preview-pane').evaluate(n => n.scrollTop = 0);
   for (const input of ['standard', 'compatible']) {
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式', exact: true }).selectOption(input);
-    await page.getByRole('button', { name: '编辑外观', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
     for (const display of ['源码', '即时编辑', '分栏', '阅读预览']) {
       await page.getByRole('button', { name: display, exact: true }).click();
       await page.evaluate(() => document.querySelectorAll('.cm-scroller,.markdown-native-input,.markdown-preview-pane').forEach(n => { n.scrollTop = 0; }));
@@ -180,7 +179,7 @@ export async function checkReadingEnhancement(page, check, screenshot, { desktop
     for (const width of [375, 560, 1280]) {
       await page.setViewportSize({ width, height: 850 }); await open();
       await page.getByRole('combobox', { name: '阅读增强', exact: true }).scrollIntoViewIfNeeded();
-      const r = await page.getByRole('dialog', { name: '文字与背景', exact: true }).boundingBox();
+      const r = await pageAppearance(page).boundingBox();
       check(`controls reachable at ${width}px`, r.x >= 0 && r.x + r.width <= width && r.y >= 0 && r.y + r.height <= 850);
       await screenshot('enhancement-controls-' + width); await close();
     }

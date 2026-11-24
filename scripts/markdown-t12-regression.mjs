@@ -117,10 +117,10 @@ try {
     await openTitle(expected.title); await until('!!document.querySelector(".cm-content")');
     check('restarted UI opens the complete original source', await evaluate(editorSource) === expected.source);
     if (withInteractions) {
-      await click('编辑外观');
+      await click('页面与阅读');
       await until(`document.querySelector('select[aria-label="编辑字号"]').value==='20'`);
       check('T5 restarted UI actually applies persisted appearance', await evaluate(`getComputedStyle(${editorView}.scrollDOM).fontSize==='20px' && document.querySelector('select[aria-label="编辑字体"]').value==='serif' && document.querySelector('input[aria-label="分栏比例"]').value==='60'`));
-      await screenshot('13-t5-restarted-settings'); await click('编辑外观');
+      await screenshot('13-t5-restarted-settings'); await click('页面与阅读');
     }
     if (withOrganization) await restartOrganizationChecks({ evaluate, check, rows, input, until, screenshot, expected: JSON.parse(fs.readFileSync(path.join(output, 'organization-expected.json'), 'utf8')) });
     if (withImport) await restartImportChecks({ evaluate, check, rows, input, until, screenshot, openTitle, editorSource, output, mainTitle: expected.title });

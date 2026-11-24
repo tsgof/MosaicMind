@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -76,7 +77,7 @@ export async function navigationBackgroundCases(page, check, out) {
   for (const theme of ['light', 'dark']) {
     await page.locator('html').evaluate((n, theme) => n.dataset.theme = theme, theme);
     for (const inputMode of ['standard', 'compatible']) {
-      await button('编辑外观').click(); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(inputMode); await button('编辑外观').click();
+      await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(inputMode); await button('页面与阅读').click();
       for (const mode of ['源码', '分栏', '即时编辑', '阅读预览']) {
         if (await button(mode).getAttribute('aria-pressed') !== 'true') await button(mode).click();
         await pair(`${theme}-${inputMode}-${mode}`);

@@ -14,7 +14,7 @@ export const previewSchema: Options = {
     nav: ['ariaLabel', ['className', 'markdown-auto-toc']],
     a: ['href', 'title', 'dataFootnoteLabel', ['id', /^markdown-preview-fnref-/], 'ariaLabel', ['className', 'data-footnote-backref', 'data-footnote-ref']],
     code: ['dataLanguage', ['className', 'hljs', 'language-math', 'math-inline', 'math-display']],
-    span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right', 'float-left', 'float-right'], 'dataCherryColor', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
+    span: ['dataResource', 'dataResourceLabel', 'dataImageWidth', ['dataImageAlign', 'inline', 'left', 'center', 'right', 'float-left', 'float-right'], 'dataCherryColor', 'dataCherryBackground', 'dataCherrySize', 'role', 'ariaLabel', ['className', /^hljs-[\w-]+$/, 'md-image-placeholder']],
     details: [['open', true]],
     div: [['dataCherryAlign', 'left', 'center', 'right', 'justify'], ['className', 'cherry-align', 'cherry-detail', 'cherry-detail__single', 'cherry-detail__multiple', 'cherry-detail-body', cherryTabClasses.group, cherryTabClasses.item, cherryColumnClasses.group, cherryColumnClasses.item, cherryColumnCountClass, cherryTimelineClass, 'sr-only']],
     pre: [['className', 'md-frontmatter'], ['dataFoldableCode', true], 'dataMermaidLayout', ['dataLinkedTableChart', true]],

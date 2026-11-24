@@ -1,3 +1,4 @@
+import { openPageAppearance, pageAppearance, openPaperSettings, setDefaultTextColor } from './page-appearance-controls.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import assert from 'node:assert/strict';
 
@@ -11,26 +12,22 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
   });
   const body = page.getByRole('textbox', { name: '笔记正文' });
   await body.click(); await page.keyboard.press('Control+Home'); await page.keyboard.press('Shift+ArrowRight');
-  const open = async () => { if (!await page.getByRole('dialog', { name: '文字与背景', exact: true }).count()) await page.getByRole('button', { name: '文字颜色', exact: true }).click(); };
-  await open(); await screenshot('appearance-text-light');
-  const hex = page.getByRole('textbox', { name: '文字颜色 HEX', exact: true });
-  await hex.fill('#abcd');
-  check('invalid HEX cannot change source', await page.getByRole('button', { name: '应用颜色' }).isDisabled() && original === await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source));
-  await hex.fill('#157b66'); await page.getByRole('button', { name: '应用颜色' }).click();
-  await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('!!#157b66 '));
-  check('custom HEX formats the existing selection and preserves the rest of source', await page.evaluate(original => {
-    const source = window.editorAcceptance.store.getState().draft.content.source;
-    return source === '!!#157b66 ' + original[0] + '!!' + original.slice(1);
-  }, original));
+  const open = () => openPageAppearance(page);
+  const picker = page.getByRole('button', { name: 'Aa 文字与底色', exact: true });
+  await picker.click(); await screenshot('appearance-text-light');
+  const swatch = page.getByRole('button', { name: '颜色 #004D99', exact: true });
+  await swatch.click();
+  await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('!!#004d99 '));
+  check('swatch formats the existing selection and preserves the rest of source', await page.evaluate(original =>
+    window.editorAcceptance.store.getState().draft.content.source === '!!#004d99 ' + original[0] + '!!' + original.slice(1), original));
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
-  check('custom color has one complete undo', original === await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source));
+  check('selection color has one complete undo', original === await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source));
+  const settings = await openPaperSettings(page);
+  await settings.getByLabel('自定义底色').fill('#dce7e3');
+  await settings.getByRole('button', { name: '关闭设置', exact: true }).click();
+  await screenshot('appearance-color-background-light');
+  check('paper colors apply to the real editor', await page.locator('.markdown-source').evaluate(node => getComputedStyle(node).backgroundColor === 'rgb(220, 231, 227)'));
   await open();
-  check('recent colors survive closing the panel', await page.getByRole('button', { name: '选择颜色 #157b66' }).count() === 1);
-  await page.getByRole('tab', { name: '文字', exact: true }).focus(); await page.keyboard.press('ArrowRight');
-  check('tabs support arrow-key navigation', await page.getByRole('tab', { name: '背景', exact: true }).getAttribute('aria-selected') === 'true');
-  await page.getByRole('button', { name: '纯色', exact: true }).click();
-  await page.getByRole('button', { name: '背景薄荷', exact: true }).click(); await screenshot('appearance-color-background-light');
-  check('paper colors apply to the real editor', await page.locator('.markdown-panes').evaluate(node => node.dataset.backdrop === 'color' && getComputedStyle(node).getPropertyValue('--backdrop-color').trim() === '#dce7e3'));
   await page.getByRole('button', { name: '图片', exact: true }).click();
   const bitmap = await page.evaluate(() => {
     const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 800;
@@ -70,20 +67,20 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
   check('invalid files show an actionable error and retain the previous background', beforeFailure === await page.evaluate(() => window.editorAcceptance.settings.getState().value.backdrop.image));
   await screenshot('appearance-invalid-image');
   // Switching tabs remounts the importer, so a previous file failure does not pollute the next choice.
-  await page.getByRole('tab', { name: '文字', exact: true }).click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await page.keyboard.press('Escape'); await open();
   await page.getByRole('button', { name: '移除背景图片', exact: true }).click();
   check('remove really clears the durable bitmap', await page.evaluate(() => window.editorAcceptance.settings.getState().value.backdrop.image === null));
   await upload.setInputFiles({ name: '合成山景.png', mimeType: 'image/png', buffer: Buffer.from(bitmap, 'base64') });
   await page.waitForFunction(() => window.editorAcceptance.settings.getState().value.backdrop.image);
   await page.keyboard.press('Escape');
-  check('Escape returns focus to the trigger', await page.getByRole('button', { name: '文字颜色', exact: true }).evaluate(node => document.activeElement === node));
+  check('Escape returns focus to the trigger', await page.getByRole('button', { name: '页面与阅读', exact: true }).evaluate(node => document.activeElement === node));
   for (const label of ['即时编辑', '分栏', '阅读预览']) {
     await page.getByRole('button', { name: label, exact: true }).click();
     check('background persists in ' + label, await page.locator('.markdown-panes').getAttribute('data-backdrop') === 'image');
   }
-  await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-  check('read-only preview disables text mutation while allowing background settings', await page.getByRole('button', { name: '应用颜色', exact: true }).isDisabled());
-  await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await open();
+  check('read-only preview disables selection color while allowing background settings', await picker.count() === 0);
+
   await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off');
   await screenshot('appearance-preview-light');
   await page.locator('summary').filter({ hasText: '更多调节' }).click();
@@ -94,14 +91,14 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
     for (const width of [1280, 560, 375]) {
       await page.setViewportSize({ width, height: 850 });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const box = await page.getByRole('dialog', { name: '文字与背景', exact: true }).boundingBox();
+      const box = await pageAppearance(page).boundingBox();
       check(`panel fits ${width}px ${theme}`, box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= 850);
       await screenshot(`appearance-${theme}-${width}`);
     }
   }
   await page.setViewportSize({ width: 800, height: 400 });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const landscape = await page.getByRole('dialog', { name: '文字与背景', exact: true }).boundingBox();
+  const landscape = await pageAppearance(page).boundingBox();
   check('panel remains reachable in a short landscape window', landscape.y >= 0 && landscape.y + landscape.height <= 400);
   await screenshot('appearance-landscape');
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -114,17 +111,16 @@ export async function checkMarkdownAppearance(page, check, screenshot) {
     await page.evaluate(async inputMode => window.editorAcceptance.settings.getState().change({ inputMode }), inputMode);
     const input = page.getByRole('textbox', { name: '笔记正文', exact: true });
     await input.click(); await page.keyboard.press('Control+Home');
-    await open(); await page.getByRole('tab', { name: '文字', exact: true }).click();
-    await page.getByRole('button', { name: '红色', exact: true }).click();
+    await setDefaultTextColor(page, '#ff0000');
     check(inputMode + ' no-selection color changes actual editor text without inserting a placeholder', await input.evaluate(node => getComputedStyle(node).color === 'rgb(255, 0, 0)') && await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
     await selectMarkdownDisplay(page, '阅读预览');
     await page.locator('.markdown-preview-body').waitFor();
     check(inputMode + ' default color reaches rendered reading text', await page.locator('.markdown-preview-body > p').first().evaluate(node => getComputedStyle(node).color === 'rgb(255, 0, 0)'));
-    await open(); await page.getByRole('button', { name: '蓝色', exact: true }).click();
+    await setDefaultTextColor(page, '#0000ff');
     check(inputMode + ' reading mode can change default color', await page.locator('.markdown-preview-body > p').first().evaluate(node => getComputedStyle(node).color === 'rgb(0, 0, 255)'));
     await screenshot('appearance-default-text-' + inputMode);
-    await open(); await page.getByRole('button', { name: '默认颜色', exact: true }).click();
+    await setDefaultTextColor(page, null);
     check(inputMode + ' default text reset restores theme without changing source or editor', await page.evaluate(original => window.editorAcceptance.settings.getState().value.textColor === null && window.appearanceView === window.editorAcceptance.view() && window.editorAcceptance.store.getState().draft.content.source === original, original));
   }
-  assert.ok(await page.getByRole('button', { name: '文字颜色', exact: true }).isEnabled());
+  assert.ok(await page.getByRole('button', { name: '页面与阅读', exact: true }).isEnabled());
 }

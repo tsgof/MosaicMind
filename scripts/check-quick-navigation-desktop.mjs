@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 // Real production WebView2/native SQLite. Requires a fresh independent process manifest.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,8 +37,8 @@ try {
   if (phase === 'mcp') {
     await checkNavigationMcp(page, m, check);
   } else if (phase === 'initial') {
-    await button('源码').click(); await button('编辑外观').click();
-    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+    await button('源码').click(); await openPageEditorOptions(page);
+    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
     const body = page.locator('textarea.markdown-native-input'); await body.waitFor();
     const source = '桌面快速导航验收。\n\n持久化目标 🧩。\n\n结束。'; await body.fill(source);
     fs.writeFileSync(path.join(m.out, 'expected-source.md'), source);
@@ -53,11 +54,11 @@ try {
     });
     check('native record and original receipt are persisted', true);
     await page.screenshot({ path: path.join(m.out, 'desktop-bookmark-created.png') });
-    await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck(); await button('编辑外观').click();
+    await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck(); await button('页面与阅读').click();
     check('setting hides navigation in real desktop', !await rail.isVisible());
   } else {
     check('navigation setting survives process restart', !await rail.isVisible());
-    await button('编辑外观').click(); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('编辑外观').click();
+    await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('页面与阅读').click();
     await button('源码').click(); const body = page.locator('textarea.markdown-native-input'); await body.waitFor();
     check('saved source survives restart exactly', await body.inputValue() === fs.readFileSync(path.join(m.out, 'expected-source.md'), 'utf8'));
     await button('查看书签').click(); const target = rail.getByRole('button', { name: '定位书签：重启书签' }); await target.waitFor();

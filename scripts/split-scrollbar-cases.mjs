@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ export async function splitScrollbarCases(page, check, out, { imageReady = false
     }
     return canvas.toDataURL().split(',')[1];
   });
-  await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('页面与阅读').click();
   await button('图片').click();
   await page.getByLabel('上传背景图片', { exact: true }).setInputFiles({ name: 'split-axis-synthetic.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
   await page.locator('.appearance-image-name').filter({ hasText: 'split-axis-synthetic.png' }).waitFor();
@@ -52,16 +53,16 @@ export async function splitScrollbarCases(page, check, out, { imageReady = false
   for (const theme of ['light', 'dark']) {
     await page.locator('html').evaluate((n, theme) => n.dataset.theme = theme, theme);
     for (const input of ['standard', 'compatible']) {
-      await button('编辑外观').click();
+      await openPageEditorOptions(page);
       await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input);
-      await button('编辑外观').click();
+      await button('页面与阅读').click();
       for (const [width, height, split] of [[1440, 1000, 50], [560, 700, 30], [2560, 1440, 50], [3200, 1800, 70]]) {
         await page.setViewportSize({ width, height });
-        await button('编辑外观').click();
+        await openPageEditorOptions(page);
         const slider = page.getByRole('slider', { name: '分栏比例', exact: true });
         await slider.focus(); await slider.press('Home');
         for (let i = 30; i < split; i++) await slider.press('ArrowRight');
-        await button('编辑外观').click();
+        await button('页面与阅读').click();
         await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
         const scroller = page.locator(input === 'compatible' ? '.markdown-source .markdown-native-input' : '.markdown-source .cm-scroller');
         const geometry = await scroller.evaluate(n => {

@@ -1,3 +1,6 @@
+import { parseCherryInlineColor } from '../services/cherryInlineSyntax';
+import { inlineColorActionSchema, paintMarkdownSelection } from './markdownInlineColor';
+import { cherryMarkdownSyntax } from './cherry/cherryMarkdownSyntax';
 import { EditorSelection, EditorState, Transaction, type StateCommand } from '@codemirror/state';
 import { insertMarkdownBodyPanel, isBodyPanelKind } from './markdownBodyPanelInsert';
 import { isolateHistory } from '@codemirror/commands';
@@ -50,6 +53,17 @@ export function formatMarkdown(action: MarkdownFormatAction): StateCommand {
   return ({ state, dispatch }) => {
     if (state.readOnly) return false;
     if (!ensureSyntaxTree(state, Math.max(...state.selection.ranges.map(range => range.to)), 100)) return false;
+    if (action.kind === 'color' || action.kind === 'customColor') {
+      const tree = syntaxTree(state);
+      const hasBackground = state.selection.ranges.some(({ from, to }) => {
+        let found = false;
+        tree.iterate({ from, to, enter(node) {
+          if (node.name === 'CherryColor' && parseCherryInlineColor(state.sliceDoc(node.from, node.to))?.background) found = true;
+        } });
+        return found;
+      });
+      if (hasBackground) return paintMarkdownSelection(action.color === 'default' ? { layer: 'clearText' } : { layer: 'text', color: action.color })({ state, dispatch });
+    }
     const block = ['align', 'panel', 'diagram', 'toc'].includes(action.kind) || action.kind === 'math' && action.block;
     if (block && state.selection.ranges.length !== 1) return false;
     if (!block && state.selection.ranges.some(range => state.doc.lineAt(range.from).number !== state.doc.lineAt(range.to).number)) return false;
@@ -107,6 +121,7 @@ export const markdownFormatPlanSchema = z.strictObject({
   eol: z.enum(['lf', 'crlf']),
 });
 export const markdownColorPlanSchema = markdownFormatPlanSchema.extend({ action: customColorActionSchema });
+export const markdownInlineColorPlanSchema = markdownFormatPlanSchema.extend({ action: inlineColorActionSchema });
 export const markdownTocPlanSchema = markdownFormatPlanSchema.extend({ action: tocActionSchema });
 /** Pure planning in ORIGINAL UTF-16 source offsets; applying still requires the
  * existing notes_patch authorization, session/version/receipt and IME guards. */
@@ -119,16 +134,20 @@ export function planMarkdownColor(input: z.infer<typeof markdownColorPlanSchema>
 export function planMarkdownToc(input: z.infer<typeof markdownTocPlanSchema>): SourcePatch[] {
   return planFormat(markdownTocPlanSchema.parse(input));
 }
-function planFormat(args: z.infer<typeof markdownFormatPlanSchema> | z.infer<typeof markdownColorPlanSchema> | z.infer<typeof markdownTocPlanSchema>): SourcePatch[] {
+export function planInlineColor(input: z.infer<typeof markdownInlineColorPlanSchema>): SourcePatch[] {
+  return planFormat(markdownInlineColorPlanSchema.parse(input));
+}
+function planFormat(args: z.infer<typeof markdownInlineColorPlanSchema> | z.infer<typeof markdownFormatPlanSchema> | z.infer<typeof markdownColorPlanSchema> | z.infer<typeof markdownTocPlanSchema>): SourcePatch[] {
   const { source, selections } = args;
   const normalized = (n: number) => n - (source.slice(0, n).match(/\r\n/g)?.length ?? 0);
   if (selections.some(range => !sourceBoundary(source, range.anchor) || !sourceBoundary(source, range.head))) throw new Error('invalid_selection');
   const offsets: number[] = [];
   for (let n = 0; n <= source.length; n++) { offsets.push(n); if (source[n] === '\r' && source[n + 1] === '\n') n++; }
   const state = EditorState.create({ doc: source, selection: EditorSelection.create(selections.map(range => EditorSelection.range(normalized(range.anchor), normalized(range.head)))),
-    extensions: [markdown({ base: markdownLanguage }), EditorState.allowMultipleSelections.of(true)] });
+    extensions: [markdown({ base: markdownLanguage, extensions: ['inlineColor', 'color', 'customColor'].includes(args.action.kind) ? [cherryMarkdownSyntax] : [] }), EditorState.allowMultipleSelections.of(true)] });
   const patches: SourcePatch[] = [];
-  const applied = formatMarkdown(args.action)({ state, dispatch: transaction => {
+  const command = args.action.kind === 'inlineColor' ? paintMarkdownSelection(args.action.paint) : formatMarkdown(args.action);
+  const applied = command({ state, dispatch: transaction => {
     transaction.changes.iterChanges((from, to, _a, _b, insert) => {
       const start = offsets[from]!, end = offsets[to]!;
       patches.push({ from: start, to: end, expected: source.slice(start, end), insert: insert.toString().replace(/\n/g, args.eol === 'crlf' ? '\r\n' : '\n') });

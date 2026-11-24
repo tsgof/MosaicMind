@@ -57,7 +57,7 @@ export function useAppController({
 
   const recoveryHold = useStore(store, state => state.recoveryHold);
 
-  const [theme, toggleTheme] = useTheme();
+  const [theme, toggleTheme, themePreference, setThemePreference] = useTheme();
 
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; revision: number; title: string } | null>(null);
 
@@ -370,5 +370,5 @@ export function useAppController({
     { id: 'graph', label: '知识图谱', icon: Network },
     { id: 'timeline', label: '时间线', icon: SlidersHorizontal },
   ];
-return { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, setCollapsed, store, projects, mindmaps, showMindmap, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, focusSearch, filesRef, backups, library, busy, projectId, setProjectFormOpen, selectProject, core, tabs, activeTab, explorer, viewStore, setSelectedEntity, setSelectedRelation, setSelectedAsset, setSelectedEvent, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, inspectorOpen, view, setInspectorOpen, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, selectedEvent, openEvidenceSource, selectedAsset, inspectorData, selectedRelation, selectedEntity, focusEntityInGraph, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen };
+return { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, setCollapsed, store, projects, mindmaps, showMindmap, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, focusSearch, filesRef, backups, library, busy, projectId, setProjectFormOpen, selectProject, core, tabs, activeTab, explorer, viewStore, setSelectedEntity, setSelectedRelation, setSelectedAsset, setSelectedEvent, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, themePreference, setThemePreference, inspectorOpen, view, setInspectorOpen, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, selectedEvent, openEvidenceSource, selectedAsset, inspectorData, selectedRelation, selectedEntity, focusEntityInGraph, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen };
 }

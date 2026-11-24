@@ -11,6 +11,7 @@
 ## 交互调研
 
 - [Cherry Markdown 待实现功能清单](CHERRY_IMPLEMENTATION_BACKLOG.md)：分栏表格与列表、写作与剪贴板、阅读与文件互操作；标注可复用源码、宿主适配和验收条件。
+- [Cherry 文字与整篇底板外观提案](CHERRY_THEME_AND_PLATE_UI.md)：应用主题、整篇文字底板与文字衬底的分层，8 个 Cherry 预设与对比度守卫；配套[可交互原型](cherry-theme-plate-prototype.html)。
 
 - [Markdown 写作界面设计规范](MARKDOWN_WRITING_UI_DESIGN.md)：当前设计目标与验收要求；短写作栏、独立表格/图示入口、对象编辑和扩展规则。
 - [Markdown 写作入口重设计](MARKDOWN_WRITING_WORKSPACE_2026-11-19.md)：早期 A–D 原型对照及失败反例；当轮推荐的 B 仅作历史比较，不能作为当前规范的验收结果。

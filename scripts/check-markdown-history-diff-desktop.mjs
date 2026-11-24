@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import { historical, current } from './cherry-history-fixture.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
@@ -25,9 +26,9 @@ export async function checkNativeHistoryDiff(page, { restart, check, shot }) {
   });
   await selectMarkdownDisplay(page, '源码');
   if (!restart) {
-    await button('编辑外观').click();
+    await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-    await button('编辑外观').click();
+    await button('页面与阅读').click();
     await editor.fill(historical);
     await waitForSavedMarkdown(page, historical);
     await editor.fill(current);

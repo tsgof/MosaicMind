@@ -1,3 +1,4 @@
+import { sourceColorMarkers } from './sourceColorMarkers';
 import { sourceFoldProtection, sourceFoldSyntax, sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { protectInsertComposition, restoreInsertComposition } from './insertCompositionGuard';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
@@ -90,6 +91,7 @@ useLayoutEffect(() => {
       extensions: [
         drawSelection(), highlightActiveLine(), quickTargetHighlight,
         displayConfig.current.of(sourceLineDisplay(modeRef.current)),
+        sourceColorMarkers,
         sourceFoldProtection(() => sourceFoldView(modeRef.current), () => composing.current, () => parent.current?.closest('.cherry-markdown-panel') as HTMLElement | null),
         markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax, ...sourceFoldSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
           { tag: tags.heading, class: 'theme-syntax-heading', color: 'var(--accent)', fontWeight: 'bold' },
@@ -114,10 +116,11 @@ useLayoutEffect(() => {
         EditorView.contentAttributes.of({ 'aria-label': '笔记正文', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }),
         EditorView.theme({ '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent' },
           '.cm-scroller': { fontFamily: 'Consolas, "Microsoft YaHei", monospace', lineHeight: '1.7', overflow: 'auto' },
-          '.cm-content': { padding: '16px 12px 80px', caretColor: 'var(--text)' },
+          '.cm-content': { padding: '16px 12px 80px', caretColor: 'var(--paper-text, var(--text))' },
           '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--muted)', border: 'none' },
-          '&.cm-focused': { outline: 'none' }, '.cm-activeLine': { backgroundColor: 'var(--hover)' },
-          '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: '#6879c544' },
+          '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--paper-text, var(--text))' },
+          '&.cm-focused': { outline: 'none' }, '.cm-activeLine': { backgroundColor: 'var(--paper-line, var(--hover))' },
+          '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'var(--paper-selection, #6879c544)' },
         }),
         EditorView.updateListener.of(update => {
           if (update.selectionSet) update.view.dom.dispatchEvent(new Event('markdown-outline-selection'));
