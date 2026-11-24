@@ -46,7 +46,7 @@ fn export_payload(exchange:Option<Value>,artifact:Option<Value>)->Result<(Vec<u8
                 "webp"=>bytes.starts_with(b"RIFF")&&bytes.get(8..12)==Some(b"WEBP"),
                 "pdf"=>bytes.starts_with(b"%PDF-"),
                 "svg"=>std::str::from_utf8(&bytes).is_ok_and(|s|s.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\"")&&s.ends_with("</svg>")),
-                "html"|"html-plain"|"rtf"|"tex"|"mediawiki"|"rst"|"textile"|"opml"=>std::str::from_utf8(&bytes).is_ok(),
+                "md"|"html"|"html-plain"|"rtf"|"tex"|"mediawiki"|"rst"|"textile"|"opml"=>std::str::from_utf8(&bytes).is_ok(),
                 "drawnix"=>serde_json::from_slice::<Value>(&bytes).is_ok_and(|v| v["type"]=="drawnix" && v["version"]==1 && v["elements"].is_array() && v["viewport"].is_object()),
                 "docx"=>bytes.starts_with(b"PK\x03\x04"),"epub"=>bytes.starts_with(b"PK\x03\x04"),_=>false
             };

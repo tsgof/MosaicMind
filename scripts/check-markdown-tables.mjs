@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 // Shared browser/WebView acceptance. Operates solely on the caller's verified
 // synthetic identity; never opens a database, real application or user file.
 export async function checkMarkdownTables(page, check, screenshot) {
+  if (process.argv.includes('--complex-tables-only')) {
+    await (await import('./check-markdown-complex-tables.mjs')).checkComplexTables(page, check, screenshot);
+    return;
+  }
   if (process.argv.includes('--table-cell-only')) {
     await (await import('./check-markdown-table-cell.mjs')).checkTableCell(page, check, screenshot);
     return;

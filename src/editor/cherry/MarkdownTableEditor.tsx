@@ -1,8 +1,10 @@
+import { TableLayoutOverlap } from '../remapMarkdownTableLayout';
+import { findTableLayout } from '../refreshMarkdownTableLayout';
 import { VectorField } from '../../ui/VectorField';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
-import { useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { useStore } from 'zustand';
 import type { WorkspaceStore } from '../../state/workspace';
 import type { SourcePatch } from '../../application/markdownPatch';
@@ -60,6 +62,7 @@ export function MarkdownTableEditor({
   const [active, setActive] = useState({ row: 0, column: 0 });
   const [actions, setActions] = useState<TableEdit[]>([]);
   const [error, setError] = useState('');
+  const [confirmSplit, setConfirmSplit] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const composing = useRef(false);
   const root = useRef<HTMLElement>(null);
@@ -76,6 +79,7 @@ export function MarkdownTableEditor({
   }, [actions.length, snapshot.sessionId, store]);
   const editCell = (rowIndex: number, column: number, value: string) => {
     if (blocked) return;
+    setConfirmSplit(false);
     const last = actions.at(-1);
     if (actions.length >= 512 && !(last?.kind === 'set_cell' && last.row === rowIndex && last.column === column)) {
       setError('本批已达512步，请先应用，再继续编辑。');
@@ -101,6 +105,7 @@ export function MarkdownTableEditor({
   };
   const update = (action: TableEdit) => {
     if (blocked || composing.current || store.getState().session?.composing || !table) return;
+    setConfirmSplit(false);
     if (actions.length >= 512) {
       setError('本批已达512步，请先应用，再继续编辑。');
       return;
@@ -168,7 +173,7 @@ export function MarkdownTableEditor({
     if (actions.length) setConfirmClose(true);
     else close();
   };
-  const apply = () => {
+  const apply = (splitOverlaps = false) => {
     const session = store.getState().session;
     if (blocked || composing.current || session?.composing || !actions.length) return;
     if (
@@ -181,7 +186,7 @@ export function MarkdownTableEditor({
       return;
     }
     try {
-      const patches = planMarkdownTableEdits({ source: snapshot.source, tableFrom: selected, actions });
+      const patches = planMarkdownTableEdits({ source: snapshot.source, tableFrom: selected, actions, splitOverlaps });
       if (!patches.length) {
         refresh();
         setError('表格内容没有改变，未写入正文。');
@@ -192,11 +197,14 @@ export function MarkdownTableEditor({
         return;
       }
       refresh();
+      setConfirmSplit(false);
       setError('已应用到正文，可用编辑器撤销一次还原。');
     } catch (reason) {
+      setConfirmSplit(reason instanceof TableLayoutOverlap);
       setError(String(reason instanceof Error ? reason.message : reason));
     }
   };
+  const mergedGrid = useMemo(() => !!findTableLayout(snapshot.source, selected)?.ranges, [snapshot.source, selected]);
   return (
     <section
       className="markdown-table-editor"
@@ -271,6 +279,7 @@ export function MarkdownTableEditor({
         </VectorButton>
       </div>
       <VectorCopy as="p" className="table-editor-hint">
+        {mergedGrid && '此面板和图表使用完整数据网格，包括合并视图未显示的值。'}
         单元格支持行内 Markdown。Tab 切换单元格；可从当前格粘贴矩形数据；Ctrl+Enter 应用，一次撤销。表头固定；换行请在源码中使用 &lt;br&gt;。
       </VectorCopy>
       {stale && (
@@ -417,7 +426,8 @@ export function MarkdownTableEditor({
         return true;
       }} />}
       <VectorCopy as="div" className="table-editor-footer">
-        <VectorButton type="button" disabled={blocked || !actions.length} onClick={apply}>
+        {confirmSplit && <VectorButton type="button" disabled={blocked || !actions.length} onClick={() => apply(true)}>拆分后继续</VectorButton>}
+        <VectorButton type="button" disabled={blocked || !actions.length} onClick={() => apply()}>
           应用到正文
         </VectorButton>
         <VectorButton type="button" onClick={refresh}>

@@ -1,3 +1,6 @@
+import { isPreviewTapd, previewExtraProps, previewTableKind } from './previewExtraProps';
+import { PreviewMarkdownTable } from './PreviewMarkdownTable';
+import { PreviewTapdImport } from './PreviewTapdImport';
 import './markdownTimeline.css';
 import './markdownColumns.css';
 import { cherryTabClasses, cherryColumnClasses, cherryColumnCountClass, cherryTimelineClass } from '../services/cherryPanels';
@@ -12,7 +15,7 @@ import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
 import { VectorButton } from '../ui/VectorButton';
 import { PreviewFootnoteDocument } from './PreviewFootnoteDocument';
 import { footnoteDefinition, isPreviewAnchorId } from './previewFootnotes';
-import { PreviewTableActions, type ResolveTableActions } from './PreviewTableActions';
+import type { ResolveTableActions } from './PreviewTableActions';
 import { createElement, memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Element, RootContent } from 'hast';
 import type { MarkdownAnalysis } from '../services/markdownPipeline';
@@ -25,7 +28,7 @@ import { PreviewResourceLink } from './PreviewResourceLink';
 import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
 import { MermaidDiagram } from './MermaidDiagram';
-import { isMathRoot, mathClass, mathStyle, mathTags, mathSvgAttributes } from '../services/markdownMath';
+import { isMathRoot, mathClass, mathTags } from '../services/markdownMath';
 import { cherryStyle } from '../services/cherryStyles';
 import 'katex/dist/katex.min.css';
 import { MarkdownPreviewTabs } from './MarkdownPreviewTabs';
@@ -235,7 +238,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)
         return (
           <div key={key} {...location}>
-            <MermaidDiagram key={noteId} source={code.children.map(textValue).join('')} position={node.position?.start} metadata={properties.dataMermaidLayout} />
+            <MermaidDiagram key={noteId} source={code.children.map(textValue).join('')} position={node.position?.start} metadata={properties.dataMermaidLayout} linked={node.properties.dataLinkedTableChart === true} />
           </div>
         );
       const text = code?.children.map(textValue).join('') ?? '';
@@ -259,19 +262,10 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         {body}
       </div>;
     }
-    if (node.tagName === 'table') {
-      const offset = node.position?.start.offset;
-      const editable =
-        !inFootnoteCard && (onEditTable || resolveTableActions) &&
-        offset !== undefined &&
-        analysis.ast.children.some((child) => child.type === 'table' && child.position?.start.offset === offset);
-      return (
-        <div key={key} {...location} className="preview-table">
-          {editable ? <PreviewTableActions offset={offset} onEditTable={onEditTable} resolve={resolveTableActions}>
-            {children}
-          </PreviewTableActions> : <table>{children}</table>}
-        </div>
-      );
+    if (node.tagName === 'table') return <PreviewMarkdownTable key={key} kind={previewTableKind(analysis.ast, node)} node={node} location={location}
+      resolve={inFootnoteCard ? undefined : resolveTableActions} edit={inFootnoteCard ? undefined : onEditTable}>{children}</PreviewMarkdownTable>;
+    if (!inFootnoteCard && resolveTableActions && isPreviewTapd(analysis.ast, node)) {
+      return <PreviewTapdImport key={key} offset={node.position!.start.offset!} resolve={resolveTableActions}>{children}</PreviewTapdImport>;
     }
     const className = inMath
       ? mathClass(properties.className)
@@ -297,26 +291,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         ...(id ? { id } : {}),
         ...(className ? { className } : {}),
         ...(node.tagName === 'nav' && properties.ariaLabel === '自动目录' ? { 'aria-label': '自动目录' } : {}),
-        ...(inMath
-          ? {
-              style: Object.fromEntries(
-                Object.entries(mathStyle(properties.style) ?? {}).map(([name, value]) => [
-                  name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
-                  value,
-                ]),
-              ),
-              ...Object.fromEntries(
-                mathSvgAttributes
-                  .filter((name) => properties[name] !== undefined)
-                  .map((name) => [name, properties[name]]),
-              ),
-            }
-          : {}),
+        ...previewExtraProps(node, inMath),
         ...(node.tagName === 'details' ? { open: properties.open === true } : {}),
         ...(node.tagName === 'ol' && typeof properties.start === 'number' ? { start: properties.start } : {}),
-        ...(['th', 'td'].includes(node.tagName) && ['left', 'center', 'right'].includes(String(properties.align))
-          ? { align: properties.align }
-          : {}),
       },
       ['br', 'hr'].includes(node.tagName) ? undefined : id && /^h[1-6]$/u.test(node.tagName) && node.position?.start.offset !== undefined
         ? <><PreviewHeadingNumber offset={node.position.start.offset} />{children}</> : prefix ? <>{prefix}{children}</> : children,

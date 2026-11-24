@@ -9,8 +9,8 @@ import { VectorButton } from '../ui/VectorButton';
 import { defaultMermaidLayout, mermaidLayoutStyle, parseMermaidLayout } from '../domain/mermaidLayout';
 import { MermaidLayoutControl } from './MermaidLayoutControl';
 
-export function MermaidDiagram({ source, position, metadata }: {
-  source: string; position?: (Parameters<LocateMermaidSource>[0] & { offset?: number | undefined }) | undefined; metadata?: unknown;
+export function MermaidDiagram({ source, position, metadata, linked = false }: {
+  source: string; position?: (Parameters<LocateMermaidSource>[0] & { offset?: number | undefined }) | undefined; metadata?: unknown; linked?: boolean;
 }) {
   const scope = useContext(MermaidSourceNavigation);
   const locate = scope?.locate;
@@ -33,12 +33,12 @@ export function MermaidDiagram({ source, position, metadata }: {
 
   const current = result?.source === source ? result : null;
   const layout = parseMermaidLayout(metadata);
-  const from = position?.offset;
+  const from = linked ? undefined : position?.offset;
   const preview = current?.url ? (
     <>
       {from !== undefined && scope?.editLayout && scope.layoutTargets?.has(from) &&
         <MermaidLayoutControl saved={layout ?? defaultMermaidLayout} apply={next => scope.editLayout?.(from, next)} />}
-      <img src={current.url} alt="Mermaid 图表" style={layout ? mermaidLayoutStyle(layout) : undefined} />
+      <img src={current.url} alt={linked ? "表格联动图表" : "Mermaid 图表"} style={layout ? mermaidLayoutStyle(layout) : undefined} />
     </>
   ) : (
     <>
@@ -50,9 +50,10 @@ export function MermaidDiagram({ source, position, metadata }: {
       )}
     </>
   );
-  const back = position && locate && <VectorButton type="button" onClick={() => locate(position)}>返回 Mermaid 源码</VectorButton>;
+  const back = position && locate && <VectorButton type="button" onClick={() => locate(position)}>{linked ? '返回联动配置' : '返回 Mermaid 源码'}</VectorButton>;
   return (
     <figure className="markdown-mermaid" data-type="mermaid">
+      {linked && <figcaption>随上方表格更新</figcaption>}
       <MermaidSourceTabs value={tab} onChange={setTab} actions={((tab === 'preview' && current?.url) || back) &&
         <div className="preview-mermaid-actions">
           {tab === 'preview' && current?.url && <VectorButton type="button" aria-haspopup="dialog" onClick={() => setOpened(current)}>放大图表</VectorButton>}

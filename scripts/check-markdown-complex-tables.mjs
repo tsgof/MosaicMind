@@ -1,0 +1,91 @@
+import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+
+export async function checkComplexTables(page, check, screenshot) {
+  const body = '| A | B | C |\n| --- | --- | --- |\n| Keep | Hidden | Last |\n| Below | Other | End |';
+  const prefixed = (prefix) => body.split('\n').map(line => prefix + line).join('\n');
+  const fixture = `${body}\n\n${prefixed('> ')}\n\nFootnote[^f].\n\n[^f]: Details\n\n${prefixed('    ')}\n`;
+  const source = () => page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
+  await selectMarkdownDisplay(page, '分栏');
+  const setDoc = (text) => page.evaluate(insert => {
+    const view = window.editorAcceptance.view();
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert } });
+  }, text);
+  await setDoc(fixture);
+  const tables = page.locator('.markdown-preview-body .preview-table');
+  const quoted = page.locator('.markdown-preview-body blockquote .preview-table');
+  const footnote = page.locator('.markdown-preview-body .footnotes .preview-table');
+  const input = page.getByRole('group', { name: '单元格原位编辑' }).getByRole('textbox');
+  for (const [table, label] of [[quoted, 'quote'], [footnote, 'footnote']]) {
+    await table.getByRole('cell', { name: 'Hidden', exact: true }).click({ position: { x: 5, y: 5 } });
+    await input.waitFor();
+    check(`${label} opens the correct raw cell`, await input.inputValue() === 'Hidden');
+    await input.fill(`Updated ${label}`);
+    check(`${label} does not write until applied`, !(await source()).includes(`Updated ${label}`));
+    await screenshot(`complex-${label}-cell`);
+    await input.press('Control+Enter');
+    await table.getByRole('cell', { name: `Updated ${label}`, exact: true }).waitFor();
+  }
+  const top = tables.first();
+  const button = name => top.getByRole('button', { name, exact: true });
+  const anchor = top.getByRole('cell', { name: 'Keep', exact: true });
+  await anchor.focus();
+  await anchor.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowDown');
+  check('keyboard extension selects a rectangle', await top.locator('[data-table-merge-selection]').count() === 4);
+  await button('行列操作').click();
+  await button('合并单元格').click();
+  const confirmation = top.getByRole('group', { name: '确认合并单元格' });
+  check('confirmation enumerates covered non-empty cells', (await confirmation.getByRole('listitem').allTextContents()).length === 3);
+  const beforeMerge = await source();
+  check('requesting a merge does not modify source', !beforeMerge.includes('mosaicmind:table-layout'));
+  await screenshot('complex-merge-confirmation');
+  await button('确认合并').click();
+  await top.locator('td[rowspan="2"][colspan="2"]').waitFor();
+  check('the data grid remains unchanged when merged', (await source()).replace(/\n<!-- mosaicmind:table-layout .*? -->/u, '') === beforeMerge);
+  await screenshot('complex-merged');
+  await button('行列操作').click();
+  await top.getByRole('cell', { name: 'Keep', exact: true }).click();
+  await button('拆分单元格').click();
+  await top.getByRole('cell', { name: 'Hidden', exact: true }).waitFor();
+  check('split restores the exact data source', await source() === beforeMerge);
+  await screenshot('complex-split');
+  const tapd = '||| Repeat || 10 ||\n|| Repeat || 20 ||\n|| Same || Same ||';
+  await page.setViewportSize({ width: 840, height: 640 });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await setDoc(tapd);
+  await page.getByRole('button', { name: '导入 TAPD 表格', exact: true }).click();
+  const conversion = page.getByRole('group', { name: 'TAPD 表格转换预览' });
+  check('TAPD shows the original and the conversion before applying', await conversion.locator('pre').count() === 2 && await source() === tapd);
+  await screenshot('complex-tapd-preview-dark');
+  await conversion.getByRole('button', { name: '确认导入 TAPD', exact: true }).click();
+  await page.locator('.markdown-preview-body td[rowspan="2"]').waitFor();
+  check('TAPD import produces both validated span directions', await page.locator('.markdown-preview-body td[colspan="2"]').count() === 1);
+  const stale = (await source()).replace('Repeat', 'Stale');
+  await setDoc(stale);
+  await page.getByText('合并布局未应用', { exact: false }).waitFor();
+  check('stale layout restores the flat grid rather than hiding values', await page.locator('.markdown-preview-body td[rowspan="2"]').count() === 0);
+  await page.getByRole('button', { name: '行列操作', exact: true }).click();
+  const rebind = page.getByRole('button', { name: '重新绑定合并布局', exact: true });
+  await rebind.press('Enter');
+  const review = page.getByRole('group', { name: '核对旧合并范围' });
+  await review.waitFor();
+  check('rebind previews current anchors and covered values without changing source',
+    (await review.getByRole('list', { name: '旧合并范围' }).textContent()).includes('Stale') &&
+    (await review.getByRole('list', { name: '将隐藏的非空格' }).textContent()).includes('Repeat') && await source() === stale);
+  await screenshot('complex-rebind-review-dark');
+  await review.getByRole('button', { name: '取消重新绑定' }).press('Enter');
+  check('cancel rebind leaves the stale grid intact', await source() === stale);
+  await rebind.press('Enter');
+  await review.getByRole('button', { name: '确认重新绑定' }).press('Enter');
+  await page.locator('.markdown-preview-body td[rowspan="2"]').waitFor();
+  const withoutLayout = text => text.replace(/\n<!-- mosaicmind:table-layout .*? -->/u, '');
+  check('rebind changes only layout, not grid data', await source() !== stale && withoutLayout(await source()) === withoutLayout(stale));
+  await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  await page.getByText('合并布局未应用', { exact: false }).waitFor();
+  check('one undo restores the exact stale snapshot', await source() === stale);
+  await page.getByRole('button', { name: '行列操作', exact: true }).click();
+  await page.getByRole('button', { name: '移除失配布局', exact: true }).click();
+  await page.getByText('合并布局未应用', { exact: false }).waitFor({ state: 'detached' });
+  check('discarding stale metadata keeps the edited grid', await source() === stale.replace(/\n<!-- mosaicmind:table-layout .*? -->/u, ''));
+  await screenshot('complex-stale-discarded-dark');
+}

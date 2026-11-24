@@ -1,3 +1,5 @@
+import { listLayoutTables } from './markdownTableLayout';
+import { materializeLinkedTableCharts } from '../domain/markdownLinkedTableChart';
 import { mermaidLayoutStyle, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root as HastRoot } from 'hast';
 import { htmlNode } from './markdownHtml';
@@ -9,6 +11,7 @@ import { escapeHtml,latex,markdownText,opml,outline,rtf } from './markdownTextEx
 import { renderMermaidDataUrl,renderMermaidSvg } from './mermaidRender';
 
 export const markdownExportFormats = [
+  { id: 'md', label: 'Markdown（平铺表格）', extension: 'md' },
   { id: 'html', label: 'HTML', extension: 'html' },
   { id: 'html-plain', label: 'HTML（无样式）', extension: 'html' },
   { id: 'rtf', label: 'RTF', extension: 'rtf' },
@@ -103,10 +106,10 @@ export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeadin
   return `<title>${escapeHtml(title)}</title><style>${css}</style></head><body>${host.outerHTML}</body></html>`;
 }
 
-async function renderPng(source: string, title: string): Promise<MarkdownExportArtifact> {
+async function renderPng(source: string, title: string, keepTableLayout: boolean): Promise<MarkdownExportArtifact> {
   const { default: html2canvas } = await import('html2canvas');
   if (typeof document === 'undefined') throw new Error('图像导出需要桌面文档环境。');
-  const analysis = analyzeMarkdown(source);
+  const analysis = analyzeMarkdown(source, keepTableLayout ? undefined : 'flat-tables');
   const host = document.createElement('article');
   host.lang = 'zh-CN';
   host.style.cssText = 'position:fixed;left:-100000px;top:0;width:320px;padding:10px;box-sizing:border-box;background:#fff;color:#202a2a;font:12px/1.6 "Microsoft YaHei","Segoe UI",sans-serif;overflow-wrap:anywhere';
@@ -127,12 +130,17 @@ async function renderPng(source: string, title: string): Promise<MarkdownExportA
   } finally { host.remove(); }
 }
 
-export async function convertMarkdownExport(source: string, title: string, format: Exclude<MarkdownExportFormat, 'pdf'>): Promise<MarkdownExportArtifact> {
-  const analysis = analyzeMarkdown(source),
-    nodes = analysis.ast.children as MarkdownNode[];
+export async function convertMarkdownExport(source: string, title: string, format: Exclude<MarkdownExportFormat, 'pdf'>, keepTableLayout = false): Promise<MarkdownExportArtifact> {
+  const analysis = analyzeMarkdown(source, keepTableLayout ? undefined : 'flat-tables'),
+    nodes = materializeLinkedTableCharts(analysis.ast, source) as MarkdownNode[];
+  if (format === 'md') {
+    const flat = listLayoutTables(analysis.ast, source).filter(layout => layout.marker).reduceRight((text, layout) =>
+      text.slice(0, layout.table.position!.end.offset!) + text.slice(layout.marker!.position!.end.offset!), source);
+    return { format, data: new TextEncoder().encode(flat) };
+  }
   if (format === 'docx') {
     const api = await import('docx');
-    const doc = new api.Document({ sections: [{ properties: {}, children: [new api.Paragraph({ text: title, heading: api.HeadingLevel.TITLE }), ...docxBlocks(nodes, api)] }] });
+    const doc = new api.Document({ sections: [{ properties: {}, children: [new api.Paragraph({ text: title, heading: api.HeadingLevel.TITLE }), ...docxBlocks(nodes, api, keepTableLayout ? listLayoutTables(analysis.ast, source) : [])] }] });
     const blob = await api.Packer.toBlob(doc);
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
@@ -170,7 +178,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
     const blob = await epub(options, chapters);
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
-  if (format === 'png') return renderPng(source, title);
+  if (format === 'png') return renderPng(source, title, keepTableLayout);
   let text: string;
   switch (format) {
     case 'html':

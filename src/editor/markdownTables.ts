@@ -1,5 +1,9 @@
+import { editTableLayout, moveTableLayout, type LayoutTransform } from './remapMarkdownTableLayout';
+import { refreshTableLayout } from './refreshMarkdownTableLayout';
 import { z } from 'zod';
+import { findNestedMarkdownTable, visualTableSourceLimit } from '../domain/markdownNestedTables';
 import type { Table } from 'mdast';
+import { readCellSource, tableSourceRows } from '../domain/markdownTableCells';
 import { moveMarkdownTableSource, type TableMoveAction } from './markdownTableMove';
 import { pasteMarkdownTableCells, tableCellValueSchema, type TablePasteAction } from './markdownTablePaste';
 import { sortMarkdownTable, type TableSortAction } from './markdownTableSort';
@@ -45,32 +49,19 @@ function readMarkdownTables(source: string): { table: MarkdownTable; node: Table
     const lineStart = source.lastIndexOf('\n', from - 1) + 1;
     const indent = source.slice(lineStart, from).replace(/^\ufeff/u, '');
     if (!/^ {0,3}$/u.test(indent)) return [];
-    const rows = node.children.map(row => row.children.map(cell => {
-      return readCellSource(source, cell.position!.start.offset!, cell.position!.end.offset!).value;
-    }));
+    const rows = tableSourceRows(source, node);
     return [{ node, table: { from, to, line: node.position.start.line, expected: source.slice(from, to), indent,
       rows, align: (node.align ?? rows[0]!.map(() => null)).map(value => value ?? 'default') } }];
   });
 }
 
-function readCellSource(source: string, start: number, end: number) {
-  // mdast ranges include a leading delimiter and possibly a trailing delimiter.
-  if (source[start] === '|') start++;
-  while (end > start && (source[end - 1] === ' ' || source[end - 1] === '\t')) end--;
-  let slash = end - 2;
-  while (slash >= start && source[slash] === '\\') slash--;
-  if (source[end - 1] === '|' && (end - 2 - slash) % 2 === 0) end--;
-  const content = source.slice(start, end), trimmed = content.trimStart();
-  return { start: start + content.length - trimmed.length, value: trimmed.trimEnd() };
-}
-
-type CellLocation = { source: string; tableFrom: number; row: number; column: number };
-function inlineCell({ source, tableFrom, row, column }: CellLocation) {
-  const target = readMarkdownTables(source).find(({ table }) => table.from === tableFrom);
-  const cell = target?.node.children[row]?.children[column];
+type CellLocation = { source: string; tableFrom: number; row: number; column: number; nested?: boolean };
+function inlineCell({ source, tableFrom, row, column, nested }: CellLocation) {
+  const node = nested ? readNestedTable(source, tableFrom) : readMarkdownTables(source).find(({ table }) => table.from === tableFrom)?.node;
+  const cell = node?.children[row]?.children[column];
   if (!cell?.position) throw new Error('该格没有独立的原文范围，请使用可视表格面板。');
   const { start, value } = readCellSource(source, cell.position.start.offset!, cell.position.end.offset!);
-  return { value, breaks: tableBreakOffsets(cell, start) };
+  return { start, value, breaks: tableBreakOffsets(cell, start) };
 }
 
 export function readMarkdownTableCellInput(location: CellLocation): string {
@@ -89,7 +80,7 @@ export function planMarkdownTableCellInput(location: CellLocation, input: string
   const value = lines.join(tableBreakMarker);
   if (!tableCellValueSchema.safeParse(value).success) throw new Error('换行编码后的单元格不得超过 8192 个字符，也不能包含无效字符。');
   const { source, tableFrom, row, column } = location;
-  const patches = planMarkdownTableEdits({ source, tableFrom, actions: [{ kind: 'set_cell', row, column, value }] });
+  const patches = location.nested ? planNestedCell(location, value) : planMarkdownTableEdits({ source, tableFrom, actions: [{ kind: 'set_cell', row, column, value }] });
   if (lines.length > 1 && patches[0]) {
     const { from, to, insert } = patches[0];
     const result = inlineCell({ ...location, source: source.slice(0, from) + insert + source.slice(to) });
@@ -106,11 +97,41 @@ export function planMarkdownTableCellInput(location: CellLocation, input: string
   return patches;
 }
 
+export function readNestedTable(source: string, tableFrom: number) {
+  if (source.length > visualTableSourceLimit) throw new Error('文档超过可视表格容量，请使用源码编辑。');
+  const table = findNestedMarkdownTable(analyzeMarkdown(source, 'references').ast, tableFrom);
+  if (!table) throw new Error('找不到引用或脚注内的表格，请刷新预览后重试。');
+  const rows = tableSourceRows(source, table);
+  const align = (table.align ?? rows[0]!.map(() => null)).map(value => value ?? 'default');
+  bounded({ rows, align });
+  return table;
+}
+
+function planNestedCell(location: CellLocation, value: string): SourcePatch[] {
+  const { source, tableFrom, row, column } = location;
+  const original = readNestedTable(source, tableFrom);
+  const { start: from, value: expected } = inlineCell(location);
+  const to = from + expected.length, insert = escapeCellPipes(value.trim());
+  if (insert === expected) return [];
+  const patches = [{ from, to, expected, insert }];
+  validateSourcePatches(source, patches);
+  const next = source.slice(0, from) + insert + source.slice(to);
+  const updated = readNestedTable(next, tableFrom);
+  const rows = tableSourceRows(source, original);
+  rows[row]![column] = insert;
+  if (updated.position?.end.offset !== original.position!.end.offset! + insert.length - expected.length ||
+      JSON.stringify(tableSourceRows(next, updated)) !== JSON.stringify(rows) ||
+      JSON.stringify(updated.align) !== JSON.stringify(original.align)) {
+    throw new Error('修改会改变引用或脚注表格的结构；已保留暂存。');
+  }
+  return refreshTableLayout(source, tableFrom, patches, editTableLayout({ kind: 'set_cell', row, column, value }));
+}
+
 export function queryMarkdownTables(source: string): MarkdownTable[] {
   return readMarkdownTables(source).map(({ table }) => table);
 }
 
-export function planMarkdownTableMove({ source, tableFrom, action }: { source: string; tableFrom: number; action: TableMoveAction }): SourcePatch[] {
+export function planMarkdownTableMove({ source, tableFrom, action, splitOverlaps }: { source: string; tableFrom: number; action: TableMoveAction; splitOverlaps?: boolean }): SourcePatch[] {
   const eol = tableSourceEol(source, tableFrom);
   const target = readMarkdownTables(source).find(({ table }) => table.from === tableFrom);
   if (!target) fail();
@@ -124,7 +145,7 @@ export function planMarkdownTableMove({ source, tableFrom, action }: { source: s
     throw new Error('移动会改变表格的 Markdown 解析结果；请先在源码中规范行的首尾分隔符。');
   const patches = [{ from: table.from, to: table.to, expected: table.expected, insert: moved.source }];
   validateSourcePatches(source, patches);
-  return patches;
+  return refreshTableLayout(source, tableFrom, patches, moveTableLayout(action), splitOverlaps);
 }
 
 function tableSourceEol(source: string, tableFrom: number) {
@@ -173,7 +194,7 @@ export function planMarkdownTable(input: z.infer<typeof tablePlanSchema>): Sourc
   return planMarkdownTableEdits(tablePlanSchema.parse(input));
 }
 
-export function planMarkdownTableEdits({ source, tableFrom, actions }: { source: string; tableFrom: number; actions: readonly TableEdit[] }): SourcePatch[] {
+export function planMarkdownTableEdits({ source, tableFrom, actions, splitOverlaps }: { source: string; tableFrom: number; actions: readonly TableEdit[]; splitOverlaps?: boolean }): SourcePatch[] {
   if (!actions.length || actions.length > 512) fail();
   const eol = tableSourceEol(source, tableFrom);
   const original = queryMarkdownTables(source).find(table => table.from === tableFrom);
@@ -184,13 +205,18 @@ export function planMarkdownTableEdits({ source, tableFrom, actions }: { source:
   // escapes, optional delimiters and per-row whitespace. Mixed edits retain the
   // existing visual-table serializer for cells/structure explicitly modified.
   let lineOrder = actions.every(action => action.kind === 'sort_rows') ? table.rows.map((_, i) => i) : null;
+  const transforms: LayoutTransform[] = [];
   for (const action of actions) {
     if (!table) fail();
     if (action.kind === 'sort_rows') {
       const sorted = sortMarkdownTable(table, action);
       table = sorted.table;
+      transforms.push(editTableLayout(action, sorted.order));
       if (lineOrder) { const previous = lineOrder; lineOrder = sorted.order.map(i => previous[i]!); }
-    } else table = action.kind === 'paste_cells' ? pasteMarkdownTableCells(table, action) : changeMarkdownTable(table, action);
+    } else {
+      table = action.kind === 'paste_cells' ? pasteMarkdownTableCells(table, action) : changeMarkdownTable(table, action);
+      transforms.push(editTableLayout(action));
+    }
   }
   if (table && actions.every(action => action.kind === 'paste_cells') && JSON.stringify(table.rows) === JSON.stringify(initial.rows)) return [];
   let insert = '';
@@ -209,5 +235,5 @@ export function planMarkdownTableEdits({ source, tableFrom, actions }: { source:
   }
   const patches = [{ from: original.from, to: original.to, expected: original.expected, insert }];
   validateSourcePatches(source, patches);
-  return patches;
+  return refreshTableLayout(source, tableFrom, patches, ranges => transforms.reduce((value, transform) => transform(value), ranges), splitOverlaps);
 }

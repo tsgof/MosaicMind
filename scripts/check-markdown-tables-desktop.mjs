@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { checkNativeInlineScenario } from './check-native-inline-scenario.mjs';
 import { checkNativeTableSize } from './check-markdown-table-size-desktop.mjs';
 import { checkNativeSourceSearch } from './check-markdown-source-search-desktop.mjs';
@@ -107,9 +108,9 @@ try {
   }
   await page.locator('.cm-editor').waitFor();
   await selectMarkdownDisplay(page, '源码');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   const body = page.locator('textarea.markdown-native-input');
   const link = '[**桌面链接**](https://example.test/desktop "title")';
   const source = '表格桌面验收\n\n' + link + '\n\n| 名称 | 数量 |\n| :--- | ---: |\n| **原文** | 42 |\n\n:unknown[保留]  \n';

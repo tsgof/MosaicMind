@@ -70,6 +70,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
   const closing = useStore(store, (s) => s.closing);
   const ref = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<MarkdownExportFormat>('html');
+  const [keepTableLayout, setKeepTableLayout] = useState(false);
   const [formatBusy, setFormatBusy] = useState(false);
   const [formatStatus, setFormatStatus] = useState('');
   const [canCancelPdf, setCanCancelPdf] = useState(false);
@@ -101,7 +102,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
     const current = store.getState(), { session, draft, active } = current;
     if (!isTauri() || current.closing || current.busy || conversion.current || !session || !active || session.noteId !== active.id ||
         draft?.content.format !== 'markdown' || session.composing || (retry && retry.noteId !== active.id)) return;
-    const snapshot = retry ?? { id: crypto.randomUUID(), noteId: active.id, source: draft.content.source, title: draft.title };
+    const snapshot = retry ?? { id: crypto.randomUUID(), noteId: active.id, source: draft.content.source, title: draft.title, keepTableLayout };
     const controller = new AbortController();
     conversion.current = controller;
     const isPdf = format === 'pdf';
@@ -114,7 +115,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
       if (new TextEncoder().encode(snapshot.source).length > 4_000_000) throw new Error('导出正文最多 4 MB。');
       const artifact = format === 'pdf'
         ? await exportSearchablePdf(snapshot, controller.signal, () => setFormatStatus('正在排版并生成可检索 PDF…'))
-        : await convertMarkdownExport(snapshot.source, snapshot.title, format);
+        : await convertMarkdownExport(snapshot.source, snapshot.title, format, snapshot.keepTableLayout);
       const warning = 'omitted' in artifact && artifact.omitted ? `，${artifact.omitted} 个图片项保留为占位` : '';
       const data = artifact.data;
       if (!data.length || data.length > 64 * 1024 * 1024) throw new Error('转换结果超过 64 MiB 导出上限。');
@@ -231,6 +232,12 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
               </option>
             ))}
           </VectorSelect>
+          {['docx', 'pdf', 'html', 'html-plain', 'epub', 'png'].includes(format) && <label>
+            <input type="checkbox" checked={keepTableLayout} disabled={formatBusy || closing} onChange={event => {
+              setKeepTableLayout(event.target.checked); setRetryPdf(null);
+            }} />
+            保留表格合并布局（被覆盖的值不会出现在版面；取消勾选可导出全部格值）
+          </label>}
           <VectorButton
             type="button"
             disabled={formatBusy || closing || !isTauri()}

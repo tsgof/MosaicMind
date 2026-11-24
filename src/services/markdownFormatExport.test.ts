@@ -109,6 +109,7 @@ describe('permissive-license Markdown export formats', () => {
   });
   it('keeps the user-facing set explicit and distinct', () => {
     expect(markdownExportFormats.map((format) => format.id)).toEqual([
+      'md',
       'html',
       'html-plain',
       'rtf',

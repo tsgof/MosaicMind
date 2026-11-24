@@ -92,10 +92,11 @@ try {
     await call('Page.navigate', { url: 'http://127.0.0.1:19877/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/') });
     for (let i = 0; i < 150 && !(await evaluate('typeof window.run === "function"')); i++) await wait(100);
     const results = await evaluate(`window.run(${JSON.stringify(source)})`);
-    assert.equal(results.length, 11);
+    assert.equal(results.length, 12);
     for (const result of results) {
       const bytes = Buffer.from(result.base64, 'base64');
       assert.equal(bytes.length, result.size, result.id + ' byte length mismatch');
+      if (result.id === 'md') assert.equal(bytes.toString('utf8'), source);
       if (result.id === 'png') assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
       if (result.id === 'docx' || result.id === 'epub') assert.deepEqual([...bytes.subarray(0, 4)], [80, 75, 3, 4]);
       fs.writeFileSync(path.join(out, 'sample.' + result.format), bytes);

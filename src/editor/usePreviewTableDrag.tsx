@@ -1,3 +1,4 @@
+import { tableCellPoint } from './previewTableCoordinates';
 import { GripHorizontal, GripVertical } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { ResolveTableActions } from './PreviewTableActions';
@@ -14,7 +15,6 @@ const cellAt = (target: Element | null, table: HTMLTableElement) => {
   const cell = target?.closest<HTMLTableCellElement>('th, td');
   return cell?.closest('table') === table ? cell : undefined;
 };
-const rowOf = (cell: HTMLTableCellElement) => (cell.parentElement as HTMLTableRowElement).rowIndex;
 
 export function usePreviewTableDrag(resolve: ResolveTableActions | undefined, offset: number, report: (error: unknown) => void) {
   const drag = useRef<Drag | null>(null);
@@ -39,7 +39,8 @@ export function usePreviewTableDrag(resolve: ResolveTableActions | undefined, of
     if (table.parentElement !== frame || !table.isConnected) return null;
     const cell = cellAt(document.elementFromPoint(x, y), table);
     if (!cell) return null;
-    const row = kind === 'move_row', to = row ? rowOf(cell) : cell.cellIndex;
+    const row = kind === 'move_row', point = tableCellPoint(cell), to = row ? point.row : point.column;
+    if ((row ? cell.rowSpan : cell.colSpan) > 1) return null;
     if (to === from || to < (row ? 1 : 0) || to >= (row ? snapshot.rows : snapshot.align.length)) return null;
     const cellRect = cell.getBoundingClientRect(), tableRect = table.getBoundingClientRect(), rect = frame.getBoundingClientRect();
     return { to, line: {
@@ -98,15 +99,15 @@ export function usePreviewTableDrag(resolve: ResolveTableActions | undefined, of
     const table = frame.querySelector<HTMLTableElement>(':scope > table');
     const cell = table && cellAt(event.target, table);
     if (!cell || event.target.closest('a, button, input, select, textarea, [role="button"]')) { clear(); return; }
-    const row = rowOf(cell), rect = frame.getBoundingClientRect();
+    const { row, column } = tableCellPoint(cell), rect = frame.getBoundingClientRect();
     const bounds = cell.getBoundingClientRect(), tableRect = table.getBoundingClientRect();
     const viewport = frame.parentElement?.getBoundingClientRect();
     let next: Handle | null = null;
-    if (row === 0 && table.rows[0]!.cells.length > 1 && viewport) {
+    if (row === 0 && cell.colSpan === 1 && table.rows[0]!.cells.length > 1 && viewport) {
       const left = Math.max(bounds.left, viewport.left), right = Math.min(bounds.right, viewport.right);
-      if (right - left >= 20) next = { table, kind: 'move_column', from: cell.cellIndex,
+      if (right - left >= 20) next = { table, kind: 'move_column', from: column,
         x: (left + right) / 2 - rect.left, y: tableRect.top - rect.top - 10 };
-    } else if (row > 0 && table.rows.length > 2 && viewport && tableRect.left - 20 >= viewport.left - 1) {
+    } else if (row > 0 && cell.rowSpan === 1 && table.rows.length > 2 && viewport && tableRect.left - 20 >= viewport.left - 1) {
       next = { table, kind: 'move_row', from: row,
         x: tableRect.left - rect.left - 10, y: (bounds.top + bounds.bottom) / 2 - rect.top };
     }

@@ -1,3 +1,4 @@
+import { tableCellPoint } from './previewTableCoordinates';
 import { Plus } from 'lucide-react';
 import { useState, type PointerEvent } from 'react';
 import { VectorButton } from '../ui/VectorButton';
@@ -19,16 +20,17 @@ export function usePreviewTableEdge(resolve: ResolveTableActions | undefined, in
     const table = row?.closest('table');
     if (!cell || !(row instanceof HTMLTableRowElement) || !table || table.parentElement !== event.currentTarget ||
       event.target.closest('a, button, input, select, textarea, [role="button"]')) { clear(); return; }
+    const { row: rowIndex, column } = tableCellPoint(cell);
     const bounds = cell.getBoundingClientRect();
     const rect = table.getBoundingClientRect();
     const frame = event.currentTarget.getBoundingClientRect();
     const { clientX: x, clientY: y } = event;
     const candidates: { action: TableInsert; position: number; distance: number }[] = [
-      { action: { kind: 'insert_row', row: row.rowIndex + 1 }, position: bounds.bottom, distance: Math.abs(y - bounds.bottom) },
-      { action: { kind: 'insert_column', column: cell.cellIndex }, position: bounds.left, distance: Math.abs(x - bounds.left) },
-      { action: { kind: 'insert_column', column: cell.cellIndex + 1 }, position: bounds.right, distance: Math.abs(x - bounds.right) },
+      { action: { kind: 'insert_row', row: rowIndex + cell.rowSpan }, position: bounds.bottom, distance: Math.abs(y - bounds.bottom) },
+      { action: { kind: 'insert_column', column }, position: bounds.left, distance: Math.abs(x - bounds.left) },
+      { action: { kind: 'insert_column', column: column + cell.colSpan }, position: bounds.right, distance: Math.abs(x - bounds.right) },
     ];
-    if (row.rowIndex > 0) candidates.push({ action: { kind: 'insert_row', row: row.rowIndex }, position: bounds.top, distance: Math.abs(y - bounds.top) });
+    if (rowIndex > 0) candidates.push({ action: { kind: 'insert_row', row: rowIndex }, position: bounds.top, distance: Math.abs(y - bounds.top) });
     const best = candidates.reduce((a, b) => a.distance <= b.distance ? a : b);
     if (best.distance > hitSlop) { clear(); return; }
     const horizontal = best.action.kind === 'insert_row';

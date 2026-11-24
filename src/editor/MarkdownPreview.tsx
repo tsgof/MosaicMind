@@ -223,7 +223,7 @@ export function MarkdownPreview({
       ready: !updating, open: liveCode.start };
   }, [closing, codeBody, currentResult, result, liveCode.start, updating]);
   const tableActions = useMemo(() => resolveTableActions && sessionId && renderedVersion !== undefined
-    ? (offset: number) => resolveTableActions(offset, renderedVersion, sessionId) : undefined,
+    ? (offset: number, nested?: boolean, tapd?: boolean) => resolveTableActions(offset, renderedVersion, sessionId, nested, tapd) : undefined,
     [resolveTableActions, renderedVersion, sessionId]);
   const editTask = useMemo(() => onSetTask && session && renderedVersion !== undefined && source.length <= 262144
     ? (task: Parameters<SetPreviewTask>[0]) => {

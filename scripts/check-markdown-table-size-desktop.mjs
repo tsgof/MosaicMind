@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
 import { tableSizeFixture as fixture } from './cherry-workbench-source.mjs';
@@ -26,9 +27,9 @@ export async function checkNativeTableSize(page, { restart, out, check, shot }) 
     return;
   }
   await selectMarkdownDisplay(page, '源码');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   await native.fill(fixture);
   await selectMarkdownDisplay(page, '分栏');
   await native.press('Control+Home');

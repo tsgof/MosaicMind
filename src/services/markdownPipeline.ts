@@ -1,3 +1,6 @@
+import { listLayoutTables } from './markdownTableLayout';
+import { projectTableLayouts } from './markdownTableProjection';
+import { linkedChartMissingTable, linkedTableChartLanguage, resolveLinkedTableCharts } from '../domain/markdownLinkedTableChart';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import { findMarkdownFrontMatter } from '../domain/markdownFrontMatter';
 import { unified } from 'unified';
@@ -34,7 +37,7 @@ import { renderMarkdownToc } from './markdownToc';
 import { applyMarkdownTableBreaks, tableBreakMarker } from './markdownTableBreaks';
 
 export interface MarkdownAnalysis { ast: MarkdownRoot; tree: Root; derived?: MarkdownDerived; exportTargets?: ExportTargets; previewKeys?: string[]; timings?: Record<string, number> }
-export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' }
+export interface MarkdownParseRequest { noteId: string; localVersion: number; source: string; purpose?: 'references' | 'flat-tables' }
 export interface MarkdownParseResult { noteId: string; localVersion: number; analysis: MarkdownAnalysis }
 
 interface FrontMatter { type: 'frontMatter'; value: string; position: NonNullable<MarkdownRoot['position']> }
@@ -92,10 +95,11 @@ function isLongPreviewCode(text: string): boolean {
   return true;
 }
 
-export function analyzeMarkdown(source: string, purpose?: 'references'): MarkdownAnalysis {
+export function analyzeMarkdown(source: string, purpose?: 'references' | 'flat-tables'): MarkdownAnalysis {
   const started = performance.now(); let highlightMs = 0, highlightedCharacters = 0;
   const rawBlock = (value: string): Element => ({ type: 'element', tagName: 'pre', properties: { className: ['md-frontmatter'] },
     children: [{ type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value }] }] });
+  const layoutComments = new Set<Html>();
   const options: Options = {
     allowDangerousHtml: false,
     handlers: {
@@ -118,6 +122,7 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
         state.patch(node, result); return result;
       },
       html(_state, node: Html) {
+        if (layoutComments.has(node)) return undefined;
         return { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: node.value }],
           ...(node.position ? { position: node.position } : {}) };
       },
@@ -161,6 +166,15 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
       code(_state, node: Code) {
         const start = performance.now();
         const language = node.lang ?? '';
+        if (language === linkedTableChartLanguage) {
+          const chart = linkedCharts.get(node);
+          if (!chart || 'error' in chart) return { type: 'element', tagName: 'p', properties: {},
+            children: [{ type: 'text', value: `联动图表暂不可用：${chart?.error ?? linkedChartMissingTable}` }],
+            ...(node.position ? { position: node.position } : {}) };
+          return { type: 'element', tagName: 'pre', properties: { dataLinkedTableChart: true },
+            children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: 'mermaid' }, children: [{ type: 'text', value: chart.mermaid }] }],
+            ...(node.position ? { position: node.position } : {}) };
+        }
         const name = aliases[language.toLowerCase()] ?? language.toLowerCase();
         const highlight = node.value.length <= 16_384 && highlightedCharacters + node.value.length <= 65_536 && highlighter.registered(name);
         if (highlight) highlightedCharacters += node.value.length;
@@ -213,7 +227,11 @@ export function analyzeMarkdown(source: string, purpose?: 'references'): Markdow
   // Export/backup/recovery require the COMPLETE AST and exact original-source
   // targets, but never display a preview. Skip only the unused HAST/highlighting.
   if (purpose === 'references') return { ast, tree: { type: 'root', children: [] }, exportTargets: exportTargets(ast, source), timings: { parseMs: parsed - started, totalMs: performance.now() - started } };
+  const linkedCharts = resolveLinkedTableCharts(ast, source);
+  const layouts = source.includes('<!-- mosaicmind:table-layout ') ? listLayoutTables(ast, source) : [];
+  for (const layout of layouts) if (layout.marker) layoutComments.add(layout.marker);
   const tree = processor.runSync(ast) as unknown as Root;
+  if (purpose !== 'flat-tables') projectTableLayouts(tree, layouts);
   const derived = deriveMarkdown(ast, source);
   renderMarkdownToc(tree, derived, source);
   const converted = performance.now(), preSanitized = sanitizePreviewTree(tree);

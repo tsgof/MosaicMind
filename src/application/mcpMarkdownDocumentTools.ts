@@ -1,3 +1,4 @@
+import { complexTableDescriptors, markdownComplexTableEdit, markdownComplexTableQuery, runComplexTableEdit, runComplexTableQuery } from './markdownComplexTableTool';
 import { markdownCodeLanguageDescriptors, markdownCodeLanguageQuery, markdownCodeLanguageSet, runMarkdownCodeLanguageQuery, runMarkdownCodeLanguageSet } from './markdownCodeLanguageTool';
 import { markdownTableSizeDescriptor, markdownTableSizeTool, runMarkdownTableSize } from './markdownTableSizeTool';
 import { markdownSearchDescriptor, markdownSearchTool, runMarkdownSearchTool } from './markdownSearchTool';
@@ -58,6 +59,8 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     colorCallSchema,
     tableCallSchema,
     tableQueryCallSchema,
+    callSchema.extend({ name: z.literal(markdownComplexTableQuery.name) }),
+    callSchema.extend({ name: z.literal(markdownComplexTableEdit.name) }),
     callSchema.extend({ name: z.literal(markdownTableSortTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableMoveTool.name) }),
     callSchema.extend({ name: z.literal(markdownTableSizeTool.name) }),
@@ -85,6 +88,7 @@ export const markdownDocumentDescriptors = () => [
   markdownColorDescriptor(),
   markdownTableDescriptor(),
   markdownTableQueryDescriptor(),
+  ...complexTableDescriptors(),
   markdownTableSortDescriptor(),
   markdownTableMoveDescriptor(),
   markdownTableSizeDescriptor(),
@@ -109,6 +113,15 @@ export async function dispatchMarkdownDocumentTool(
   call: { name: string; arguments?: unknown },
   signal: AbortSignal,
 ) {
+  if (call.name === markdownComplexTableQuery.name) {
+    if (!markdownComplexTableQuery.input.safeParse(call.arguments).success) return invalid('Invalid complex table query parameters');
+    const result = await runComplexTableQuery(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === markdownComplexTableEdit.name) {
+    if (!markdownComplexTableEdit.input.safeParse(call.arguments).success) return invalid('Invalid complex table edit parameters');
+    return resultOf(toolContent(resultSchema.parse(await runComplexTableEdit(run, call.arguments, signal))));
+  }
   if (call.name === markdownCodeLanguageQuery.name) {
     if (!markdownCodeLanguageQuery.input.safeParse(call.arguments).success) return invalid('Invalid code language query parameters');
     const result = await runMarkdownCodeLanguageQuery(run, call.arguments, signal);

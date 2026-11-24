@@ -37,5 +37,17 @@
 
 ## T06 特殊表格与图表联动：按需，不阻塞首批
 
-- **嵌套、脚注、HTML、合并格。** `C/utils/tableContentHandler.js` 有引用/脚注/HTML 源码定位分支，不等于组合已实测。`C/addons/advance/cherry-tapd-table-plugin.js` 用专用标记生成 `rowspan`/`colspan`，非标准 GFM。本项目继续以顶层 GFM 为首发范围。有真实引用/脚注用例再做 AST 支持，不放宽任意 HTML 或引入 TAPD 合并格式来凑功能数。
-- **表格与图表联动。** 基础库可选 `C/addons/advance/cherry-table-echarts-plugin.js`，独立 Milkdown 有 `M/wysiwyg/table-chart-plugin.ts` 和更新节流测试。本项目已接入[数据快照插入](../verification/markdown-table-chart.md)及[按当前表显式重生成](../verification/markdown-table-chart-refresh.md)：选择相邻图、预览确认后只替换围栏正文。持久绑定、实时联动、ECharts／地图类型仍待需求，不默认双向同步或静默重写。
+- **引用、脚注与合并格。** 已接入 GFM 容器内观看和单格编辑、可逆范围合并和显式 TAPD 子集转换；不开放 HTML 表格当作正文格式。不等同 Cherry 桌面或 Milkdown。见[复杂表格专项](../verification/markdown-complex-tables.md)。
+- **表格与图表联动。** 基础库可选 `C/addons/advance/cherry-table-echarts-plugin.js`，独立 Milkdown 有 `M/wysiwyg/table-chart-plugin.ts` 和更新节流测试。本项目已接入[数据快照插入](../verification/markdown-table-chart.md)及[按当前表显式重生成](../verification/markdown-table-chart-refresh.md)：选择相邻图、预览确认后只替换围栏正文。也已支持[实时联动](../verification/markdown-table-chart-linked.md)，通过 Markdown 围栏保存列映射，从同一正文快照派生图表。跨区块引用、双向编辑和 ECharts／地图类型不在范围内。
+
+### 复杂表格上游复现（2026-11-23）
+
+基础库 0.11.13（`3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`，Apache-2.0），`zh_CN`、`edit&preview`、默认预览气泡；使用隔离 Edge、1200×760、合成文档。未验证 Cherry 桌面、Milkdown 或其他配置。
+
+| 上游操作 | 观察结果 | MosaicMind 状态 |
+|---|---|---|
+| 点击引用内的 `Target` | 出现贴格输入框；按键后只改对应引用行，保留 `>` | 沿用 [T03](../verification/markdown-table-cell-inline.md) 已批准的暂存／应用交互 |
+| 点击脚注内的 `Target` | Cherry 的 `[^f]: \| … \|` 加无缩进续行可显示并写回目标格；另一份带空行及四空格的 GFM 脚注夹具未在 Cherry 渲染为脚注表 | 以 MosaicMind 的 GFM AST 定位，不照搬 Cherry 的脚注续行语法与按表序号定位 |
+| 显式配置 `TapdTablePlugin` 后点击自动合并格 | `\|\|\|` 首行开启相邻同值自动合并，分别验证 `rowspan=2` 和 `colspan=2`；点击两种合并格均未打开输入框，原文不变。默认未启用插件 | 显式转换受支持的 TAPD；用户已确认手动合并／拆分使用 MosaicMind 行列菜单（上游无该 UI） |
+
+复现：`node scripts/check-cherry-complex-tables-upstream.mjs docs/audit/cherry-markdown-0.11.13.tgz`。8 条观察、控制台错误 0；截图与原始结果在 `docs/audit/cherry-complex-tables-upstream-1795416435374/`。仅为上游基线，不是 MosaicMind 功能验收。无论选择哪种格式，都不开放任意 HTML、不改写旧文档；新动作不改变冻结工具的输入或输出。

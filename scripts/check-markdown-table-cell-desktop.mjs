@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { tableCellFixture as fixture } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
@@ -27,9 +28,9 @@ export async function checkNativeTableCell(page, { restart, check, shot }) {
     return;
   }
   await selectMarkdownDisplay(page, '源码');
-  await button('编辑外观').click();
+  await openPageEditorOptions(page);
   await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible');
-  await button('编辑外观').click();
+  await button('页面与阅读').click();
   await body.fill(fixture);
   await selectMarkdownDisplay(page, '分栏');
   await cell.waitFor();

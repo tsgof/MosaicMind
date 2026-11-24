@@ -37,7 +37,7 @@ describe('desktop workspace UI', () => {
     const dialog = screen.getByRole('dialog', { name: '导出 Markdown 文档' });
     expect(dialog).toBeVisible();
     const format = within(dialog).getByRole('combobox', { name: '转换格式' });
-    expect(within(format).getAllByRole('option')).toHaveLength(12);
+    expect(within(format).getAllByRole('option')).toHaveLength(13);
     await userEvent.selectOptions(format, 'docx');
     expect(format).toHaveValue('docx');
     await userEvent.selectOptions(format, 'epub');

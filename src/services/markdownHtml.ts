@@ -64,6 +64,12 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
   const classes = mathClass(properties.className);
   if (classes) attributes.class = classes;
   if (['th', 'td'].includes(tag) && ['left', 'center', 'right'].includes(String(properties.align))) attributes.align = String(properties.align);
+  if (tag === 'th' || tag === 'td') {
+    for (const [prop, attr] of [['rowSpan', 'rowspan'], ['colSpan', 'colspan']] as const) {
+      const value = properties[prop];
+      if (typeof value === 'number' && Number.isInteger(value) && value > 1 && value <= 100) attributes[attr] = String(value);
+    }
+  }
   if (tag === 'ol' && typeof properties.start === 'number') attributes.start = String(properties.start);
   if (!clipboard && tag === 'pre' && node.children.some(child => child.type === 'element' && String(child.properties.dataLanguage).toLowerCase() === 'mermaid')) {
     attributes['data-mermaid-source'] = 'true';

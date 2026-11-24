@@ -5,7 +5,7 @@ import { markdownPrintHtml } from './markdownFormatExport';
 import { analyzeMarkdown } from './markdownPipeline';
 import { readManagedImage } from './resourceResolver';
 
-export type PdfSnapshot = Readonly<{ id: string; noteId: string; source: string; title: string }>;
+export type PdfSnapshot = Readonly<{ id: string; noteId: string; source: string; title: string; keepTableLayout?: boolean }>;
 const imageByteLimit = 8 * 1024 * 1024;
 const imageCountLimit = 20;
 
@@ -55,7 +55,7 @@ async function loadPdfImages(tree: Root, noteId: string, read: typeof readManage
 
 export async function prepareSearchablePdf(snapshot: PdfSnapshot, read: typeof readManagedImage, signal?: AbortSignal) {
   signal?.throwIfAborted();
-  const analysis = analyzeMarkdown(snapshot.source);
+  const analysis = analyzeMarkdown(snapshot.source, snapshot.keepTableLayout ? undefined : 'flat-tables');
   const { images, omitted } = await loadPdfImages(analysis.tree, snapshot.noteId, read, signal);
   const hasHeading = analysis.ast.children.some(node => node.type === 'heading' && node.depth === 1);
   const html = await markdownPrintHtml(analysis.tree, snapshot.title, hasHeading, images, signal);
