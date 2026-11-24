@@ -7,6 +7,7 @@
 | 任务 | 规则、命令或证据 |
 |---|---|
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |
+| 外部 `.md` 原位保存 | [原文件会话、冲突、回执与恢复](external-markdown-save.md) |
 | Windows 打开 Markdown 与导入预检 | [权限、原文与专项验收](markdown-open-preflight.md) |
 | 工作台 UI：分栏焦点、专注写作、章节路径、阅读预设、命令面板 | [P0–P2 实现与验收](ui-workbench.md) |
 | 多文档标签、显示状态 SVG 与会话保护 | [文档标签专项](document-tabs.md) |
@@ -26,8 +27,11 @@
 | Markdown 状态栏行列号 | [主光标、中文兼容、窄窗与统计回归](markdown-cursor-position.md) |
 | Markdown 结构统计 | [全文口径、选区区分与浏览器验收](markdown-structure-stats.md) |
 | Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
-| Markdown 正文选项卡 | [工具栏插入、语法、键盘、查找定位和导出](markdown-body-tabs.md) |
+| Markdown 文首 YAML 字段编辑 | [精确补丁、只读边界与验收](markdown-metadata-fields.md) |
+| Markdown 正文时间线 | [五状态节点、插入与导出](markdown-body-timeline.md) |
+| Markdown 正文选项卡与多列 | [选项卡插入、查找定位和导出](markdown-body-tabs.md) · [多列插入、窄栏堆叠与导出](markdown-body-columns.md) |
 | W06 源码标题折叠（仅源码和分栏左侧） | [默认构建回归](markdown-source-fold-default.md) · [启用前补验](markdown-source-fold-release-gates.md) |
+| 写作栏 Aa、页面外观与整页底板 | [入口分工、Cherry 对照和专项证据](editor-colors.md) |
 | 文字颜色、背景及真实系统选图 | [外观专项](cherry-document-subsystem.appearance.md#文字背景回归入口) |
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
 | 输入 `#` 创建标题时预览闪动 | [状态栏布局修复与逐帧回归](markdown-heading-input.md) |
@@ -38,6 +42,7 @@
 | Markdown 即时行为与两条输入通道 | [当前规则与历史摘要](markdown-live-editing.md)，含[中文兼容输入修复](markdown-live-editing.md#markdown-native-live-fix) |
 | Markdown 四模式视口与即时滚动空白 | [模式锚点、负例与桌面验收](markdown-live-editing.md#mode-viewport-20261120) |
 | Markdown 格式转换导出 | [格式范围、授权与验证](markdown-conversion-export.md) |
+| Markdown 复杂表格 | [引用／脚注单格、可逆范围合并、TAPD、导出及 MCP](markdown-complex-tables.md) |
 | Markdown 可视表格与 AI/MCP | [原文范围、事务、限制与验证](markdown-visual-tables.md) · [分栏行列操作](markdown-visual-tables.md#分栏行列操作t01) |
 | Mermaid 放大、返回源码与只读页签 | [放大与定位专项](markdown-mermaid-viewer.md) · [R05 页签、复制与验收](markdown-mermaid-tabs.md) |
 | Mermaid 持久布局 | [宽度、高度、对齐、精确写回与导出降级](markdown-mermaid-layout.md) |
@@ -51,7 +56,9 @@
 | W07 段落把手 | [顶层段落拖动、引用转换、原文与撤销验收](markdown-block-handle-w07.md) · [W04／W07 WebView2 续验](markdown-w0407-native.md) |
 | 表格生成 Mermaid 图表 | [校验、预览、一次插入/撤销与验收](markdown-table-chart.md) |
 | 按当前表格重新生成图表 | [选定围栏、前后预览、一次撤销](markdown-table-chart-refresh.md) |
+| 表格与图表实时联动 | [插入、实时更新、失效与导出](markdown-table-chart-linked.md) |
 | Markdown 受管图片裁剪 | [裁剪副本、原图保护与像素验收](markdown-image-crop.md) |
+| Markdown 正文受管音视频 | [导入、内嵌播放、授权与降级](markdown-inline-media.md) |
 | Markdown 受管图片引用替换 | [固定引用、资源授权与独立桌面验收](markdown-image-replacement.md) |
 | Markdown 图片调整与 AI/MCP | [拖宽、尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |
 | Markdown 图片浮动绕排 | [分栏／阅读、窄栏回退与导出](markdown-image-float.md) |

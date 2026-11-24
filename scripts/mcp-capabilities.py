@@ -1,3 +1,6 @@
+from mcp_capability_editor_colors import editor_colors_evidence
+from mcp_capability_external_md import EXTERNAL_MD_GROUP, external_md_evidence
+from mcp_capability_complex_tables import COMPLEX_TABLE_GROUPS, COMPLEX_TABLE_WIRED, update_complex_table_evidence
 from mcp_capability_code_language import CODE_LANGUAGE_GROUPS, CODE_LANGUAGE_WIRED, update_code_language_evidence
 from mcp_capability_list_text import LIST_TEXT_GROUPS, LIST_TEXT_WIRED, update_list_text_evidence
 from mcp_capability_markdown_objects import TABLE_OBJECT_WIRED, TASK_WIRED, update_markdown_object_evidence
@@ -14,7 +17,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 from mcp_capability_groups_documents import GROUPS as DOCUMENTS
 from mcp_capability_groups_knowledge import GROUPS as KNOWLEDGE
-GROUPS = DOCUMENTS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORMULA_UI_GROUP,
+GROUPS = [EXTERNAL_MD_GROUP] + DOCUMENTS + COMPLEX_TABLE_GROUPS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORMULA_UI_GROUP,
+    ('note.inline_color', 'src/application/markdownInlineColorTool.ts;src/editor/cherry/InlineColorPicker.tsx', '选区颜色', '笔记', 2,
+     'text:文字颜色,background:字后底色,clear:清除两层颜色'),
+    ('settings.editor_plate', 'src/application/markdownEditorPlateTool.ts;src/workbench/EditorAppearanceSettings.tsx', '整页底板', '本机外观', 2,
+     'get:查询,change:设置底板,reset:跟随主题,retry:重试保存'),
+    ('settings.app_theme', 'src/useTheme.ts;src/workbench/EditorAppearanceSettings.tsx', '应用主题', '本机外观', 2,
+     'preference:选择浅色深色或跟随系统'),
     ('settings.reading_preset', 'src/application/markdownReadingPresetTool.ts;src/editor/cherry/AppearancePopover.tsx', '实色阅读预设', '本机外观', 2,
      'get:查询,change:应用浅色或深色,reset:恢复原外观,retry:重试保存'),
     ('workbench.local_view', 'src/AppTopbar.tsx;src/workbench/CommandPalette.tsx;src/editor/cherry/QuickNavigation.tsx', '工作台本地视图', '当前窗口', 2,
@@ -31,6 +40,7 @@ WIRED.update({'connection.operation_capacity': 'operations_capacity', 'connectio
 WIRED.update({f'note.{key}': 'markdown_format_v1' for key in ['bold', 'italic', 'strike', 'code', 'heading', 'bullet', 'ordered', 'quote', 'fence', 'task', 'rule', 'table', 'link']})
 WIRED.update({f'note.format.{key}': 'markdown_format_v1' for key in ['underline', 'superscript', 'subscript', 'highlight', 'color', 'size', 'align', 'panel', 'math', 'diagram', 'chart', 'indent', 'outdent']})
 WIRED.update(TABLE_OBJECT_WIRED)
+WIRED.update(COMPLEX_TABLE_WIRED)
 WIRED.update(TASK_WIRED)
 WIRED.update(LIST_TEXT_WIRED)
 WIRED.update(CODE_LANGUAGE_WIRED)
@@ -42,6 +52,8 @@ WIRED.update({f'note.link_object.{key}': tool for key, tool in {
 }.items()})
 WIRED.update({f'note.image.{key}': 'markdown_image_v1' for key in ['set', 'reset', 'delete']})
 WIRED.update({'note.image.query': 'markdown_images_v1', 'note.image.status': 'operations_get', 'note.image.cancel': 'operations_cancel', 'note.image.retry': 'operations_retry'})
+WIRED.update({f'note.inline_color.{key}': 'markdown_inline_color_v1' for key in ['text', 'background', 'clear']})
+WIRED.update({f'settings.editor_plate.{key}': 'markdown_editor_plate_v1' for key in ['get', 'change', 'reset', 'retry']})
 WIRED['note.color.hex'] = 'markdown_color_v1'
 WIRED.update({'note.paste.html': 'markdown_rich_paste_v1', 'note.paste.status': 'operations_get', 'note.paste.cancel': 'operations_cancel', 'note.paste.retry': 'operations_retry'})
 WIRED.update({'note.toc.query': 'markdown_toc_query_v1', 'note.toc.create': 'markdown_toc_v1', 'note.toc.update': 'notes_patch', 'note.toc.delete': 'notes_patch', 'note.toc.status': 'operations_get', 'note.toc.cancel': 'operations_cancel', 'note.toc.retry': 'operations_retry'})
@@ -138,9 +150,12 @@ def inventory():
             if cid in ['note.mode_source', 'note.mode_live', 'note.mode_split', 'note.mode_preview']:
                 rows[-1]['gap'] = '模式为本地窗口展示状态；已有 v1 不含展示授权。替代入口：编辑器模式按钮；验收人：产品负责人；复查条件：独立版本窗口查询/控制契约与授权验收。正文修改可用 markdown_format_v1/notes_patch。'
             update_markdown_object_evidence(rows[-1], tool, cid)
+            update_complex_table_evidence(rows[-1], tool, cid)
             update_list_text_evidence(rows[-1], tool, cid)
             update_code_language_evidence(rows[-1], tool, cid)
             update_evidence(rows, tool, cid, prefix, key)
+            editor_colors_evidence(rows[-1], tool, cid)
+            external_md_evidence(rows[-1], prefix)
             if cid == 'note.formula_ui.copy_latex':
                 update_formula_evidence(rows[-1])
     return rows

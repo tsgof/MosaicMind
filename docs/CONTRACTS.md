@@ -31,7 +31,8 @@
 
 - 导图系统粘贴必须读系统剪贴板，只有文本、sequence、随机 token 完全匹配才复用应用内结构。外部文本先确认；剪切写入确认前不删源，同图延迟移动校验来源会话及本地版本，跨图确认转为复制且保留来源。一次粘贴/移动一个撤销单元，失败继续保留既有草稿恢复链路；限额与解析规则见 verification/mindmap.md。
 - Markdown 导入单文件 1 MiB，最多 32 文件/8 MiB；严格 UTF-8，BOM、统一 LF/CRLF，拒绝混合换行/裸 CR，不修改原文件。
-- 资源单批 16 文件、单份 8 MiB、合计 32 MiB；PNG/JPEG 最大边 8192/1600 万像素，禁 SVG/HTML，不执行附件。权限链 operation→asset→source→storage+SHA，不授权远程/file:/邻居文件/其他文档；不可变文件先落盘再数据库提交。
+- 外部 `.md` 独立于 SQLite 笔记；仅用户显式授权和保存可写回，固定文件身份、指纹、operationId 和原请求，私有草稿／未决意图不自动重放。详见[原位保存](verification/external-markdown-save.md)。
+- 资源单批 16 文件、单份 8 MiB、合计 32 MiB；PNG/JPEG 最大边 8192/1600 万像素，禁 SVG/HTML，不执行附件。权限链 operation→asset→source→storage+SHA，不授权远程/file:/邻居文件/其他文档；不可变文件先落盘再数据库提交。正文内 MP3/WAV/MP4 播放只在显式加载后按文档绑定、MIME、签名和摘要读取，沿用同一上限，不开放外部 URL。
 - Word/网页 HTML 粘贴只在 inert template 清理后转成局部 Markdown 原文事务，一次撤销；不插入原始 HTML、不自动加载/授权图片或相对/本地资源。失败/超限保留正文，纯文件仍经原资源确认。AI 只转换调用者提供的 HTML，不读取系统剪贴板；范围与降级见 verification/markdown-rich-paste.md。
 - 独立导出为 Windows 目录而非 ZIP，固定可见草稿；只精确 patch AST 指向的合法引用，未知语法和代码原样保留。正文 4M 字节/4096 引用，16 逻辑资源/32 MiB，单份 8 MiB。部分导出必须确认 issues；不覆盖，使用同盘 staging，仅清理本次拥有的路径。
 - v2 备份采用已提交 SQLx 一致性快照、流式完整校验，兼容读取 v1。恢复确定性映射 ID、独立副本、整批事务与固定重试。排除未保存草稿、已删历史、AI/图谱/画布/设置/密钥/原始收据，不能宣传完整工作区镜像。

@@ -1,12 +1,27 @@
 def update_evidence(rows, tool, cid, prefix, key):
-    if cid == 'note.body_tabs.create':
-        rows[-1].update(command='local:markdown-writing-body-tabs', inputSchema='内部类型化 bodyTabs 命令；尚无独立对外 schema',
+    if cid in {'note.body_tabs.create', 'note.body_columns.create', 'note.body_timeline.create'}:
+        columns = cid == 'note.body_columns.create'
+        if cid == 'note.body_timeline.create':
+            command, kind, syntax = 'body-timeline', 'bodyTimeline', '时间线'
+            tests = 'src/services/cherryTimeline.test.ts；scripts/check-markdown-body-timeline.mjs'
+        else:
+            command = 'body-columns' if columns else 'body-tabs'
+            kind = 'bodyColumns' if columns else 'bodyTabs'
+            tests = 'src/services/cherryColumns.test.ts；scripts/check-markdown-body-columns.mjs' if columns else 'src/editor/markdownTabsInsert.test.ts；scripts/check-markdown-tabs-insert.mjs'
+            syntax = '多列' if columns else '选项卡'
+        rows[-1].update(command=f'local:markdown-writing-{command}', inputSchema=f'内部类型化 {kind} 命令；尚无独立对外 schema',
             outputSchema='本机选区事务；尚无独立对外结果', permission='UI 可写；替代 notes_patch 仍需 edit 与固定草稿范围',
             confirmation='单一选区；只读或组合输入不写入', session='仅活动编辑器', async_cancel_retry='同步命令无后台任务',
-            concurrency_undo='原编辑器单次隔离撤销；不改原选区文字',
-            tests='src/editor/markdownTabsInsert.test.ts；scripts/check-markdown-tabs-insert.mjs',
+            concurrency_undo='原编辑器单次隔离撤销；不改原选区文字', tests=tests,
             hostEvidence='隔离浏览器标准和兼容输入已验；无跨进程工具',
-            gap='本轮仅提供宿主插入入口；替代：已授权的 notes_patch 写入合法选项卡语法。负责人／验收人：产品负责人；复查条件：明确远程模板用例后提供独立固定快照命令并完成授权／回执验收。')
+            gap=f'本轮仅提供宿主插入入口；替代：已授权的 notes_patch 写入合法{syntax}语法。负责人／验收人：产品负责人；复查条件：明确远程模板用例后提供独立固定快照命令并完成授权／回执验收。')
+    if cid == 'note.front_matter.edit':
+        rows[-1].update(command='local:markdown-yaml-field-editor', inputSchema='内部分栏快照及类型化字段计划；无独立对外 schema',
+            outputSchema='本机校验及单字段补丁；未开放 MCP 结果', permission='UI 可写；替代 notes_patch 需 edit 与固定草稿范围',
+            confirmation='显式应用单字段；只读、组合输入或快照失效不写入', session='仅活动 Markdown 分栏会话',
+            concurrency_undo='compare session/version/source；单次正文事务', tests='src/application/markdownMetadataEdit.test.ts；scripts/check-markdown-metadata-fields.mjs',
+            hostEvidence='Edge 标准及兼容输入；未作为 MCP 独立能力验证',
+            gap='限定本机字段面板；替代：已授权客户端按 notes_patch 写受限原文片段。负责人／验收人：产品负责人；明确远程字段用例后复查独立协议与固定快照授权。')
     if cid == 'history.note.diff':
         rows[-1].update(entry='src/NoteHistoryPanel.tsx;src/NoteHistoryDiff.tsx;src/services/noteHistoryLines.ts;src/services/noteHistory.ts',
             permission='沿本机笔记历史；不扩大外部历史或草稿权限', confirmation='用户选择历史版本及点击时的比较对象',

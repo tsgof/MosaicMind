@@ -26,3 +26,7 @@ powershell -ExecutionPolicy Bypass -File scripts/run-markdown-chart-desktop.ps1 
 - MosaicMind 浏览器 **18 项**、控制台错误 0：`docs/audit/markdown-mobile-preview-1795259233863/`。负例将切换时的锚点恢复换成滚到顶，在章节断言按预期失败：`docs/audit/markdown-mobile-preview-1795259258907/`。含标准／兼容输入、合成 composition、源列滚动／选区、撤销深度、表格和阅读查找保留、跨模式／文档隔离等。
 - 隔离 Windows Release／WebView2 **7 项**、正常重启 **4 项**，控制台错误 0：docs/audit/cherry-mobile-preview-desktop-20261121190738/。使用独立 appId 和合成 SQLite 笔记，验证兼容输入下章节和同一 DOM、阅读查找命中、原文和 revision 不变、重启默认宽屏。两次正常关闭及持久性回执留档，未访问真实库。
 - 全量 Vitest **160 文件／1,425 项**、类型、lint、前端构建、Rust Release、MCP 清单和差异空白检查通过。真人读屏、真实 IME 候选窗、实体键盘和真实移动设备未验；不作正式发布验收。
+
+## 2026-11-23 工作树复验
+
+兼容输入现只将活动源码窗口投影到 textarea；旧浏览器探针把该窗口与全文比较，误报失败。探针现同时核对输入窗口、CodeMirror 全文与草稿全文，以及会话、选区、保存版本和撤销深度。隔离 Edge 通过 **19 项**、控制台错误 0；移除锚点恢复的负对照仍在章节断言处失败。分别见 `docs/audit/markdown-mobile-preview-1795428871390/` 与 `docs/audit/markdown-mobile-preview-1795428878605/`。本次仅修订探针，未改产品代码，未重跑该功能的 WebView2 或真人 IME。

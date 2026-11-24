@@ -133,10 +133,20 @@ async function exercise({ page, address, screenshot }) {
   await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' });
 
   await page.evaluate(() => window.editorAcceptance.settings.getState().change({ inputMode: 'compatible' }));
-  await page.locator('textarea.markdown-native-input').waitFor();
-  await phone.click();
-  check('compatible input retains exact native textarea source while toggling', await pressed(false) && await page.locator('textarea.markdown-native-input').inputValue() === fixture);
   const ime = page.locator('textarea.markdown-native-input');
+  await ime.waitFor();
+  await frames();
+  // Compatible input projects the active source window, not the full document.
+  const inputWindow = await ime.inputValue();
+  const compatibleBefore = await snapshot();
+  await phone.click();
+  await frames();
+  check('compatible input retains its native source window while toggling',
+    await pressed(false) && inputWindow.length > 0 && await ime.inputValue() === inputWindow);
+  assert.equal(compatibleBefore.source, fixture);
+  assert.deepEqual(await snapshot(), compatibleBefore);
+  assert.equal(await page.evaluate(() => window.editorAcceptance.view().state.doc.toString()), fixture);
+  checks.push('compatible full text, selection, revision and undo unchanged');
   await ime.dispatchEvent('compositionstart');
   await phone.click();
   check('synthetic active composition blocks the change rather than ending the draft input', await pressed(false));

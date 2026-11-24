@@ -1,4 +1,4 @@
-param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'images-replace', 'images-crop', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move', 'paste-switch', 'source-search', 'table-size', 'table-cell', 'list-text', 'code-language', 'code-body', 'mermaid-tabs', 'formula-copy', 'history-diff', 'mobile-preview', 'writing-assist', 'typewriter', 'disclosures', 'tabs-insert')][string]$Scenario = 'chart', [switch]$DisposableClipboardSession)
+param([int]$CdpPort = 19893, [ValidateSet('chart', 'images', 'images-replace', 'images-crop', 'selection', 'tasks', 'sort', 'paste', 'heading-numbers', 'table-actions', 'table-move', 'paste-switch', 'source-search', 'table-size', 'table-cell', 'complex-tables', 'list-text', 'code-language', 'code-body', 'mermaid-tabs', 'formula-copy', 'history-diff', 'mobile-preview', 'writing-assist', 'typewriter', 'disclosures', 'tabs-insert', 'inline-media')][string]$Scenario = 'chart', [switch]$DisposableClipboardSession)
 $ErrorActionPreference = 'Stop'
 if ($Scenario -eq 'formula-copy' -and !$DisposableClipboardSession) { throw 'Formula copy requires a disposable Windows session with an isolated OS clipboard.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -23,7 +23,7 @@ try {
     Copy-Item -LiteralPath 'src-tauri/target/release/mosaicmind.exe' -Destination $exe
     if (-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)) { throw 'Independent EXE identity missing' }
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$CdpPort"
-    $check = if ($Scenario -in @('images','images-replace','images-crop')) { 'scripts/check-markdown-images-desktop.mjs' } else { 'scripts/check-markdown-tables-desktop.mjs' }
+    $check = if ($Scenario -in @('images','images-replace','images-crop')) { 'scripts/check-markdown-images-desktop.mjs' } elseif ($Scenario -eq 'inline-media') { 'scripts/check-markdown-media-desktop.mjs' } else { 'scripts/check-markdown-tables-desktop.mjs' }
     foreach ($phase in @($Scenario,'restart')) {
         $process = Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -PassThru
         $manifest = Join-Path $out "manifest-$phase.json"

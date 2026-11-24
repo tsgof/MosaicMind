@@ -16,13 +16,19 @@
 
 ## 最近验证与已知限制
 
+- **编辑器配色**：`Aa` 为 Cherry 选区文字／底色；左侧齿轮进入整页底板和主题；页面图片、文字衬底、柔光玻璃与文字柔光留在写作栏「页面与阅读」。工程、浏览器与待验边界见[配色专项](verification/editor-colors.md)。
+
+- **外部 `.md`**：独立原文件窗口显式写回；文件身份和字节校验拒绝外部冲突，草稿与未决写入保存在私有恢复区。原有导入副本不变。见[规则与验收](verification/external-markdown-save.md)。
+
+- **复杂表格**：可写分栏支持引用／脚注就地改单格，GFM 原网格与可逆合并布局分离；显式 TAPD 子集转换和版式/平铺导出。验证范围和待验见[专项](verification/markdown-complex-tables.md)。
+
 - **Markdown 写作栏**：生产工作台默认使用新版入口，沿用原编辑会话和保存协议。文档页的常驻检视器已取消，「文件 → 文档详情」保留版本、保存状态和来源。用途分组的图示缩略预览、窄栏排版及键盘退回见[写作栏专项](verification/markdown-writing-prototype.md)；真人发现性、真实中文候选、读屏和物理 DPI 仍待验。
 
 - **11 月 19 日文件互操作**：隔离 Win11 VM 已验证实际 Explorer 候选、冷/热打开、显式导入与单版本卸载；已有显式默认应用的保持和跨版本升级未验。[证据与边界](verification/markdown-open-preflight.md)
 - **11 月 18 日工作台**：分栏焦点、细条、专注模式、章节路径、预设和命令面板的检查范围见[工作台专项](verification/ui-workbench.md)；不代表正式发布通过。
 - **11 月 17 日外观**：产品配色已验证四模式/双输入、真实像素和冻结负例、隔离桌面选图/重启和 SDK；字形柔光、复杂材质等尚不全覆盖。玻璃范围、有效负例及不同轮次的桌面边界见[玻璃专项](verification/adaptive-glass.md)，导航见[快速导航](verification/quick-navigation.md)。产品子集与研究实验不混记。
-- **正文/绘制**：D43 生产接入已落地，仍是进行中；嵌套/合并表格、真人 IME 等未完成。混合绘制取代全 SVG 实验。受控生产 A/B 中 100k 输入 P95 < 50 ms、1 MiB 热打开 < 2 s；1 MiB 多段输入仍明显延迟，1000 实体图谱有分页限制。见[Cherry 子系统](verification/cherry-document-subsystem.md)和[绘制性能](verification/rendering-performance.md)。
-- **Cherry 对标**：源码／分栏支持[标题和源码块折叠](verification/markdown-block-fold-and-details.md)，分栏／阅读支持[正文可折叠详情](verification/markdown-block-fold-and-details.md)、[正文选项卡](verification/markdown-body-tabs.md)和[图片浮动绕排](verification/markdown-image-float.md)。另有[当前行聚焦](verification/markdown-line-focus.md)、[格式命令快捷键重绑](verification/markdown-shortcuts.md)、[源码光标行列号](verification/markdown-cursor-position.md)、[全文结构统计](verification/markdown-structure-stats.md)和[按原表审阅刷新图表快照](verification/markdown-table-chart-refresh.md)。Mermaid [预览／源码页签](verification/markdown-mermaid-tabs.md)不写正文；[持久布局](verification/markdown-mermaid-layout.md)可独立写入宽度、高度及对齐。其他对象能力与验证边界见[验收索引](verification/README.md#markdown-与工作台)。
+- **正文/绘制**：D43 生产接入已落地，仍是进行中；任意嵌套容器的结构编辑、真人 IME 等未完成。混合绘制取代全 SVG 实验。受控生产 A/B 中 100k 输入 P95 < 50 ms、1 MiB 热打开 < 2 s；1 MiB 多段输入仍明显延迟，1000 实体图谱有分页限制。见[Cherry 子系统](verification/cherry-document-subsystem.md)和[绘制性能](verification/rendering-performance.md)。
+- **Cherry 对标**：源码／分栏支持[标题和源码块折叠](verification/markdown-block-fold-and-details.md)，分栏／阅读支持[正文可折叠详情](verification/markdown-block-fold-and-details.md)、[正文选项卡](verification/markdown-body-tabs.md)、[多列排版](verification/markdown-body-columns.md)和[图片浮动绕排](verification/markdown-image-float.md)。另有[当前行聚焦](verification/markdown-line-focus.md)、[格式命令快捷键重绑](verification/markdown-shortcuts.md)、[源码光标行列号](verification/markdown-cursor-position.md)、[全文结构统计](verification/markdown-structure-stats.md)和[按原表审阅刷新图表快照](verification/markdown-table-chart-refresh.md)。Mermaid [预览／源码页签](verification/markdown-mermaid-tabs.md)不写正文；[持久布局](verification/markdown-mermaid-layout.md)可独立写入宽度、高度及对齐。其他对象能力与验证边界见[验收索引](verification/README.md#markdown-与工作台)。
 - **导图长稳**：多关系拖动仍超 200 ms；自然长稳中 Tauri 私有内存增长约 63 MiB 未归因，原关闭超时根因未定。见[导图续测](verification/mindmap-performance.md#mindmap-desktop-performance-continuation)。
 
 - **手机宽度预览**：分栏／阅读右侧手机按钮，在原预览窗格切换[375px 画布](verification/markdown-mobile-preview.md)；窄窗限宽，保留阅读位置，不写正文或偏好；隔离 Windows／重启已验。

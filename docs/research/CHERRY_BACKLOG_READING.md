@@ -53,10 +53,12 @@
 
 | 候选与来源 | MosaicMind 的适配条件与验证 |
 |---|---|
-| **R08 Front Matter 字段局部编辑**：`C/Cherry.js` 的 `getFrontMatter`/`setFrontMatter` 是 API，不是字段面板；当前 [`markdownFrontMatter`](../../src/domain/markdownFrontMatter.ts) 识别并展示文首原文。 | 有标签筛选/导出需求再立项。保留注释、顺序、引号、未知字段、分隔符和换行；歧义拒绝后让用户回源码，不做整块通用对象 stringify。验证未知字段、重复键、LF/CRLF、并发和撤销。 |
-| **R09 正文音视频**：`C/toolbars/hooks/Audio.js` / `Video.js` 与 `C/core/hooks/Image.js` 的媒体扩展。现有 Markdown 预览未接入。 | 有访谈或学习场景再做受管附件播放、键盘控制和时间点定位，默认不自动播放、不请求任意 URL；不因为音视频 AI 能提取素材就误判为正文可播。验证格式、暂停/回收、访问授权、离线及导出降级。 |
-| **R10 磁盘原位编辑**：`D/components/composables/useAppFileOperations.ts` 用宿主文件系统写当前文件；MosaicMind 有[打开与导入预检](../verification/markdown-open-preflight.md)，但导入是工作区副本。 | 只有明确外部 Git/磁盘工作流时再设计，先论证外部变更、冲突、回执、权限/符号链接和断电恢复；磁盘和 SQLite 不同时成为同一正文权威。先定义用户可见的副本/文件身份，现阶段不能把导入体验包装成原位保存。 |
+| **R08 Front Matter 字段局部编辑**：`C/Cherry.js` 的 `getFrontMatter`/`setFrontMatter` 是 API，不是字段面板；MosaicMind 已接入[分栏字段编辑](../verification/markdown-metadata-fields.md)。 | 只修改现有顶层 YAML 单行标量。保留注释、顺序、未知字段、分隔符和换行；不将字段绑定到工作区标题、标签或分类。复杂 YAML 与 TOML 仍走源码。 |
+| **R09 正文音视频**：`C/toolbars/hooks/Audio.js` / `Video.js` 与 `C/core/hooks/Image.js` 的媒体扩展。MosaicMind 已接入[正文受管音视频](../verification/markdown-inline-media.md)。 | 复用系统播放器控件做播放、暂停、进度定位；仅已绑定附件可显式加载。Cherry 的外链、自动读取、工具栏专用格式和时间点深链不在本次范围内。 |
+| **R10 磁盘原位编辑**：`D/components/composables/useAppFileOperations.ts` 写当前文件。 | 增加独立 [外部 `.md` 原文件会话](../verification/external-markdown-save.md)，以显式预检、文件身份和字节校验、私有恢复日志替代上游直接写路径；原导入仍是工作区副本。上游 GUI 未实测，不登记完全对齐。 |
 | **R11 图片浮动绕排**：`C/utils/imgToolHandler.js` 的 `float-left` / `float-right`。MosaicMind 已有普通对齐、拖宽、替换、裁剪；浮动绕排不同。 | [已接入](../verification/markdown-image-float.md)：分栏／阅读宽列可绕排，窄列和静态导出不浮动，Word 保留替代文字占位；不改资源本体，不搬上游图片标记。 |
-| **R12 在线图示、平台发布、流式渲染或新语法**：上游 `C/toolbars/hooks/DrawIo.js` / `Publish.js`、PlantUML 插件与默认 URL、`CherryStream.js`、Ruby/时间线及可选 ECharts 地图等。 | 不作为本轮功能承诺。优先既有白板、独立导图、Mermaid 与项目知识时间线；不引入在线 iframe、默认图床/发布、任意外发或新 HTML 白名单。流式渲染若服务真实模型需求，再走分阶段外发、内容净化和 R1-A 运输边界；Ruby 等按独立格式需求评估。 |
+| **R12 在线图示、平台发布、流式渲染或新语法**：上游 `C/toolbars/hooks/DrawIo.js` / `Publish.js`、PlantUML 插件与默认 URL、`CherryStream.js`、Ruby 及可选 ECharts 地图等。 | 不作为本轮功能承诺。优先既有白板、独立导图、Mermaid 与项目知识时间线；不引入在线 iframe、默认图床/发布、任意外发或新 HTML 白名单。流式渲染若服务真实模型需求，再走分阶段外发、内容净化和 R1-A 运输边界；Ruby 等按独立格式需求评估。 |
 
 另外，独立 Milkdown `M/wysiwyg/link-editor.ts` 有链接对象操作；MosaicMind 已有链接打开/复制/编辑/取消链接，不为上游模式名称重复立项。不新增右侧第二套目录，不把 Vim/任意键位、自定义平台工具栏、插件或小程序适配计入首批。可选特性仅记录在此，不将默认关闭、未注册或未运行的组件宣传成现有能力。
+
+正文时间线已另行接入，见[五状态正文时间线](../verification/markdown-body-timeline.md)。
