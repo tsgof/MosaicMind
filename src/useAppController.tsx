@@ -104,7 +104,7 @@ export function useAppController({
 
   const filesRef = useRef<FileWorkbenchHandle>(null);
 
-  const importRef = useRef<{ open(): void }>(null);
+  const importRef = useRef<{ open(): void; openExternal(): void }>(null);
 
   const exportRef = useRef<{ open(): void }>(null);
 

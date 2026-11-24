@@ -42,3 +42,13 @@ export function exportDocumentCommands(store: WorkspaceStore, open: (mode: 'mark
     { id: 'export-bundle', label: '文档及资源…', canExecute, execute: () => open('bundle') },
   ];
 }
+
+export function externalDocumentCommands(open: (() => void) | undefined, canExecute: WorkbenchCommand['canExecute']): WorkbenchCommand[] {
+  return open ? [{ id: 'open-external', label: '打开外部 .md…', execute: open, canExecute }] : [];
+}
+
+export function makeFileCommand(availability: WorkbenchCommand['canExecute']) {
+  return (id: string, label: string, execute: WorkbenchCommand['execute'],
+    canExecute: WorkbenchCommand['canExecute'] = availability, shortcut?: string): WorkbenchCommand =>
+    ({ id, label, execute, canExecute, ...(shortcut ? { shortcut } : {}) });
+}

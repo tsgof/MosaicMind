@@ -1,3 +1,4 @@
+import { flushExternalMarkdown } from '../services/externalMarkdown';
 import type { WorkspaceStore } from '../state/workspace';
 import { flushResourceAccess } from '../services/resourceResolver';
 import { pendingDocumentEdit } from '../editor/pendingDocumentEdits';
@@ -47,6 +48,7 @@ export async function listenForWorkspaceClose(store: WorkspaceStore, window: Clo
         });
         trace('navigation', 'complete');
       }
+      const externalSaving = protect('external-markdown', flushExternalMarkdown);
       const viewsSaving = protect('views', flushViews);
       const bodySaving = protect('body', () => store.getState().save());
       const mindmapsSaving = protect('mindmaps', flushMindmaps);
@@ -59,10 +61,11 @@ export async function listenForWorkspaceClose(store: WorkspaceStore, window: Clo
       const organizationSaving = protect('organization', () => store.getState().flushOrganization());
       const checkpointSaving = bodySaving.then(() => protect('checkpoint', () => store.getState().checkpointDraft()));
       const accessSaving = Promise.all([exportsSaving, resourcesSaving, importsSaving, assetsSaving, copiesSaving]).then(() => protect('resource-access', flushResourceAccess));
-      const [viewsSaved, bodySaved, mindmapsSaved, backupsSaved, exportsSaved, resourcesSaved, importsSaved, assetsSaved, copiesSaved, organizationSaved, checkpointSaved, accessSaved] = await Promise.all([
-        viewsSaving, bodySaving, mindmapsSaving, backupsSaving, exportsSaving, resourcesSaving, importsSaving, assetsSaving, copiesSaving, organizationSaving, checkpointSaving, accessSaving,
+      const [externalSaved, viewsSaved, bodySaved, mindmapsSaved, backupsSaved, exportsSaved, resourcesSaved, importsSaved, assetsSaved, copiesSaved, organizationSaved, checkpointSaved, accessSaved] = await Promise.all([
+        externalSaving, viewsSaving, bodySaving, mindmapsSaving, backupsSaving, exportsSaving, resourcesSaving, importsSaving, assetsSaving, copiesSaving, organizationSaving, checkpointSaving, accessSaving,
       ]);
       const errors: string[] = [];
+      if (!externalSaved) errors.push('外部 Markdown 草稿或正在进行的操作未核实；窗口保持打开。');
       const pending = pendingDocumentEdit(store.getState().session);
       if (pending) errors.push(pending);
       if (!checkpointSaved) errors.push('草稿检查点尚未落盘，已独立尝试保存正文；请重试检查点后再关闭。');
@@ -78,7 +81,7 @@ export async function listenForWorkspaceClose(store: WorkspaceStore, window: Clo
       if (!bodySaved) errors.push(store.getState().error || '正文保存未确认；窗口保持打开，请核实保存状态后重试关闭。');
       if (!mindmapsSaved) errors.push('独立导图有未确认保存、恢复草稿或文件任务；已独立尝试所有笔记和导图，请核实后重试关闭。');
       if (errors.length) store.setState({ error: errors.join('\n') });
-      if (mindmapsSaved && viewsSaved && organizationSaved && bodySaved && importsSaved && assetsSaved && copiesSaved && resourcesSaved && exportsSaved && checkpointSaved && backupsSaved && accessSaved) {
+      if (externalSaved && mindmapsSaved && viewsSaved && organizationSaved && bodySaved && importsSaved && assetsSaved && copiesSaved && resourcesSaved && exportsSaved && checkpointSaved && backupsSaved && accessSaved) {
         const resources = store.getState().resourceTasks;
         trace('resource-cleanup', 'start');
         await resources.getState().dismiss();

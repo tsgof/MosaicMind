@@ -21,7 +21,7 @@ fn incoming(args: impl IntoIterator<Item = OsString>) -> Option<PathBuf> {
     if args.next().is_some() || !local_markdown(&path) { return None; }
     Some(path)
 }
-fn local_markdown(path: &Path) -> bool {
+pub(crate) fn local_markdown(path: &Path) -> bool {
     // An activation is an offer, not a read grant. Reject URI/UNC/device/ADS syntax before touching disk.
     let mut components = path.components();
     matches!(components.next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))) &&
@@ -76,10 +76,13 @@ pub fn markdown_open_offer(window: tauri::WebviewWindow, offers: tauri::State<'_
     queue.expire();
     Ok(queue.pending.front().map(|offer| OfferSummary { id: offer.id.to_string(), name: offer.path.file_name().unwrap_or_default().to_string_lossy().into_owned() }))
 }
+pub(crate) fn take_open_offer(window: &tauri::WebviewWindow, id: &str) -> Result<PathBuf, String> {
+    main_only(window)?;
+    window.state::<OpenOffers>().0.lock().map_err(|_| "文件打开队列不可用")?.take(id)
+}
 #[tauri::command]
 pub async fn accept_markdown_open_offer(window: tauri::WebviewWindow, id: String) -> Result<Vec<serde_json::Value>, String> {
-    main_only(&window)?;
-    let path = window.state::<OpenOffers>().0.lock().map_err(|_| "文件打开队列不可用")?.take(&id)?;
+    let path = take_open_offer(&window, &id)?;
     tauri::async_runtime::spawn_blocking(move || authorize_open_offer(path, &window.state::<MarkdownSelections>())).await.map_err(|_| "文件预检任务失败")?
 }
 #[tauri::command]

@@ -1,3 +1,4 @@
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 // No shell defaults or real databases touched. Activated argv matches the NSIS Open With command.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -82,8 +83,8 @@ try {
     await opened.click(); await information(); await page.keyboard.press('Escape');
     await fileMenu('Markdown 文档…', '从磁盘导入');
     await button('关闭结果').click();
-    await selectMarkdownDisplay(page, '源码'); await button('编辑外观').click();
-    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('编辑外观').click();
+    await selectMarkdownDisplay(page, '源码'); await openPageEditorOptions(page);
+    await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
     const body = page.locator('textarea.markdown-native-input');
     await body.press('Control+End'); await body.press('x'); const draft = await body.inputValue();
     const launch = fixture => new Promise((resolve, reject) => execFile(m.executable, ['--open-markdown', fixture], { windowsHide: true }, error => error ? reject(error) : resolve()));

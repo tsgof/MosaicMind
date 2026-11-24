@@ -6,6 +6,8 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from './domain/core';
 import type { WorkspaceStore } from './state/workspace';
+import { useExternalMarkdown } from './workbench/useExternalMarkdown';
+import { externalFailure } from './workbench/externalMarkdownFailure';
 import { MarkdownOpenNotice } from './workbench/MarkdownOpenNotice';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
 
@@ -18,7 +20,7 @@ export function MarkdownImportControl({
 }: {
   store: WorkspaceStore;
   projects: Project[];
-  controlRef?: Ref<{ open(): void }>;
+  controlRef?: Ref<{ open(): void; openExternal(): void }>;
   hidden?: boolean;
   onOpened?(): void;
 }) {
@@ -52,7 +54,15 @@ export function MarkdownImportControl({
     setVisible(true);
     await importer.getState().preflightOffer(id, fixed.location, fixed.description);
   };
-  useImperativeHandle(controlRef, () => ({ open }));
+  const external = useExternalMarkdown();
+  const [externalError, setExternalError] = useState('');
+  const pickExternal = () => {
+    const current = store.getState();
+    if (current.busy || current.closing || current.session?.composing || phase !== 'idle') return;
+    setExternalError('');
+    void external.open().catch(reason => setExternalError(externalFailure(reason)));
+  };
+  useImperativeHandle(controlRef, () => ({ open, openExternal: pickExternal }));
   return (
     <>
       <VectorButton
@@ -66,7 +76,9 @@ export function MarkdownImportControl({
       >
         {phase === 'idle' ? 'MD↓' : phase === 'selecting' ? '选择中…' : 'MD · 结果'}
       </VectorButton>
-      <MarkdownOpenNotice disabled={closing || projectId === undefined || phase !== 'idle'} preflight={preflight} />
+      <MarkdownOpenNotice disabled={closing || projectId === undefined || phase !== 'idle'} preflight={preflight} original={external.open} externalBusy={external.busy} />
+      {externalError && <aside className="markdown-open-notice" role="alert">{externalError}</aside>}
+      {external.panel}
       {visible && phase !== 'idle' && (phase !== 'selecting' || associated) && (
         <MarkdownImportDialog store={store} onHide={() => setVisible(false)} onOpened={onOpened} />
       )}

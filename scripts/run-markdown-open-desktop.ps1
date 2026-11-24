@@ -1,9 +1,10 @@
-param([int]$CdpPort = 19895)
+param([int]$CdpPort = 19895, [switch]$External)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp = Get-Date -Format yyyyMMddHHmmss
 $appId = "com.mosaicmind.releasesmoke.appearance$stamp"
-$out = Join-Path $root "docs/audit/markdown-open-desktop-$stamp"
+$scenario = if ($External) { 'external-md' } else { 'markdown-open' }
+$out = Join-Path $root "docs/audit/$scenario-desktop-$stamp"
 if (Test-Path -LiteralPath (Join-Path $env:APPDATA $appId)) { throw 'Fresh synthetic storage required' }
 if (Get-NetTCPConnection -LocalPort $CdpPort -State Listen -ErrorAction SilentlyContinue) { throw 'CDP port already in use' }
 New-Item -ItemType Directory -Path $out | Out-Null
@@ -19,7 +20,9 @@ function Invoke-LoggedNode($Log, [string[]]$Arguments) {
 }
 Push-Location $root
 try {
-    Invoke-LoggedNode 'build.log' @('node_modules/@tauri-apps/cli/tauri.js','build','--bundles','nsis','--config',$config)
+    $bundle = if ($External) { @('--no-bundle') } else { @('--bundles','nsis') }
+    Invoke-LoggedNode 'build.log' (@('node_modules/@tauri-apps/cli/tauri.js','build') + $bundle + @('--config',$config))
+    $script = if ($External) { 'scripts/check-external-md-desktop.mjs' } else { 'scripts/check-markdown-open-desktop.mjs' }
     $exe = Join-Path $out 'MosaicMind-markdown-open.exe'
     Copy-Item -LiteralPath 'src-tauri/target/release/mosaicmind.exe' -Destination $exe
     if (-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)) { throw 'Independent EXE identity missing' }
@@ -32,8 +35,12 @@ try {
         @{ out = $out; appId = $appId; pid = $process.Id; executable = $exe; startedAt = $process.StartTime.ToString('o'); port = $CdpPort; fixture = $fixture } |
           ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
         Start-Sleep -Seconds 3
-        try { Invoke-LoggedNode "$phase.log" @('scripts/check-markdown-open-desktop.mjs',$manifest,$phase) }
-        finally { Invoke-LoggedNode "close-$phase.log" @('scripts/close-appearance-desktop.mjs',$manifest) }
+        try { Invoke-LoggedNode "$phase.log" @($script,$manifest,$phase) }
+        finally {
+            $closeArgs = @('scripts/close-appearance-desktop.mjs',$manifest)
+            if ($External) { $closeArgs += '--external-markdown' }
+            Invoke-LoggedNode "close-$phase.log" $closeArgs
+        }
     }
     Write-Output $out
 } finally {

@@ -21,8 +21,14 @@ const page = browser.contexts()[0].pages().find(p => p.url().includes('tauri.loc
 const id = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('draft_recovery_environment', {}));
 assert.equal(id.appId, m.appId); assert.equal(id.pid, m.pid);
 assert.equal(id.database.toLowerCase(), path.join(globalThis.process.env.APPDATA, m.appId, 'mosaicmind.db').toLowerCase());
+// External Markdown verifies its private checkpoint by cold restart, never SQLite.
+const external = process.argv.includes('--external-markdown');
+if (external) {
+  assert.match(path.basename(m.out), /^external-md-desktop-\d+$/u);
+  assert.equal(path.dirname(m.fixture), m.out);
+}
 let durable = false;
-for (let i = 0; i < 12 && !durable; i++) {
+for (let i = 0; i < 12 && !durable && !external; i++) {
   durable = await page.evaluate(async () => {
     const element = document.querySelector('.cm-content'); if (!element) return true;
     const source = element.cmTile.root.view.state.doc.toString();
@@ -31,7 +37,7 @@ for (let i = 0; i < 12 && !durable; i++) {
   });
   if (!durable) await page.waitForTimeout(250);
 }
-assert.ok(durable, 'Synthetic draft must be durable before closure');
+assert.ok(external || durable, 'Synthetic draft must be durable before closure');
 fs.writeFileSync(path.join(m.out, `pre-close-${m.pid}.json`), JSON.stringify({ ...m, ...id, durable }, null, 2));
 let closeError = null;
 await page.evaluate(() => window.__TAURI_INTERNALS__.invoke('plugin:window|close', { label: 'main' })).catch(e => { closeError = String(e); });
@@ -39,6 +45,6 @@ await browser.close();
 let actual;
 for (let i = 0; i < 12; i++) { actual = processInfo(); if (!actual) break; await new Promise(resolve => setTimeout(resolve, 500)); }
 assert.equal(actual, null, 'Normal close must finish; this helper never force terminates');
-const result = { closed: true, forced: false, pid: m.pid, appId: m.appId, durable, closeError };
+const result = { closed: true, forced: false, privateCheckpointValidatedByRestartTest: external, pid: m.pid, appId: m.appId, durable, closeError };
 fs.writeFileSync(path.join(m.out, `close-${m.pid}.json`), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result));

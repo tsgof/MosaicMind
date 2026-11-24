@@ -1,3 +1,4 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { CommandPaletteControl } from './workbench/CommandPalette';
 import type { createEditorCommandRegistry } from './workbench/editorCommandRegistry';
 import { VectorBox } from './ui/VectorBox';
@@ -124,6 +125,7 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
           }
           showDocument={showDocument}
           openImport={() => importRef.current?.open()}
+          openExternal={isTauri() ? () => importRef.current?.openExternal() : undefined}
           openExport={(mode) => {
             exportRef.current?.open();
             void store.getState().documentExport.getState().start(mode);

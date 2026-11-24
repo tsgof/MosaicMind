@@ -8,7 +8,7 @@ import './markdownOpen.css';
 
 const offerSchema = z.strictObject({ id: z.string().regex(/^\d{1,20}$/u), name: z.string().min(1).max(260) }).nullable();
 
-export function MarkdownOpenNotice({ disabled, preflight }: { disabled: boolean; preflight(id: string): Promise<void> }) {
+export function MarkdownOpenNotice({ disabled, preflight, original, externalBusy }: { disabled: boolean; preflight(id: string): Promise<void>; original(id: string): Promise<void>; externalBusy: boolean }) {
   const [offer, setOffer] = useState<z.infer<typeof offerSchema>>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -37,12 +37,13 @@ export function MarkdownOpenNotice({ disabled, preflight }: { disabled: boolean;
     };
   }, [invalidate, load]);
   if (!offer) return null;
-  const act = async (action: 'preflight' | 'dismiss') => {
+  const act = async (action: 'preflight' | 'dismiss' | 'original') => {
     if (busy) return;
     setBusy(true);
     setError('');
     try {
       if (action === 'preflight') await preflight(offer.id);
+      else if (action === 'original') await original(offer.id);
       else await invoke('dismiss_markdown_open_offer', { id: offer.id });
     } catch (failure) {
       setError(typeof failure === 'string' ? failure : failure instanceof Error ? failure.message : '文件打开请求不可用。');
@@ -51,6 +52,7 @@ export function MarkdownOpenNotice({ disabled, preflight }: { disabled: boolean;
   return <aside className="markdown-open-notice" aria-label="Windows Markdown 打开请求">
     <VectorCopy as="span" role="status">Windows 请求打开：<bdi>{offer.name.replace(/[\p{Cc}\p{Cf}]/gu, '�')}</bdi></VectorCopy>
     <VectorButton type="button" disabled={disabled || busy} onClick={() => void act('preflight')}>读取并预检</VectorButton>
+    <VectorButton type="button" disabled={externalBusy || disabled || busy} onClick={() => void act('original')}>编辑原文件</VectorButton>
     <VectorButton type="button" disabled={busy} onClick={() => void act('dismiss')}>忽略请求</VectorButton>
     {error && <VectorCopy as="span" role="alert">{error}</VectorCopy>}
   </aside>;

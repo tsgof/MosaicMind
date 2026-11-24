@@ -9,7 +9,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from '../domain/core';
 import type { DocumentCopy } from '../domain/documentFiles';
-import { recentDocumentCommands, exportDocumentCommands } from './documentCommands';
+import { externalDocumentCommands, makeFileCommand, recentDocumentCommands, exportDocumentCommands } from './documentCommands';
 import { displayTitle } from '../domain/notes';
 import type { MindmapWorkspace } from '../mindmap/workspace';
 import { CurrentNoteOrganization, FolderDialog } from '../NoteLibrary';
@@ -20,7 +20,6 @@ import {
   runCommand,
   type CommandContext,
   type DocumentCommandRegistration,
-  type WorkbenchCommand,
 } from './commands';
 import { DocumentPicker } from './DocumentPicker';
 import { CopyDialog } from './FileDialogs';
@@ -38,7 +37,7 @@ export function FileWorkbench({
   details,
   visibleObject,
   showDocument,
-  openImport,
+  openImport, openExternal,
   openExport,
   openFormatExport,
   openAssets,
@@ -59,7 +58,7 @@ export function FileWorkbench({
   details?(close: () => void): ReactNode;
   visibleObject: CommandContext['visibleObject'];
   showDocument(): void;
-  openImport(): void;
+  openImport(): void; openExternal?: (() => void) | undefined;
   openExport(mode: 'markdown' | 'bundle'): void;
   openFormatExport(): void;
   openAssets(): void;
@@ -175,13 +174,7 @@ export function FileWorkbench({
     setLocalError('');
     setDialog('copy');
   };
-  const command = (
-    id: string,
-    label: string,
-    execute: WorkbenchCommand['execute'],
-    canExecute: WorkbenchCommand['canExecute'] = globalAvailable,
-    shortcut?: string,
-  ): WorkbenchCommand => ({ id, label, execute, canExecute, ...(shortcut ? { shortcut } : {}) });
+  const command = makeFileCommand(globalAvailable);
   const defaults = {
     new: command(
       'new',
@@ -262,6 +255,7 @@ export function FileWorkbench({
       () => (state.projectId === undefined ? '先选择项目或未归属范围' : globalAvailable()),
     ),
     commands.open,
+    ...externalDocumentCommands(openExternal, globalAvailable),
     {
       label: '最近打开',
       children: [

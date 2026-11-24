@@ -1,5 +1,7 @@
 # Windows 打开 Markdown 与导入预检（2026-11-18）
 
+原位编辑是[另外的显式入口](external-markdown-save.md)，本页只记录预检导入副本的行为与验收。
+
 ## 用户流程
 
 - NSIS 仅把 MosaicMind 注册为 `.md` 的「打开方式」候选；不设置 `.md` 默认值，不触碰 Windows `UserChoice`。用户选择该候选后，冷启动与同一 appId 已运行时都显示待处理提示，不打开对话框、不读正文、不创建或切换文档。
