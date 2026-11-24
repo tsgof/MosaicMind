@@ -40,3 +40,10 @@
   border-bottom: 1px solid var(--border);
   border-radius: 0 0 6px 6px;
 }
+
+.markdown-metadata-edit { margin-block-start: 8px; }
+.markdown-metadata-edit form { display: grid; gap: 8px; margin-block-start: 8px; }
+.markdown-metadata-edit label { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 6px; align-items: center; }
+.markdown-metadata-edit select, .markdown-metadata-edit input { width: 100%; min-width: 0; }
+.markdown-metadata-edit-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.markdown-metadata-edit [role='alert'] { color: var(--danger); margin-block: 6px 0; }

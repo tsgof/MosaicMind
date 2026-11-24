@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const roots = ['@material/material-color-utilities', '@mosaicmind/cherry-editor', '@codemirror/state', '@codemirror/view', '@codemirror/commands', '@codemirror/language', '@codemirror/lang-markdown', '@codemirror/search', '@codemirror/autocomplete', '@lezer/highlight',
   'unified', 'remark-parse', 'remark-gfm', 'remark-math', 'remark-directive', 'micromark-util-types', 'mdast-util-from-markdown', '@lezer/markdown', 'remark-rehype', 'mdast-util-to-hast', 'rehype-katex', 'rehype-sanitize', 'katex', 'mermaid', 'viewerjs', 'lowlight', 'highlight.js', 'decode-named-character-reference', 'jspdf', 'html2canvas', 'docx', 'epub-gen-memory', 'react-colorful', 'turndown', 'turndown-plugin-gfm',
-  '@mosaicmind/drawnix', '@plait-board/react-board', '@plait-board/react-text', '@plait/core', '@plait/common', '@plait/draw', '@plait/mind', '@plait/layouts', '@plait/text-plugins', 'slate', 'slate-dom', 'slate-react', 'slate-history', 'mobile-detect', 'classnames', '@floating-ui/react', 'lodash', 'laser-pen', 'diff'];
+  '@mosaicmind/drawnix', '@plait-board/react-board', '@plait-board/react-text', '@plait/core', '@plait/common', '@plait/draw', '@plait/mind', '@plait/layouts', '@plait/text-plugins', 'slate', 'slate-dom', 'slate-react', 'slate-history', 'mobile-detect', 'classnames', '@floating-ui/react', 'lodash', 'laser-pen', 'diff', 'yaml'];
 const seen = new Map();
 function collect(name, from = process.cwd()) {
   let parent = path.resolve(from);

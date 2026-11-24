@@ -1,5 +1,5 @@
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
-import { frontMatterClosing } from '../domain/markdownFrontMatter';
+import { findMarkdownFrontMatter } from '../domain/markdownFrontMatter';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -42,21 +42,12 @@ declare module 'mdast' { interface RootContentMap { frontMatter: FrontMatter } }
 
 // Opaque leading YAML/TOML blocks only; never interpret fields or modify authoritative source.
 function frontMatter(source: string): FrontMatter | null {
-  const opening = /^(---|\+\+\+)[ \t]*(?:\r\n|\r|\n)/.exec(source);
-  if (!opening) return null;
-  let lineNumber = 0;
-  for (const line of source.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
-    lineNumber++;
-    if (lineNumber === 1) continue;
-    const value = line[0].replace(/(?:\r\n|\r|\n)$/, '');
-    if (frontMatterClosing(value, opening[1]!)) {
-      const end = line.index + value.length;
-      return { type: 'frontMatter', value: source.slice(0, end), position: {
-        start: { line: 1, column: 1, offset: 0 }, end: { line: lineNumber, column: value.length + 1, offset: end },
-      } };
-    }
-  }
-  return null;
+  const range = findMarkdownFrontMatter(source);
+  if (!range) return null;
+  return { type: 'frontMatter', value: source.slice(range.from, range.to), position: {
+    start: { line: 1, column: range.from + 1, offset: range.from },
+    end: { line: range.line, column: range.closingColumn, offset: range.to },
+  } };
 }
 
 const highlighter = createLowlight({ javascript, typescript, json, python, css, xml, bash });

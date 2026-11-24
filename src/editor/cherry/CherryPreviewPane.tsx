@@ -14,6 +14,7 @@ export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherr
         onEditTable={!disabled && mode !== 'preview' ? openTable : undefined}
         onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
         enableImageViewer={visiblePreview}
+        resolveMetadataEdit={writableSplit ? model.resolveMetadataEdit : undefined}
         enableFormulaCopy={visiblePreview}
         resolveTableActions={writableSplit ? model.resolveTableActions : undefined}
         resolveImageResize={writableSplit && imageOpen === null && tableOpen === null ? resolveImageResize : undefined}

@@ -241,7 +241,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         (child): child is Element => child.type === 'element' && child.tagName === 'code',
       );
       if (Array.isArray(node.properties.className) && node.properties.className.includes('md-frontmatter') && code) {
-        return <div key={key} {...location}><MarkdownMetadata source={code.children.map(textValue).join('')} /></div>;
+        return <div key={key} {...location}><MarkdownMetadata key={noteId} source={code.children.map(textValue).join('')} /></div>;
       }
       const language = code?.properties.dataLanguage;
       if (typeof language === 'string' && language.toLowerCase() === 'mermaid' && code)

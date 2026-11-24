@@ -1,3 +1,4 @@
+import { MarkdownMetadataScope, type ResolveMetadataEdit } from './markdownMetadataScope';
 import type { MermaidLayout } from '../domain/mermaidLayout';
 import { mermaidLayoutRange } from '../application/markdownMermaidLayout';
 import { queryMarkdownCodeBodies } from '../application/markdownCodeBody';
@@ -64,6 +65,7 @@ export function MarkdownPreview({
   onEditImage,
   resolveImageResize,
   enableImageViewer = false,
+  resolveMetadataEdit,
   enableFormulaCopy = false,
   resolveLinkEditor,
   onNavigateHeading,
@@ -84,6 +86,7 @@ export function MarkdownPreview({
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
   enableImageViewer?: boolean;
+  resolveMetadataEdit?: ResolveMetadataEdit | undefined;
   enableFormulaCopy?: boolean;
   onEditImage?: ((offset: number, version: number) => void) | undefined;
   onSetTask?: SetPreviewTask | undefined;
@@ -202,6 +205,10 @@ export function MarkdownPreview({
     markdownListTextTargets(result.source, currentResult.analysis.ast).map(target => [target.textOffset, target]),
   ) : undefined, [currentResult, listEnabled, result]);
   const sessionId = session?.sessionId;
+  const metadataScope = useMemo(() => resolveMetadataEdit ? {
+    begin: !closing && !updating && sessionId && renderedVersion !== undefined
+      ? (raw: string) => resolveMetadataEdit(raw, sessionId, renderedVersion) : null,
+  } : null, [resolveMetadataEdit, closing, updating, sessionId, renderedVersion]);
   const codeLanguageScope = useMemo<CodeLanguageScopeValue | null>(() => {
     if (!codeLanguage || closing || !result || !currentResult || !sessionId || renderedVersion === undefined) return null;
     return {
@@ -263,26 +270,28 @@ export function MarkdownPreview({
               <PreviewHeadingNumbers value={numbers}>
                 <PreviewTaskEditing value={editTask}>
                     <PreviewFormulaScope value={formulaScope}>
-                  <MarkdownPreviewContent
-                    analysis={currentResult.analysis}
-                    listTextTargets={listTextTargets}
-                    noteId={session?.noteId}
-                    accessAllowed={accessAllowed.current}
-                    imageViewerScope={enableImageViewer && !closing && !updating && session ? `${session.sessionId}:${currentResult.localVersion}` : undefined}
-                    codeLineNumbers={codeLineNumbers}
-                    foldLongCode
-                    previewFootnotes={!closing && !updating}
-                    resolveLinkEditor={resolveLink}
-                    resolveImageResize={resize}
-                    onEditImage={editImage}
-                    onNavigateHeading={
-                      onNavigateHeading
-                        ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
-                        : undefined
-                    }
-                    onEditTable={editTable}
-                    resolveTableActions={tableActions}
-                  />
+                  <MarkdownMetadataScope value={metadataScope}>
+                    <MarkdownPreviewContent
+                      analysis={currentResult.analysis}
+                      listTextTargets={listTextTargets}
+                      noteId={session?.noteId}
+                      accessAllowed={accessAllowed.current}
+                      imageViewerScope={enableImageViewer && !closing && !updating && session ? `${session.sessionId}:${currentResult.localVersion}` : undefined}
+                      codeLineNumbers={codeLineNumbers}
+                      foldLongCode
+                      previewFootnotes={!closing && !updating}
+                      resolveLinkEditor={resolveLink}
+                      resolveImageResize={resize}
+                      onEditImage={editImage}
+                      onNavigateHeading={
+                        onNavigateHeading
+                          ? editPreviewTable.bind(null, onNavigateHeading, currentResult.localVersion)
+                          : undefined
+                      }
+                      onEditTable={editTable}
+                      resolveTableActions={tableActions}
+                    />
+                  </MarkdownMetadataScope>
                     </PreviewFormulaScope>
                 </PreviewTaskEditing>
               </PreviewHeadingNumbers>

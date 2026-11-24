@@ -1,3 +1,4 @@
+import { useMarkdownMetadataEdit } from './useMarkdownMetadataEdit';
 import { planMermaidLayout } from '../../application/markdownMermaidLayout';
 import type { ApplyMermaidLayout } from '../mermaidSourceNavigation';
 import { planMarkdownCodeLanguage } from '../../application/markdownCodeLanguage';
@@ -257,6 +258,7 @@ export function useMarkdownObjectActions({ store, view, composing, canEdit, mode
     if (!patch.current?.([edit])) throw new Error('编辑器暂不可修改，未改变原文。');
     report('图表布局已更新，可一次撤销。');
   }, [busy, canEdit, mode, patch, report, store, view]);
-  return { setPreviewTask, applyMermaidLayout, resolveCodeLanguage, resolveCodeBody, resolveListText, resolveTableActions, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
+  const resolveMetadataEdit = useMarkdownMetadataEdit({ store, view, busy, canEdit, mode, patch, objectPanelOpen, report });
+  return { resolveMetadataEdit, setPreviewTask, applyMermaidLayout, resolveCodeLanguage, resolveCodeBody, resolveListText, resolveTableActions, resolveImageResize, tableOpen, setTableOpen, imageOpen, setImageOpen, openObjectAtCaret, resolveLinkEditor,
     openTable, openImage };
 }
