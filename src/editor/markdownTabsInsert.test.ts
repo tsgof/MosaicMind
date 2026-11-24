@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatMarkdown, markdownFormatActionSchema } from './markdownFormatting';
 import { analyzeMarkdown } from '../services/markdownPipeline';
-import { isCherryTabContainer } from '../services/cherryTabs';
+import { isCherryTabContainer } from '../services/cherryPanels';
 
 function insert(source: string, anchor: number, head = anchor, readOnly = false) {
   let state = EditorState.create({ doc: source, selection: { anchor, head }, extensions: EditorState.readOnly.of(readOnly) });

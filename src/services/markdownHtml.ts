@@ -1,5 +1,5 @@
 import { mimeFromMarkdownMediaTitle } from '../domain/markdownMedia';
-import { cherryTabClasses } from './cherryTabs';
+import { cherryTabClasses } from './cherryPanels';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root, RootContent } from 'hast';
 import { resourceId } from '../domain/resourceReferences';

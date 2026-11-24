@@ -1,4 +1,6 @@
-import { cherryTabClasses } from '../services/cherryTabs';
+import './markdownTimeline.css';
+import './markdownColumns.css';
+import { cherryTabClasses, cherryColumnClasses, cherryColumnCountClass, cherryTimelineClass } from '../services/cherryPanels';
 import { PreviewFormula } from './PreviewFormula';
 import { PreviewListText } from './PreviewListText';
 import type { MarkdownListTextTarget } from '../application/markdownListText';
@@ -278,7 +280,7 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
             .filter(
               (value) =>
                 typeof value === 'string' &&
-                (/^hljs-[\w-]+$/.test(value) ||
+                (value === cherryColumnClasses.group || value === cherryColumnClasses.item || cherryColumnCountClass.test(value) || cherryTimelineClass.test(value) || /^hljs-[\w-]+$/.test(value) ||
                   /^(?:markdown-auto-toc|cherry-align|cherry-detail(?:__single|__multiple|-body)?|markdown-alert(?:-(?:note|tip|important|warning|caution))?|footnotes|sr-only|task-list-item|contains-task-list|md-image-placeholder)$/.test(
                     value,
                   )),

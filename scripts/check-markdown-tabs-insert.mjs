@@ -1,3 +1,4 @@
+import { focusWritingMenuItemFromEnd } from './focus-writing-menu-item.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,9 +52,7 @@ try {
       assert.equal(await source(), fixture);
       if (mode === 'standard') {
         await trigger.press('Enter');
-        await trigger.press('End');
-        await page.keyboard.press('ArrowUp');
-        await page.keyboard.press('ArrowUp');
+        await focusWritingMenuItemFromEnd(page, trigger, item);
         assert.ok(await item.evaluate(el => el === document.activeElement));
         await page.keyboard.press('Enter');
       } else { await trigger.click(); await item.click(); }
@@ -98,6 +97,45 @@ try {
       assert.ok(await input.evaluate(el => el === document.activeElement));
       checks.push(mode);
     }
+    await page.setViewportSize({ width: 380, height: 320 });
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto(address);
+    await page.waitForFunction(() => !!window.editorAcceptance?.view());
+    await selectMarkdownDisplay(page, '源码');
+    await select(1, 2);
+    await trigger.press('Enter');
+    const options = page.getByRole('group', { name: '插入选项' });
+    await options.waitFor();
+    await focusWritingMenuItemFromEnd(page, trigger, item);
+    await page.waitForFunction(() => {
+      const item = document.activeElement, menu = item?.closest('.markdown-writing-options');
+      if (item?.textContent?.trim() !== '正文选项卡' || !menu) return false;
+      const bounds = menu.getBoundingClientRect(), target = item.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight &&
+        target.top >= bounds.top && target.bottom <= bounds.bottom;
+    });
+    const focus = await item.evaluate(el => {
+      const css = getComputedStyle(el), menu = el.closest('.markdown-writing-options');
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return {
+        forced: matchMedia('(forced-colors: active)').matches, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        focused: el.matches(':focus-visible'), outline: css.outlineStyle === 'solid' && parseFloat(css.outlineWidth) >= 2,
+        menuScrolls: menu.scrollHeight > menu.clientHeight && menu.scrollTop > 0,
+        hit: el.contains(document.elementFromPoint(left + width / 2, top + height / 2)),
+        noPageOverflow: document.documentElement.scrollWidth === innerWidth && document.documentElement.scrollHeight === innerHeight,
+      };
+    });
+    assert.deepEqual(focus, { forced: true, reducedMotion: true, focused: true, outline: true, menuScrolls: true, hit: true, noPageOverflow: true });
+    await screenshot('forced-colors-01-keyboard-focus');
+    await page.keyboard.press('Escape');
+    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+    assert.equal(await source(), fixture);
+    await trigger.press('Enter');
+    await focusWritingMenuItemFromEnd(page, trigger, item);
+    await page.keyboard.press('Enter');
+    assert.match(await source(), /:::tabs\r\n:: 标签一/);
+    await screenshot('forced-colors-02-inserted');
+    checks.push('forced-colors-short-window');
   });
 } finally {
   fs.writeFileSync(path.join(out, 'checks.json'), JSON.stringify(checks));

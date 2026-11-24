@@ -1,3 +1,4 @@
+import { isBodyPanelKind } from '../markdownBodyPanelInsert';
 import { useMemo } from 'react';
 import { navigationHandler, trustedNavigationGrant, type NavigationResult } from '../../application/navigationHandler';
 import type { NavigationEntry } from '../quickNavigation';
@@ -53,7 +54,7 @@ export function useMarkdownWorkbenchCommands(model: CherryEditorPanelModel, entr
       id: `markdown-writing-${item.id}`, label: item.label,
       canExecute: writingAvailable,
       execute() {
-        if (view.current && !composing.current && !view.current.compositionStarted && (item.action.kind === 'bodyTabs' || canApplyWritingFormat(view.current.state))) run(item.action);
+        if (view.current && !composing.current && !view.current.compositionStarted && (isBodyPanelKind(item.action.kind) || canApplyWritingFormat(view.current.state))) run(item.action);
         else report('当前位置不支持此写作命令。');
       },
     })) : [];

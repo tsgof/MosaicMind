@@ -1,6 +1,6 @@
 import { useId, type FocusEvent, type ReactNode } from 'react';
 import type { RootContent } from 'hast';
-import { cherryTabClasses } from '../services/cherryTabs';
+import { cherryTabClasses } from '../services/cherryPanels';
 import './markdownTabs.css';
 
 const hasClass = (node: RootContent, name: string) =>

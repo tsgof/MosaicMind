@@ -133,6 +133,8 @@ export function MarkdownToolbar({
         </>,
         [
           { label: '正文选项卡', action: { kind: 'bodyTabs' } },
+          { label: '多列排版', action: { kind: 'bodyColumns' } },
+          { label: '正文时间线', action: { kind: 'bodyTimeline' } },
           { label: '自动目录', action: { kind: 'toc' } },
           basic('插入链接', 'link'),
           { label: '按尺寸插入表格', invoke() { if (trigger.current) openTableSize(trigger.current); } },

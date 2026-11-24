@@ -1,3 +1,4 @@
+import { isBodyPanelKind } from '../markdownBodyPanelInsert';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { ArrowLeft, Bold, ChartNoAxesColumn, FileSearch, Heading, ImagePlus, Italic, Link2, List, Plus, Table2, Type, Workflow } from 'lucide-react';
 import { VectorButton } from '../../ui/VectorButton';
@@ -41,7 +42,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
   const invoke = (action: () => void) => { if (!blocked()) { close(); action(); } };
   const format = ({ action }: WritingFormat) => {
     const instance = view.current;
-    if (instance && (action.kind === 'bodyTabs' || canApplyWritingFormat(instance.state))) run(action);
+    if (instance && (isBodyPanelKind(action.kind) || canApplyWritingFormat(instance.state))) run(action);
     else setNotice('写作栏仅操作单一选区，代码和 HTML 范围请使用源码。');
   };
   const actions = (items: WritingFormat[]) => items.map(item => <VectorButton key={item.id} type="button" onClick={() => invoke(() => format(item))}>{item.label}</VectorButton>);

@@ -1,4 +1,4 @@
-import { cherryTabClasses, isCherryTabContainer } from './cherryTabs';
+import { cherryTabClasses, isCherryPanelContainer } from './cherryPanels';
 import { imageDirective, imageFloatSide } from '../domain/markdownImagePresentation';
 import { isCherryDetail } from './cherryDetails';
 import type { RootContent as MarkdownNode } from 'mdast';
@@ -25,7 +25,7 @@ export function docxRuns(node: MarkdownNode, api: DocxApi, style: { bold?: boole
 
 export function docxBlocks(nodes: readonly MarkdownNode[], api: DocxApi): (Paragraph | Table)[] {
   return nodes.flatMap((node): (Paragraph | Table)[] => {
-    if (isCherryDetail(node) || isCherryTabContainer(node)) return docxBlocks(node.children, api);
+    if (isCherryDetail(node) || isCherryPanelContainer(node)) return docxBlocks(node.children, api);
     if (node.type === 'paragraph' && (node.data?.hName === 'summary' || Array.isArray(node.data?.hProperties?.className) && node.data.hProperties.className.includes(cherryTabClasses.title)))
       return [new api.Paragraph({ children: docxRuns(node, api, { bold: true }) })];
     if (node.type === 'heading') {

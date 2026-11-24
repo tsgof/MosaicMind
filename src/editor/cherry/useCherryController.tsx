@@ -1,3 +1,4 @@
+import { isBodyPanelKind } from '../markdownBodyPanelInsert';
 import { revealPreviewTarget } from '../previewDisclosureTarget';
 import { sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { pendingDocumentEdit } from '../pendingDocumentEdits';
@@ -165,11 +166,11 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       return;
     }
     if (!canEdit.current) { setNotice(disabled ? '当前文档已冻结或只读，可查找，不能修改。' : '预览模式不可编辑，请切换到源码或分栏。'); return; }
-    if (action.kind === 'bodyTabs' && (store.getState().closing || store.getState().session?.composing ||
+    if (isBodyPanelKind(action.kind) && (store.getState().closing || store.getState().session?.composing ||
       instance.dom.ownerDocument.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'))) return;
     if (action.kind === 'indent') action = { ...action, unit: indentString(settings.getState().value) };
-    if (!formatMarkdown(action)(instance)) setNotice(action.kind === 'bodyTabs'
-      ? '请在普通正文或块之间的空行插入选项卡，不跨块选取。'
+    if (!formatMarkdown(action)(instance)) setNotice(isBodyPanelKind(action.kind)
+      ? '请在普通正文或块之间的空行插入，不跨块选取。'
       : '当前位置或选区不支持此格式。行内格式请选择同一行，块格式请选择单一选区；代码与 HTML 保持原样。');
     else setNotice('');
     focusMarkdownInput(instance);

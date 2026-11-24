@@ -1,5 +1,5 @@
 import { imageDirective } from '../domain/markdownImagePresentation';
-import { cherryTabClasses } from '../services/cherryTabs';
+import { cherryTabClasses } from '../services/cherryPanels';
 import type { Nodes, Root } from 'mdast';
 import { framedHash } from '../services/historyHash';
 

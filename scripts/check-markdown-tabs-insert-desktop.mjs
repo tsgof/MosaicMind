@@ -1,3 +1,4 @@
+import { focusWritingMenuItemFromEnd } from './focus-writing-menu-item.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
 
@@ -31,7 +32,7 @@ export async function checkNativeTabsInsert(page, { restart, check, shot }) {
   }, { line, col });
   const read = () => cm.evaluate(el => el.cmTile.root.view.state.doc.toString());
   const setInput = async mode => {
-    const appearance = button('编辑外观');
+    const appearance = button('页面与阅读');
     await appearance.click();
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(mode);
     await appearance.click();
@@ -54,17 +55,13 @@ export async function checkNativeTabsInsert(page, { restart, check, shot }) {
     await menu.press('Enter');
     await item.waitFor();
     await shot(`tabs-insert-${mode}-menu`);
-    await menu.press('End');
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
+    await focusWritingMenuItemFromEnd(page, menu, item);
     check(`${mode} keyboard navigation reaches the named insert action`, await item.evaluate(el => el === document.activeElement));
     await page.keyboard.press('Escape');
     check(`${mode} Escape returns focus without editing`, await menu.evaluate(el => el === document.activeElement) && await read() === fixture);
     if (mode === 'standard') {
       await menu.press('Enter');
-      await menu.press('End');
-      await page.keyboard.press('ArrowUp');
-      await page.keyboard.press('ArrowUp');
+      await focusWritingMenuItemFromEnd(page, menu, item);
       await page.keyboard.press('Enter');
     } else { await menu.click(); await item.click(); }
     await first.waitFor();

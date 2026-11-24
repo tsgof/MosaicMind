@@ -1,0 +1,59 @@
+/* Adapted from Cherry Markdown 0.11.13 sass/markdown.scss (Apache-2.0).
+   Use the prose width, not the window; preserve the source reading order. */
+.markdown-preview-body:has(.cherry-panel-cols) { container: markdown-prose / inline-size; }
+.markdown-preview-body .cherry-panel-cols {
+  --panel-cols-gap: 16px;
+  --panel-cols-divider: 1px dotted var(--md-hr-border, var(--border));
+  display: grid;
+  grid-template-columns: repeat(var(--panel-cols, 1), minmax(0, 1fr));
+  margin-block: 16px;
+  align-items: stretch;
+  min-inline-size: 0;
+}
+.markdown-preview-body .cherry-panel--col { min-inline-size: 0; overflow-wrap: anywhere; }
+.markdown-preview-body .cherry-panel--col > :first-child { margin-block-start: 0; }
+.markdown-preview-body .cherry-panel--col > :last-child { margin-block-end: 0; }
+.markdown-preview-body .cherry-panel--col + .cherry-panel--col {
+  border-block-start: var(--panel-column-block-divider, var(--panel-cols-divider));
+  border-inline-start: var(--panel-column-inline-divider, 0);
+  padding-block-start: var(--panel-column-top, var(--panel-cols-gap));
+  padding-inline-start: var(--panel-column-side, 0px);
+}
+.markdown-preview-body .cherry-panel--col:not(:last-child) { padding-block-end: var(--panel-column-top, var(--panel-cols-gap)); padding-inline-end: var(--panel-column-side, 0px); }
+.markdown-preview-body .cherry-panel--col :is(pre, .preview-table) { max-inline-size: 100%; overflow-x: auto; }
+@container markdown-prose (min-width: 360px) {
+  .markdown-preview-body .cherry-panel-cols__2cols { --panel-cols: 2; }
+  .markdown-preview-body .cherry-panel-cols__2cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 540px) {
+  .markdown-preview-body .cherry-panel-cols__3cols { --panel-cols: 3; }
+  .markdown-preview-body .cherry-panel-cols__3cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 720px) {
+  .markdown-preview-body .cherry-panel-cols__4cols { --panel-cols: 4; }
+  .markdown-preview-body .cherry-panel-cols__4cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 900px) {
+  .markdown-preview-body .cherry-panel-cols__5cols { --panel-cols: 5; }
+  .markdown-preview-body .cherry-panel-cols__5cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 1080px) {
+  .markdown-preview-body .cherry-panel-cols__6cols { --panel-cols: 6; }
+  .markdown-preview-body .cherry-panel-cols__6cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 1260px) {
+  .markdown-preview-body .cherry-panel-cols__7cols { --panel-cols: 7; }
+  .markdown-preview-body .cherry-panel-cols__7cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 1440px) {
+  .markdown-preview-body .cherry-panel-cols__8cols { --panel-cols: 8; }
+  .markdown-preview-body .cherry-panel-cols__8cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 1620px) {
+  .markdown-preview-body .cherry-panel-cols__9cols { --panel-cols: 9; }
+  .markdown-preview-body .cherry-panel-cols__9cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}
+@container markdown-prose (min-width: 1800px) {
+  .markdown-preview-body .cherry-panel-cols__10cols { --panel-cols: 10; }
+  .markdown-preview-body .cherry-panel-cols__10cols > .cherry-panel--col { --panel-column-side: var(--panel-cols-gap); --panel-column-top: 0px; --panel-column-block-divider: 0; --panel-column-inline-divider: var(--panel-cols-divider); }
+}

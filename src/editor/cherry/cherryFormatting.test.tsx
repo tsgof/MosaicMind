@@ -54,7 +54,7 @@ it('keeps unknown inline/block directives literal and excludes their internal UR
   expect(container.textContent).toContain(':::unknown');
   expect(analysis.exportTargets?.targets.map(target => target.url)).toEqual(['https://example.com/known']);
 });
-it.each<Exclude<MarkdownFormatAction, { kind: 'customColor' | 'toc' | 'bodyTabs' }>>([
+it.each<Exclude<MarkdownFormatAction, { kind: 'customColor' | 'toc' | 'bodyTabs' | 'bodyColumns' | 'bodyTimeline' }>>([
   { kind: 'heading', level: 3 }, { kind: 'inline', style: 'subscript' }, { kind: 'inline', style: 'underline' },
   { kind: 'color', color: 'blue' }, { kind: 'size', size: '24' }, { kind: 'align', align: 'center' },
   { kind: 'panel', tone: 'info' }, { kind: 'math', block: true }, { kind: 'diagram', diagram: 'flowchart' },
