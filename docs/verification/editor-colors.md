@@ -52,3 +52,4 @@
 - 统一工程检查 9/9，单测 1562/1562，集成 132/132，另跑 App 设置入口回焦与底板契约等定向测试 20/20。原始日志 `docs/audit/checks-20261124-134133-cbc252bf/`。
 - `node scripts/check-adaptive-glass.mjs` 完整回归 233 项，最终修改后 `--quick` 184 项；其 `--negative-control --quick` 移除玻璃真实着色和滤镜时，最低对比度检查按预期失败。写作栏 70 项，滑条指针 85 项。完整日志、正负例和截图入口都在 `docs/audit/paper-scope/`。
 - 后续已用[隔离 Windows Release](markdown-reading-enhancement.md#2026-11-24-隔离-webview2-release-滚动)复核滚动：首跑 15/17，诊断复跑 17/17；两帧蒙版更新和滚轮输入两次均通过，像素结果仍不稳定。同一合成库冷启动回读正文、图片及局部模糊 5/5。完整桌面配色、系统选图、真实中文 IME、读屏、物理 DPI 和真实模型 MCP 仍待验。未发布。
+- 自定义底色取色：原生色板打开时的连续事件只在静置 180 ms 后提交一次底板变更，提交前色块保持本地候选；不再对每个样本执行设置解析、持久化和整页重渲染。新增 `src/workbench/EditorAppearanceSettings.test.tsx` 覆盖三次连续事件只产生一次提交与保存。完整单测 1563/1563；`node scripts/check-editor-colors.mjs` 回归通过，证据 `docs/audit/editor-colors-production-1795506483515/`。真实鼠标操作系统原生色板的手感仍未验收。
