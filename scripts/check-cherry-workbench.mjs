@@ -35,7 +35,7 @@ const searchOnly = process.argv.includes('--source-search-only');
 const mermaidOnly = process.argv.includes('--mermaid-only');
 const serveWriting = process.argv.includes('--serve-writing-prototype');
 const writing = serveWriting || process.argv.includes('--writing-prototype');
-const entry = cherryWorkbenchEntry(tableSize ? tableSizeFixture : writing ? writingFixture : mermaidOnly ? mermaidFixture(fixture) : searchOnly ? searchFixture : fixture, { title: true, writing: writing || tableSize, switchDocuments: process.argv.includes('--paint-switch-only') });
+const entry = cherryWorkbenchEntry(tableSize ? tableSizeFixture : writing ? writingFixture : mermaidOnly ? mermaidFixture(fixture) : searchOnly ? searchFixture : fixture, {title: true,appearanceSettings: !writing, writing: writing || tableSize, switchDocuments: process.argv.includes('--paint-switch-only') });
 fs.writeFileSync(path.join(out, 'editor.tsx'), entry);
 fs.writeFileSync(path.join(out, 'index.html'), cherryWorkbenchHtml);
 const server = await createServer({ optimizeDeps: { entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 19880, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
@@ -96,8 +96,7 @@ try {
   } else if (process.argv.includes('--blur-scroll-only')) {
     await checkLocalBlurScroll(page, check, screenshot, (name, bytes, ext) => fs.writeFileSync(path.join(out, name + '.' + ext), bytes));
   } else if (process.argv.includes('--range-pointer-only')) {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click();
-    await page.getByRole('tab', { name: '背景', exact: true }).click();
+    await page.getByRole('button', { name: '页面与阅读', exact: true }).click();
     await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('blur');
     for (const width of [1280, 760, 560]) {
       await page.setViewportSize({ width, height: width === 560 ? 600 : 850 });
@@ -165,13 +164,13 @@ try {
   for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
   const initialSelection = await page.evaluate(() => window.editorAcceptance.view().state.selection.toJSON());
   const original = await page.evaluate(() => window.editorAcceptance.store.getState().draft.content.source);
-  await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await screenshot('color-options-dark');
-  await page.getByRole('button', { name: '蓝色', exact: true }).click();
-  await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('!!blue 格式目标!!'));
+  const color = name => page.getByRole('button', { name, exact: true });
+  await color('Aa 文字与底色').click(); await screenshot('color-options-dark');
+  await color('颜色 #004D99').click();
+  await page.waitForFunction(() => window.editorAcceptance.store.getState().draft.content.source.startsWith('!!#004d99 格式目标!!'));
   await screenshot('color-applied-dark');
-  for (const label of ['红色', '默认颜色']) {
-    await page.getByRole('button', { name: '文字颜色', exact: true }).click(); await page.getByRole('button', { name: label, exact: true }).click();
-  }
+  await color('颜色 #FFE6CC').click();
+  await color('清除颜色').click();
   check('changing and resetting color keeps the original text', await page.evaluate(original => window.editorAcceptance.store.getState().draft.content.source === original, original));
   await page.getByRole('button', { name: '撤销编辑', exact: true }).click(); await page.getByRole('button', { name: '撤销编辑', exact: true }).click();
   await selectMarkdownDisplay(page, '即时编辑'); await screenshot('live-dark');

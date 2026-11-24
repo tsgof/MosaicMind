@@ -1,29 +1,8 @@
 import assert from 'node:assert/strict';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 
-export const writingFixture = `# 周报
-
-格式目标
-
-待链接文本
-
-x^2^
-
-## 第一表
-
-| 模块 | 缺陷数 |
-| --- | --- |
-| 编辑器 | 7 |
-| 导图 | 3 |
-
-## 第二表
-
-| 地区 | 数量 |
-| --- | --- |
-| 甲 | 15 |
-| 乙 | 20 |
-
-${'用于检查阅读前后的滚动。\n\n'.repeat(85)}`;
+import { writingFixture } from './cherry-writing-fixture.mjs';
+export { writingFixture } from './cherry-writing-fixture.mjs';
 
 export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   const button = name => page.getByRole('button', { name, exact: true });
@@ -41,12 +20,26 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await page.evaluate(() => { window.referenceEditor = window.editorAcceptance.view(); window.editorAcceptance.renderEditor(false, true); });
   await button('标题').waitFor();
   await screenshot('writing-wide');
+  const appearance = button('页面与阅读'), help = button('快捷键帮助');
+  for (const trigger of [appearance, help]) {
+    await trigger.press('Enter');
+    check('toolbar trigger expands: ' + await trigger.getAttribute('aria-label'), await trigger.getAttribute('aria-expanded') === 'true');
+    await page.keyboard.press('Escape');
+    check('Escape closes the toolbar panel: ' + await trigger.getAttribute('aria-label'), await trigger.getAttribute('aria-expanded') === 'false');
+  }
+  await page.evaluate(() => document.documentElement.dataset.theme = 'light');
+  await screenshot('writing-wide-light');
+  await page.evaluate(() => delete document.documentElement.dataset.theme);
   await button('列表').focus();
   await page.keyboard.press('Tab');
   check('keyboard focus reveals the Bold label without a pointer',
     await button('加粗').evaluate(node => node === document.activeElement && getComputedStyle(node.nextElementSibling).display !== 'none'));
   await select('格式目标');
   await button('标题').press('Enter');
+  const headings = page.getByRole('group', { name: '标题选项' });
+  check('heading rows show six Markdown syntax previews',
+    (await headings.locator('code').allTextContents()).join(' ') === '# ## ### #### ##### ######');
+  await screenshot('writing-heading-menu');
   await button('标题').press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -55,6 +48,29 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await button('撤销编辑').click();
   check('heading undo restores source', await source() === writingFixture);
 
+  for (const [name, sample, shot] of [['列表', '- [ ]', 'list'], ['插入', '正文布局', 'insert'], ['文字', '选区字号', 'text'], ['段落', '引用与缩进', 'paragraph']]) {
+    await button(name).press('Enter');
+    const menu = page.getByRole('group', { name: `${name}选项` });
+    check(`${name} menu exposes its visual guide`, await menu.getByText(sample, { exact: true }).count() === 1);
+    await screenshot(`writing-${shot}-menu`);
+    await page.keyboard.press('Escape');
+    check(`${name} menu returns focus to trigger`, await button(name).evaluate(node => node === document.activeElement));
+  }
+
+  await select('待链接文本');
+  await button('文字').press('Enter');
+  check('font size strip shows all six choices', await page.getByRole('region', { name: '选区字号' }).getByRole('button').count() === 6);
+  await button('文字').press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await waitSource('~~待链接文本~~');
+  await button('撤销编辑').click();
+  check('format grid applies and undoes the existing command', await source() === writingFixture);
+  await button('段落').press('Enter');
+  check('paragraph panel has quote and alignment but no size options', await button('引用').isVisible() && await button('左对齐').isVisible() && !await button('选区字号 12px').count());
+  await button('引用').click();
+  await waitSource('> 待链接文本');
+  await button('撤销编辑').click();
+  check('paragraph quote is reversible', await source() === writingFixture);
   await select('待链接文本', true);
   const before = await selection();
   await page.keyboard.press('Control+Shift+p');
@@ -63,6 +79,9 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await palette.press('Enter');
   check('command palette opens the same link workflow', await page.getByRole('textbox', { name: '链接地址' }).isVisible());
   await page.getByRole('textbox', { name: '链接地址' }).fill('https://example.test/new');
+  check('link form has a single primary submit action and keeps the address focused',
+    await page.locator('.writing-link-actions [type="submit"]').count() === 1 &&
+    await page.getByRole('textbox', { name: '链接地址' }).evaluate(node => node === document.activeElement));
   await screenshot('writing-link');
   await page.keyboard.press('Escape');
   check('cancel keeps exact source and reverse selection', await source() === writingFixture && JSON.stringify(await selection()) === JSON.stringify(before));
@@ -100,6 +119,11 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await mode('分栏');
 
   await button('图示').click();
+  const diagramMenu = page.getByRole('group', { name: '图示选项' });
+  check('wide diagram picker uses three cards in its first row', await diagramMenu.locator('.writing-diagram-grid').first().evaluate(grid => {
+    const cards = Array.from(grid.querySelectorAll('button'), node => node.getBoundingClientRect());
+    return cards.length === 3 && cards.every(card => card.top === cards[0].top) && cards[2].left > cards[1].left;
+  }));
   await screenshot('writing-diagram-picker');
   const diagramSearch = page.getByRole('searchbox', { name: '搜索图型' });
   await diagramSearch.fill('没有这种图');
@@ -118,6 +142,11 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   check('keyboard template insertion uses one editor undo', await source() === writingFixture);
 
   await button('表格').click();
+  const tableMenu = page.getByRole('group', { name: '表格选项' });
+  check('table menu keeps its three icon and text actions',
+    (await tableMenu.getByRole('button').allTextContents()).join('|') === '新建表格|快速插表|文中表格…' &&
+    await tableMenu.locator('button > svg').count() === 3);
+  await screenshot('writing-table-menu');
   await button('文中表格…').click();
   await page.keyboard.press('Escape');
   check('Escape from document objects returns to the exact parent action', await button('文中表格…').evaluate(node => node === document.activeElement));
@@ -173,7 +202,11 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
 
   await mode('源码');
   await button('图示').click();
-  await button('文中图示…').click();
+  await button('已有图示…').press('Enter');
+  await page.getByRole('button', { name: /查看源码.*xychart/ }).waitFor();
+  await page.keyboard.press('Escape');
+  check('existing diagrams card restores focus to its own entry', await button('已有图示…').evaluate(node => node === document.activeElement));
+  await button('已有图示…').press('Enter');
   const beforeLocate = await source();
   await page.getByRole('button', { name: /查看源码.*xychart/ }).click();
   check('existing chart entry only locates its source', await source() === beforeLocate && await page.evaluate(() => {
@@ -235,6 +268,7 @@ export async function checkMarkdownWritingPrototype(page, check, screenshot) {
   await page.evaluate(() => { document.getElementById('root').style.width = ''; });
   await page.setViewportSize({ width: 535, height: 740 });
   await page.evaluate(() => document.documentElement.dataset.theme = 'light');
+  await screenshot('writing-narrow-light');
   for (const name of ['表格', '图示', '插入']) {
     await button(name).press('Enter');
     check(`narrow ${name} stays discoverable`, await page.getByRole('group', { name: `${name}选项` }).isVisible());

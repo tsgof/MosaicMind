@@ -1,20 +1,23 @@
 import { isBodyPanelKind } from '../markdownBodyPanelInsert';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
-import { ArrowLeft, Bold, ChartNoAxesColumn, FileSearch, Heading, ImagePlus, Italic, Link2, List, Plus, Table2, Type, Workflow } from 'lucide-react';
+import { ArrowLeft, Bold, ChartNoAxesColumn, FileSearch, Heading, Italic, Link2, List, ListChecks, ListOrdered, Pilcrow, PencilLine, Plus, Table2, Workflow } from 'lucide-react';
 import { VectorButton } from '../../ui/VectorButton';
 import { analyzeMarkdown } from '../../services/markdownPipeline';
 import { queryMarkdownTables } from '../markdownTables';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 import { WritingDiagramPreview } from './WritingDiagramPreview';
 import { WritingMenu } from './WritingMenu';
+import { WritingInsertMenu, WritingParagraphMenu, WritingTextMenu } from './WritingFormatMenus';
 import { prepareWritingLink } from './writingLink';
-import { bold, italic, headings, lists, newTable, textFormats, insertFormats, diagramGroups, canApplyWritingFormat, type WritingEntry, type WritingFormat } from './writingFormats';
+import { bold, italic, headings, lists, newTable, diagramGroups, canApplyWritingFormat, type WritingEntry, type WritingFormat } from './writingFormats';
 import './markdownWritingToolbar.css';
 
-const names = { heading: '标题', list: '列表', table: '表格', diagram: '图示', insert: '插入', text: '文字与段落', link: '链接' };
+const names = { heading: '标题', list: '列表', table: '表格', diagram: '图示', insert: '插入', text: '文字', paragraph: '段落', link: '链接' };
 type Menu = keyof typeof names;
-const icons = { heading: Heading, list: List, table: Table2, diagram: Workflow, insert: Plus, text: Type, link: Link2 };
+const icons = { heading: Heading, list: List, table: Table2, diagram: Workflow, insert: Plus, text: PencilLine, paragraph: Pilcrow, link: Link2 };
+const listSamples = { bullet: [List, '-'], ordered: [ListOrdered, '1.'], task: [ListChecks, '- [ ]'] } as const;
 type ObjectKind = 'table' | 'diagram' | 'chart';
+type ObjectEntry = ObjectKind | 'diagram-card';
 
 export type WritingToolbarHandle = { openEntry(entry: WritingEntry): void };
 
@@ -24,8 +27,8 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Menu | null>(null);
-  const [objects, setObjects] = useState<{ kind: ObjectKind; choices: { label: string; invoke(): void }[] }>();
-  const returnTo = useRef<ObjectKind | null>(null);
+  const [objects, setObjects] = useState<{ kind: ObjectKind; entry: ObjectEntry; choices: { label: string; invoke(): void }[] }>();
+  const returnTo = useRef<ObjectEntry | null>(null);
   useLayoutEffect(() => {
     if (objects || !returnTo.current) return;
     root.current?.querySelector<HTMLButtonElement>(`[data-writing-object-entry="${returnTo.current}"]`)?.focus();
@@ -45,8 +48,11 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
     if (instance && (isBodyPanelKind(action.kind) || canApplyWritingFormat(instance.state))) run(action);
     else setNotice('写作栏仅操作单一选区，代码和 HTML 范围请使用源码。');
   };
-  const actions = (items: WritingFormat[]) => items.map(item => <VectorButton key={item.id} type="button" onClick={() => invoke(() => format(item))}>{item.label}</VectorButton>);
-  const pick = (kind: ObjectKind) => {
+  const actions = (items: WritingFormat[]) => items.map(item => <div key={item.id} className="writing-menu-entry">
+    <VectorButton type="button" aria-label={item.label} onClick={() => invoke(() => format(item))}>{writingMenuLabel(item)}</VectorButton>
+  </div>);
+  const applyFormat = (item: WritingFormat) => invoke(() => format(item));
+  const pick = (kind: ObjectKind, entry: ObjectEntry = kind) => {
     const session = store.getState().session, content = session?.draft.content;
     if (blocked() || !session || content?.format !== 'markdown') return;
     const { source } = content, version = session.localVersion;
@@ -66,7 +72,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
         return [{ label: `第 ${line} 行 · 查看源码 · ${node.value.split('\n')[0]?.slice(0, 45) ?? ''}`,
           invoke: fixed(() => model.locateMermaidSource({ line, column })) }];
       });
-      setObjects({ kind, choices });
+      setObjects({ kind, entry, choices });
     } catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); }
   };
   const picker = () => <>
@@ -76,7 +82,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
       <p>{objects?.kind === 'diagram' ? '没有可定位的顶层 Mermaid 图示。' : '没有可编辑的顶层 GFM 表格。'}</p>}
   </>;
   function back() {
-    returnTo.current = objects?.kind ?? null;
+    returnTo.current = objects?.entry ?? null;
     setObjects(undefined);
   }
   const show = (key: Menu) => {
@@ -97,7 +103,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
     root.current?.querySelector<HTMLButtonElement>(`[data-writing-trigger="${names[key]}"]`)?.focus({ preventScroll: true });
     if (entry !== 'link') pick(entry);
   } }));
-  const menu = (key: Menu, children: React.ReactNode) => <WritingMenu label={names[key]} icon={icons[key]} maxHeight={key === 'diagram' ? 500 : undefined} open={open === key}
+  const menu = (key: Menu, children: React.ReactNode) => <WritingMenu label={names[key]} icon={icons[key]} maxHeight={key === 'diagram' || key === 'text' || key === 'insert' ? 500 : undefined} open={open === key}
     toggle={() => { if (blocked()) return false; if (open !== key) return show(key); close(); return true; }} close={() => { if (open === key) close(); }} back={objects ? back : key === 'link' && link ? () => { close(); link.focus(); } : undefined}>{children}</WritingMenu>;
   const icon = (item: WritingFormat, children: React.ReactNode) => <span className="writing-icon-action">
     <VectorButton type="button" aria-label={item.label} onMouseDown={event => event.preventDefault()} onClick={() => invoke(() => format(item))}>{children}</VectorButton>
@@ -118,32 +124,50 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
         catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
       }}>
         <label>链接地址<input ref={focusWhenMounted} value={address} maxLength={4096} onChange={event => { setAddress(event.target.value); setError(''); }} /></label>
-        <div><VectorButton type="submit"><Link2 size={14} aria-hidden="true" />{link.label}</VectorButton>
-          <VectorButton type="button" onClick={() => { close(); link.focus(); }}>取消</VectorButton></div>
         {error && <p role="alert">{error}</p>}
+        <div className="writing-link-actions"><VectorButton type="submit"><Link2 size={14} aria-hidden="true" />{link.label}</VectorButton>
+          <VectorButton type="button" onClick={() => { close(); link.focus(); }}>取消</VectorButton></div>
       </form>)}
     </div>
     <div className="writing-tool-group writing-tool-objects">
-      {menu('table', objects?.kind === 'table' ? picker() : <><VectorButton type="button" onClick={() => { const anchor = root.current?.querySelector<HTMLElement>(`[data-writing-trigger="表格"]`); if (anchor) invoke(() => openTableSize(anchor)); }}>新建表格</VectorButton>{actions([{ ...newTable, label: '快速插表' }])}<VectorButton type="button" data-writing-object-entry="table" onClick={() => pick('table')}><FileSearch size={14} aria-hidden="true" />文中表格…</VectorButton></>)}
+      {menu('table', objects?.kind === 'table' ? picker() : <div className="writing-menu-actions"><VectorButton type="button" onClick={() => { const anchor = root.current?.querySelector<HTMLElement>(`[data-writing-trigger="表格"]`); if (anchor) invoke(() => openTableSize(anchor)); }}><Table2 size={15} aria-hidden="true" />新建表格</VectorButton>{actions([{ ...newTable, label: '快速插表' }])}<VectorButton type="button" data-writing-object-entry="table" onClick={() => pick('table')}><FileSearch size={14} aria-hidden="true" />文中表格…</VectorButton></div>)}
       {menu('diagram', objects ? picker() : <>
-        <div className="writing-diagram-actions">
+        <div className="writing-menu-actions writing-diagram-actions">
           <VectorButton type="button" data-writing-object-entry="diagram" onClick={() => pick('diagram')}><FileSearch size={14} aria-hidden="true" />文中图示…</VectorButton>
           <VectorButton type="button" data-writing-object-entry="chart" onClick={() => pick('chart')}><ChartNoAxesColumn size={14} aria-hidden="true" />从文中表格制图…</VectorButton>
         </div>
-        <label className="writing-diagram-search">搜索图型<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label className="writing-diagram-search">搜索图型<input type="search" value={search} placeholder="流程、时序、甘特…" onChange={event => setSearch(event.target.value)} /></label>
         {search.trim() && !groups.some(group => group.entries.length) && <p role="status">没有匹配的图型</p>}
         {groups.map(group => group.entries.length > 0 && <div className="writing-diagram-group" key={group.label} role="group" aria-label={group.label}>
-          <p className="writing-group-label" aria-hidden="true">{group.label}</p>
+          <p className="writing-menu-section" aria-hidden="true">{group.label}</p>
           <div className="writing-diagram-grid">
             {group.entries.map(item => <VectorButton key={item.id} type="button" className="writing-diagram-template" onClick={() => invoke(() => format(item))}>
-              <WritingDiagramPreview type={item.action.diagram} />{item.label}
+              <WritingDiagramPreview type={item.action.diagram} /><span>{item.label}</span>
             </VectorButton>)}
+            {group.id === 'planning' && !search.trim() && <VectorButton type="button" className="writing-diagram-template"
+              data-writing-object-entry="diagram-card" onClick={() => pick('diagram', 'diagram-card')}>
+              <FileSearch className="writing-diagram-preview" aria-hidden="true" /><span>已有图示…</span>
+            </VectorButton>}
           </div>
         </div>)}
       </>)}
-      {menu('insert', <><VectorButton type="button" onClick={() => invoke(resources)}><ImagePlus size={14} aria-hidden="true" />图片或附件…</VectorButton>{actions(insertFormats)}</>)}
-      {menu('text', <>{actions(textFormats)}<VectorButton type="button" onClick={() => invoke(() => model.openImage())}>图片调整</VectorButton></>)}
+      {menu('insert', <WritingInsertMenu apply={applyFormat} resources={() => invoke(resources)} />)}
+      {menu('text', <WritingTextMenu apply={applyFormat} />)}
+      {menu('paragraph', <WritingParagraphMenu apply={applyFormat} image={() => invoke(() => model.openImage())} />)}
     </div>
   </div>;
 }
 function focusWhenMounted(node: HTMLElement | null) { node?.focus({ preventScroll: true }); }
+
+function writingMenuLabel({ action, label }: WritingFormat) {
+  if (action.kind === 'heading') {
+    return <><span className="writing-menu-level" data-level={action.level} aria-hidden="true">H{action.level}</span>
+      <span>{label.split(' · ')[1]}</span><code className="writing-menu-syntax" aria-hidden="true">{'#'.repeat(action.level)}</code></>;
+  }
+  if (action.kind === 'basic' && (action.command === 'bullet' || action.command === 'ordered' || action.command === 'task')) {
+    const [Icon, syntax] = listSamples[action.command];
+    return <><Icon className="writing-menu-level" size={15} aria-hidden="true" /><span>{label}</span>
+      <code className="writing-menu-syntax" aria-hidden="true">{syntax}</code></>;
+  }
+  return action.kind === 'basic' && action.command === 'table' ? <><Plus size={15} aria-hidden="true" />{label}</> : label;
+}

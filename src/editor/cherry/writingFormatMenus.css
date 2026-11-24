@@ -1,0 +1,36 @@
+.writing-format-menu { inline-size: min(368px, calc(100vw - 44px)); }
+.writing-format-paragraph { inline-size: min(344px, calc(100vw - 44px)); }
+.writing-format-text { inline-size: min(390px, calc(100vw - 44px)); }
+.writing-format-section { margin-block-start: 4px; }
+.writing-format-section:first-child > .writing-menu-section { border-block-start: 0; }
+.writing-format-grid { display: grid; gap: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 4px; }
+.writing-format-grid[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.writing-format-grid[data-columns="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-format-grid > button {
+  gap: 5px;
+  min-block-size: 32px;
+  padding-inline: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-format-grid > button:is(:hover, :focus-visible) { background: var(--hover); }
+.writing-format-grid > button > :is(svg, .writing-math-sample) { flex: 0 0 auto; color: var(--muted); }
+.writing-math-sample { min-inline-size: 15px; text-align: center; font-family: serif; font-size: 16px; }
+.cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-format-grid[data-columns="6"] > button {
+  min-block-size: 50px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: 2px;
+  text-align: center;
+}
+.writing-size-sample { line-height: 24px; font-weight: 550; }
+.writing-format-footer { border-block-start: 1px solid var(--border); margin-block-start: 6px; padding-block-start: 3px; }
+@media (max-width: 365px) {
+  .writing-format-grid[data-columns="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .writing-format-grid[data-columns="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-format-grid > button { border-color: ButtonText; }
+}

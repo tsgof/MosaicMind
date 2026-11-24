@@ -2,19 +2,52 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 3px 5px;
+  gap: 3px 6px;
   min-inline-size: 0;
 }
 .cherry-markdown-panel[data-writing-prototype] > .editor-toolbar {
   gap: 3px;
+  min-block-size: 44px;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--surface) 30%, var(--panel));
 }
-.cherry-markdown-panel > .editor-toolbar .markdown-writing-tools button { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.writing-appearance-tools { display: contents; }
+[data-writing-prototype] > .editor-toolbar > .writing-appearance-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-inline-end: 3px;
+  padding-inline-end: 6px;
+}
+.cherry-markdown-panel > .editor-toolbar :is(.writing-appearance-tools > button, .markdown-writing-menu > button, .writing-icon-action > button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+[data-writing-prototype] > .editor-toolbar :is(.writing-appearance-tools > button, .writing-appearance-tools > .markdown-tool-group > button, .markdown-writing-menu > button, .writing-icon-action > button) > svg {
+  flex: none;
+  color: var(--muted);
+}
+[data-writing-prototype] > .editor-toolbar > .writing-appearance-tools > .markdown-tool-group > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.markdown-writing-menu > button .writing-chevron { inline-size: 10px; block-size: 10px; }
+.markdown-writing-menu > [data-writing-trigger="链接"] .writing-chevron { display: none; }
 .markdown-writing-options {
   z-index: 45;
   inline-size: max-content;
   min-inline-size: 130px;
   max-inline-size: calc(100vw - 16px);
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
   padding: 5px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -25,26 +58,60 @@
 }
 .cherry-markdown-panel > .editor-toolbar .markdown-writing-options button { display: flex; inline-size: 100%; text-align: start; white-space: normal; justify-content: flex-start; min-height: 30px; height: auto; padding-block: 5px; }
 .markdown-writing-options :is(input, button):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Syntax examples are previews, not shortcuts or separate controls. */
+.cherry-markdown-panel > .editor-toolbar :is(.writing-menu-entry, .writing-menu-actions) > button { gap: 8px; padding-inline: 8px; }
+.markdown-writing-options :is(.writing-menu-entry, .writing-menu-actions) > button > svg { flex-shrink: 0; color: var(--muted); }
+.writing-menu-entry > button:hover:not(:disabled), .writing-menu-entry > button:focus-visible { background: var(--hover); }
+.writing-menu-level { flex: 0 0 24px; text-align: start; color: var(--muted); font-weight: 600; }
+.writing-menu-level[data-level="1"] { font-size: 15px; color: var(--text); }
+.writing-menu-level[data-level="2"] { font-size: 14px; color: var(--text); }
+.writing-menu-level:is([data-level="5"], [data-level="6"]) { font-weight: 400; }
+.writing-menu-syntax { margin-inline-start: auto; padding-inline-start: 12px; color: var(--muted); font-size: 12px; white-space: pre; }
+.writing-menu-section { padding: 6px 8px 3px; margin-block-start: 3px; border-block-start: 1px solid var(--border); color: var(--muted); }
+.writing-menu-entry:first-child > .writing-menu-section { border-block-start: 0; margin-block-start: 0; }
 .markdown-writing-options p { margin: 5px; }
 .writing-group-label { font-weight: 600; padding-block-start: 5px; }
 .markdown-writing-options label { display: grid; gap: 5px; margin: 5px; }
 .markdown-writing-options input { inline-size: min(250px, 65vw); min-block-size: 30px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding-inline: 6px; }
-.markdown-writing-link > div { display: flex; gap: 5px; }
+.markdown-writing-link { padding: 3px; }
+.markdown-writing-link > label { margin: 0; }
+.markdown-writing-link > label > input { box-sizing: border-box; }
+.markdown-writing-link > [role="alert"] { color: var(--danger); max-inline-size: min(250px, 65vw); overflow-wrap: anywhere; }
+.writing-link-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; padding-block-start: 6px; border-block-start: 1px solid var(--border); }
+.cherry-markdown-panel > .editor-toolbar .writing-link-actions > button { inline-size: auto; gap: 5px; padding-inline: 8px; }
+.cherry-markdown-panel > .editor-toolbar .writing-link-actions > [type="submit"] { background: var(--accent); color: var(--accent-text); }
+.cherry-markdown-panel > .editor-toolbar .writing-link-actions > [type="submit"]:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .writing-readonly { font-size: 12px; white-space: nowrap; }
 [data-compact-writing] .markdown-writing-tools { flex: 1 0 100%; }
 .writing-tool-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-inline-size: 0;
 }
 .writing-tool-objects { display: contents; }
-.writing-tool-group:not(:last-child) { border-inline-end: 1px solid var(--border); padding-inline-end: 5px; }
+[data-writing-prototype] > .editor-toolbar > .writing-appearance-tools,
+.writing-tool-group:not(:last-child) { position: relative; }
+.writing-tool-group:not(:last-child) { padding-inline-end: 6px; }
+[data-writing-prototype] > .editor-toolbar > .writing-appearance-tools::after,
+.writing-tool-group:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  block-size: 18px;
+  border-inline-end: 1px solid var(--border);
+  pointer-events: none;
+}
 .markdown-writing-menu > button[aria-expanded="true"] { background: var(--hover); }
 .markdown-writing-menu > button[aria-expanded="true"] .writing-chevron { transform: rotate(180deg); }
 
 .writing-diagram-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  inline-size: min(380px, calc(100vw - 36px));
   padding-block-end: 4px;
   border-block-end: 1px solid var(--border);
   margin-block-end: 8px;
@@ -52,19 +119,26 @@
 .markdown-writing-options .writing-diagram-search input { inline-size: 100%; box-sizing: border-box; }
 .writing-diagram-group { padding-inline: 4px; padding-block-end: 6px; }
 .markdown-writing-options .writing-group-label { margin-inline: 4px; }
+.markdown-writing-options .writing-diagram-group > .writing-menu-section { margin-inline: 0; padding-inline: 0; }
 .writing-diagram-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  inline-size: min(280px, calc(100vw - 48px));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 .cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-diagram-template {
-  min-block-size: 42px;
-  gap: 6px;
+  min-block-size: 62px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 5px;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 5px;
 }
-.writing-diagram-preview { inline-size: 36px; block-size: 24px; flex: 0 0 auto; }
+.cherry-markdown-panel > .editor-toolbar .writing-diagram-template:is(:hover, :focus-visible) { background: var(--hover); }
+.writing-diagram-preview { color: var(--accent); inline-size: 36px; block-size: 24px; flex: 0 0 auto; }
 .writing-icon-action { position: relative; display: inline-flex; }
 .writing-icon-hint {
   display: none;
@@ -84,14 +158,17 @@
 .writing-icon-action:hover .writing-icon-hint,
 .writing-icon-action:has(:focus-visible) .writing-icon-hint { display: block; }
 @container (max-width: 600px) {
-  .markdown-writing-tools { column-gap: 2px; }
-  .writing-tool-group:not(.writing-tool-objects) .markdown-writing-menu > button > svg:first-child,
-  .markdown-writing-menu > [data-writing-trigger="文字与段落"] > svg:first-child { display: none; }
+  .cherry-markdown-panel[data-writing-prototype] > .editor-toolbar { padding-inline: 8px; }
+  .markdown-writing-tools { column-gap: 3px; }
 }
-@media (max-width: 290px) {
-  .writing-diagram-grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 330px) {
+  .writing-diagram-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .writing-diagram-actions { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
+  .markdown-writing-options { scrollbar-color: auto; }
+  .writing-diagram-preview { color: ButtonText; }
+  .cherry-markdown-panel > .editor-toolbar .writing-link-actions > [type="submit"] { border: 1px solid ButtonText; }
   .writing-icon-hint, .markdown-writing-options, .cherry-markdown-panel > .editor-toolbar .markdown-writing-options .writing-diagram-template { border-color: ButtonText; }
   .markdown-writing-menu > button[aria-expanded="true"] { border-color: Highlight; }
   .markdown-writing-options :is(input, button):focus-visible { outline-color: Highlight; }

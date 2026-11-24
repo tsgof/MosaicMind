@@ -33,9 +33,9 @@ const diagram = (type: DiagramType, label: string): WritingFormat & { action: Di
   id: `diagram-${type}`, label, action: { kind: 'diagram', diagram: type },
 });
 export const diagramGroups = [
-  { label: '插入示例图表模板', entries: [diagram('bar', '柱状图模板'), diagram('line', '折线图模板'), diagram('pie', '饼图模板')] },
-  { label: '流程与关系', entries: [diagram('flowchart', '流程图'), diagram('sequence', '时序图'), diagram('er', '实体关系图'), diagram('mindmap', '文内导图')] },
-  { label: '计划与状态', entries: [diagram('gantt', '甘特图'), diagram('state', '状态图')] },
+  { id: 'charts', label: '插入示例图表模板', entries: [diagram('bar', '柱状图模板'), diagram('line', '折线图模板'), diagram('pie', '饼图模板')] },
+  { id: 'relations', label: '流程与关系', entries: [diagram('flowchart', '流程图'), diagram('sequence', '时序图'), diagram('er', '实体关系图'), diagram('mindmap', '文内导图')] },
+  { id: 'planning', label: '计划与状态', entries: [diagram('gantt', '甘特图'), diagram('state', '状态图')] },
 ];
 export const writingFormats = [bold, italic, ...headings, ...lists, newTable, ...textFormats, ...insertFormats, ...diagramGroups.flatMap(group => group.entries)];
 
