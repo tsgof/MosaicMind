@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { createStore } from 'zustand/vanilla';
 import { draftRecordSchema, type DraftPort, type DraftRecord, type SaveIntent } from '../domain/draftRecovery';
-import type { Note } from '../domain/notes';
+import { RepositoryError, type Note } from '../domain/notes';
 import type { NoteRepository } from '../repositories/noteRepository';
 import type { DocumentSession } from '../editor/documentSession';
 import { prepareNote } from './prepareNote';
@@ -71,6 +71,13 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
               : sameDraft(record, current) && !record.pending ? 'committed'
               : current.revision !== record.baseRevision ? 'conflict'
               : record.pending ? 'retry' : 'ready';
+            // Older builds created a first checkpoint on closing an untouched tab.
+            // Reclaim only a redundant baseline, never an edit, intent, or handoff.
+            if (state === 'committed' && record.generation === 1 && record.localVersion === 0 &&
+              !record.ignored && !record.supersedes && record.sessionId !== attached?.session.sessionId) {
+              try { await port.discard(record.sessionId, record.generation); continue; }
+              catch { diagnostics.push('未能清理已核实的空闲检查点；原记录已保留。'); }
+            }
             const message = state === 'missing' ? '原文档已删除、不可用或身份变化；只能恢复安全副本。'
               : state === 'conflict' ? `数据库已为 r${current!.revision}，草稿基于 r${record.baseRevision}；保留原文档，只能恢复安全副本。`
               : state === 'retry' ? `原操作无回执，数据库仍为 r${record.baseRevision}；可以核实并重试原固定请求。`
@@ -209,7 +216,12 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
       snapshot(session);
       attached.record = { ...attached.record, pending: fixedSaveIntent(pending) };
       store.setState({ pendingIntent: true });
-      await persist(); // Repository must not be called until this completes.
+      // Repository must not be called until the fixed intent is durable.
+      try { await persist(); }
+      catch (error) {
+        if (error instanceof RepositoryError) throw error;
+        throw new RepositoryError('storage', '草稿检查点未确认，暂不能继续保存。当前编辑仍保留；可在「恢复草稿」中核对记录后重试。');
+      }
     },
     async confirmed(session: DocumentSession, pending: SaveIntent, note: Note) {
       if (!attached || attached.session !== session) return;
@@ -235,8 +247,11 @@ export function createDraftRecovery(repository: NoteRepository, port: DraftPort)
     },
     async flush() {
       if (!attached) return true;
-      if (attached.session.composing) return false;
-      snapshot(attached.session);
+      const { session, record } = attached;
+      if (session.composing) return false;
+      if (session.localVersion === session.committedVersion && !record.pending && !session.recoveryHold &&
+        store.getState().checkpoint !== 'error') return true;
+      snapshot(session);
       try { await persist(); return true; } catch { return false; }
     },
     async prepareRestore(record: DraftRecord) {

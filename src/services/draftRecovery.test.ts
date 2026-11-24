@@ -16,6 +16,50 @@ function setup() {
   return { note, port, session, repository, recovery, edit };
 }
 describe('T10 checkpoint scheduling and durable record decisions', () => {
+  it('does not leave a recovery record when closing an untouched or fully saved session', async () => {
+    const c = setup();
+    expect(await c.recovery.flush()).toBe(true);
+    expect(c.port.records.size).toBe(0);
+
+    c.edit('written');
+    const intent = c.session.capture();
+    const receipt = { ...c.note, ...intent.draft, revision: 2 };
+    await c.recovery.beforeSubmit(c.session, intent);
+    await c.recovery.confirmed(c.session, intent, receipt);
+    c.session.confirm(intent, receipt);
+    expect(c.port.records.size).toBe(0);
+    expect(await c.recovery.flush()).toBe(true);
+    expect(c.port.records.size).toBe(0);
+    c.recovery.dispose();
+  });
+  it('reclaims only old first-generation checkpoints that contain the exact saved body and no edits', async () => {
+    const c = setup();
+    const legacy = { schemaVersion: 1 as const, sessionId: crypto.randomUUID(), noteId: c.note.id,
+      createdAt: c.note.createdAt, projectId: null, generation: 1, baseRevision: c.note.revision,
+      localVersion: 0, committedVersion: 0, draft: c.session.draft, pending: null,
+      updatedAt: 1, ignored: false, supersedes: null };
+    const guard = [
+      { ...legacy, sessionId: c.session.sessionId },
+      { ...legacy, sessionId: crypto.randomUUID(), draft: { ...legacy.draft, content: markdownContent('different source') } },
+      { ...legacy, sessionId: crypto.randomUUID(), createdAt: '2026-10-18T00:00:00Z' },
+      { ...legacy, sessionId: crypto.randomUUID(), localVersion: 1 },
+      { ...legacy, sessionId: crypto.randomUUID(), generation: 2 },
+      { ...legacy, sessionId: crypto.randomUUID(), ignored: true },
+      { ...legacy, sessionId: crypto.randomUUID(), supersedes: crypto.randomUUID() },
+    ];
+    for (const record of [legacy, ...guard]) await c.port.write(record);
+    c.port.failRead = true;
+    await c.recovery.store.getState().scan();
+    expect(c.port.records.has(legacy.sessionId)).toBe(true);
+    c.port.failRead = false;
+    c.port.failDiscard = true;
+    await c.recovery.store.getState().scan();
+    expect(c.recovery.store.getState().entries.find(e => e.record.sessionId === legacy.sessionId)?.state).toBe('committed');
+    c.port.failDiscard = false;
+    await c.recovery.store.getState().scan();
+    expect([...c.port.records.keys()]).toEqual(guard.map(record => record.sessionId));
+    c.recovery.dispose();
+  });
   it('leaves a journal pending when a purported original receipt contains another body or BOM', async () => {
     const c = setup(); c.edit('exact\r\n');
     const intent = c.session.capture(); await c.recovery.beforeSubmit(c.session, intent);
