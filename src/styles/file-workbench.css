@@ -38,10 +38,16 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
   .global-views button { padding-inline: 9px; }.global-views button span { display: none; }
   .global-views button[aria-current="page"] span { display: inline; }
   .workspace-grid, .workspace-grid[data-inspector="false"], .workspace-grid[data-collapsed="true"], .workspace-grid[data-collapsed="true"][data-inspector="false"] { grid-template-columns: minmax(0,1fr); }
-  .workspace-grid > .sidebar { position: absolute; inset: 0 auto 0 0; width: min(280px,75vw); z-index: 35; box-shadow: 10px 0 30px #0004; }
   .workspace-grid > .inspector { position: absolute; inset: 0 0 0 auto; width: min(310px,75vw); max-height: none; z-index: 36; box-shadow: -10px 0 30px #0004; border-left: 1px solid var(--border); }
   .workspace-grid[data-collapsed="false"] .nav-list { display: grid; grid-template-columns: 1fr; padding: 0 9px 8px; }.workspace-grid[data-collapsed="false"] .nav-list button { height: 34px; padding-inline: 10px; font-size: 13px; }
 }
+
+.library-drawer[open][data-narrow="true"] { position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0; border: 0; width: min(304px, calc(100vw - 32px)); max-width: none; height: 100dvh; max-height: none; background: var(--panel); color: var(--text); overflow: hidden; }
+.library-drawer::backdrop { background: #0007; }
+.library-drawer[open] > .sidebar { height: 100%; max-height: none; overflow: auto; border-bottom: 0; }
+.library-drawer[open] > .sidebar > .search-field { display: flex; }
+.library-drawer-error { margin: 4px 10px; font-size: 12px; overflow-wrap: anywhere; }
+@media (forced-colors: active) { .library-drawer[open] { border-inline-end: 1px solid CanvasText; } }
 
 @media (max-width: 800px) { .topbar { padding-inline: 4px; gap: 3px; }.global-leading .project-control { width: 105px; }.global-leading { gap: 1px; }.global-views button { padding-inline: 7px; }.top-actions { gap: 0; }.top-actions .icon-button { width: 31px; }.file-menu-trigger { padding-inline: 5px; }.editor-toolbar { gap: 3px; }.workspace-grid:has(.editor-host-frame:not([hidden]) .markdown-panel) > .inspector { max-height: none; } }
 
@@ -78,3 +84,4 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2
 .power-monitor-popover-meta { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); font-size: 10px; color: var(--muted); }
 
 @media (max-width: 1050px) { .power-monitor-cell:not(:first-child) { display: none; } }
+.sidebar > .search-field .library-search-clear { flex: none; width: 24px; height: 24px; padding: 0; }

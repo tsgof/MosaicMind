@@ -65,6 +65,8 @@ export interface NoteSummary {
   folderName?: string | null;
   favorite?: boolean;
   issue?: string;
+  /** Match evidence for a non-empty saved-document query; never derived from a draft. */
+  searchMatch?: { kind: 'title' } | { kind: 'body'; preview?: string };
 }
 
 export interface Note extends NoteSummary, NoteDraft { plainText: string; }

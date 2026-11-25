@@ -10,6 +10,7 @@ export interface NoteListFilter {
   projectId?: string | null;
   folderId?: string | null; // undefined: all; null: unclassified
   favoritesOnly?: boolean;
+  noteId?: string; // exact lookup, requires a resolved project scope
 }
 export interface NotePage { items: NoteSummary[]; nextCursor: NoteCursor | null }
 export const folderNameSchema = z.string().trim().min(1).max(200).refine(value => Array.from(value).every(char => char.codePointAt(0)! >= 32 && char !== '\u007f'));

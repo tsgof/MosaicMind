@@ -1,129 +1,36 @@
 import { VectorBox } from './ui/VectorBox';
-import { VectorField } from './ui/VectorField';
 import { VectorToggle } from './ui/VectorToggle';
 import { VectorSelect } from './ui/VectorSelect';
 import { VectorCopy } from './ui/VectorCopy';
-import { VectorDialog } from './ui/VectorDialog';
 import { VectorButton } from './ui/VectorButton';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import { displayTitle } from './domain/notes';
 import type { WorkspaceStore } from './state/workspace';
-import { keepDialogFocus } from './lifecycle/dialogFocus';
+import { LibraryNoteList } from './workbench/LibraryNoteList';
+import { useLibrarySearchPage } from './workbench/useLibrarySearchPage';
+import { LibraryLocationPanel } from './workbench/LibraryLocationPanel';
+import { LibraryCreateAtLocation } from './workbench/LibraryCreateAtLocation';
+import { useLibraryLocation } from './workbench/useLibraryLocation';
+import { LibraryProjectTree } from './workbench/LibraryProjectTree';
 
-export function FolderDialog({
-  mode,
-  name,
-  onClose,
-  store,
-}: {
-  mode: 'create' | 'rename' | 'delete';
-  name: string;
-  onClose(): void;
-  store: WorkspaceStore;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [value, setValue] = useState(name);
-  const targetFolder = useRef(store.getState().folderId);
-  const composing = useRef(false);
-  const { organizationBusy, organizationError } = useStore(
-    store,
-    useShallow((s) => ({ organizationBusy: s.organizationBusy, organizationError: s.organizationError })),
-  );
-  useEffect(() => {
-    const previous = document.activeElement;
-    const node = dialog.current;
-    node?.showModal();
-    node?.querySelector<HTMLElement>(mode === 'delete' ? 'button' : 'input,button')?.focus();
-    return () => {
-      if (node?.open) node.close();
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [mode]);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (composing.current) return;
-    if (mode === 'create') await store.getState().createFolder(value);
-    else if (targetFolder.current) {
-      if (mode === 'rename') await store.getState().renameFolder(targetFolder.current, value);
-      else await store.getState().deleteFolder(targetFolder.current);
-    }
-    if (!store.getState().organizationError) onClose();
-  };
-  const cancel = () => {
-    if (!organizationBusy) {
-      store.getState().dismissOrganizationError();
-      onClose();
-    }
-  };
-  return (
-    <VectorDialog
-      ref={dialog}
-      className="dialog folder-dialog"
-      aria-labelledby="folder-dialog-title"
-      onKeyDown={keepDialogFocus}
-      onCancel={(event) => {
-        event.preventDefault();
-        cancel();
-      }}
-    >
-      <form
-        onCompositionStart={() => {
-          composing.current = true;
-        }}
-        onCompositionEnd={() => {
-          composing.current = false;
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && (composing.current || event.nativeEvent.isComposing || event.keyCode === 229))
-            event.preventDefault();
-        }}
-        onSubmit={(event) => void submit(event)}
-      >
-        <VectorCopy as="h2" id="folder-dialog-title">
-          {mode === 'create' ? '新建文件夹' : mode === 'rename' ? '重命名文件夹' : '删除文件夹？'}
-        </VectorCopy>
-        {mode === 'delete' ? (
-          <VectorCopy as="p">
-            删除“{name}
-            ”后，其中的文档（含回收站）移回未分类，收藏保留。不会删除正文或历史。存在子文件夹或素材引用时拒绝删除。
-          </VectorCopy>
-        ) : (
-          <VectorCopy as="label">
-            文件夹名称
-            <VectorField
-              aria-label="文件夹名称"
-              maxLength={200}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-            />
-          </VectorCopy>
-        )}
-        {organizationError && (
-          <VectorCopy as="p" role="alert">
-            {organizationError} 可再次提交重试。
-          </VectorCopy>
-        )}
-        <div className="dialog-actions">
-          <VectorButton type="button" disabled={organizationBusy} onClick={cancel}>
-            取消
-          </VectorButton>
-          <VectorButton type="submit" disabled={organizationBusy}>
-            {organizationBusy ? '正在整理…' : mode === 'delete' ? '确认删除文件夹' : '保存文件夹'}
-          </VectorButton>
-        </div>
-      </form>
-    </VectorDialog>
-  );
-}
+import { FolderDialog } from './workbench/FolderDialog';
+export { FolderDialog } from './workbench/FolderDialog';
 
 export function NoteLibrary({
   store,
+  projectName = '未归属内容',
+  searchQuery,
+  searchComposing,
+  exitSearchForLocation,
   onOpen,
   onRename,
 }: {
   store: WorkspaceStore;
+  projectName?: string;
+  searchQuery: string;
+  searchComposing: boolean;
+  exitSearchForLocation(): void;
   onOpen?(): void;
   onRename?(): void;
 }) {
@@ -151,6 +58,19 @@ export function NoteLibrary({
     })),
   );
   const [dialog, setDialog] = useState<'create' | 'rename' | 'delete' | null>(null);
+  const searching = !!searchQuery;
+  const results = useLibrarySearchPage(store, {
+    query: searchQuery, ...(state.projectId !== undefined ? { projectId: state.projectId } : {}),
+    view: state.view, favoritesOnly: state.favoritesOnly,
+  }, searchComposing || state.closing);
+  const [treeProjects, setTreeProjects] = useState<Set<string | null>>(() => new Set());
+  const treeMode = state.projectId !== undefined && treeProjects.has(state.projectId);
+  const location = useLibraryLocation(store, treeMode, searchQuery, exitSearchForLocation);
+  const showTree = treeMode && !searching && (!state.favoritesOnly || !!location.location) && state.view === 'notes';
+  const openLocatedNote = async (id: string) => {
+    await store.getState().openNote(id);
+    if (!store.getState().session?.composing && store.getState().active?.id === id) onOpen?.();
+  };
   const selected = state.folders.find((folder) => folder.id === state.folderId);
   const disabled = state.organizationBusy || state.closing;
   return (
@@ -192,6 +112,25 @@ export function NoteLibrary({
           仅收藏
         </VectorCopy>
         <div className="folder-actions">
+          {state.projectId !== undefined && state.view === 'notes' && (
+            <VectorButton
+              type="button"
+              aria-pressed={treeMode}
+              onClick={() => {
+                const projectId = store.getState().projectId;
+                if (projectId === undefined || store.getState().session?.composing) return;
+                location.clear();
+                setTreeProjects((current) => {
+                  const next = new Set(current);
+                  if (next.has(projectId)) next.delete(projectId);
+                  else next.add(projectId);
+                  return next;
+                });
+              }}
+            >
+              目录视图
+            </VectorButton>
+          )}
           <VectorButton
             type="button"
             disabled={disabled || state.projectId === undefined}
@@ -235,112 +174,32 @@ export function NoteLibrary({
           </VectorCopy>
         )}
       </VectorBox>
-      <section className="note-list" aria-label="笔记列表" aria-busy={state.loading || state.loadingMore}>
-        <VectorCopy as="p" className="search-source">
-          {state.view === 'trash' ? '回收站' : '笔记'} · 搜索已保存的标题与正文，忽略首尾空白；不含未保存草稿。
-        </VectorCopy>
-        {state.active &&
-          (state.saveStatus !== 'saved' || !state.notes.some((note) => note.id === state.active?.id)) && (
-            <VectorCopy as="p" className="current-note-notice">
-              当前文档保持打开；
-              {state.saveStatus !== 'saved' ? '草稿尚未全部保存，结果可能与编辑区不同。' : '可能不在本页或筛选中。'}
-            </VectorCopy>
-          )}
-        {state.notes.map((note) => (
-          <VectorCopy as="div" key={note.id} className="note-result">
-            <VectorButton
-              type="button"
-              className={`note-list-item${state.active?.id === note.id ? ' selected' : ''}`}
-              onClick={async () => {
-                await store.getState().openNote(note.id);
-                if (store.getState().active?.id === note.id) onOpen?.();
-              }}
-              onKeyDown={async (event) => {
-                if (
-                  event.key !== 'F2' ||
-                  event.nativeEvent.isComposing ||
-                  event.keyCode === 229 ||
-                  store.getState().session?.composing
-                )
-                  return;
-                event.preventDefault();
-                await store.getState().openNote(note.id);
-                if (store.getState().active?.id === note.id) {
-                  onOpen?.();
-                  onRename?.();
-                }
-              }}
-              aria-label={displayTitle(note.title)}
-            >
-              <strong>
-                {note.favorite ? '★ ' : ''}
-                {displayTitle(note.title)}
-              </strong>
-              <span>{note.issue ? '无法读取，请查看记录提示' : note.excerpt || '空白笔记'}</span>
-              <small>
-                {note.format === 'markdown' ? 'Markdown' : note.format === 'tiptap' ? '富文本' : '未知格式'} · 已保存 r
-                {note.revision || '?'}
-                {state.active?.id === note.id && state.active.revision !== note.revision
-                  ? ` · 编辑区基线 r${state.active.revision}`
-                  : ''}
-                {state.active?.id === note.id && state.saveStatus !== 'saved' ? ' · 含未保存草稿' : ''}
-              </small>
-              <small>
-                {Number.isFinite(Date.parse(note.updatedAt))
-                  ? new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(
-                      new Date(note.updatedAt),
-                    )
-                  : '日期不可读'}
-              </small>
-            </VectorButton>
-            {(note.issue || state.rowErrors[note.id]) && (
-              <VectorBox copy as="div" className="note-record-error" role="status">
-                {note.issue || state.rowErrors[note.id]}
-                <VectorCopy as="small">记录 ID：{note.id}</VectorCopy>
-                <VectorButton type="button" onClick={() => void store.getState().openNote(note.id)}>
-                  重试打开记录
-                </VectorButton>
-              </VectorBox>
-            )}
-          </VectorCopy>
-        ))}
-        {state.loading && (
-          <VectorCopy as="p" role="status">
-            正在加载笔记…
-          </VectorCopy>
-        )}
-        {state.listError && (
-          <VectorCopy as="div" role="alert">
-            {state.listError}
-            <VectorButton
-              type="button"
-              onClick={() => void (state.nextCursor ? store.getState().loadMore() : store.getState().refresh())}
-            >
-              重试列表
-            </VectorButton>
-          </VectorCopy>
-        )}
-        {!state.loading && !state.listError && !state.notes.length && (
-          <VectorCopy as="p" className="list-empty" role="status">
-            没有符合条件的笔记。
-          </VectorCopy>
-        )}
-        {state.nextCursor && (
-          <VectorButton
-            className="load-more"
-            type="button"
-            disabled={state.loadingMore || state.loading}
-            onClick={() => void store.getState().loadMore()}
-          >
-            {state.loadingMore ? '正在加载更多…' : '加载更多笔记'}
-          </VectorButton>
-        )}
-        {!state.loading && !state.listError && state.notes.length > 0 && !state.nextCursor && (
-          <VectorCopy as="p" role="status" className="list-end">
-            已到末页 · 本次已加载 {state.notes.length} 条
-          </VectorCopy>
-        )}
-      </section>
+      {(!treeMode || !location.location) && <LibraryLocationPanel model={location} hidden={searching} openNote={openLocatedNote} />}
+      {treeMode && state.projectId !== undefined && (
+        <LibraryProjectTree
+          key={JSON.stringify(state.projectId)}
+          store={store}
+          projectId={state.projectId}
+          folders={state.folders}
+          foldersLoading={state.foldersLoading}
+          location={location.location}
+          activeId={state.active?.id}
+          hidden={!showTree}
+          openNote={openLocatedNote}
+        />
+      )}
+      <LibraryCreateAtLocation
+        store={store}
+        location={searching ? null : location.location}
+        projectName={projectName}
+        locateCreated={(projectId, noteId) => void location.locate({ projectId, noteId })}
+      />
+      <LibraryNoteList state={state} store={store} hidden={searching || showTree || (!!location.location && !treeMode)}
+        onOpen={onOpen} onRename={onRename}
+        more={retry => void (retry && !state.nextCursor ? store.getState().refresh() : store.getState().loadMore())} />
+      {searching && <LibraryNoteList state={results} store={store} searching onOpen={onOpen} onRename={onRename}
+        locating={location.loading} more={results.more}
+        onLocate={noteId => { if (state.projectId !== undefined) void location.locate({ projectId: state.projectId, noteId }); }} />}
       {dialog && (
         <FolderDialog
           key={`${dialog}:${selected?.id ?? ''}`}

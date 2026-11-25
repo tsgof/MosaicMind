@@ -10,6 +10,7 @@
 | 外部 `.md` 原位保存 | [原文件会话、冲突、回执与恢复](external-markdown-save.md) |
 | Windows 打开 Markdown 与导入预检 | [权限、原文与专项验收](markdown-open-preflight.md) |
 | 工作台 UI：分栏焦点、专注写作、章节路径、阅读预设、命令面板 | [P0–P2 实现与验收](ui-workbench.md) |
+| 左侧文档库：已保存正文命中与目录路径 | [侧栏搜索专项](sidebar-library-search.md) |
 | 多文档标签、显示状态 SVG 与会话保护 | [文档标签专项](document-tabs.md) |
 | Cherry / Markdown 正文、会话、保存、恢复、版本与附件 | [当前集成与验证](cherry-document-subsystem.md)；[底板与柔光](markdown-reading-enhancement.md) |
 | Markdown 新写作栏（生产默认、保留隔离对照） | [对照入口、工具边界及验证](markdown-writing-prototype.md) |

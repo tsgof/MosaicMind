@@ -29,7 +29,20 @@ try {
   await page.reload();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
-  if (process.argv.includes('--document-tabs')) {
+  if (process.argv.includes('--library-drawer')) {
+    const { checkLibraryDrawer, checkLibraryDrawerSave } = await import('./library-drawer-cases.mjs');
+    await checkLibraryDrawer(page, check, shot, process.argv.includes('--library-drawer-negative-control'));
+    await checkLibraryDrawerSave(page, check, shot);
+  } else if (process.argv.includes('--library-tree')) {
+    const { checkLibraryTree } = await import('./library-tree-cases.mjs');
+    await checkLibraryTree(page, check, shot);
+  } else if (process.argv.includes('--library-search-state')) {
+    const { checkLibrarySearchState } = await import('./library-search-state-cases.mjs');
+    await checkLibrarySearchState(page, check, shot);
+  } else if (process.argv.includes('--library-search')) {
+    const { checkLibrarySearch } = await import('./library-search-cases.mjs');
+    await checkLibrarySearch(page, check, shot, process.argv.includes('--library-search-negative-control'));
+  } else if (process.argv.includes('--document-tabs')) {
     if (process.argv.includes('--tabs-icon-negative-control')) await page.addStyleTag({ content: '.document-tab-icon { display: none !important }' });
     const { checkDocumentTabs } = await import('./document-tab-cases.mjs');
     await checkDocumentTabs(page, check, shot);

@@ -308,6 +308,24 @@ button:active:not(:disabled) { transform: translateY(1px); }
 
 .note-list-item span { font-size: 11px; max-height: 19px; overflow: hidden; }
 
+.note-list-item .library-search-details { font-size: 12px; }
+
+.note-result:has(> .library-locate-button) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.note-result:has(> .library-locate-button) .note-record-error { grid-column: 1 / -1; }
+.library-location-path { overflow-wrap: anywhere; margin: 8px 6px; font-size: 12px; color: var(--muted); }
+.library-location .note-list-item svg { vertical-align: text-bottom; }
+.library-project-tree [data-library-children] { padding-inline-start: 13px; }
+.library-tree-row.vector-button { width: 100%; min-height: 32px; display: flex; align-items: center; gap: 6px; text-align: start; padding: 4px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); }
+.library-tree-row.vector-button:hover { background: var(--hover); }
+.library-project-tree .library-tree-row:focus-visible { outline-offset: -2px; }
+.library-tree-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-tree-row :is(svg, small) { flex: none; }
+.library-tree-row[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.library-tree-row[aria-current="page"] { background: var(--accent-soft); border-inline-start-color: var(--accent); font-weight: 600; }
+.library-tree-row small, .library-project-tree p { font-size: 12px; color: var(--muted); }
+@media (pointer: coarse) { .library-tree-row.vector-button { min-height: 44px; } }
+@media (forced-colors: active) { .library-tree-row[aria-current="page"] { border-inline-start-color: Highlight; } }
+
 .note-list-item small { font-size: 10px; color: var(--muted); }
 
 .search-source, .current-note-notice, .list-end { font-size: 10px; line-height: 1.5; color: var(--muted); }

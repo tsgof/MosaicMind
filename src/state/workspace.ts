@@ -136,7 +136,9 @@ export function createWorkspaceStore(repository: NoteRepository, debounceMs = 60
         const request = ++listRequest;
         set({ loading: true, loadingMore: false, nextCursor: null, listError: null, notes: [] });
         try {
-          const page = await repository.listPage(filter());
+          const requestFilter = filter();
+          if (requestFilter.query.trim() && requestFilter.projectId === undefined) return;
+          const page = await repository.listPage(requestFilter);
           if (request === listRequest) set({ notes: page.items, nextCursor: page.nextCursor });
         } catch { if (request === listRequest) set({ listError: '笔记列表查询失败。请重试；若项目和文件夹也无法读取，请检查数据库连接。' }); }
         finally { if (request === listRequest) set({ loading: false }); }

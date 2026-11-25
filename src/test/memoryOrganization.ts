@@ -34,6 +34,7 @@ export abstract class MemoryOrganization {
   async listPage(filter: NoteListFilter, cursor: NoteCursor | null = null, limit = 30): Promise<NotePage> {
     const rows = [...this.records.values()].map(note => ({ ...note, ...this.organization.get(note.id) ?? defaultOrganization(), format: note.content.format }))
       .filter(note => (filter.view === 'trash' ? !!note.deletedAt : !note.deletedAt)
+        && (filter.noteId === undefined || (filter.projectId !== undefined && note.id === filter.noteId))
         && (filter.projectId === undefined || (note.projectId ?? null) === filter.projectId)
         && (filter.folderId === undefined || note.folderId === filter.folderId)
         && (!filter.favoritesOnly || note.favorite)

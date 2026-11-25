@@ -14,7 +14,7 @@ import type { ViewKind } from './domain/explorer';
 import { whiteboardFileCommands } from './whiteboard/commands';
 import type { AppShellModel } from './AppShell';
 
-export function AppTopbar(model: AppShellModel & { focusWriting: { active: boolean; toggle(): void }; editorCommands: ReturnType<typeof createEditorCommandRegistry> }) {
+export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWriting: { active: boolean; toggle(): void }; editorCommands: ReturnType<typeof createEditorCommandRegistry> }) {
   const {
     mapVisible,
     collapsed,
@@ -37,7 +37,6 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
     setBackupOpen,
     historyRef,
     setConfirmDelete,
-    focusSearch,
     filesRef,
     backups,
     library,
@@ -135,7 +134,7 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
           openBackup={() => setBackupOpen(true)}
           openHistory={() => historyRef.current?.open()}
           onDelete={setConfirmDelete}
-          search={focusSearch}
+          search={model.focusSearch}
           controlRef={filesRef}
           hasBackups={!!backups}
           hasHistory={!!library}
@@ -199,7 +198,8 @@ export function AppTopbar(model: AppShellModel & { focusWriting: { active: boole
           className="icon-button"
           title="搜索已保存笔记 Ctrl+K"
           aria-label="工作区搜索"
-          onClick={focusSearch}
+          data-project-library-search
+          onClick={model.focusSearch}
         >
           <Search size={17} />
         </VectorButton>

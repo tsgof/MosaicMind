@@ -1,5 +1,5 @@
 import { WorkbenchSettingsNavigation } from './workbench/workbenchSettingsNavigation';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createEditorCommandRegistry, EditorCommandRegistry } from './workbench/editorCommandRegistry';
 import { useFocusWriting } from './workbench/useFocusWriting';
 import { VectorBox } from './ui/VectorBox';
@@ -18,8 +18,12 @@ import { ConnectionsPanel } from './application/ConnectionsPanel';
 import { TaskStatus } from './workbench/TaskStatus';
 import { PowerMonitor } from './workbench/PowerMonitor';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
-import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Search,Settings,Trash2,X } from 'lucide-react';
+import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Settings,Trash2,X } from 'lucide-react';
 import { NoteLibrary } from './NoteLibrary';
+import { LibrarySearchField } from './workbench/LibrarySearchField';
+import { useLibrarySearchInput } from './workbench/useLibrarySearchInput';
+import { LibraryDrawer } from './workbench/LibraryDrawer';
+import { focusLibraryExit, useNarrowLibrary } from './workbench/libraryDrawerWindow';
 import { MarkdownImportControl } from './MarkdownImportDialog';
 import { DocumentExportControl } from './DocumentExportDialog';
 import { DraftRecoveryControl } from './DraftRecoveryPanel';
@@ -34,13 +38,44 @@ import type { useAppController } from './useAppController';
 
 export type AppShellModel = ReturnType<typeof useAppController>;
 export function AppShell(model: AppShellModel) {
-const { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, themePreference, setThemePreference, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const { fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, themePreference, setThemePreference, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
 const openWorkbenchSettings = () => setSettingsOpen(true);
 const [editorCommands] = useState(createEditorCommandRegistry);
 const focusWriting = useFocusWriting(store, noteVisible && !!active);
 const showInspector = inspectorOpen && !noteVisible && !mapVisible && !boardVisible;
+const narrowLibrary = useNarrowLibrary();
+const search = useLibrarySearchInput(store);
+const [knowledgeQuery, setKnowledgeQuery] = useState('');
+const pendingSearchFocus = useRef(false);
+const [revealInView, setRevealInView] = useState<typeof activeTab | null>(null);
+const restricted = focusWriting.active || mapVisible || boardVisible;
+const revealed = restricted && revealInView === activeTab;
+const libraryVisible = revealed || (!restricted && !collapsed);
+const focusSearch = () => {
+  if (search.composing.current || store.getState().session?.composing) return;
+  if (restricted) setRevealInView(activeTab);
+  else model.setCollapsed(false);
+  pendingSearchFocus.current = true;
+  search.input.current?.focus({ preventScroll: true });
+};
+useLayoutEffect(() => {
+  if (libraryVisible && pendingSearchFocus.current) {
+    pendingSearchFocus.current = false;
+    search.input.current?.focus({ preventScroll: true });
+  }
+  if (!libraryVisible && search.text) search.clear(false);
+});
+useLayoutEffect(() => { setRevealInView(null); }, [activeTab]);
+const drawerOpen = narrowLibrary && libraryVisible;
+const dismissLibrary = (opened = false) => {
+  if ((!drawerOpen && !revealed) || store.getState().session?.composing || store.getState().busy) return;
+  if (revealed) setRevealInView(null);
+  else model.setCollapsed(true);
+  focusLibraryExit(opened);
+};
+const openLibraryDocument = async () => { if (await showDocument()) dismissLibrary(true); };
 return (
-    <EditorCommandRegistry.Provider value={editorCommands}><VectorCopy as="div" className="app-shell" data-search-open={searchOpen}>
+    <EditorCommandRegistry.Provider value={editorCommands}><VectorCopy as="div" className="app-shell">
       <input
         ref={fileInputRef}
         className="sr-only"
@@ -52,7 +87,7 @@ return (
           event.currentTarget.value = '';
         }}
       />
-      <AppTopbar {...model} focusWriting={focusWriting} editorCommands={editorCommands}/>
+      <AppTopbar {...model} focusSearch={focusSearch} focusWriting={focusWriting} editorCommands={editorCommands}/>
       <MarkdownImportControl hidden controlRef={importRef} store={store} projects={projects} onOpened={showDocument}/>
       <DocumentExportControl hidden controlRef={exportRef} store={store}/>
       {library && <NoteHistoryControl hidden controlRef={historyRef} store={store} backend={library}/>}
@@ -64,19 +99,22 @@ return (
           <div className="dialog-actions"><VectorButton type="button" onClick={() => { setProjectFormOpen(false); setProjectError(null); }}>取消</VectorButton><VectorButton className="primary-button" type="submit" disabled={projectCreating}>{projectCreating ? '正在创建…' : '创建项目'}</VectorButton></div>
         </form>
       </WorkspaceDialog>}
-      <VectorCopy as="div" className="workspace-grid" data-focus-writing={focusWriting.active} data-collapsed={collapsed || focusWriting.active} data-inspector={showInspector} data-mindmap={mapVisible || boardVisible}>
-        <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={focusWriting.active || collapsed || mapVisible || boardVisible}><VectorSurface edge="right" />
-          <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={() => void filesRef.current?.create()}><Plus size={18}/></VectorButton></div>
-          <VectorBox as="label" className="search-field"><Search size={15}/><span className="sr-only">搜索笔记</span><VectorField ref={searchRef} value={query} onChange={e => store.getState().setQuery(e.target.value)} placeholder="搜索已保存笔记…" aria-keyshortcuts="Control+K"/></VectorBox>
+      <VectorCopy as="div" className="workspace-grid" data-focus-writing={focusWriting.active && !revealed} data-collapsed={!libraryVisible} data-inspector={showInspector} data-mindmap={(mapVisible || boardVisible) && !revealed}>
+        <LibraryDrawer narrow={narrowLibrary} visible={libraryVisible} close={dismissLibrary} blocked={() => store.getState().busy || !!store.getState().session?.composing}>
+        <aside id="workspace-navigation" className="sidebar vector-panel" aria-label="主导航" hidden={!libraryVisible} ref={search.sidebar} onFocusCapture={event => search.rememberFocus(event.target)} onKeyDown={search.keyDown}><VectorSurface edge="right" />
+          <div className="sidebar-heading"><span><VectorText>文档库</VectorText></span><VectorButton type="button" className="icon-button" aria-label="新建笔记" title="新建文档 Ctrl+N" disabled={busy} onClick={async () => { if (await filesRef.current?.create()) dismissLibrary(true); }}><Plus size={18}/></VectorButton>{(narrowLibrary || revealed) && <VectorButton type="button" data-library-close className="icon-button" aria-label="关闭文档库" title="关闭文档库" disabled={busy} onClick={() => dismissLibrary()}><X size={18} aria-hidden="true" /></VectorButton>}</div>
+          <LibrarySearchField search={search}/>
           <nav className="nav-list" aria-label="内容范围">
-            <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void showDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
-            {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('assets'); }}><Paperclip size={16}/><span>素材库</span></VectorButton>}
+            <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void openLibraryDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
+            {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) { setNavItem('assets'); dismissLibrary(); } }}><Paperclip size={16}/><span>素材库</span></VectorButton>}
             {core && <VectorButton type="button" onClick={() => setProjectFormOpen(true)}><FolderOpen size={16}/><span>新建项目</span></VectorButton>}
-            {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) setNavItem('review'); }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
+            {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) { setNavItem('review'); dismissLibrary(); } }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
           </nav>
-          <NoteLibrary store={store} onOpen={showDocument} onRename={() => filesRef.current?.rename()}/>
+          {drawerOpen && error && <p className="library-drawer-error" role="alert">{error}</p>}
+          <NoteLibrary store={store} searchQuery={search.query} searchComposing={search.compositionActive} exitSearchForLocation={() => search.clear(false)} projectName={projects.find(p => p.id === projectId)?.name ?? (projectId ? '当前项目' : '未归属内容')} onOpen={openLibraryDocument} onRename={async () => { if (await showDocument()) filesRef.current?.rename(); }}/>
           <VectorBox className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton><VectorButton className="icon-button sidebar-settings" type="button" aria-label="工作台设置：主题与纸面" title="主题与纸面" onClick={openWorkbenchSettings}><Settings size={16} aria-hidden="true" /><span className="sidebar-settings-caption" aria-hidden="true">主题与纸面</span></VectorButton></VectorBox>
         </aside>
+        </LibraryDrawer>
         <main className="main-panel vector-panel"><VectorSurface tone="background" />
           {whiteboards && <div className="map-host" hidden={!boardVisible}><WhiteboardWorkbench workspace={whiteboards} projectId={projectId ?? null} visible={boardVisible}/></div>}
           {mindmaps && <div className="map-host" hidden={!mapVisible}><MindmapWorkbench workspace={mindmaps} noteStore={store} projectId={projectId ?? null} projectName={projects.find(p => p.id === projectId)?.name ?? '未归属内容'} visible={mapVisible}/></div>}
@@ -120,11 +158,11 @@ return (
             <DocumentTabWorkspace store={store} visible={noteVisible} busy={busy} />
           </WorkbenchSettingsNavigation.Provider>
           {navItem === 'review' && ai ? (
-            <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={query} offline={offline} />
+            <AnalysisReviewPanel repository={ai} assets={assets} mode="review" query={knowledgeQuery} onQueryChange={setKnowledgeQuery} offline={offline} />
           ) : navItem === 'assets' || mapVisible || boardVisible ? null : activeTab !== 'notes' && activeTab !== 'standalone' && activeTab !== 'whiteboard' && explorer && viewStore ? (
             <KnowledgeViews view={activeTab} projectId={projectId} repository={explorer} store={viewStore} onEntitySelect={selectEntity} onRelationSelect={selectRelation} onOpenNote={openNoteFromView} onSelectAsset={selectAsset} onEventSelect={selectEvent} onCreateNote={async () => { const id = await filesRef.current?.create(); return id ? { id } : null; }} />
           ) : activeTab === 'graph' && ai ? (
-            <AnalysisReviewPanel repository={ai} assets={assets} mode="graph" query={query} offline={offline} />
+            <AnalysisReviewPanel repository={ai} assets={assets} mode="graph" query={knowledgeQuery} onQueryChange={setKnowledgeQuery} offline={offline} />
           ) : activeTab === 'notes' && active ? (
             null
           ) : activeTab === 'notes' && !active ? (

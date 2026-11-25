@@ -1,0 +1,25 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>项目文档库样稿 · MosaicMind</title>
+<link rel="stylesheet" href="library.css">
+<body>
+<header class="top"><button id="toggle" data-icon="panel" data-tip="展开或收起文档库" aria-label="展开或收起文档库" aria-controls="library"></button><strong>MosaicMind</strong><span class="divider"></span><span>河岸书房改造</span><span class="sample">交互样稿 · 合成项目</span></header>
+<div class="workspace">
+  <div id="dock"><aside id="library" aria-label="文档库">
+    <header class="sidehead"><strong>文档库</strong><button id="locate" data-icon="max" data-tip="定位当前文档" aria-label="定位当前文档"></button><button id="new" data-icon="plus" data-tip="在未分类新建文档" aria-label="在未分类新建文档"></button><button id="closeDrawer" data-icon="x" data-tip="关闭文档库" aria-label="关闭文档库"></button></header>
+    <div class="filters"><label class="search"><span data-icon="search"></span><input id="query" type="text" placeholder="搜索项目文档" aria-label="搜索项目文档" aria-keyshortcuts="Control+K"><kbd>Ctrl K</kbd></label><button id="star" data-icon="star" data-tip="仅收藏" aria-label="仅收藏" aria-pressed="false"></button></div>
+    <div class="list" id="list"></div>
+    <footer class="sidefoot"><button id="trash" aria-pressed="false"><span data-icon="trash"></span>回收站</button><button id="theme" data-icon="sun" data-tip="切换样稿配色" aria-label="切换样稿配色"></button></footer>
+  </aside></div>
+  <main><div class="tabs"><span data-icon="file"></span><span id="tab"></span></div>
+    <article aria-labelledby="title"><div id="path"></div><h1 id="title" tabindex="-1"></h1><div id="paper"></div></article>
+  </main>
+</div>
+<dialog id="drawer" aria-label="项目文档库"></dialog>
+<dialog id="create" aria-labelledby="createTitle"><form id="form"><h2 id="createTitle">新建文档</h2><p id="target"></p><label>文档名称<input id="name" required maxlength="200" autocomplete="off"></label><div class="actions"><button type="button" id="cancel">取消</button><button class="primary" type="submit">创建</button></div></form></dialog>
+<div id="notice" class="sr" role="status" aria-live="polite"></div>
+<script src="icons.js"></script><script src="library.js"></script>
+</body></html>
+

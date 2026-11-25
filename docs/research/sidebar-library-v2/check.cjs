@@ -1,0 +1,71 @@
+// Offline design sample only. No app instance, user project or real note storage.
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const assert = require('node:assert/strict');
+const { createRequire } = require('node:module');
+const root = path.resolve(__dirname, '../../..');
+const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES || path.join(root, 'docs/audit/browser-runtime/node_modules');
+const { chromium } = createRequire(path.resolve(runtime, '__sidebar__.cjs'))('playwright');
+
+async function run() {
+  const dir = fs.mkdtempSync(path.join(root, 'docs/audit/sidebar-v2-'));
+  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const messages = [];
+    page.on('pageerror', error => messages.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') messages.push(message.text()); });
+    const active = () => page.evaluate(() => document.activeElement.id);
+    const snap = name => page.screenshot({ path: path.join(dir, name + '.png') });
+    const hit = selector => page.locator(selector).click();
+    page.setDefaultTimeout(5000);
+    await page.goto(pathToFileURL(path.join(__dirname, 'index.html')).href);
+    assert.equal(await page.locator('#title').textContent(), '读者访谈');
+    await snap('browse');
+    await hit('[data-folder="1"]');
+    await page.keyboard.press('Control+k');
+    await page.locator('#query').fill('读者访谈');
+    assert.deepEqual(await page.locator('.result .sub').allTextContents(), ['现场研究', '空间方案']);
+    await snap('search');
+    await page.locator('#query').fill('婴儿车');
+    assert.equal(await page.locator('.result').count(), 1);
+    assert.match(await page.locator('.result').textContent(), /正文匹配/);
+    await hit('.result');
+    await hit('#locate');
+    assert.equal(await page.locator('[data-folder="1"]').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.open), 'd');
+    await page.getByRole('button', {name:'在空间方案新建文档', exact:true}).focus();
+    await page.keyboard.press('Enter');
+    assert.match(await page.locator('#target').textContent(), /空间方案/);
+    await page.locator('#name').fill('入口试走复核');
+    await snap('create');
+    await hit('#form button[type=submit]');
+    assert.equal(await page.locator('#title').textContent(), '入口试走复核');
+    assert.match(await page.locator('#path').textContent(), /空间方案/);
+    await hit('#star');
+    assert.equal(await page.locator('.result').count(), 2);
+    await hit('#trash');
+    await page.getByRole('button', {name:'恢复 旧版踏勘清单', exact:true}).click();
+    assert.match(await page.locator('#list').textContent(), /回收站为空/);
+    await hit('#trash');
+    await hit('#theme');
+    await snap('dark');
+    await hit('#toggle');
+    await page.keyboard.press('Control+k');
+    assert.equal(await active(), 'query');
+    await page.setViewportSize({width:760, height:800});
+    await hit('#toggle');
+    assert.equal(await page.locator('#drawer').evaluate(el => el.open), true);
+    await snap('drawer');
+    await page.keyboard.press('Escape');
+    assert.equal(await active(), 'toggle');
+    await hit('#toggle');
+    await hit('[data-open="a"]');
+    assert.equal(await active(), 'title');
+    assert.equal(await page.locator('#drawer').evaluate(el => el.open), false);
+    assert.deepEqual(messages, []);
+    console.log('离线样稿交互检查通过；截图：' + dir);
+  } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

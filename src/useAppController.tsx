@@ -51,7 +51,7 @@ export function useAppController({
   onProjectsChanged?: ((projects: Project[]) => void) | undefined;
 }) {
 
-  const { active, query, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store, useShallow(state => ({ active: state.active, query: state.query, view: state.view, projectId: state.projectId, busy: state.busy, closing: state.closing, saveStatus: state.saveStatus, editorInvalid: state.editorInvalid, error: state.error })));
+  const { active, view, projectId, busy: working, closing, saveStatus, editorInvalid, error } = useStore(store, useShallow(state => ({ active: state.active, view: state.view, projectId: state.projectId, busy: state.busy, closing: state.closing, saveStatus: state.saveStatus, editorInvalid: state.editorInvalid, error: state.error })));
 
   const busy = working || closing;
 
@@ -61,7 +61,6 @@ export function useAppController({
 
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; revision: number; title: string } | null>(null);
 
-  const searchRef = useRef<HTMLInputElement>(null);
 
   const [backupOpen, setBackupOpen] = useState(false);
 
@@ -100,7 +99,6 @@ export function useAppController({
 
   const [connectionsOpen, setConnectionsOpen] = useState(false);
 
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const filesRef = useRef<FileWorkbenchHandle>(null);
 
@@ -190,7 +188,6 @@ export function useAppController({
 
   useEffect(() => { connections?.setNavigation(async kind => { if (!await flushCanvasBeforeLeaving()) return; setActiveTab(kind === 'mindmap' ? 'standalone' : 'notes'); setNavItem('notes'); }); return () => connections?.setNavigation(undefined); }, [connections, flushCanvasBeforeLeaving]);
 
-  const focusSearch = async () => { if (!await showDocument()) return; setSearchOpen(true); setCollapsed(false); requestAnimationFrame(() => searchRef.current?.focus()); };
 
   const [assets, setAssets] = useState<Asset[]>([]);
 
@@ -370,5 +367,5 @@ export function useAppController({
     { id: 'graph', label: '知识图谱', icon: Network },
     { id: 'timeline', label: '时间线', icon: SlidersHorizontal },
   ];
-return { searchOpen, fileInputRef, importFiles, mapVisible, collapsed, setCollapsed, store, projects, mindmaps, showMindmap, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, focusSearch, filesRef, backups, library, busy, projectId, setProjectFormOpen, selectProject, core, tabs, activeTab, explorer, viewStore, setSelectedEntity, setSelectedRelation, setSelectedAsset, setSelectedEvent, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, themePreference, setThemePreference, inspectorOpen, view, setInspectorOpen, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, searchRef, query, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, selectedEvent, openEvidenceSource, selectedAsset, inspectorData, selectedRelation, selectedEntity, focusEntityInGraph, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen };
+return { fileInputRef, importFiles, mapVisible, collapsed, setCollapsed, store, projects, mindmaps, showMindmap, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, selectProject, core, tabs, activeTab, explorer, viewStore, setSelectedEntity, setSelectedRelation, setSelectedAsset, setSelectedEvent, ai, connections, setConnectionsOpen, setSettingsOpen, theme, toggleTheme, themePreference, setThemePreference, inspectorOpen, view, setInspectorOpen, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, selectedEvent, openEvidenceSource, selectedAsset, inspectorData, selectedRelation, selectedEntity, focusEntityInGraph, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen };
 }

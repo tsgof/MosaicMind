@@ -18,10 +18,18 @@ export function summary(row: z.infer<typeof summarySchema>): NoteSummary {
 export async function listNotePage(db: SqlClient, filter: NoteListFilter, cursor: NoteCursor | null, limit: number): Promise<NotePage> {
   z.number().int().min(1).max(100).parse(limit);
   if (cursor) z.object({ updatedAt: z.string(), id: z.string() }).parse(cursor);
+  if (filter.noteId !== undefined) {
+    z.string().uuid().parse(filter.noteId);
+    if (filter.projectId === undefined) throw new Error('定位需要已解析的项目范围。');
+  }
   // Literal substring: ASCII case-insensitive; Chinese/emoji/LIKE metacharacters stay literal.
   // Only surrounding query whitespace is ignored. No full content is transferred or parsed here.
   const rows = await db.select<Record<string, unknown>[]>(
     `SELECT n.id,n.project_id,n.title,substr(n.plain_text,1,100) AS excerpt,
+      CASE WHEN $1<>'' THEN CASE
+        WHEN instr(lower(n.title),lower($1))>0 THEN 'title'
+        WHEN instr(lower(substr(n.plain_text,1,100)),lower($1))>0 THEN 'preview'
+        ELSE 'body' END END AS search_match,
       n.created_at,n.updated_at,n.deleted_at,n.revision,o.folder_id,(SELECT name FROM folders WHERE id=o.folder_id) AS folder_name,coalesce(o.favorite,0) AS favorite,
       CASE WHEN json_valid(n.content_json) THEN CASE
         WHEN json_extract(n.content_json,'$.type')='doc' AND json_type(n.content_json,'$.content')='array' THEN 'tiptap'
@@ -39,10 +47,12 @@ export async function listNotePage(db: SqlClient, filter: NoteListFilter, cursor
      AND ($2=0 OR n.project_id IS $3) AND ($4=0 OR o.folder_id IS $5)
      AND ($6=0 OR o.favorite=1)
      AND ($7=0 OR n.updated_at < $8 OR (n.updated_at=$8 AND n.id>$9))
-     ORDER BY n.updated_at DESC,n.id ASC LIMIT $10`,
+     ${filter.noteId === undefined ? '' : 'AND n.id=$10'}
+     ORDER BY n.updated_at DESC,n.id ASC LIMIT ${filter.noteId === undefined ? '$10' : '$11'}`,
     [filter.query.trim(), filter.projectId === undefined ? 0 : 1, filter.projectId ?? null,
       filter.folderId === undefined ? 0 : 1, filter.folderId ?? null, filter.favoritesOnly ? 1 : 0,
-      cursor ? 1 : 0, cursor?.updatedAt ?? '', cursor?.id ?? '', limit + 1],
+      cursor ? 1 : 0, cursor?.updatedAt ?? '', cursor?.id ?? '',
+      ...(filter.noteId === undefined ? [] : [filter.noteId]), limit + 1],
   );
   const selected = rows.slice(0, limit);
   const items = selected.map((row): NoteSummary => {
@@ -54,7 +64,10 @@ export async function listNotePage(db: SqlClient, filter: NoteListFilter, cursor
       createdAt: '', updatedAt: '', deletedAt: filter.view === 'trash' ? 'unknown' : null, revision: 0,
       format: 'unknown' as const, issue: '字段校验失败；原始记录已保留。',
     };
-    return { ...summary(parsed.data), folderId: organization.data.folder_id, folderName: typeof row.folder_name === 'string' ? row.folder_name : null, favorite: organization.data.favorite === 1, format,
+    const searchMatch: NoteSummary['searchMatch'] = row.search_match === 'title' ? { kind: 'title' }
+      : row.search_match === 'preview' ? { kind: 'body', preview: parsed.data.excerpt }
+      : row.search_match === 'body' ? { kind: 'body' } : undefined;
+    return { ...summary(parsed.data), ...(searchMatch ? { searchMatch } : {}), folderId: organization.data.folder_id, folderName: typeof row.folder_name === 'string' ? row.folder_name : null, favorite: organization.data.favorite === 1, format,
       ...(format === 'unknown' ? { issue: '正文损坏或格式/版本不受支持；原始记录已保留。' } : {}) };
   });
   const last = selected.at(-1);

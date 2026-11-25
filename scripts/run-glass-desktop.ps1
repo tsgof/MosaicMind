@@ -1,6 +1,6 @@
-param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll)
+param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll, [switch]$LibraryLocation, [switch]$DocumentTabs)
 $ErrorActionPreference='Stop'
-if($Workbench -and $ReadingScroll){throw 'Choose Workbench or ReadingScroll, not both'}
+if(@($Workbench,$ReadingScroll,$LibraryLocation,$DocumentTabs).Where({$_}).Count -gt 1){throw 'Choose one acceptance scope'}
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp=Get-Date -Format yyyyMMddHHmmss
 $out=Join-Path $root "docs/audit/adaptive-glass-desktop-$stamp"
@@ -27,14 +27,25 @@ try {
   if(-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)){throw 'Independent EXE identity missing'}
   Get-FileHash -Algorithm SHA256 -LiteralPath $exe | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'exe-sha256.json')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$CdpPort"
-  $phases = if ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
+  $phases = if ($LibraryLocation) { @('library-location') } elseif ($DocumentTabs) { @('document-tabs') } elseif ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
   foreach($phase in $phases){
     $process=Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -PassThru
     $process.Refresh(); $manifest=Join-Path $out "manifest-$phase.json"
     @{out=$out;appId=$appId;pid=$process.Id;executable=$exe;startedAt=$process.StartTime.ToString('o');port=$CdpPort}|ConvertTo-Json|Set-Content -Encoding utf8 $manifest
     Start-Sleep -Seconds 3
     $ErrorActionPreference='Continue'
-    if($phase -eq 'reading-scroll'){
+    if($phase -in @('library-location','document-tabs')){
+      if ($phase -eq 'library-location') {
+        & node scripts/check-library-location-desktop.mjs $manifest *> (Join-Path $out "$phase.log")
+      } else {
+        & node scripts/check-markdown-writing-desktop.mjs $manifest --document-tabs *> (Join-Path $out "$phase.log")
+      }
+      $testExit=$LASTEXITCODE
+      & node scripts/close-appearance-desktop.mjs $manifest *> (Join-Path $out "close-$phase.log")
+      if($LASTEXITCODE -ne 0){throw "Verified normal close failed: $out"}
+      if($testExit -ne 0){throw "Desktop validation failed: $out/$phase.log"}
+      continue
+    } elseif($phase -eq 'reading-scroll'){
       & node scripts/check-appearance-desktop.mjs $manifest $phase --blur-scroll-diagnostics *> (Join-Path $out "$phase.log")
       $testExit=$LASTEXITCODE
       & node scripts/close-appearance-desktop.mjs $manifest *> (Join-Path $out "close-$phase.log")

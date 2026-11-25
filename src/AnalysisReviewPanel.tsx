@@ -23,7 +23,7 @@ type Config=z.infer<typeof configSchema>;
 const credentials=new TauriCredentialStore();
 function initialConfig():Config {try{return configSchema.parse(JSON.parse(localStorage.getItem('mosaicmind-analysis-provider')??'null'));}catch{return{baseUrl:'https://api.openai.com/v1',model:'',vision:'',audio:''};}}
 
-export function AnalysisReviewPanel({repository,assets,mode='review',query='',offline=false,onChanged}:{repository:AIRepository;assets:Asset[];mode?:'review'|'graph';query?:string;offline?:boolean;onChanged?:()=>void}){
+export function AnalysisReviewPanel({repository,assets,mode='review',query='',onQueryChange,offline=false,onChanged}:{repository:AIRepository;assets:Asset[];mode?:'review'|'graph';query?:string;onQueryChange?(query:string):void;offline?:boolean;onChanged?:()=>void}){
   const [runs,setRuns]=useState<AnalysisRun[]>([]);const [activeId,setActiveId]=useState<string>('');
   const [assetId,setAssetId]=useState('');const [config,setConfig]=useState(initialConfig);const [key,setKey]=useState('');
   const [confirmedUpload,setConfirmedUpload]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
@@ -67,6 +67,7 @@ export function AnalysisReviewPanel({repository,assets,mode='review',query='',of
   return <section className="analysis-review" aria-label={mode==='graph'?'已确认知识图谱':'AI 分析审核'}>
     <header><div><VectorCopy as="h2">{mode==='graph'?'知识图谱':'AI 素材理解'}</VectorCopy><VectorCopy as="p">审核后写入知识库，每条关系保留来源。</VectorCopy></div></header>
     {message&&<VectorBox copy as="p" role="status" className="analysis-message">{message}</VectorBox>}
+    {onQueryChange && <VectorCopy as="label">搜索分析记录<VectorField value={query} onChange={event => onQueryChange(event.target.value)} /></VectorCopy>}
     {query.trim()&&<section aria-label="知识搜索结果"><VectorCopy as="h3">搜索结果 ({hits.length})</VectorCopy>{hits.map(hit=><VectorButton type="button" key={hit.id} onClick={()=>{setActiveId(hit.runId);setSource(null);}}>{hit.type} · {hit.content.slice(0,160)}</VectorButton>)}</section>}
     {mode==='graph'?<section><VectorCopy as="p">{graph.entities.length} 个实体 · {graph.relations.length} 条已确认关系</VectorCopy><VectorCopy as="div" className="graph-nodes">{graph.entities.map(node=><VectorCopy as="span" key={node.id}>{node.name} · {node.kind}</VectorCopy>)}</VectorCopy>{graph.relations.map(edge=><VectorBox as="article" key={edge.id} className="review-item"><div className="review-copy"><VectorCopy as="strong">{graph.entities.find(item=>item.id===edge.sourceEntityId)?.name??edge.sourceEntityId} → {graph.entities.find(item=>item.id===edge.targetEntityId)?.name??edge.targetEntityId}</VectorCopy><VectorCopy as="span">{edge.relationType} · {Math.round(edge.confidence*100)}% · {edge.aiInferred?'AI 推断':'原文事实'} · 已确认</VectorCopy><VectorCopy as="p">{edge.evidenceText}</VectorCopy><VectorButton type="button" onClick={()=>void jump(edge)}>跳回原文</VectorButton></div></VectorBox>)}</section>:<>
       <details className="analysis-config" open={!runs.length}><VectorCopy as="summary">Provider 与素材</VectorCopy>

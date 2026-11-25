@@ -75,7 +75,7 @@ export function DocumentTabs({ store, visible }: { store: WorkspaceStore; visibl
     if (!visible || !activeId) return;
     const keydown = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || !event.ctrlKey || event.altKey || event.key !== 'Tab' || event.isComposing || event.keyCode === 229 ||
-          (event.target instanceof HTMLElement && event.target.closest('dialog,[role="dialog"],[role="menu"]'))) return;
+          (event.target instanceof HTMLElement && event.target.closest('dialog[open],[role="dialog"],[role="menu"]'))) return;
       const state = store.getState();
       if (state.session?.composing) return;
       const ids = state.documentTabs.filter(tab => (tab.note.projectId ?? null) === (state.active?.projectId ?? null)).map(tab => tab.note.id);

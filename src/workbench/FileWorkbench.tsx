@@ -359,7 +359,7 @@ export function FileWorkbench({
       }
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       if (
-        target?.closest('input,textarea,select,[contenteditable="true"]') &&
+        event.key.toLowerCase() !== 'k' && target?.closest('input,textarea,select,[contenteditable="true"]') &&
         !target.closest('.cm-content,.prose-editor,.markdown-native-input')
       )
         return;

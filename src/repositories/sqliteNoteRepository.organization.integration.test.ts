@@ -211,6 +211,36 @@ describe('SQLite migration and note repository', () => {
   });
 
 
+  it('looks up the exact ID and current folder without using the browse cursor or crossing project scopes', async () => {
+    const a = await repository.create({ title: '同名', content: markdownContent('甲') });
+    const b = await repository.create({ title: '同名', content: markdownContent('乙') });
+    const folderId = crypto.randomUUID();
+    await repository.createFolder(null, '新位置', folderId);
+    await repository.organize(b.id, { folderId });
+    const filter = { query: '', view: 'notes' as const, noteId: b.id };
+    await expect(repository.listPage(filter)).rejects.toThrow('项目范围');
+    expect((await repository.listPage({ ...filter, projectId: null })).items).toMatchObject([{ id: b.id, folderId }]);
+    expect((await repository.listPage({ ...filter, projectId: crypto.randomUUID() })).items).toEqual([]);
+    await repository.setDeleted(b.id, true, b.revision);
+    expect((await repository.listPage({ ...filter, projectId: null })).items).toEqual([]);
+    expect((await repository.listPage({ ...filter, view: 'trash', projectId: null })).items.map(row => row.id)).toEqual([b.id]);
+    expect((await repository.listPage({ ...filter, projectId: null, noteId: a.id })).items.map(row => row.id)).toEqual([a.id]);
+  });
+
+  it('reports actual match evidence without presenting the opening excerpt for a deep hit', async () => {
+    const title = await repository.create({ title: 'Needle 线索', content: markdownContent('没有匹配的开头') });
+    const near = await repository.create({ title: '同名访谈', content: markdownContent('记录 NEEDLE 线索。') });
+    const deep = await repository.create({ title: near.title, content: markdownContent(`${'无关开头。'.repeat(30)}\n\nNeedle 线索`) });
+    const filter = { query: ' needle 线索 ', view: 'notes' as const, projectId: null };
+    const items = new Map((await repository.listPage(filter)).items.map(note => [note.id, note.searchMatch]));
+    expect(items).toEqual(new Map([
+      [title.id, { kind: 'title' }],
+      [near.id, { kind: 'body', preview: '记录 NEEDLE 线索。' }],
+      [deep.id, { kind: 'body' }],
+    ]));
+    expect((await repository.listPage({ ...filter, query: '  ' })).items.every(note => !note.searchMatch)).toBe(true);
+  });
+
   it('isolates unknown content and invalid summary fields while keeping normal rows and raw data', async () => {
     const good = await repository.create({ title: '正常', content: markdownContent('正常') });
     const bad = await repository.create({ title: '格式损坏', content: markdownContent('old') });

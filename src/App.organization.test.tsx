@@ -57,8 +57,9 @@ describe('desktop workspace UI', () => {
     await user.click(screen.getByRole('button', { name: '完成' }));
     await user.click(screen.getByRole('checkbox', { name: '仅收藏' }));
     await user.type(screen.getByRole('textbox', { name: '搜索笔记' }), '未保存独有词');
-    await screen.findByText('没有符合条件的笔记。');
-    expect(screen.getByText(/搜索已保存的标题/)).toBeVisible();
+    const results = within(screen.getByRole('region', { name: '笔记列表' }));
+    expect(await results.findByText('没有符合条件的笔记。')).toBeVisible();
+    expect(results.getByText(/搜索已保存的标题/)).toBeVisible();
     expect(EditorView.findFromDOM(screen.getByRole('textbox', { name: '笔记正文' }))).toBe(editor);
     expect(editor.state.selection).toBe(selection);
     expect(undoDepth(editor.state)).toBe(depth);
