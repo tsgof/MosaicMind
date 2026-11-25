@@ -51,8 +51,10 @@ try{
   foreach($phase in $Phases){
     if($phase -eq 'soak' -and $SoakMinutes -le 0){continue}
     $process=Start-Process -FilePath $executable -WorkingDirectory $projectRoot -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $evidencePath "$phase-app-stdout.log") -RedirectStandardError (Join-Path $evidencePath "$phase-app-stderr.log")
-    $process.Refresh();$actual=Get-Process -Id $process.Id;$startedAt=$actual.StartTime
+    $actual=Get-Process -Id $process.Id;$startedAt=$actual.StartTime
     if($actual.Path -ne $executable -or -not $startedAt){throw 'Launch process identity not verified'}
+    # Retain the process handle so the real exit code is available after WaitForExit.
+    $null=$process.Handle
     @{appId=$appId;pid=$process.Id;startedAt=$startedAt.ToString('o');executable=$executable;database=(Join-Path $appRoot 'mosaicmind.db')}|ConvertTo-Json|Set-Content -Encoding utf8 (Join-Path $evidencePath "$phase-launch.json")
     Write-Output "Running $phase (PID $($process.Id))"
     $identityFile=Join-Path $evidencePath "$phase-identity.json"

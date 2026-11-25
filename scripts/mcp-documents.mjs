@@ -126,7 +126,11 @@ try {
   await click('关闭面板');
   if(phase==='documents-create'){
     const opened=await tool('mindmaps_open',{projectId:null,mapId:map.operationId,topicId:'b2a'});
-    check('MCP open activates actual standalone-map UI and selects the target',opened.state==='queried'&&await evaluate(`!document.querySelector('.map-host').hidden&&!!document.querySelector('[data-mindmap="true"]')`));
+    await until(`!!document.querySelector('.map-host:not([hidden]) .map-workbench')`);
+    await click('切换大纲');
+    const targetSelected = `!!document.querySelector('#map-outline-b2a[aria-selected="true"]')`;
+    await until(targetSelected);
+    check('MCP open activates actual standalone-map UI and selects the target',opened.state==='queried'&&await evaluate(targetSelected));
     const capture=await cdp('Page.captureScreenshot',{format:'png'}); fs.writeFileSync(path.join(out,'mcp-opened-map.png'),Buffer.from(capture.data,'base64'));
     const edit={projectId:null,mapId:map.operationId,sessionId:opened.sessionId,localVersion:opened.localVersion,expectedRevision:1,operationId:crypto.randomUUID(),commands:[{type:'add',id:'risk-extra',parentId:'b3',text:'外部结构化新增'},{type:'topics',ids:['b3'],patch:{note:'固定快照回执风险'}},{type:'document',patch:{layout:'right'}}]};
     const changed=await tool('mindmaps_edit',edit); check('batch edit is a draft and synchronises visible software',changed.state==='draft_applied');

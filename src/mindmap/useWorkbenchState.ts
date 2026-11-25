@@ -122,7 +122,8 @@ export function useWorkbenchState({
   useEffect(() => {
     const current = workspace.get();
     if (!visible || !current || current.edit || !workspace.canEdit() || document.querySelector('dialog[open]')) return;
-    workspace.select([current.document.rootId]);
+    // Entry is a fallback; navigation may already have selected a specific topic.
+    if (!current.view.selection.length) workspace.select([current.document.rootId]);
     workspace.mode(true);
     if (markdownSettings.getState().value.tabMovesFocus)
       void markdownSettings.getState().change({ tabMovesFocus: false });
