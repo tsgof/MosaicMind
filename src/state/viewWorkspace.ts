@@ -26,7 +26,7 @@ export interface ViewWorkspaceState {
 const emptySelection: SelectionState = { entityIds: [], relationIds: [], assetIds: [], eventIds: [] };
 const emptyFilters: GraphFilters = { entityKinds: [], relationKinds: [], minConfidence: null, confirmation: ['confirmed', 'edited'], sourceTypes: [] };
 
-export function createViewWorkspaceStore(repository: ExplorerRepository) {
+export function createViewWorkspaceStore(repository: Pick<ExplorerRepository, 'listNeighborhood'>) {
   let requestVersion = 0;
   let currentDepth: 1 | 2 = 1;
   const flushers = new Map<string, () => Promise<void>>();

@@ -30,7 +30,7 @@
 | 导图剪贴板 | src/mindmap/clipboard.ts、outlineText.ts、desktopClipboard.ts、Workbench.tsx；src-tauri/src/mindmap_clipboard.rs；规则与边界见 verification/mindmap.md |
 | 导入/资源/导出 | src/services/markdownImport.ts、documentResources.ts、documentExport.ts；src-tauri/src/document_files.rs、resource_files.rs、document_export.rs |
 | 恢复/历史/备份 | `src/services/draftRecovery.ts`、`noteHistory.ts`、`documentBackup.ts`，原生 `document_backup*.rs`；AI/MCP 局部适配器 `documentBackupTools.ts`。版本与约束见 [CONTRACTS](CONTRACTS.md)。 |
-| 多视图 | src/views/、src/repositories/explorerRepository.ts、src/state/viewWorkspace.ts |
+| 多视图 | src/views/、src/repositories/explorerRepository.ts（兼容入口）、src/repositories/explorer/（图谱、时间线、画布、历史及共用提交）、src/state/viewWorkspace.ts |
 | AI | src/ai/、src/AnalysisReviewPanel.tsx、src/repositories/aiRepository.ts |
 | 官方 AI/传输与扩展设计 | [ADR](AI_PLUGIN_ARCHITECTURE.md) → [R1-A](ai/R1A_SPEC.md)、[持久化](ai/PERSISTENCE_DESIGN.md)；R2/R3 独立 RFC，均不代表已实现 |
 | 原生注册/数据库 | src-tauri/src/lib.rs、src-tauri/migrations/ |

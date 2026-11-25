@@ -13,8 +13,8 @@ import { rememberGraphFocus, type GraphFocus } from './svgGraphFocus';
 import { useStore } from 'zustand';
 import type { ExplorerEntity } from '../domain/explorer';
 import { useExplorerHistory } from '../state/useExplorerHistory';
-import { type KnowledgeViewsProps } from './KnowledgeViewTypes';
-export function GraphView({ repository, store, projectId, onEntitySelect, onRelationSelect }: Omit<KnowledgeViewsProps, 'view'>) {
+import { type KnowledgeGraphProps } from './KnowledgeViewTypes';
+export function GraphView({ repository, store, projectId, onEntitySelect, onRelationSelect }: KnowledgeGraphProps) {
   const state = useStore(store);
   const container = useRef<HTMLDivElement>(null);
   const sigma = useRef<SvgGraphRenderer | null>(null);

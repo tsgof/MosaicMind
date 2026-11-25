@@ -5,10 +5,10 @@ import { Background, Controls, ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { GitBranch, LoaderCircle, Plus, Redo2, Trash2, Undo2, WandSparkles } from 'lucide-react';
 import { markdownSettings } from '../editor/markdownSettings';
-import { structureModeContext, type KnowledgeViewsProps } from './KnowledgeViewTypes';
+import { structureModeContext, type KnowledgeMindmapProps } from './KnowledgeViewTypes';
 import { shouldCreateStructureNodeOnTab } from './structureKeyboard';
 import { useKnowledgeMindmap } from './useKnowledgeMindmap';
-export function MindMapView(props: Omit<KnowledgeViewsProps, 'view' | 'onRelationSelect'>) {
+export function MindMapView(props: KnowledgeMindmapProps) {
   const {
     entities,
     nonTree,

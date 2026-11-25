@@ -10,9 +10,17 @@ import type {
 } from '../domain/explorer';
 import type { ExplorerRepository } from '../repositories/explorerRepository';
 import type { ViewWorkspaceStore } from '../state/viewWorkspace';
+import type { ExplorerHistoryPort } from '../state/useExplorerHistory';
+
+export type CanvasRepositoryPort = ExplorerHistoryPort & Pick<ExplorerRepository,
+  | 'listCanvases' | 'listCanvasSources' | 'listCanvasNodes' | 'listCanvasEdges'
+  | 'createCanvas' | 'createCanvasNode' | 'createCanvasEdge' | 'deleteCanvasNode' | 'deleteCanvasEdge'
+  | 'saveCanvasLayout' | 'createEntity' | 'getEntity' | 'getRelation' | 'getTimelineEvent' | 'listEntityRelations'
+>;
+
 export interface CanvasViewProps {
   projectId: string | null | undefined;
-  repository: ExplorerRepository;
+  repository: CanvasRepositoryPort;
   store: ViewWorkspaceStore;
   onEntitySelect(entity: ExplorerEntity): void;
   onRelationSelect?(relation: ExplorerRelation): void;

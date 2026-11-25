@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ExplorerEntity, ExplorerTimelineEvent } from '../domain/explorer';
-import type { ExplorerRepository } from '../repositories/explorerRepository';
+import type { TimelineQueryPort } from './TimelineViewTypes';
 
 /** Query state is separate from editable date drafts. Selection refresh must
  * not schedule another query, or a completed history operation can remount a
  * newly edited date field on a later automatic reload. */
-export function useTimelineData(repository: ExplorerRepository, projectId: string | null | undefined, from: string, to: string, entityId: string) {
+export function useTimelineData(repository: TimelineQueryPort, projectId: string | null | undefined, from: string, to: string, entityId: string) {
   const [events, setEvents] = useState<ExplorerTimelineEvent[]>([]);
   const [entities, setEntities] = useState<ExplorerEntity[]>([]);
-  const [sources, setSources] = useState<Awaited<ReturnType<ExplorerRepository['listCanvasSources']>>>([]);
+  const [sources, setSources] = useState<Awaited<ReturnType<TimelineQueryPort['listCanvasSources']>>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ExplorerTimelineEvent | null>(null);

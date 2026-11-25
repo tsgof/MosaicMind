@@ -8,10 +8,22 @@ import type {
 } from '../domain/explorer';
 import type { ExplorerRepository } from '../repositories/explorerRepository';
 import type { ViewWorkspaceStore } from '../state/viewWorkspace';
+import type { CanvasRepositoryPort } from './CanvasViewTypes';
+import type { TimelineRepositoryPort } from './TimelineViewTypes';
+import type { ExplorerHistoryPort } from '../state/useExplorerHistory';
+
+export type KnowledgeGraphPort = ExplorerHistoryPort & Pick<ExplorerRepository,
+  'listEntities' | 'createRelation' | 'deleteRelation' | 'createEntity'
+>;
+export type KnowledgeMindmapPort = ExplorerHistoryPort & Pick<ExplorerRepository,
+  | 'listMindmapLayouts' | 'saveMindmapLayouts' | 'createMindmapNode' | 'createMindmapSibling'
+  | 'renameEntity' | 'deleteEntity' | 'createRelation' | 'deleteRelation' | 'createEntity'
+>;
+
 export interface KnowledgeViewsProps {
   view: ViewKind;
   projectId: string | null | undefined;
-  repository: ExplorerRepository;
+  repository: KnowledgeGraphPort & KnowledgeMindmapPort & CanvasRepositoryPort & TimelineRepositoryPort;
   store: ViewWorkspaceStore;
   onEntitySelect(entity: ExplorerEntity): void;
   onRelationSelect(relation: ExplorerRelation): void;
@@ -20,6 +32,9 @@ export interface KnowledgeViewsProps {
   onEventSelect?(event: ExplorerTimelineEvent): void;
   onCreateNote?(): Promise<{ id: string } | null>;
 }
+export type KnowledgeGraphProps = Omit<KnowledgeViewsProps, 'view' | 'repository'> & { repository: KnowledgeGraphPort };
+export type KnowledgeMindmapProps = Omit<KnowledgeViewsProps, 'view' | 'repository' | 'onRelationSelect'> & { repository: KnowledgeMindmapPort };
+
 export interface MindMapNodeData extends Record<string, unknown> {
   entity: ExplorerEntity;
   onChoose(entity: ExplorerEntity): void;

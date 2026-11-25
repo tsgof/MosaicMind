@@ -12,7 +12,7 @@
     "build": "node scripts/check-cherry-editor.mjs && node scripts/check-drawnix.mjs && node scripts/editor-license-notices.mjs --quiet && node scripts/resource-license-notices.mjs --quiet && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:integration": "vitest run src/repositories/sqliteNoteRepository src/repositories/explorerRepository.test.ts",
+    "test:integration": "vitest run src/repositories/sqliteNoteRepository src/repositories/explorerRepository",
     "test:markdown-format-render": "node scripts/check-markdown-format-render.mjs",
     "test:viewport": "node scripts/viewport-acceptance.mjs",
     "tauri": "tauri"

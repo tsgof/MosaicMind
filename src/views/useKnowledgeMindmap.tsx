@@ -7,13 +7,13 @@ import { projectMindmapTreeRelations } from '../domain/explorerLayout';
 import { runLayoutTask } from '../domain/layoutTask';
 import { useExplorerHistory } from '../state/useExplorerHistory';
 import { MindMapNode } from './KnowledgeMindmapNode';
-import { type KnowledgeViewsProps, type MindMapNodeData } from './KnowledgeViewTypes';
+import { type KnowledgeMindmapProps, type MindMapNodeData } from './KnowledgeViewTypes';
 export function useKnowledgeMindmap({
   repository,
   store,
   projectId,
   onEntitySelect,
-}: Omit<KnowledgeViewsProps, 'view' | 'onRelationSelect'>) {
+}: KnowledgeMindmapProps) {
   const state = useStore(store);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<MindMapNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);

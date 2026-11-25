@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ExplorerHistoryEntry, HistoryScopeType } from '../domain/explorer';
 import type { ExplorerRepository } from '../repositories/explorerRepository';
 
-export function useExplorerHistory(repository: ExplorerRepository, projectId: string | null | undefined, scopeType: HistoryScopeType, scopeId: string | null) {
+export type ExplorerHistoryPort = Pick<ExplorerRepository, 'listHistory' | 'applyHistory'>;
+
+export function useExplorerHistory(repository: ExplorerHistoryPort, projectId: string | null | undefined, scopeType: HistoryScopeType, scopeId: string | null) {
   const [undoEntries, setUndoEntries] = useState<ExplorerHistoryEntry[]>([]);
   const [redoEntries, setRedoEntries] = useState<ExplorerHistoryEntry[]>([]);
   const refresh = useCallback(async () => {
