@@ -33,7 +33,7 @@ for (let i = 0; i < 12 && !durable && !external; i++) {
     const element = document.querySelector('.cm-content'); if (!element) return true;
     const source = element.cmTile.root.view.state.doc.toString();
     const rows = await window.__TAURI_INTERNALS__.invoke('plugin:sql|select', { db: 'sqlite:mosaicmind.db', query: 'SELECT content_json FROM notes WHERE deleted_at IS NULL', values: [] });
-    return rows.some(row => JSON.parse(row.content_json).source === source);
+    return rows.some(row => JSON.parse(row.content_json).source?.replaceAll('\r\n', '\n') === source);
   });
   if (!durable) await page.waitForTimeout(250);
 }

@@ -40,7 +40,26 @@ try {
     await button('源码').click(); await openPageEditorOptions(page);
     await page.getByRole('combobox', { name: '正文输入方式' }).selectOption('compatible'); await button('页面与阅读').click();
     const body = page.locator('textarea.markdown-native-input'); await body.waitFor();
-    const source = '桌面快速导航验收。\n\n持久化目标 🧩。\n\n结束。'; await body.fill(source);
+    const replaceSource = insert => page.locator('.cm-content').evaluate((node, text) => {
+      const view = node.cmTile.root.view;
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: 0 } });
+    }, insert);
+    await replaceSource('# 合成手记\n\n## 河岸\n\n### 起点\n\n### 码头\n\n## 老城');
+    const chapter = rail.locator('[data-quick-id]:enabled').filter({ hasText: /^河岸$/u });
+    await chapter.hover();
+    const branch = page.getByRole('dialog', { name: '章节分支' });
+    await branch.waitFor();
+    const children = branch.getByRole('list', { name: '下一级标题' });
+    check('production branch exposes only the immediate headings and the compact bookmark icon',
+      (await children.getByRole('button').allTextContents()).join('|') === '起点|码头' && await branch.getByRole('button', { name: '书签', exact: true }).isVisible());
+    await page.screenshot({ path: path.join(m.out, 'desktop-chapter-marks.png') });
+    await children.getByRole('button', { name: '码头', exact: true }).click();
+    await page.waitForFunction(() => {
+      const input = document.querySelector('textarea.markdown-native-input');
+      return input?.value.slice(input.selectionStart).startsWith('### 码头');
+    });
+    check('production branch link moves the native editor caret', true);
+    const source = '桌面快速导航验收。\n\n持久化目标 🧩。\n\n结束。'; await replaceSource(source);
     fs.writeFileSync(path.join(m.out, 'expected-source.md'), source);
     const target = rail.locator('[data-quick-id]').filter({ hasText: '持久化目标' }); await target.hover();
     const card = page.getByRole('dialog', { name: '段落摘要' }); await card.waitFor();
@@ -54,11 +73,19 @@ try {
     });
     check('native record and original receipt are persisted', true);
     await page.screenshot({ path: path.join(m.out, 'desktop-bookmark-created.png') });
-    await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck(); await button('页面与阅读').click();
+    await openPageEditorOptions(page);
+    const style = page.getByRole('combobox', { name: '快速导航样式' });
+    check('default style is branch', await style.inputValue() === 'branch');
+    await style.selectOption('classic');
+    await page.getByRole('checkbox', { name: '左侧快速导航' }).uncheck();
+    await page.getByText('外观已保存', { exact: true }).waitFor();
+    await button('页面与阅读').click();
     check('setting hides navigation in real desktop', !await rail.isVisible());
   } else {
     check('navigation setting survives process restart', !await rail.isVisible());
-    await openPageEditorOptions(page); await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('页面与阅读').click();
+    await openPageEditorOptions(page);
+    check('classic style survives process restart', await page.getByRole('combobox', { name: '快速导航样式' }).inputValue() === 'classic');
+    await page.getByRole('checkbox', { name: '左侧快速导航' }).check(); await button('页面与阅读').click();
     await button('源码').click(); const body = page.locator('textarea.markdown-native-input'); await body.waitFor();
     check('saved source survives restart exactly', await body.inputValue() === fs.readFileSync(path.join(m.out, 'expected-source.md'), 'utf8'));
     await button('查看书签').click(); const target = rail.getByRole('button', { name: '定位书签：重启书签' }); await target.waitFor();

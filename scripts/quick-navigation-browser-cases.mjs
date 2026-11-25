@@ -141,8 +141,6 @@ export async function checkQuickNavigation(page, check, shot) {
   check('mode switches retain editor instance and undo the actual input', await page.evaluate(source => window.editorAcceptance.view().dom.dataset.navigationInstance === 'retained' && window.editorAcceptance.store.getState().draft.content.source === source, original));
   await rail.locator('[data-quick-id]:enabled').first().waitFor();
   await page.setViewportSize({ width: 620, height: 780 });
-  await button('展开快速导航').click();
-  if (!await rail.locator('[data-quick-id]').first().isVisible()) await button('展开快速导航').click();
   await rail.locator('[data-quick-id]').first().focus(); await card.waitFor();
   const box = await card.boundingBox();
   check('narrow keyboard summary stays within viewport', box.x >= 0 && box.y >= 0 && box.x + box.width <= 620 && box.y + box.height <= 780);

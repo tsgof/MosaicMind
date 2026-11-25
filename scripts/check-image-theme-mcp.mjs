@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Client } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js';
 import { StdioClientTransport } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js';
 import { glassDesktopContext } from './glass-desktop-context.mjs';
+import { openPageAppearance } from './page-appearance-controls.mjs';
 const { m, page, browser } = await glassDesktopContext(process.argv[2]);
 const checks = [], errors = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
@@ -37,7 +38,7 @@ try {
   check('global CSS tokens match the external result', await page.evaluate(tokens => Object.entries(tokens).every(([k,v]) => document.documentElement.style.getPropertyValue('--' + k) === v), ready.snapshot.value.computation.result.tokens));
   await call(await command({ kind: 'cancel' })); check('SDK can cancel the actual computation', (await get()).snapshot.value.computation.status === 'cancelled');
   await call(await command({ kind: 'recompute' }));
-  await button('关闭面板').click(); await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click();
+  await button('关闭面板').click(); await openPageAppearance(page);
   check('external theme synchronizes actual controls', await page.getByRole('checkbox', { name: '使用指定主题色' }).isChecked() && await page.getByRole('button', { name: '主题种子颜色', exact: true }).count() + await page.locator('input[aria-label="主题种子颜色"]').count() > 0);
   await page.screenshot({ path: path.join(m.out, 'mcp-theme-controls.png') }); await page.keyboard.press('Escape');
   await button('AI 与外部连接').click(); await button('撤销授权').click();

@@ -94,7 +94,7 @@ export async function editPhase(ctx) {
       ctx.check('T5 native minimum window size applied', actual.clientWidth === 760 * actual.dpi / 96 && actual.clientHeight === 560 * actual.dpi / 96, actual);
       await ctx.click('页面与阅读');
       const settingsUsable = await ctx.evaluate(`document.querySelector('.markdown-settings').getBoundingClientRect().height>40 && document.documentElement.scrollWidth<=innerWidth`);
-      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('页面与阅读'); await ctx.click('展开快速导航'); await ctx.click('展开文档目录');
+      await ctx.screenshot('12a-t5-settings-760x560'); await ctx.click('页面与阅读'); await ctx.click('展开文档目录');
       const outlineUsable = await ctx.evaluate(`document.querySelector('.markdown-outline').getBoundingClientRect().height>20`);
       await ctx.screenshot('12b-t5-outline-760x560'); await ctx.evaluate(`${ctx.editorView}.focus()`); await ctx.key('f', 'KeyF', 2);
       await ctx.screenshot('12-t5-controls-760x560');

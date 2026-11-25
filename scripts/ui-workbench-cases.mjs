@@ -1,6 +1,7 @@
 import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { syntheticArticle } from './ui-workbench-fixture.mjs';
+import { openFocusWritingCommand, toggleFocusWriting } from './focus-writing-entry-cases.mjs';
 
 export async function checkNarrowModeSelector(page, check, shot) {
   const group = page.getByRole('group', { name: 'Markdown 显示方式' });
@@ -83,11 +84,11 @@ export async function checkWritingAndCommands(page, check, shot) {
     const view = window.initialView = window.editorAcceptance.view();
     return { selection: view.state.selection.toJSON(), top: view.scrollDOM.scrollTop, session: window.editorAcceptance.store.getState().session.sessionId };
   });
-  await button('专注写作').click();
-  check('focus writing hides navigation and exposes exit', !await sidebar.isVisible() && !await inspector.isVisible() && await button('退出专注写作').isVisible());
+  await toggleFocusWriting(page, '专注写作');
+  check('focus writing hides navigation', !await sidebar.isVisible() && !await inspector.isVisible());
   await shot('focus-writing');
   check('focus writing keeps the reading position while both sides are hidden', await scroller.evaluate((node, top) => Math.abs(node.scrollTop - top) < 3, before.top));
-  await button('退出专注写作').click();
+  await toggleFocusWriting(page, '退出专注写作');
   check('focus writing restores navigation without a document inspector', await sidebar.isVisible() && await inspector.count() === 0);
   check('editor identity, session, selection and scroll survive round trip', await page.evaluate(before => {
     const { store, view } = window.editorAcceptance, cm = view();
@@ -97,13 +98,14 @@ export async function checkWritingAndCommands(page, check, shot) {
   await body.press('Control+z');
   check('original undo stack restores edited source', await page.evaluate(source => window.editorAcceptance.view().state.doc.toString() === source, syntheticArticle));
   await body.dispatchEvent('compositionstart', { data: '测' });
-  await button('专注写作').click();
   await body.press('Control+Shift+P');
-  check('composition blocks workbench layout and dialog changes', await button('专注写作').isVisible() && !await page.getByRole('dialog', { name: '命令面板' }).isVisible());
+  check('composition blocks workbench layout and dialog changes', await sidebar.isVisible() && !await page.getByRole('dialog', { name: '命令面板' }).isVisible());
   await body.dispatchEvent('compositionend', { data: '' });
   await page.setViewportSize({ width: 560, height: 780 });
-  await button('专注写作').click();
-  check('narrow focus writing keeps exit within viewport', await button('退出专注写作').evaluate(node => node.getBoundingClientRect().right <= innerWidth));
+  await toggleFocusWriting(page, '专注写作');
+  await openFocusWritingCommand(page, '退出专注写作');
+  check('narrow focus writing keeps exit within viewport', await page.getByRole('option', { name: '退出专注写作' }).evaluate(node => node.getBoundingClientRect().right <= innerWidth));
+  await page.keyboard.press('Escape');
   await checkNarrowModeSelector(page, check, shot);
   await page.setViewportSize({ width: 1440, height: 900 });
   await button('切换深色主题').click();
@@ -116,7 +118,7 @@ export async function checkWritingAndCommands(page, check, shot) {
   await button('切换浅色主题').click();
   await page.locator('html[data-theme="light"]').waitFor();
   await selectMarkdownDisplay(page, '源码');
-  await button('退出专注写作').click();
+  await toggleFocusWriting(page, '退出专注写作');
   const mark = name => button('定位标题：' + name);
   const card = page.getByRole('dialog', { name: '段落摘要' });
   await mark('编辑器 › 测试').hover();

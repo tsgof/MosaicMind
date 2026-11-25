@@ -3,9 +3,10 @@ import { createStore } from 'zustand/vanilla';
 import type { MarkdownContent } from '../domain/noteContent';
 import { RepositoryError, type Note, type NoteDraft } from '../domain/notes';
 import { prepareNote } from './prepareNote';
+import { readLibraryCopy, releaseLibraryReview, type LibraryFolderEntry } from './libraryFolderHandoff';
 
 export const IMPORT_LIMITS = { files: 32, fileBytes: 1024 * 1024, batchBytes: 8 * 1024 * 1024 } as const;
-export interface ImportTarget { projectId: string | null; folderId: string | null; source?: 'windows_open' }
+export interface ImportTarget { projectId: string | null; folderId: string | null; source?: 'windows_open'; libraryToken?: string }
 export interface SelectedMarkdown { token: string; name: string; label: string; directory?: string; size: number; error?: string | undefined }
 export interface MarkdownFilePort {
   pick(): Promise<SelectedMarkdown[]>;
@@ -71,6 +72,7 @@ export interface ImportState {
   cancelRequested: boolean;
   choose(target: ImportTarget, description?: string): Promise<void>;
   preflightOffer(id: string, target: ImportTarget, description: string): Promise<void>;
+  preflightLibrary(entry: LibraryFolderEntry, target: ImportTarget, description: string, current: () => boolean): Promise<void>;
   run(): Promise<void>;
   cancel(): void;
   dismiss(): Promise<void>;
@@ -79,14 +81,20 @@ export interface ImportState {
 export function createMarkdownImport(backend: ImportBackend, refresh: () => Promise<void>, files: MarkdownFilePort = nativeMarkdownFiles, blocked: () => boolean = () => false) {
   let pending: Promise<void> = Promise.resolve();
   let dismissing = false;
+  let reviewCurrent: (() => boolean) | undefined;
+  const stopped = () => blocked() || reviewCurrent?.() === false;
   const store = createStore<ImportState>((set, get) => {
     const update = (id: string, patch: Partial<ImportItem>) => set({ items: get().items.map(item => item.operationId === id ? { ...item, ...patch } : item) });
-    const readDraft = async (item: ImportItem) => {
-      const text = await files.read(item.token);
-      const draft = prepareNote({ projectId: get().target!.projectId, title: importTitle(item.name), content: importedContent(text) }).draft;
+    const fixedDraft = (name: string, text: string) => {
+      const draft = prepareNote({ projectId: get().target!.projectId, title: importTitle(name), content: importedContent(text) }).draft;
       if (draft.content.format === 'markdown') Object.freeze(draft.content.textFormat);
       Object.freeze(draft.content);
       Object.freeze(draft);
+      return draft;
+    };
+    const readDraft = async (item: ImportItem) => {
+      const text = await files.read(item.token);
+      const draft = fixedDraft(item.name, text);
       return { draft, bytes: get().target?.source === 'windows_open' ? new TextEncoder().encode(text).byteLength : item.size };
     };
     const readError = (item: ImportItem, error: unknown) => {
@@ -109,6 +117,35 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
     };
     return {
       phase: 'idle', target: null, targetDescription: '', items: [], error: null, cancelRequested: false,
+      preflightLibrary: async (entry, target, description, current) => {
+        if (get().phase !== 'idle' || blocked() || !current()) return;
+        reviewCurrent = current;
+        const operationId = crypto.randomUUID();
+        set({ phase: 'selecting', target: Object.freeze({ ...target, libraryToken: entry.token }),
+          targetDescription: description, items: [], error: null, cancelRequested: false });
+        pending = (async () => {
+          let ready = false;
+          try {
+            const { name, directory, text } = await readLibraryCopy(entry, operationId, target.projectId, target.folderId);
+            if (stopped() || get().cancelRequested) return;
+            const draft = fixedDraft(name, text);
+            ready = true;
+            set({ phase: 'ready', items: [{ token: entry.entryId, operationId, name, label: name, directory,
+              size: new TextEncoder().encode(text).byteLength, status: '待处理', draft }] });
+          } catch (reason) {
+            if (!stopped() && !get().cancelRequested) set({ phase: 'results', error: typeof reason === 'string' ? reason : reason instanceof Error ? reason.message : '本地 Markdown 预检失败。' });
+          } finally {
+            if (!ready) {
+              await releaseLibraryReview(entry.token, operationId).catch(() => undefined);
+              if (get().phase === 'selecting' || stopped() || get().cancelRequested) {
+                reviewCurrent = undefined;
+                set({ phase: 'idle', target: null, items: [], error: null });
+              }
+            }
+          }
+        })();
+        await pending;
+      },
       choose: async (target, description = '') => {
         if (get().phase !== 'idle' || blocked()) return;
         set({ phase: 'selecting', target: Object.freeze({ ...target }), targetDescription: description, error: null, cancelRequested: false });
@@ -154,19 +191,19 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
         await pending;
       },
       run: async () => {
-        if (!['ready', 'results'].includes(get().phase) || blocked() || dismissing) return;
+        if (!['ready', 'results'].includes(get().phase) || stopped() || dismissing) return;
         set({ phase: 'running', cancelRequested: false, error: null });
         pending = (async () => {
           let changed = false;
           for (const item of get().items) {
             if (item.status === '成功') continue;
-            if (get().cancelRequested || blocked()) { if (item.status !== '未确认') update(item.operationId, { status: '已取消' }); continue; }
+            if (get().cancelRequested || stopped()) { if (item.status !== '未确认') update(item.operationId, { status: '已取消' }); continue; }
             if (item.status === '未确认') {
               if (!(await reconcile(item))) continue;
               if (get().items.find(value => value.operationId === item.operationId)?.status === '成功') { changed = true; continue; }
             }
             let draft = item.draft;
-            if (!draft && get().target?.source === 'windows_open') continue;
+            if (!draft && (get().target?.source === 'windows_open' || get().target?.libraryToken)) continue;
             if (!draft) {
               update(item.operationId, { status: '读取中', error: undefined });
               try {
@@ -177,7 +214,7 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
                 update(item.operationId, { status: '失败', error: message }); continue;
               }
             }
-            if (get().cancelRequested || blocked()) { update(item.operationId, { status: '已取消' }); continue; }
+            if (get().cancelRequested || stopped()) { update(item.operationId, { status: '已取消' }); continue; }
             update(item.operationId, { status: '写入中', error: undefined });
             try {
               const note = await backend.create(draft, item.operationId, get().target!);
@@ -187,7 +224,7 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
               if (get().items.find(value => value.operationId === item.operationId)?.status === '成功') changed = true;
             }
           }
-          if (changed) await refresh(); // one reset through the existing stale-response guarded pagination
+          if (changed && reviewCurrent?.() !== false) await refresh(); // one reset through the existing stale-response guarded pagination
           set({ phase: 'results' });
         })();
         await pending;
@@ -196,7 +233,15 @@ export function createMarkdownImport(backend: ImportBackend, refresh: () => Prom
       dismiss: async () => {
         if (dismissing || ['running', 'selecting'].includes(get().phase) || get().items.some(item => item.status === '未确认')) return;
         dismissing = true;
-        try { await files.release(); set({ phase: 'idle', target: null, items: [], error: null }); }
+        try {
+          const token = get().target?.libraryToken;
+          if (token) {
+            const operation = get().items[0]?.operationId;
+            if (operation) await releaseLibraryReview(token, operation);
+          } else await files.release();
+          reviewCurrent = undefined;
+          set({ phase: 'idle', target: null, items: [], error: null });
+        }
         catch { set({ error: '释放本次文件授权失败，请重试关闭结果。' }); }
         finally { dismissing = false; }
       },

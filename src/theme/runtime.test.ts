@@ -36,6 +36,9 @@ it('cancels a pending decode, keeps confirmed colors, retries failures and resto
   await settings.getState().change({ imageTheme: { enabled: true, seed: '#663399' } });
   await vi.waitFor(() => expect(runtime.report.getState().status).toBe('ready'));
   const result = runtime.report.getState().result;
+  const root = document.documentElement;
+  expect(root.style.getPropertyValue('--quick-rail-light-ink')).toMatch(/^#[\da-f]{6}$/i);
+  expect(result?.tokens).not.toHaveProperty('quick-rail-light-ink');
   let fail!: (reason: Error) => void; const release = vi.fn();
   thumbnail.acquire.mockReturnValue({ promise: new Promise((_, reject) => { fail = reject; }), release });
   await settings.getState().change({ backdrop: { ...settings.getState().value.backdrop, kind: 'image', image: 'data:image/png;base64,AAAA' } });
@@ -44,5 +47,6 @@ it('cancels a pending decode, keeps confirmed colors, retries failures and resto
   thumbnail.acquire.mockReturnValue({ promise: Promise.reject(Error('bad image')), release }); runtime.retry();
   await vi.waitFor(() => expect(runtime.report.getState().status).toBe('error'));
   await settings.getState().change({ imageTheme: { enabled: false, seed: null } });
+  expect(root.style.getPropertyValue('--quick-rail-light-ink')).toBe('');
   expect(runtime.report.getState().status).toBe('idle'); expect(document.documentElement.style.getPropertyValue('--accent')).toBe(''); unmount();
 });

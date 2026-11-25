@@ -14,7 +14,8 @@ const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/brows
 const require = createRequire(runtime ? path.resolve(runtime, '__navigation__.cjs') : import.meta.url);
 const { chromium } = require('playwright');
 const liveJump = process.argv.includes('--live-jump-only') ? await import('./quick-navigation-live-jump.mjs') : null;
-fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry(liveJump ? liveJump.liveJumpFixture(fs.readFileSync('markdown-test-suite.md', 'utf8')) : '第一段。\r\n\r\n第二段。'));
+const branch = process.argv.includes('--branches-only') ? await import('./quick-navigation-branch-cases.mjs') : null;
+fs.writeFileSync(path.join(out, 'entry.tsx'), cherryWorkbenchEntry(branch ? branch.branchFixture : liveJump ? liveJump.liveJumpFixture(fs.readFileSync('markdown-test-suite.md', 'utf8')) : '第一段。\r\n\r\n第二段。'));
 fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="zh"><meta charset="UTF-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#root{display:flex;width:100%;height:100dvh}</style></html>');
 const server = await createServer({ optimizeDeps: { include: ['@floating-ui/react'], entries: [path.join(out, 'index.html')] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
@@ -55,6 +56,7 @@ try {
   await page.setViewportSize({ width: 1360, height: 920 });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/` + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.getByRole('textbox', { name: '笔记正文' }).waitFor();
+  if (!branch) await page.evaluate(() => window.editorAcceptance.settings.getState().change({ quickNavigationStyle: 'classic' }));
   if (process.argv.includes('--spacing-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button { min-height: 14px !important; }' });
   if (process.argv.includes('--feedback-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { opacity: .55 !important; background: var(--muted) !important; }' });
   if (process.argv.includes('--stretch-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button i { transform: none !important; }' });
@@ -64,7 +66,11 @@ try {
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
   const feedbackControl = ['--direction-negative-control', '--feedback-negative-control'].some(flag => process.argv.includes(flag));
-  if (liveJump) {
+  if (branch) {
+    if (process.argv.includes('--branch-indent-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button { padding-left: 4px !important; }' });
+    if (process.argv.includes('--branch-gap-negative-control')) await page.addStyleTag({ content: '.quick-navigation-items > button { margin-top: 0 !important; }' });
+    await branch.checkNavigationBranches(page, check, shot);
+  } else if (liveJump) {
     await liveJump.checkLiveNavigationJump(page, check, shot);
   } else if (process.argv.includes('--keyboard-only')) {
     const { checkNavigationKeyboard } = await import('./quick-navigation-keyboard-cases.mjs');

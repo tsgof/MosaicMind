@@ -9,7 +9,7 @@ import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Project } from '../domain/core';
 import type { DocumentCopy } from '../domain/documentFiles';
-import { externalDocumentCommands, makeFileCommand, recentDocumentCommands, exportDocumentCommands } from './documentCommands';
+import { externalDocumentCommands, makeFileCommand, recentDocumentCommands, exportDocumentCommands, importDocumentCommands } from './documentCommands';
 import { displayTitle } from '../domain/notes';
 import type { MindmapWorkspace } from '../mindmap/workspace';
 import { CurrentNoteOrganization, FolderDialog } from '../NoteLibrary';
@@ -41,6 +41,7 @@ export function FileWorkbench({
   openExport,
   openFormatExport,
   openAssets,
+  showAssets,
   openBackup,
   openHistory,
   onDelete,
@@ -48,7 +49,6 @@ export function FileWorkbench({
   controlRef,
   hasBackups,
   hasHistory,
-  hasAssets,
   mindmaps,
   showMindmap,
   registered,
@@ -62,6 +62,7 @@ export function FileWorkbench({
   openExport(mode: 'markdown' | 'bundle'): void;
   openFormatExport(): void;
   openAssets(): void;
+  showAssets?: (() => Promise<void>) | undefined;
   openBackup(): void;
   openHistory(): void;
   onDelete(target: { id: string; revision: number; title: string }): void;
@@ -69,7 +70,6 @@ export function FileWorkbench({
   controlRef: Ref<FileWorkbenchHandle>;
   hasBackups: boolean;
   hasHistory: boolean;
-  hasAssets: boolean;
   mindmaps?: MindmapWorkspace | undefined;
   showMindmap?: (() => void) | undefined;
   registered?: DocumentCommandRegistration | undefined;
@@ -295,14 +295,10 @@ export function FileWorkbench({
       ? [command('markdown-copy', '新建 Markdown 副本…', () => newCopy(true), writable)]
       : []),
     'separator',
+    ...(showAssets ? [command('asset-library', '素材库', showAssets)] : []),
     {
       label: '从磁盘导入',
-      children: [
-        command('import-markdown', 'Markdown 文档…', openImport, () =>
-          state.projectId === undefined ? '先选择目标项目范围' : globalAvailable(),
-        ),
-        command('import-assets', '素材…', openAssets, () => (hasAssets ? globalAvailable() : '素材仓储不可用')),
-      ],
+      children: importDocumentCommands(globalAvailable, state.projectId, openImport, openAssets, !!showAssets),
     },
     {
       label: '导出当前文档',

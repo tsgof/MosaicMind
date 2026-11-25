@@ -1,6 +1,7 @@
-param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll, [switch]$LibraryLocation, [switch]$DocumentTabs)
+param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll, [switch]$LibraryLocation, [switch]$DocumentTabs, [switch]$LocalFolders, [switch]$LibraryV2Continuation)
 $ErrorActionPreference='Stop'
-if(@($Workbench,$ReadingScroll,$LibraryLocation,$DocumentTabs).Where({$_}).Count -gt 1){throw 'Choose one acceptance scope'}
+if($LibraryV2Continuation -and -not $LocalFolders){throw 'LibraryV2Continuation requires LocalFolders'}
+if(@($Workbench,$ReadingScroll,$LibraryLocation,$DocumentTabs,$LocalFolders).Where({$_}).Count -gt 1){throw 'Choose one acceptance scope'}
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp=Get-Date -Format yyyyMMddHHmmss
 $out=Join-Path $root "docs/audit/adaptive-glass-desktop-$stamp"
@@ -15,6 +16,7 @@ $target=Join-Path $root 'src-tauri/target/glass-acceptance-build'
 $buildExe=Join-Path $target 'release/mosaicmind.exe'
 if(Get-Process mosaicmind -ErrorAction SilentlyContinue | Where-Object Path -eq $buildExe){throw 'Synthetic build executable is running'}
 $priorBrowser=[Environment]::GetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','Process')
+$priorFolders=[Environment]::GetEnvironmentVariable('MOSAICMIND_LOCAL_FOLDER_ACCEPTANCE','Process')
 Push-Location $root
 try {
   $env:CARGO_TARGET_DIR=$target
@@ -27,16 +29,25 @@ try {
   if(-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($exe)).Contains($appId)){throw 'Independent EXE identity missing'}
   Get-FileHash -Algorithm SHA256 -LiteralPath $exe | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'exe-sha256.json')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$CdpPort"
-  $phases = if ($LibraryLocation) { @('library-location') } elseif ($DocumentTabs) { @('document-tabs') } elseif ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
+  if ($LocalFolders) { $env:MOSAICMIND_LOCAL_FOLDER_ACCEPTANCE='1' }
+  $phases = if ($LibraryV2Continuation) { @('connect','invalid-restart','disconnected-restart') } elseif ($LocalFolders) { @('local-folders','local-folders-restart','local-folders-disconnected') } elseif ($LibraryLocation) { @('library-location','library-view-restart','library-list-restart') } elseif ($DocumentTabs) { @('document-tabs') } elseif ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
   foreach($phase in $phases){
-    $process=Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -PassThru
+    $windowStyle = if ($LocalFolders) { 'Normal' } else { 'Hidden' }
+    $redirect = if ($LocalFolders) { @{RedirectStandardError=(Join-Path $out "$phase-native.log")} } else { @{} }
+    $process=Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle $windowStyle -PassThru @redirect
     $process.Refresh(); $manifest=Join-Path $out "manifest-$phase.json"
     @{out=$out;appId=$appId;pid=$process.Id;executable=$exe;startedAt=$process.StartTime.ToString('o');port=$CdpPort}|ConvertTo-Json|Set-Content -Encoding utf8 $manifest
     Start-Sleep -Seconds 3
     $ErrorActionPreference='Continue'
-    if($phase -in @('library-location','document-tabs')){
-      if ($phase -eq 'library-location') {
+    if($LocalFolders -or $phase -in @('library-location','library-view-restart','library-list-restart','document-tabs')){
+      if ($LibraryV2Continuation) {
+        & node scripts/check-library-v2-continuation.mjs $manifest $phase *> (Join-Path $out "$phase.log")
+      } elseif ($LocalFolders) {
+        & node scripts/check-local-folders-desktop.mjs $manifest $phase *> (Join-Path $out "$phase.log")
+      } elseif ($phase -eq 'library-location') {
         & node scripts/check-library-location-desktop.mjs $manifest *> (Join-Path $out "$phase.log")
+      } elseif ($phase -in @('library-view-restart','library-list-restart')) {
+        & node scripts/check-library-view-restart-desktop.mjs $manifest $phase *> (Join-Path $out "$phase.log")
       } else {
         & node scripts/check-markdown-writing-desktop.mjs $manifest --document-tabs *> (Join-Path $out "$phase.log")
       }
@@ -44,6 +55,10 @@ try {
       & node scripts/close-appearance-desktop.mjs $manifest *> (Join-Path $out "close-$phase.log")
       if($LASTEXITCODE -ne 0){throw "Verified normal close failed: $out"}
       if($testExit -ne 0){throw "Desktop validation failed: $out/$phase.log"}
+      if($LibraryV2Continuation -and $phase -eq 'connect'){
+        & node scripts/check-library-v2-continuation.mjs $manifest replace-offline *> (Join-Path $out 'replace-offline.log')
+        if($LASTEXITCODE -ne 0){throw "Offline fixture replacement failed: $out"}
+      }
       continue
     } elseif($phase -eq 'reading-scroll'){
       & node scripts/check-appearance-desktop.mjs $manifest $phase --blur-scroll-diagnostics *> (Join-Path $out "$phase.log")
@@ -80,5 +95,6 @@ try {
   Write-Output $out
 } finally {
   [Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR',$priorTarget,'Process')
+  [Environment]::SetEnvironmentVariable('MOSAICMIND_LOCAL_FOLDER_ACCEPTANCE',$priorFolders,'Process')
   [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS',$priorBrowser,'Process'); Pop-Location
 }

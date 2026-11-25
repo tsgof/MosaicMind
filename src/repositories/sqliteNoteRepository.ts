@@ -1,4 +1,5 @@
 import { listNotePage, summary, summarySchema, timestampSchema } from './sqliteNotePage';
+import { commitLibraryCopy } from '../services/libraryFolderHandoff';
 import { z } from 'zod';
 import { SqlOperationRepository } from '../application/operationRepository';
 import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
@@ -162,7 +163,7 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   private importRequest(draft: NoteDraft, operationId: string, target: ImportTarget) {
-    z.object({ projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable(), source: z.literal('windows_open').optional() }).strict().parse(target);
+    z.object({ projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable(), source: z.literal('windows_open').optional(), libraryToken: z.uuid().optional() }).strict().parse(target);
     if ((draft.projectId ?? null) !== target.projectId || draft.content.format !== 'markdown') throw new RepositoryError('invalid', '导入目标与正文请求不一致。');
     const prepared = prepareNote(draft);
     return { kind: 'import', id: operationId, projectId: target.projectId, folderId: target.folderId, ...(target.source ? { source: target.source } : {}), title: draft.title, content: prepared.contentJson, text: prepared.plainText };
@@ -174,7 +175,7 @@ export class SqliteNoteRepository implements NoteRepository {
   }
 
   async create(draft: NoteDraft, operationId: string = crypto.randomUUID(), importTarget?: ImportTarget): Promise<Note> {
-    if (importTarget) return this.mutate(operationId, this.importRequest(draft, operationId, importTarget));
+    if (importTarget) return this.mutate(operationId, this.importRequest(draft, operationId, importTarget), importTarget.libraryToken);
     return this.mutate(operationId, createRequest(draft, operationId));
   }
 
@@ -186,12 +187,13 @@ export class SqliteNoteRepository implements NoteRepository {
     return this.mutate(operationId, { kind: 'delete', id, revision: expectedRevision, deleted });
   }
 
-  private async mutate(operationId: string, request: Record<string, unknown>): Promise<Note> {
+  private async mutate(operationId: string, request: Record<string, unknown>, libraryToken?: string): Promise<Note> {
     z.string().uuid().parse(operationId);
     const json = JSON.stringify(request);
     const hashes = typeof request.content === 'string' && typeof request.title === 'string' ? historyHashes(request.title, request.content) : null;
     try {
-      await this.db.execute(
+      if (libraryToken) await commitLibraryCopy(libraryToken, operationId, json);
+      else await this.db.execute(
         'INSERT INTO note_commit_envelopes(operation_id,request_json,content_hash,snapshot_hash) VALUES($1,$2,$3,$4)',
         [operationId, json, hashes?.contentHash ?? null, hashes?.snapshotHash ?? null],
       );
@@ -202,6 +204,7 @@ export class SqliteNoteRepository implements NoteRepository {
       if (String(error).includes('note_revision_conflict')) {
         throw new RepositoryError('conflict', '文档已在其他位置更新或移除，保存已停止。当前草稿仍保留，可创建工作区副本。');
       }
+      if (libraryToken && typeof error === 'string') throw new RepositoryError('invalid', error);
       throw error;
     }
     const note = await this.receipt(operationId, json);

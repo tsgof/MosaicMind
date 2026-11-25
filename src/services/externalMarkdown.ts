@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
+import type { LibraryFolderEntry } from './libraryFolderHandoff';
 
 const opened = z.strictObject({ path: z.string(), disk: z.string().nullable(), draft: z.string(), conflict: z.boolean(),
   pending_id: z.uuid().nullable(), pending_source: z.string().nullable(), previous_source: z.string().nullable() });
@@ -7,9 +8,9 @@ const receipt = z.strictObject({ state: z.enum(['saved', 'blocked', 'conflict', 
 export type ExternalFile = z.infer<typeof opened> & { id: string };
 export type FileSave = { operationId: string; source: string };
 export const externalMarkdown = {
-  async open(offerId?: string): Promise<ExternalFile | null> {
+  async open(offerId?: string, entry?: LibraryFolderEntry): Promise<ExternalFile | null> {
     const id = crypto.randomUUID();
-    const response = opened.nullable().parse(await invoke('open_external_markdown', { id, offerId: offerId ?? null }));
+    const response = opened.nullable().parse(await invoke('open_external_markdown', { id, offerId: offerId ?? null, entry: entry ?? null }));
     return response && { ...response, id };
   },
   confirm: (id: string) => invoke<void>('confirm_external_markdown', { id }),

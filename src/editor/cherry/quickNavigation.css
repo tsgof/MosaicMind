@@ -3,12 +3,21 @@
    existing document backdrop, without copying or repositioning its image. */
 .quick-navigation::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0; background: var(--surface); }
 .quick-navigation[data-expanded="false"] { background: transparent; border-right-color: color-mix(in srgb, var(--border) 45%, transparent); }
-/* Resolve the window palette before document tones and reading plates override it. */
-:root[data-image-theme] {
-  --quick-rail-tint: color-mix(in srgb, var(--surface) 75%, var(--accent));
-  --quick-rail-icon: var(--accent);
+.quick-navigation[data-expanded="false"]::before { background: var(--quick-rail-paint, color-mix(in srgb, var(--quick-rail-tint, var(--surface)) 12%, transparent)); backdrop-filter: blur(8px); }
+.markdown-document:not([data-backdrop="image"]) .quick-navigation {
+  --quick-rail-flat-ink: var(--quick-rail-light-ink, var(--text));
+  --quick-rail-paint: color-mix(in srgb, var(--quick-rail-flat-ink) 5%, var(--editor-plate-bg, transparent));
 }
-.quick-navigation[data-expanded="false"]::before { background: color-mix(in srgb, var(--quick-rail-tint, var(--surface)) 12%, transparent); backdrop-filter: blur(8px); }
+:where(:root[data-theme="dark"]) .markdown-document:not([data-backdrop="image"]) .quick-navigation,
+.markdown-document:not([data-backdrop="image"]):where([data-tone="light"]) .quick-navigation {
+  --quick-rail-flat-ink: var(--quick-rail-dark-ink, var(--text));
+}
+.markdown-document:not([data-backdrop="image"]):where([data-tone="dark"], [data-reading-plate="light"]) .quick-navigation {
+  --quick-rail-flat-ink: var(--quick-rail-light-ink, var(--text));
+}
+.markdown-document:not([data-backdrop="image"]):where([data-reading-plate="dark"]) .quick-navigation {
+  --quick-rail-flat-ink: var(--quick-rail-dark-ink, var(--text));
+}
 .quick-navigation[data-page="true"] { padding: 0; }
 .quick-navigation button,.quick-navigation-card button { display: flex; gap: 6px; align-items: center; justify-content: center; min-height: 32px; color: inherit; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
 .quick-navigation button:hover,.quick-navigation-card button:hover { background: var(--hover); }
@@ -26,15 +35,13 @@
 .quick-navigation-items > button:is(:hover,:focus-visible,[data-preview="true"]) i { background: var(--accent); opacity: 1; }
 .quick-navigation-items [aria-current="location"] i { opacity: 1; }
 .quick-navigation-items > button > svg { position: absolute; right: 0; color: var(--accent); background: var(--surface); }
-.quick-navigation-items > button > span,.quick-navigation-entry { display: none !important; }
+.quick-navigation-items > button > span { display: none !important; }
 .quick-navigation-status { font-size: 10px; overflow-wrap: anywhere; }
 .quick-navigation-state { display: flex; align-items: center; gap: 8px; margin: 8px 4px; color: var(--muted); font-size: 12px; }
 .quick-navigation-state svg { flex: none; }
 .quick-navigation:not([data-expanded="true"]) :is(.quick-navigation-status, .quick-navigation-state span) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .quick-navigation[data-expanded="true"] { flex-basis: 250px; width: 250px; background: var(--surface); }
-.quick-navigation[data-expanded="true"] .quick-navigation-tools { flex-direction: row; justify-content: flex-start; }
 .quick-navigation[data-expanded="true"] .quick-navigation-items > button > span { display: block !important; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-navigation[data-expanded="true"] .quick-navigation-entry { display: flex !important; }
 .quick-navigation[data-expanded="true"] .quick-navigation-items > button { min-height: 32px; justify-content: flex-start; }
 .quick-navigation[data-expanded="true"] .quick-navigation-items i { margin-right: 14px; }
 .quick-navigation-card { z-index: 80; width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: 0 6px 24px #0003; font-size: 13px; overflow-wrap: anywhere; }
@@ -52,9 +59,6 @@
 .cm-editor .markdown-native-input.quick-target-flash { background-image: linear-gradient(color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 20%, transparent)); background-repeat: no-repeat; background-attachment: local; background-origin: border-box; background-position: 0 var(--quick-target-top); background-size: 100% var(--quick-target-height); }
 @media (max-width: 850px) {
   .quick-navigation { flex-basis: 36px; width: 36px; }
-  .quick-navigation-entry { display: flex !important; }
-  .quick-navigation:not([data-expanded="true"]) > :not(.quick-navigation-tools), .quick-navigation:not([data-expanded="true"]) .quick-navigation-tools > :not(.quick-navigation-entry) { display: none; }
-  .quick-navigation:not([data-expanded="true"]) .quick-navigation-tools { border: 0; padding: 0; margin: 0; }
   .quick-navigation[data-expanded="true"] { position: absolute; z-index: 25; left: 0; top: 0; bottom: 0; width: min(280px, calc(100% - 44px)); }
 }
 @media (pointer: coarse) { .quick-navigation .quick-navigation-items > button { min-height: 36px; } }

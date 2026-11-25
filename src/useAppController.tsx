@@ -8,6 +8,7 @@ import type { Connections } from './application/connections';
 import { markdownSettings } from './editor/markdownSettings';
 import { FilePlus2,GitBranch,Grid2X2,Network,SlidersHorizontal } from 'lucide-react';
 import type { WorkspaceStore } from './state/workspace';
+import type { MarkdownImportControlRef } from './MarkdownImportDialog';
 import './styles.css';
 import { type BackupService } from './BackupPanel';
 import type { LibraryRepository } from './repositories/libraryRepository';
@@ -102,7 +103,7 @@ export function useAppController({
 
   const filesRef = useRef<FileWorkbenchHandle>(null);
 
-  const importRef = useRef<{ open(): void; openExternal(): void }>(null);
+  const importRef = useRef<MarkdownImportControlRef>(null);
 
   const exportRef = useRef<{ open(): void }>(null);
 

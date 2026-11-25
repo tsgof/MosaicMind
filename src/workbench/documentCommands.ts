@@ -47,6 +47,16 @@ export function externalDocumentCommands(open: (() => void) | undefined, canExec
   return open ? [{ id: 'open-external', label: '打开外部 .md…', execute: open, canExecute }] : [];
 }
 
+export function importDocumentCommands(available: () => true | string, projectId: string | null | undefined,
+  openMarkdown: () => void, openAssets: () => void, hasAssets: boolean): WorkbenchCommand[] {
+  const command = makeFileCommand(available);
+  return [
+    command('import-markdown', 'Markdown 文档…', openMarkdown, () =>
+      projectId === undefined ? '先选择目标项目范围' : available()),
+    command('import-assets', '素材…', openAssets, () => hasAssets ? available() : '素材仓储不可用'),
+  ];
+}
+
 export function makeFileCommand(availability: WorkbenchCommand['canExecute']) {
   return (id: string, label: string, execute: WorkbenchCommand['execute'],
     canExecute: WorkbenchCommand['canExecute'] = availability, shortcut?: string): WorkbenchCommand =>

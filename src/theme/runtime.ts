@@ -2,7 +2,7 @@ import { coverageLimitations } from './roles';
 import { createStore } from 'zustand/vanilla';
 import type { markdownSettings } from '../editor/markdownSettings';
 import { acquireThumbnail, type Thumbnail } from '../editor/glass/imageSamples';
-import { chooseImageSeed, colorAlgorithm, createPalette, modeBase, type ColorMode, type Seed, type Tokens } from './palette';
+import { chooseImageSeed, colorAlgorithm, createPalette, modeBase, navigationRailPalette, type ColorMode, type Seed, type Tokens } from './palette';
 
 export interface ThemeResult { fingerprint: string; mode: ColorMode; seed: Seed; tokens: Tokens; algorithm: typeof colorAlgorithm }
 export interface ForegroundDiagnostic { role: string; material: string; color: string; opacity: number; passed: number; total: number; threshold: number; tone: number }
@@ -39,7 +39,7 @@ function createRuntime(settings: typeof markdownSettings) {
   };
   const publish = (result: ThemeResult) => {
     const root = document.documentElement;
-    for (const [name, color] of Object.entries(result.tokens)) {
+    for (const [name, color] of Object.entries({ ...result.tokens, ...navigationRailPalette(result.tokens) })) {
       const key = '--' + name; if (!originals.has(key)) originals.set(key, root.style.getPropertyValue(key));
       root.style.setProperty(key, color); applied.set(key, color);
     }

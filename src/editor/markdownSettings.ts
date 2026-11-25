@@ -26,6 +26,7 @@ const appearanceFields = z.object({
   codeLineNumbers: z.boolean().catch(false),
   previewHeadingNumbers: z.boolean().catch(false),
   quickNavigation: z.boolean().catch(true),
+  quickNavigationStyle: z.enum(['branch', 'classic']).catch('branch'),
   typewriter: z.boolean().catch(false),
   writingShortcuts: writingShortcutsSchema,
   focusWritingLine: z.boolean().catch(false),

@@ -18,7 +18,7 @@ import { ConnectionsPanel } from './application/ConnectionsPanel';
 import { TaskStatus } from './workbench/TaskStatus';
 import { PowerMonitor } from './workbench/PowerMonitor';
 import { WorkspaceDialog } from './workbench/WorkspaceDialog';
-import { FilePlus2,FolderOpen,MessageSquareWarning,Paperclip,Plus,Settings,Trash2,X } from 'lucide-react';
+import { FilePlus2,Plus,Settings,Trash2,X } from 'lucide-react';
 import { NoteLibrary } from './NoteLibrary';
 import { LibrarySearchField } from './workbench/LibrarySearchField';
 import { useLibrarySearchInput } from './workbench/useLibrarySearchInput';
@@ -38,7 +38,7 @@ import type { useAppController } from './useAppController';
 
 export type AppShellModel = ReturnType<typeof useAppController>;
 export function AppShell(model: AppShellModel) {
-const { fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, core, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, themePreference, setThemePreference, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
+const { fileInputRef, importFiles, mapVisible, collapsed, store, projects, mindmaps, whiteboards, flushCanvasBeforeLeaving, setActiveTab, setNavItem, boardVisible, noteVisible, navItem, showDocument, importRef, exportRef, setBackupOpen, historyRef, setConfirmDelete, filesRef, backups, library, busy, projectId, setProjectFormOpen, activeTab, explorer, viewStore, ai, connections, setConnectionsOpen, setSettingsOpen, themePreference, setThemePreference, inspectorOpen, view, projectFormOpen, projectComposing, submitProject, projectName, setProjectName, projectDescription, setProjectDescription, projectError, setProjectError, projectCreating, importing, assetTask, cancelAssetImport, assets, selectedAssets, setSelectedAssets, refreshAssets, active, error, editorInvalid, offline, selectEntity, selectRelation, openNoteFromView, selectAsset, selectEvent, statusText, tabMovesFocus, toggleTabFocus, working, settingsOpen, connectionsOpen, confirmDelete, backupOpen }=model;
 const openWorkbenchSettings = () => setSettingsOpen(true);
 const [editorCommands] = useState(createEditorCommandRegistry);
 const focusWriting = useFocusWriting(store, noteVisible && !!active);
@@ -106,12 +106,10 @@ return (
           <LibrarySearchField search={search}/>
           <nav className="nav-list" aria-label="内容范围">
             <VectorButton type="button" className={navItem === 'notes' && view === 'notes' ? 'active' : ''} onClick={() => { void openLibraryDocument(); }}><FilePlus2 size={16}/><span>全部文档</span></VectorButton>
-            {library && <VectorButton type="button" className={navItem === 'assets' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) { setNavItem('assets'); dismissLibrary(); } }}><Paperclip size={16}/><span>素材库</span></VectorButton>}
-            {core && <VectorButton type="button" onClick={() => setProjectFormOpen(true)}><FolderOpen size={16}/><span>新建项目</span></VectorButton>}
-            {ai && <VectorButton type="button" className={navItem === 'review' ? 'active' : ''} onClick={async () => { if (await flushCanvasBeforeLeaving()) { setNavItem('review'); dismissLibrary(); } }}><MessageSquareWarning size={16}/><span>AI 审核</span></VectorButton>}
           </nav>
           {drawerOpen && error && <p className="library-drawer-error" role="alert">{error}</p>}
-          <NoteLibrary store={store} searchQuery={search.query} searchComposing={search.compositionActive} exitSearchForLocation={() => search.clear(false)} projectName={projects.find(p => p.id === projectId)?.name ?? (projectId ? '当前项目' : '未归属内容')} onOpen={openLibraryDocument} onRename={async () => { if (await showDocument()) filesRef.current?.rename(); }}/>
+          <NoteLibrary store={store} searchQuery={search.query} searchComposing={search.compositionActive} exitSearchForLocation={() => search.clear(false)} projectName={projects.find(p => p.id === projectId)?.name ?? (projectId ? '当前项目' : '未归属内容')} onOpen={openLibraryDocument} onRename={async () => { if (await showDocument()) filesRef.current?.rename(); }}
+            onLocalFile={async (...args) => { await importRef.current?.openLibraryFile(...args); }}/>
           <VectorBox className="sidebar-lower"><VectorButton className="trash-link" type="button" onClick={async () => { if (await flushCanvasBeforeLeaving()) { setActiveTab('notes'); setNavItem('notes'); void store.getState().setView('trash'); } }}><Trash2 size={15}/>回收站</VectorButton><VectorButton className="icon-button sidebar-settings" type="button" aria-label="工作台设置：主题与纸面" title="主题与纸面" onClick={openWorkbenchSettings}><Settings size={16} aria-hidden="true" /><span className="sidebar-settings-caption" aria-hidden="true">主题与纸面</span></VectorButton></VectorBox>
         </aside>
         </LibraryDrawer>

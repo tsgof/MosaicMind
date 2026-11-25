@@ -2,6 +2,41 @@ import { openPageEditorOptions } from './page-appearance-controls.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
+async function checkFlatRailContrast(page, check, out) {
+  const rail = page.locator('.quick-navigation');
+  await rail.waitFor();
+  const previousPaint = await page.addStyleTag({ content: '.quick-navigation { --quick-rail-paint: initial !important; }' });
+  for (const [theme, width] of [['light', 1440], ['dark', 560]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator('html').evaluate((root, theme) => { root.dataset.theme = theme; }, theme);
+    const sample = async label => {
+      const box = await rail.boundingBox();
+      const bytes = await page.screenshot({ path: path.join(out, `rail-flat-${theme}-${label}.png`), scale: 'css' });
+      return page.evaluate(async ({ bytes, box }) => {
+        const image = new Image(); image.src = 'data:image/png;base64,' + bytes; await image.decode();
+        const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
+        const y = Math.round(box.y + box.height) - 12;
+        const luminance = x => {
+          const [r, g, b] = ctx.getImageData(Math.round(x), y, 1, 1).data;
+          return .2126 * r + .7152 * g + .0722 * b;
+        };
+        return { rail: luminance(box.x + 29), paper: luminance(box.x + box.width + 4) };
+      }, { bytes: bytes.toString('base64'), box });
+    };
+    await previousPaint.evaluate(node => { node.disabled = true; });
+    const after = await sample('after');
+    await previousPaint.evaluate(node => { node.disabled = false; });
+    const before = await sample('before');
+    const signed = (after.rail - after.paper) * (theme === 'light' ? -1 : 1);
+    const added = Math.abs(after.rail - before.rail);
+    check(`${theme} flat rail subtly separates from the unchanged paper (${signed.toFixed(1)}, changed ${added.toFixed(1)})`,
+      before.paper === after.paper && signed >= 6 && signed <= 22 && added >= 5);
+  }
+  await previousPaint.evaluate(node => node.remove());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+}
+
 export async function navigationBackgroundCases(page, check, out) {
   const button = name => page.getByRole('button', { name, exact: true });
   const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -18,6 +53,7 @@ export async function navigationBackgroundCases(page, check, out) {
     view.dispatch({ changes: { from: 0, to: view.state.doc.length,
       insert: Array.from({ length: 100 }, (_, i) => `## 第${i + 1}节\n\n导航背景检查第${i + 1}段。`).join('\n\n') } });
   });
+  await checkFlatRailContrast(page, check, out);
   if (process.argv.includes('--navigation-background-negative-control')) {
     await page.addStyleTag({ content: '.quick-navigation::before{background:var(--surface)!important}' });
   }
@@ -87,9 +123,7 @@ export async function navigationBackgroundCases(page, check, out) {
   for (const width of [560, 2560]) {
     await page.setViewportSize({ width, height: 1000 });
     await pair(`${width}-collapsed`);
-    if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
     await button('展开文档目录').click(); await pair(`${width}-expanded`); await button('收起文档目录').click();
-    if (!await button('查看书签').isVisible()) await button('展开快速导航').click();
     await button('查看书签').click(); await pair(`${width}-bookmarks`); await button('收起书签').click();
   }
   // Remove just the rail blur and compare real pixels at the same image and

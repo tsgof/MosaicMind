@@ -15,7 +15,6 @@ export async function checkMarkdownOutline(page, check, screenshot) {
   }, fixture);
   const open = async () => {
     if (!await nav.isVisible()) {
-      if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
       await button('展开文档目录').click();
     }
     await nav.waitFor();

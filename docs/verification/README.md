@@ -66,7 +66,7 @@
 | Markdown 正文图片查看 | [授权、缩放和验证](markdown-image-viewer.md) |
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md)；[W01 切换格式与上游对照](markdown-paste-format-switch.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |
-| 文档左侧快速导航、书签与 AI/MCP | [交互、位置校验、持久化/备份及实测](quick-navigation.md)、[目录与书签独立页面](navigation-pages.md)、[即时编辑定位空白](markdown-live-editing.md#即时编辑快速定位空白) |
+| 文档左侧快速导航、书签与 AI/MCP | [枝状／经典细条](quick-navigation-branches.md)、[交互、位置校验、持久化/备份及实测](quick-navigation.md)、[目录与书签独立页面](navigation-pages.md)、[即时编辑定位空白](markdown-live-editing.md#即时编辑快速定位空白) |
 
 ## 导图、白板、AI/MCP 与系统
 

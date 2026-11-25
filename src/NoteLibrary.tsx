@@ -13,6 +13,10 @@ import { LibraryLocationPanel } from './workbench/LibraryLocationPanel';
 import { LibraryCreateAtLocation } from './workbench/LibraryCreateAtLocation';
 import { useLibraryLocation } from './workbench/useLibraryLocation';
 import { LibraryProjectTree } from './workbench/LibraryProjectTree';
+import { useLibraryViewPreference } from './workbench/useLibraryViewPreference';
+import { isTauri } from '@tauri-apps/api/core';
+import { LibraryLocalFolders } from './workbench/LibraryLocalFolders';
+import type { LibraryFileAction } from './services/libraryFolderHandoff';
 
 import { FolderDialog } from './workbench/FolderDialog';
 export { FolderDialog } from './workbench/FolderDialog';
@@ -25,6 +29,7 @@ export function NoteLibrary({
   exitSearchForLocation,
   onOpen,
   onRename,
+  onLocalFile,
 }: {
   store: WorkspaceStore;
   projectName?: string;
@@ -33,6 +38,7 @@ export function NoteLibrary({
   exitSearchForLocation(): void;
   onOpen?(): void;
   onRename?(): void;
+  onLocalFile?: LibraryFileAction;
 }) {
   const state = useStore(
     store,
@@ -63,8 +69,7 @@ export function NoteLibrary({
     query: searchQuery, ...(state.projectId !== undefined ? { projectId: state.projectId } : {}),
     view: state.view, favoritesOnly: state.favoritesOnly,
   }, searchComposing || state.closing);
-  const [treeProjects, setTreeProjects] = useState<Set<string | null>>(() => new Set());
-  const treeMode = state.projectId !== undefined && treeProjects.has(state.projectId);
+  const { treeMode, setTreeMode } = useLibraryViewPreference(state.projectId);
   const location = useLibraryLocation(store, treeMode, searchQuery, exitSearchForLocation);
   const showTree = treeMode && !searching && (!state.favoritesOnly || !!location.location) && state.view === 'notes';
   const openLocatedNote = async (id: string) => {
@@ -118,14 +123,9 @@ export function NoteLibrary({
               aria-pressed={treeMode}
               onClick={() => {
                 const projectId = store.getState().projectId;
-                if (projectId === undefined || store.getState().session?.composing) return;
+                if (projectId === undefined || projectId !== state.projectId || store.getState().session?.composing) return;
                 location.clear();
-                setTreeProjects((current) => {
-                  const next = new Set(current);
-                  if (next.has(projectId)) next.delete(projectId);
-                  else next.add(projectId);
-                  return next;
-                });
+                setTreeMode(projectId, !treeMode);
               }}
             >
               目录视图
@@ -177,7 +177,7 @@ export function NoteLibrary({
       {(!treeMode || !location.location) && <LibraryLocationPanel model={location} hidden={searching} openNote={openLocatedNote} />}
       {treeMode && state.projectId !== undefined && (
         <LibraryProjectTree
-          key={JSON.stringify(state.projectId)}
+          key={`project-tree:${JSON.stringify(state.projectId)}`}
           store={store}
           projectId={state.projectId}
           folders={state.folders}
@@ -200,6 +200,11 @@ export function NoteLibrary({
       {searching && <LibraryNoteList state={results} store={store} searching onOpen={onOpen} onRename={onRename}
         locating={location.loading} more={results.more}
         onLocate={noteId => { if (state.projectId !== undefined) void location.locate({ projectId: state.projectId, noteId }); }} />}
+      {isTauri() && onLocalFile && state.projectId !== undefined && <LibraryLocalFolders key={`local-folders:${JSON.stringify(state.projectId)}`} store={store} projectId={state.projectId} onFile={onLocalFile}
+        hidden={searching || state.view !== 'notes' || state.favoritesOnly} allowed={() => {
+          const current = store.getState();
+          return current.projectId === state.projectId && !current.closing && !current.session?.composing;
+        }} />}
       {dialog && (
         <FolderDialog
           key={`${dialog}:${selected?.id ?? ''}`}

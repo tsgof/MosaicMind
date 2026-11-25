@@ -38,7 +38,7 @@ def update_evidence(rows, tool, cid, prefix, key):
             hostEvidence='独立 MCP 协议会话和浏览器合成工作台，真实模型会话待验',
             gap='partial：重启恢复外观和恢复快照，跨重启无原窗口回执。验收人：产品负责人。复查条件：完整模型会话与 Windows 存储故障实测。')
     if prefix == 'workbench.local_view':
-        alternative = {'focus': '顶部专注写作按钮', 'palette': '命令面板快捷键及既有 notes_open、markdown_navigation_v1 和导出工具',
+        alternative = {'focus': '命令面板中的专注写作命令', 'palette': '命令面板快捷键及既有 notes_open、markdown_navigation_v1 和导出工具',
                        'section_path': '细条定位卡及 markdown_navigation_v1 标题查询和跳转',
                        'mobile_preview': '分栏或阅读右侧移动端预览按钮；正文可用已授权的 notes_read',
                        'writing_assist': '源码或分栏空行工具栏与围栏候选；显式格式和原文修改使用 markdown_format_v1 或 notes_patch',

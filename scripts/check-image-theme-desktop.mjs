@@ -1,4 +1,4 @@
-import { openPageEditorOptions } from './page-appearance-controls.mjs';
+import { openPageAppearance, openPageEditorOptions } from './page-appearance-controls.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,6 @@ const checks = [], errors = [];
 const check = (name, value) => { assert.ok(value, name); checks.push(name); };
 const button = name => page.getByRole('button', { name, exact: true });
 page.on('pageerror', e => errors.push(e.message)); page.on('console', e => { if (e.type() === 'error') errors.push(e.text()); });
-const open = async () => { await button('文字颜色').click(); await page.getByRole('tab', { name: '背景', exact: true }).click(); };
 try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   if (!await page.locator('.cm-editor').count()) { if (phase === 'initial') await button('新建笔记').first().click(); else await page.locator('.note-list-item').first().click(); }
@@ -21,7 +20,7 @@ try {
     await page.locator('.markdown-native-input').fill(source); fs.writeFileSync(path.join(m.out, 'expected-source.md'), source);
     const data = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const p = c.getContext('2d'); const g = p.createLinearGradient(0, 0, 400, 300); g.addColorStop(0, '#521b35'); g.addColorStop(1, '#234859'); p.fillStyle = g; p.fillRect(0, 0, 400, 300); return c.toDataURL('image/png').split(',')[1]; });
     const fixture = path.join(m.out, 'synthetic-theme.png'); fs.writeFileSync(fixture, Buffer.from(data, 'base64'));
-    await open(); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off'); await button('图片').click();
+    await openPageAppearance(page); await page.getByRole('combobox', { name: '阅读增强', exact: true }).selectOption('off'); await button('图片').click();
     const picker = new Promise((resolve, reject) => execFile('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/appearance-native-picker.ps1', '-Manifest', path.resolve(process.argv[2]), '-Image', fixture], { timeout: 60000 }, (error, stdout, stderr) => error ? reject(Error(stdout + stderr)) : resolve(stdout)));
     await button('选择本地图片').click(); await picker;
     await page.getByText('已应用图片配色', { exact: true }).waitFor(); await page.keyboard.press('Escape'); await button('分栏').click();

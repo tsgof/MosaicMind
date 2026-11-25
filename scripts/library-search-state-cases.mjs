@@ -16,7 +16,8 @@ export async function checkLibrarySearchState(page, check, shot) {
     repo.folders.set(folderId, { id: folderId, projectId: null, name: '搜索回归目录', parentId: null });
     for (let i = 0; i < 35; i++) {
       const id = crypto.randomUUID();
-      repo.records.set(id, { ...note, id, title: `项目命中 ${i}`, plainText: '检索词' });
+      repo.records.set(id, { ...note, id, title: `项目命中 ${i}`, plainText: '检索词',
+        updatedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString() });
       repo.organization.set(id, { folderId, favorite: i === 0 });
     }
     const state = window.searchEvidence = { calls: [], pending: [], noteId: note.id, session: store.getState().session, project: crypto.randomUUID() };

@@ -3,6 +3,7 @@ import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNarrowModeSelector } from './ui-workbench-cases.mjs';
+import { openFocusWritingCommand, toggleFocusWriting } from './focus-writing-entry-cases.mjs';
 import { glassDesktopContext } from './glass-desktop-context.mjs';
 
 const { m, page, browser } = await glassDesktopContext(process.argv[2]);
@@ -45,14 +46,14 @@ try {
     await selectMarkdownDisplay(page, '源码');
     const body = page.getByRole('textbox', { name: '笔记正文', exact: true });
     await body.focus();
-    await button('专注写作').click();
-    check('desktop focus writing hides both panes with exit visible', await button('退出专注写作').isVisible() &&
+    await toggleFocusWriting(page, '专注写作');
+    check('desktop focus writing hides both panes',
       !await page.locator('#workspace-navigation').isVisible() && !await page.locator('#object-inspector').isVisible());
     await shot('desktop-focus-writing');
     await page.setViewportSize({ width: 560, height: 780 });
     await checkNarrowModeSelector(page, check, name => shot(`desktop-${name}`));
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await button('退出专注写作').click();
+    await (await openFocusWritingCommand(page, '退出专注写作')).press('Enter');
     await body.focus();
     await page.keyboard.press('Control+Shift+P');
     const search = page.getByRole('combobox', { name: '搜索命令' });

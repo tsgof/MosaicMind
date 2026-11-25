@@ -12,7 +12,6 @@ export async function outlineLayoutCases(page, check, out) {
     await page.locator('html').evaluate((n, theme) => n.dataset.theme = theme, theme);
     await openPageEditorOptions(page); await page.getByRole('combobox', { name: '正文输入方式' }).selectOption(input); await button('页面与阅读').click();
     if (await button(mode).getAttribute('aria-pressed') !== 'true') await button(mode).click();
-    if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
     await button('展开文档目录').click();
     const heading = await rail.locator('.markdown-outline-header').boundingBox();
     const document = await page.locator('.markdown-document').boundingBox();
@@ -21,6 +20,6 @@ export async function outlineLayoutCases(page, check, out) {
     check(`${label}: outline header touches the document top without empty space`, Math.abs(heading.y - document.y) < 1);
     await page.screenshot({ path: path.join(out, `outline-layout-${width}-${input}-${mode}.png`) });
     await button('收起文档目录').click();
-    check(`${label}: collapsing restores the quick navigation and bookmark entries`, await rail.locator('.quick-navigation-tools > button').count() === 3 && await rail.locator('.markdown-outline').count() === 0);
+    check(`${label}: collapsing restores only the direct directory and bookmark entries`, await rail.locator('.quick-navigation-tools > button').count() === 2 && await button('展开文档目录').isVisible() && await button('查看书签').isVisible() && await rail.locator('.markdown-outline').count() === 0);
   }
 }

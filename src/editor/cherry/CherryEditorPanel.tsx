@@ -60,9 +60,8 @@ const closeOutline = () => { restoreOutlineFocus.current = true; setOutlineOpen(
 useLayoutEffect(() => {
   if (outlineOpen || !restoreOutlineFocus.current) return;
   restoreOutlineFocus.current = false;
-  const triggers = panel.current?.querySelectorAll<HTMLButtonElement>('.quick-navigation-outline-toggle, .quick-navigation-entry');
-  const trigger = [...(triggers ?? [])].find(button => button.matches('.quick-navigation-outline-toggle') && button.getClientRects().length)
-    ?? [...(triggers ?? [])].find(button => button.getClientRects().length) ?? settingsTrigger.current;
+  const directory = panel.current?.querySelector<HTMLButtonElement>('.quick-navigation-outline-toggle');
+  const trigger = directory?.getClientRects().length ? directory : settingsTrigger.current;
   trigger?.focus({ preventScroll: true });
 }, [outlineOpen, panel]);
 const writingRef = useRef<WritingToolbarHandle>(null);

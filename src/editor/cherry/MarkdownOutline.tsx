@@ -14,6 +14,7 @@ export function MarkdownOutline({
   unavailable = false,
   toggle,
   jump,
+  openParagraphs,
   embedded = false,
 }: {
   open: boolean;
@@ -23,6 +24,7 @@ export function MarkdownOutline({
   unavailable?: boolean;
   toggle(): void;
   jump(entry: OutlineEntry): void;
+  openParagraphs?: (() => void) | undefined;
   embedded?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -69,6 +71,7 @@ export function MarkdownOutline({
           )}
         </nav>
       )}
+      {open && openParagraphs && <VectorButton type="button" className="markdown-outline-paragraphs" onClick={openParagraphs}>段落列表</VectorButton>}
     </aside>
   );
 }

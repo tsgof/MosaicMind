@@ -29,10 +29,24 @@ try {
   await page.reload();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
-  if (process.argv.includes('--library-drawer')) {
+  if (process.argv.includes('--focus-writing-entry')) {
+    const { checkFocusWritingEntry } = await import('./focus-writing-entry-cases.mjs');
+    await checkFocusWritingEntry(page, check, shot);
+    await page.setViewportSize({ width: 760, height: 780 });
+    const topbar = page.locator('.topbar');
+    const nav = topbar.locator('button[aria-controls="workspace-navigation"]');
+    await nav.press('Enter');
+    await page.getByRole('dialog', { name: '文档库', exact: true }).waitFor();
+    await shot('single-sidebar-toggle-narrow');
+    await page.keyboard.press('Escape');
+    check('narrow drawer restores keyboard focus to the only sidebar toggle', await nav.evaluate(node => node === document.activeElement && node.getAttribute('aria-expanded') === 'false'));
+  } else if (process.argv.includes('--library-drawer')) {
     const { checkLibraryDrawer, checkLibraryDrawerSave } = await import('./library-drawer-cases.mjs');
     await checkLibraryDrawer(page, check, shot, process.argv.includes('--library-drawer-negative-control'));
     await checkLibraryDrawerSave(page, check, shot);
+  } else if (process.argv.includes('--library-view-preference')) {
+    const { checkLibraryViewPreference } = await import('./library-view-preference-cases.mjs');
+    await checkLibraryViewPreference(page, check, shot, process.argv.includes('--library-view-preference-negative-control'));
   } else if (process.argv.includes('--library-tree')) {
     const { checkLibraryTree } = await import('./library-tree-cases.mjs');
     await checkLibraryTree(page, check, shot);

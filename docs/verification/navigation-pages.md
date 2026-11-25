@@ -45,3 +45,11 @@ node scripts/check-adaptive-glass.mjs --navigation-background-only
 负例：附加`--navigation-background-negative-control`恢复实色必须失败；附加`--navigation-blur-negative-control`取消模糊必须失败。相关29项单测及lint通过。本轮不代替独立桌面运行、安装、真人IME或物理DPI验收。
 
 本轮两个负例均实际退出1：实色在透图断言被拒绝（`adaptive-glass-browser-1794924167597/`），无模糊在真实背景细节断言被拒绝（`adaptive-glass-browser-1794924217409/`）。`node scripts/check-quick-navigation.mjs --rail-layout-only`另通过33项（`quick-navigation-1794924289437/`），保留方向、连续滚动、窄窗、独立页及退出焦点验证。类型/前端生产/Windows Release/NSIS均构建成功，日志与交付SHA256：`docs/audit/rail-glass-build-20261117-220257/`；交付`output/MosaicMind-0.1.1-rail-glass.exe`及同名`-setup.exe`。
+
+### 2026-11-25 无图纸面色差
+
+收起栏在无图纸面以 5% 当前前景色着色，浅色纸面略深，深色纸面略亮。图片背景仍用原玻璃叠色与模糊，不变更边线、栏宽、展开页或高对比回退。未新增动作及 AI/MCP 接口。
+
+- `--navigation-background-only` 63 项通过。浅色宽窗、深色窄窗真实截图中，细栏与相邻纸面的亮度样本相差约 10/11 个 8 位色阶；移除新叠色前后纸面采样不变。证据 `docs/audit/adaptive-glass-browser-1795608795058/` 的 `rail-flat-*.png` 与 `results.json`。
+- `--rail-layout-only` 35 项通过（`docs/audit/quick-navigation-1795608874426/`）；不透图、取消模糊的两个负例均命中原断言（`docs/audit/rail-flat-background-negative-final.log`、`docs/audit/rail-flat-blur-negative-final.log`）。工程复跑见 `docs/audit/checks-20261125-201208-c171e9fd/`。
+- 工程检查 9/9；隔离 Windows Release 导航专项 32 项通过，含书签操作、重启和现有 MCP 回归，三阶段均正常退出（`docs/audit/quick-navigation-desktop-20261125201709/`）。色差像素取样来自 Edge，未以桌面专项代替真实物理 DPI 或读屏检查。

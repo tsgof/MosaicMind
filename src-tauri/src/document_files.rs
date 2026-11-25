@@ -56,7 +56,7 @@ pub(crate) fn handle_path(file: &File) -> Result<PathBuf, String> {
     Ok(std::ffi::OsString::from_wide(&buffer[..length]).into())
 }
 
-fn strict_text(bytes: Vec<u8>) -> Result<String, String> {
+pub(crate) fn strict_text(bytes: Vec<u8>) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|error| format!("编码：非法 UTF-8，字节偏移 {}；未猜测其他编码", error.utf8_error().valid_up_to()))
 }
 

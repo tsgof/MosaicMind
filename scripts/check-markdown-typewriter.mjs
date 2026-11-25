@@ -148,7 +148,6 @@ async function exercise({ page, address, screenshot }) {
     await frames();
     assert.equal((await read()).source, fixture);
     const outline = page.getByRole('button', { name: '展开文档目录', exact: true });
-    if (!(await outline.isVisible())) await page.getByRole('button', { name: '展开快速导航', exact: true }).click();
     await outline.click();
     await page.getByRole('navigation', { name: '当前文档目录' }).getByRole('button', { name: 'Section 04', exact: true }).click();
     await frames(8);

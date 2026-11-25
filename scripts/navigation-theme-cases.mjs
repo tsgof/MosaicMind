@@ -80,7 +80,7 @@ export async function checkNavigationTheme(page, check, out) {
   }
   await update('dark', true, '#2255bb'); await ready('dark', 'theme');
   await page.setViewportSize({ width: 760, height: 560 });
-  const narrow = button('展开快速导航');
+  const narrow = button('展开文档目录');
   await narrow.waitFor();
   check('narrow rail keeps palette on its visible entry', await narrow.locator('svg').evaluate(node => getComputedStyle(node).stroke === getComputedStyle(node).color && getComputedStyle(node).color === getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().replace(/^#(..)(..)(..)$/, (_, ...rgb) => `rgb(${rgb.slice(0, 3).map(x => parseInt(x, 16)).join(', ')})`)));
   await snap('narrow-dark');
@@ -88,4 +88,42 @@ export async function checkNavigationTheme(page, check, out) {
   check('forced colors override the palette and remove glass blur and icon shadow', (await paint()).blur === 'none' &&
     await narrow.locator('svg').evaluate(node => getComputedStyle(node).filter === 'none'));
   await snap('narrow-forced-colors');
+  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
+  if (process.argv.includes('--rail-flat-theme-negative-control')) await page.addStyleTag({ content: `
+    :root { --quick-rail-light-ink: initial !important; --quick-rail-dark-ink: initial !important; }
+  ` });
+
+  for (const [mode, tone, color, width] of [['dark', 'dark', '#f4f5f3', 1440], ['light', 'light', '#171d1b', 760]]) {
+    await page.setViewportSize({ width, height: 760 });
+    const samples = [];
+    for (const seed of ['#d33524', '#2255bb']) {
+      await page.evaluate(async ({ mode, tone, color, seed }) => {
+        document.documentElement.dataset.theme = mode;
+        const settings = window.editorAcceptance.settings.getState();
+        await settings.change({ imageTheme: { enabled: true, seed },
+          backdrop: { ...settings.value.backdrop, kind: 'color', color, tone, image: null },
+          readingEnhancement: { ...settings.value.readingEnhancement, mode: 'off' } });
+      }, { mode, tone, color, seed });
+      await page.waitForFunction(({ mode, seed }) => {
+        const report = window.readRailTheme();
+        return report.status === 'ready' && report.result.mode === mode && report.result.seed.seed === seed;
+      }, { mode, seed });
+      const box = await rail.boundingBox();
+      const screenshot = await page.screenshot({ path: path.join(out, `flat-${mode}-${seed.slice(1)}.png`), scale: 'css' });
+      samples.push(await page.evaluate(async ({ data, box }) => {
+        const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode();
+        const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
+        const y = Math.round(box.y + box.height) - 14;
+        const pixel = x => Array.from(ctx.getImageData(Math.round(x), y, 1, 1).data).slice(0, 3);
+        return { rail: pixel(box.x + 29), paper: pixel(box.x + box.width + 4) };
+      }, { data: screenshot.toString('base64'), box }));
+    }
+    const [warm, cool] = samples;
+    const brightness = rgb => .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    const gaps = samples.map(({ rail, paper }) => (brightness(rail) - brightness(paper)) * (tone === 'light' ? 1 : -1));
+    check(`${mode}: seed repaints the flat rail with subtle contrast against unchanged opposite-tone paper`,
+      warm.paper.every((v, i) => v === cool.paper[i]) && warm.rail.some((v, i) => v !== cool.rail[i]) &&
+      gaps.every(gap => gap >= 6 && gap <= 22));
+  }
 }

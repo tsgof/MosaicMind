@@ -13,6 +13,7 @@
 .markdown-outline button:hover { background: var(--hover); }
 .markdown-outline-list p { margin: 0; padding: 0 12px; color: var(--muted); line-height: 1.6; }
 .markdown-outline-updating { padding: 4px 12px; color: var(--muted); font-size: 11px; }
+.quick-navigation .markdown-outline .markdown-outline-paragraphs { flex: none; justify-content: start; padding-inline: 12px; border-top: 1px solid var(--border); border-radius: 0; }
 .quick-navigation .markdown-outline[data-embedded="true"] { position: static; flex: 1; width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .quick-navigation .markdown-outline-list > button { justify-content: start; text-align: left; border-left: 4px solid var(--border); }
 .quick-navigation .markdown-outline-list > button[aria-current="location"] { border-left-color: var(--outline-accent); }

@@ -2,6 +2,7 @@ use crate::{document_files::{native_pick_files, validate_file_path}, external_ma
 use serde::Serialize;
 use std::{path::PathBuf, sync::Mutex};
 use tauri::Manager;
+use crate::library_folder_commands::handoff::{self, EntryRef};
 
 #[derive(Default)]
 pub struct ExternalMarkdown(Mutex<Option<Session>>);
@@ -14,6 +15,7 @@ struct Session {
     pending: Option<Pending>,
     receipt: Option<(Pending, SaveResult)>,
     confirmed: bool,
+    review: Option<(EntryRef, Baseline)>,
 }
 #[derive(Serialize)]
 pub struct OpenResult { path: String, disk: Option<String>, draft: String, conflict: bool, pending_id: Option<String>, pending_source: Option<String>, previous_source: Option<String> }
@@ -88,13 +90,17 @@ impl Session {
     }
 }
 #[tauri::command]
-pub async fn open_external_markdown(window: tauri::WebviewWindow, id: String, offer_id: Option<String>) -> Result<Option<OpenResult>, String> {
+pub async fn open_external_markdown(window: tauri::WebviewWindow, id: String, offer_id: Option<String>, entry: Option<EntryRef>) -> Result<Option<OpenResult>, String> {
     main_only(&window)?;
     valid_id(&id)?;
+    if let Some(entry) = &entry {
+        if offer_id.is_some() { return Err("只能选择一种原文件来源。".into()); }
+        handoff::check(&window, entry).await?;
+    }
     tauri::async_runtime::spawn_blocking(move || {
-        let state = window.state::<ExternalMarkdown>();
-        let mut guard = state.0.lock().map_err(|_| "外部文件会话不可用。")?;
-        if guard.is_some() { return Err("请先关闭当前外部 Markdown 会话。".into()); }
+        if let Some(entry) = entry {
+            return handoff::with_file(&window, &entry, |path, file| prepare_open(&window, id, path, file, Some(entry.clone())).map(Some));
+        }
         let path = if let Some(offer_id) = offer_id { take_open_offer(&window, &offer_id)? }
             else { let mut files = native_pick_files("Markdown (*.md)\0*.md\0\0", "选择外部 Markdown 原文件\0", 1)?;
                 let Some(path) = files.pop() else { return Ok(None); }; path };
@@ -104,8 +110,16 @@ pub async fn open_external_markdown(window: tauri::WebviewWindow, id: String, of
         for root in [app.path().app_data_dir(), app.path().app_local_data_dir(), app.path().app_config_dir()].into_iter().flatten() {
             if std::fs::canonicalize(root).is_ok_and(|directory| path.starts_with(directory)) { return Err("不接受应用受管存储中的文件。".into()); }
         }
+        let file = LockedFile::open(&path, false)?;
+        prepare_open(&window, id, path, file, None).map(Some)
+    }).await.map_err(|_| "打开任务未确认。")?
+}
+
+fn prepare_open(window: &tauri::WebviewWindow, id: String, path: PathBuf, mut file: LockedFile, entry: Option<EntryRef>) -> Result<OpenResult, String> {
+        let state = window.state::<ExternalMarkdown>();
+        let mut guard = state.0.lock().map_err(|_| "外部文件会话不可用。")?;
+        if guard.is_some() { return Err("请先关闭当前外部 Markdown 会话。".into()); }
         let journal = Journal::open(&journal_root(window.app_handle())?, &path)?;
-        let mut file = LockedFile::open(&path, false)?;
         let readable = file.read().ok();
         let actual = readable.as_ref().map(|bytes| file.baseline(bytes));
         let disk = readable.and_then(|bytes| String::from_utf8(bytes).ok()).filter(|text| check_text(text).is_ok());
@@ -119,12 +133,29 @@ pub async fn open_external_markdown(window: tauri::WebviewWindow, id: String, of
         let original = pending.as_ref().map(|op| op.before.clone()).or_else(|| disk.clone()).unwrap_or_default();
         let response = OpenResult { path: path.to_string_lossy().trim_start_matches(r"\\?\").into(), disk, draft: draft.clone(), conflict,
             pending_id: pending.as_ref().map(|op| op.id.clone()), pending_source: pending.as_ref().map(|op| op.source.clone()), previous_source: pending.as_ref().map(|op| op.before.clone()) };
-        *guard = Some(Session { id, path, baseline, original, draft, pending, receipt: receipt.map(|intent| (intent, result("saved", "已写回并核对原文件。"))), confirmed: false });
-        Ok(Some(response))
-    }).await.map_err(|_| "打开任务未确认。")?
+        let review = match entry {
+            Some(entry) => Some((entry, actual.ok_or("无法核对磁盘原件。")?)),
+            None => None,
+        };
+        *guard = Some(Session { id, path, baseline, original, draft, pending, receipt: receipt.map(|intent| (intent, result("saved", "已写回并核对原文件。"))), confirmed: false, review });
+        Ok(response)
 }
 #[tauri::command]
-pub fn confirm_external_markdown(window: tauri::WebviewWindow, id: String) -> Result<(), String> {
+pub async fn confirm_external_markdown(window: tauri::WebviewWindow, id: String) -> Result<(), String> {
+    let review = with_session(&window, &id, |session, _| Ok(session.review.clone()))?;
+    if let Some((entry, reviewed)) = review {
+        handoff::check(&window, &entry).await?;
+        return tauri::async_runtime::spawn_blocking(move || handoff::with_file(&window, &entry, |path, mut file| {
+            let bytes = file.read()?;
+            if file.baseline(&bytes) != reviewed { return Err("磁盘原件已变化，请取消并重新预检。".into()); }
+            with_session(&window, &id, |session, _| {
+                if session.path != path { return Err("外部文件会话已变化。".into()); }
+                session.confirmed = true;
+                session.review = None;
+                Ok(())
+            })
+        })).await.map_err(|_| "确认任务未完成。")?;
+    }
     with_session(&window, &id, |session, _| { session.confirmed = true; Ok(()) })
 }
 #[tauri::command]
@@ -183,7 +214,7 @@ mod tests {
         let target = fs::canonicalize(target).unwrap();
         let journal = Journal::open(&dir, &target).unwrap();
         let baseline = { let mut f = LockedFile::open(&target, false).unwrap(); let bytes = f.read().unwrap(); f.baseline(&bytes) };
-        let mut session = Session { id: "session".into(), path: target.clone(), baseline, original: raw.into(), draft: raw.into(), pending: None, receipt: None, confirmed: false };
+        let mut session = Session { id: "session".into(), path: target.clone(), baseline, original: raw.into(), draft: raw.into(), pending: None, receipt: None, confirmed: false, review: None };
         let first = "01234567-0123-0123-0123-0123456789ab";
         let next = raw.replace("Original", "Edited");
         assert!(session.save(&journal, first.into(), next.clone()).is_err());

@@ -58,6 +58,19 @@ export function createPalette(seed: Seed, mode: ColorMode): Tokens {
   return t;
 }
 
+/** Renderer-only roles; keep the public v1 token report unchanged. */
+export function navigationRailPalette(t: Tokens) {
+  const accent = Hct.fromInt(argbFromHex(t.accent));
+  const chroma = Math.min(32, accent.chroma);
+  const [r, g, b] = mix(rgb(t.surface, [0, 0, 0]), rgb(t.accent, [0, 0, 0]), .25);
+  return {
+    'quick-rail-tint': `rgb(${r} ${g} ${b})`,
+    'quick-rail-icon': t.accent,
+    'quick-rail-light-ink': toneColor(accent.hue, chroma, 16),
+    'quick-rail-dark-ink': toneColor(accent.hue, chroma, 94),
+  };
+}
+
 export function foregroundTargets(t: Tokens, mode: ColorMode) {
   const dark = mode === 'dark', source = Hct.fromInt(argbFromHex(t.accent)), h = source.hue, c = source.chroma;
   const status = (color: string, cap: number) => { const v = Hct.fromInt(argbFromHex(color)); return toneColor(v.hue, Math.min(cap, v.chroma), dark ? 80 : 35); };

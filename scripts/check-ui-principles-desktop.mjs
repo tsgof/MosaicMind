@@ -97,12 +97,9 @@ try {
   await directoryCloses('Enter');
   await shot('desktop-wide-outline-return');
   await page.setViewportSize({ width: 760, height: 560 });
-  await button('展开快速导航').press('Enter');
-  const collapsed = button('收起快速导航');
-  check('expanded drawer has matching action name, title and state', await collapsed.getAttribute('title') === '收起快速导航' && await collapsed.getAttribute('aria-expanded') === 'true');
+  check('narrow rail keeps directory and bookmarks directly available', await button('展开文档目录').isVisible() && await button('查看书签').isVisible());
   await directoryCloses('Escape');
   await shot('desktop-narrow-outline-return');
-  await collapsed.press('Enter');
   await openPageEditorOptions(page);
   const navigationSetting = page.getByRole('checkbox', { name: '左侧快速导航' });
   await navigationSetting.uncheck();

@@ -75,14 +75,12 @@ export async function checkNavigationRail(page, check, shot) {
   check('closing the directory restores focus to its entry', await button('展开文档目录').evaluate(node => node === document.activeElement));
   check('directory switching does not restore a stale bookmark page', await rail.getByRole('navigation', { name: '当前文档书签' }).count() === 0 && await rail.getAttribute('data-expanded') === 'false');
   await page.setViewportSize({ width: 560, height: 600 });
-  await button('展开快速导航').click();
-  check('narrow window exposes tools and scrollable marks in the drawer', await list.isVisible() && await button('查看书签').isVisible());
+  check('narrow window directly exposes both tools and scrollable marks', await list.isVisible() && await button('查看书签').isVisible() && await button('展开文档目录').isVisible());
   await button('查看书签').click();
   check('narrow bookmark page also hides the directory controls', await rail.locator('.quick-navigation-tools').count() === 0 && await button('收起书签').isVisible());
   await shot('rail-narrow-bookmarks'); await button('收起书签').click();
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '展开快速导航');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '查看书签');
   check('narrow bookmark exit restores focus to the visible rail entry', true);
-  await button('展开快速导航').click();
   await button('展开文档目录').click();
   check('opening directory still hides the quick tools', await rail.locator('.quick-navigation-tools').count() === 0 && await button('收起文档目录').isVisible());
   await shot('rail-narrow-directory');

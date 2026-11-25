@@ -42,7 +42,6 @@ try {
   check('title moved to the document strip; toolbar keeps appearance and no directory trigger',
     (await title.boundingBox()).y < (await header.boundingBox()).y &&
     !await header.locator('[data-document-title]').count() && !await header.getByRole('button', { name: /目录/ }).count());
-  if (!await button('展开文档目录').isVisible()) await button('展开快速导航').click();
   await button('展开文档目录').press('Enter');
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '收起文档目录');
   check('directory still opens from left navigation with keyboard focus', await button('收起文档目录').isVisible());

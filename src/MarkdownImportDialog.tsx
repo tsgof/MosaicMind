@@ -10,6 +10,9 @@ import { useExternalMarkdown } from './workbench/useExternalMarkdown';
 import { externalFailure } from './workbench/externalMarkdownFailure';
 import { MarkdownOpenNotice } from './workbench/MarkdownOpenNotice';
 import { keepDialogFocus } from './lifecycle/dialogFocus';
+import type { LibraryFileAction } from './services/libraryFolderHandoff';
+
+export type MarkdownImportControlRef = { open(): void; openExternal(): void; openLibraryFile: LibraryFileAction };
 
 export function MarkdownImportControl({
   store,
@@ -20,7 +23,7 @@ export function MarkdownImportControl({
 }: {
   store: WorkspaceStore;
   projects: Project[];
-  controlRef?: Ref<{ open(): void; openExternal(): void }>;
+  controlRef?: Ref<MarkdownImportControlRef>;
   hidden?: boolean;
   onOpened?(): void;
 }) {
@@ -34,6 +37,8 @@ export function MarkdownImportControl({
   );
   const phase = useStore(importer, (s) => s.phase);
   const associated = useStore(importer, s => s.target?.source === 'windows_open');
+  const localTarget = useStore(importer, s => s.target?.libraryToken ? s.target : null);
+  const wrongProject = !!localTarget && localTarget.projectId !== projectId;
   const [visible, setVisible] = useState(false);
   const target = () => {
     const current = store.getState();
@@ -54,7 +59,7 @@ export function MarkdownImportControl({
     setVisible(true);
     await importer.getState().preflightOffer(id, fixed.location, fixed.description);
   };
-  const external = useExternalMarkdown();
+  const external = useExternalMarkdown(projectId);
   const [externalError, setExternalError] = useState('');
   const pickExternal = () => {
     const current = store.getState();
@@ -62,7 +67,21 @@ export function MarkdownImportControl({
     setExternalError('');
     void external.open().catch(reason => setExternalError(externalFailure(reason)));
   };
-  useImperativeHandle(controlRef, () => ({ open, openExternal: pickExternal }));
+  const openLibraryFile: LibraryFileAction = async (entry, kind, current) => {
+    const fixed = target();
+    if (!fixed || importer.getState().phase !== 'idle' || external.busy) throw new Error('请先关闭已有的 Markdown 文件任务。');
+    if (kind === 'original') { await external.open(undefined, entry, current); return; }
+    await importer.getState().preflightLibrary(entry, fixed.location, fixed.description, current);
+    if (current()) setVisible(true);
+    else await importer.getState().dismiss();
+  };
+  useEffect(() => {
+    if (!wrongProject) return;
+    setVisible(false);
+    importer.getState().cancel();
+    void importer.getState().dismiss();
+  }, [importer, phase, wrongProject]);
+  useImperativeHandle(controlRef, () => ({ open, openExternal: pickExternal, openLibraryFile }));
   return (
     <>
       <VectorButton
@@ -79,7 +98,7 @@ export function MarkdownImportControl({
       <MarkdownOpenNotice disabled={closing || projectId === undefined || phase !== 'idle'} preflight={preflight} original={external.open} externalBusy={external.busy} />
       {externalError && <aside className="markdown-open-notice" role="alert">{externalError}</aside>}
       {external.panel}
-      {visible && phase !== 'idle' && (phase !== 'selecting' || associated) && (
+      {visible && !wrongProject && phase !== 'idle' && (phase !== 'selecting' || associated) && (
         <MarkdownImportDialog store={store} onHide={() => setVisible(false)} onOpened={onOpened} />
       )}
     </>
@@ -112,7 +131,8 @@ function MarkdownImportDialog({
     };
   }, []);
   const preflighting = state.phase === 'selecting';
-  const associated = state.target?.source === 'windows_open';
+  const local = !!state.target?.libraryToken;
+  const associated = state.target?.source === 'windows_open' || local;
   const running = state.phase === 'running' || preflighting;
   const unknown = state.items.some((item) => item.status === '未确认');
   const completed = state.items.filter((item) => ['成功', '失败', '未确认', '已取消'].includes(item.status)).length;
@@ -138,11 +158,12 @@ function MarkdownImportDialog({
       onKeyDown={keepDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
-        onHide();
+        if (local && state.phase === 'ready') void state.dismiss().then(onHide);
+        else onHide();
       }}
     >
       <VectorCopy as="h2" id="markdown-import-title">
-        {associated ? 'Windows Markdown 导入预检' : '导入 Markdown 文档'}
+        {local ? '导入为项目副本' : associated ? 'Windows Markdown 导入预检' : '导入 Markdown 文档'}
       </VectorCopy>
       <VectorCopy as="p">目标已固定：{state.targetDescription}。切换筛选不会改变此目标。</VectorCopy>
       {associated ? (
@@ -197,10 +218,10 @@ function MarkdownImportDialog({
                 <VectorButton
                   type="button"
                   disabled={closing || opening}
-                  aria-label={`打开导入文档 ${item.label}`}
+                  aria-label={`${local ? '打开项目副本' : '打开导入文档'} ${item.label}`}
                   onClick={() => void open(item.documentId!)}
                 >
-                  打开文档
+                  {local ? '打开项目副本' : '打开文档'}
                 </VectorButton>
               </>
             )}
@@ -232,7 +253,7 @@ function MarkdownImportDialog({
                 disabled={closing || opening}
                 onClick={() => void state.run()}
               >
-                {state.phase === 'ready' ? associated ? '确认导入为工作区副本' : '确认导入' : '重试失败 / 未确认项'}
+                {state.phase === 'ready' ? local ? '确认导入为项目副本' : associated ? '确认导入为工作区副本' : '确认导入' : '重试失败 / 未确认项'}
               </VectorButton>
             )}
           </>

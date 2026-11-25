@@ -37,6 +37,11 @@
 
 ## 收起导航细条配色
 
+2026-11-25：计算端从同一组窗口配色派生细栏玻璃、入口图标和浅／深纸面的叠色，关闭自动配色时由运行时移除这些内部变量。手动指定的纸面不重染；图片透光、高对比回退和 `image_theme_v1` 返回值不变。
+
+- Edge 细栏 23 项、自动配色 25 项通过（`docs/audit/image-theme-browser-1795609594515/`、`docs/audit/image-theme-browser-1795609648212/`）。固定纸面切换暖／冷主题，宽／窄窗采样确认细栏变色且相邻纸面不变；`--rail-theme-only --rail-flat-theme-negative-control` 和 `--rail-theme-negative-control` 分别命中无图及玻璃绑定断言。
+- 隔离 Release 31 项通过，含系统选图、SDK、重启及正常关闭（`docs/audit/image-theme-desktop-20261125202927/`）。工程 8/9：全量 Vitest 1,570/1,571，创建笔记与键盘切换主题用例超过 5 秒；原超时文件单独复跑 6/6，配色及 MCP 契约定向 9/9。工程及复跑见 `docs/audit/checks-20261125-202537-9637fef8/`、`docs/audit/rail-auto-app-retry.log` 和 `docs/audit/rail-auto-vitest.log`。
+
 收起栏的 12% 玻璃叠色取窗口自动配色的表面色与强调色，目录、书签和窄窗入口图标取强调色并保留反差描边。正文指定阅读底板色调不截断这组颜色；关闭自动配色恢复原有外观。8px 模糊、36px 栏宽、焦点与定位/滚动行为不变，展开面板保持实色，高对比使用系统色。不新增领域操作，沿原 `image_theme_v1` 生效。
 
 - `node scripts/check-image-theme.mjs --rail-theme-only`：21 项通过，验证浅/深色下图片与指定主题的玻璃和两个 SVG 实际像素变化、关闭恢复、反向阅读底板、键盘与焦点回归、窄窗及强制系统色。`--rail-theme-negative-control` 屏蔽两条颜色绑定后在玻璃换色断言退出 1。截图在 `docs/audit/image-theme-browser-1795345789056/`。

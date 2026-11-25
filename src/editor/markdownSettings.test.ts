@@ -43,6 +43,18 @@ describe('typed SQLite appearance settings', () => {
     expect(appearanceSchema.parse({ previewHeadingNumbers: 1 }).previewHeadingNumbers).toBe(false);
     expect(appearanceSchema.parse({ codeLineNumbers: 'yes' }).codeLineNumbers).toBe(false);
   });
+  it('defaults old or invalid rail preferences to branches and restores classic on reload', async () => {
+    let stored: unknown = { fontSize: 18, quickNavigation: false };
+    const backend = { get: async <T,>() => stored as T, set: async (_key: string, value: unknown) => { stored = structuredClone(value); } };
+    const settings = createMarkdownSettings(async () => backend);
+    await settings.getState().load();
+    expect(settings.getState().value).toMatchObject({ quickNavigationStyle: 'branch', quickNavigation: false });
+    expect(appearanceSchema.parse({ quickNavigationStyle: 'unknown' }).quickNavigationStyle).toBe('branch');
+    await settings.getState().change({ quickNavigationStyle: 'classic' });
+    const reopened = createMarkdownSettings(async () => backend);
+    await reopened.getState().load();
+    expect(reopened.getState().value).toMatchObject({ quickNavigationStyle: 'classic', quickNavigation: false, fontSize: 18 });
+  });
   it('does not allow asynchronous loading to overwrite an already applied setting', async () => {
     let resolve!: (value: null) => void;
     const set = vi.fn().mockResolvedValue(undefined);

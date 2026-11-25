@@ -8,7 +8,7 @@ import { VectorSurface } from './ui/VectorSurface';
 import { VectorButton } from './ui/VectorButton';
 import { NoteKnowledgeDetails } from './editor/NoteDetails';
 import { FileWorkbench } from './workbench/FileWorkbench';
-import { Maximize2, Minimize2, Moon, Network, PanelLeft, PanelRightOpen, Search, Settings, Sparkles, Sun } from 'lucide-react';
+import { Moon, Network, PanelLeft, PanelRightOpen, Search, Settings, Sparkles, Sun } from 'lucide-react';
 import './styles.css';
 import type { ViewKind } from './domain/explorer';
 import { whiteboardFileCommands } from './whiteboard/commands';
@@ -68,11 +68,13 @@ export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWri
       <div className="global-leading">
         <CommandPaletteControl registry={model.editorCommands} store={store} showDocument={showDocument}
           prepareDocument={model.flushCanvasBeforeLeaving} openExport={() => exportRef.current?.open()}
+          focusWriting={noteVisible && model.active ? {
+            id: 'focus-writing',
+            label: model.focusWriting.active ? '退出专注写作' : '专注写作',
+            canExecute: () => store.getState().session?.composing ? '请先完成当前候选输入' : true,
+            execute: model.focusWriting.toggle,
+          } : undefined}
           visibleObject={noteVisible ? 'document' : mapVisible ? 'mindmap' : boardVisible ? 'whiteboard' : 'knowledge'} />
-        {noteVisible && model.active && <VectorButton type="button" className="icon-button focus-writing-toggle"
-          aria-label={model.focusWriting.active ? '退出专注写作' : '专注写作'} title={model.focusWriting.active ? '退出专注写作' : '专注写作'}
-          onMouseDown={event => { if (document.activeElement?.closest('.editor-host-frame')) event.preventDefault(); }}
-          onClick={model.focusWriting.toggle}>{model.focusWriting.active ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</VectorButton>}
         <VectorButton
           type="button"
           className="icon-button"
@@ -131,6 +133,9 @@ export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWri
           }}
           openFormatExport={() => exportRef.current?.open()}
           openAssets={() => fileInputRef.current?.click()}
+          showAssets={library ? async () => {
+            if (await flushCanvasBeforeLeaving()) setNavItem('assets');
+          } : undefined}
           openBackup={() => setBackupOpen(true)}
           openHistory={() => historyRef.current?.open()}
           onDelete={setConfirmDelete}
@@ -138,7 +143,6 @@ export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWri
           controlRef={filesRef}
           hasBackups={!!backups}
           hasHistory={!!library}
-          hasAssets={!!library}
         />
         <div className="project-control">
           <VectorSelect

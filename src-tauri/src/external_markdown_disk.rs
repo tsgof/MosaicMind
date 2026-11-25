@@ -36,7 +36,7 @@ pub fn check_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub struct LockedFile { file: File, pub identity: Identity, _pins: Vec<File> }
+pub struct LockedFile { file: File, pub identity: Identity, pub created: u64, _pins: Vec<File> }
 impl LockedFile {
     pub fn open(path: &Path, write: bool) -> Result<Self, String> {
         let (_, pins) = pin_directory(path.parent().ok_or("缺少文件夹")?)?;
@@ -56,7 +56,8 @@ impl LockedFile {
             .map_err(|_| "无法核实本地文件系统。")?;
         if !name.starts_with(&[78, 84, 70, 83, 0]) { return Err("原文件写回仅支持本地 NTFS。".into()); }
         let identity = file_identity(&file)?;
-        Ok(Self { file, identity, _pins: pins })
+        let created = ((info.ftCreationTime.dwHighDateTime as u64) << 32) | info.ftCreationTime.dwLowDateTime as u64;
+        Ok(Self { file, identity, created, _pins: pins })
     }
     pub fn read(&mut self) -> Result<Vec<u8>, String> {
         self.file.seek(SeekFrom::Start(0)).map_err(|_| "无法定位原文件。")?;

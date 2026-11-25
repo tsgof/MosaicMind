@@ -10,13 +10,14 @@ import type { WorkspaceStore } from '../state/workspace';
 import { VectorButton } from '../ui/VectorButton';
 import './commandPalette.css';
 
-export function CommandPaletteControl({ registry, store, visibleObject, showDocument, prepareDocument, openExport }: {
+export function CommandPaletteControl({ registry, store, visibleObject, showDocument, prepareDocument, openExport, focusWriting }: {
   registry: ReturnType<typeof createEditorCommandRegistry>;
   store: WorkspaceStore;
   visibleObject: CommandContext['visibleObject'];
   showDocument(): void;
   prepareDocument(): Promise<boolean>;
   openExport(): void;
+  focusWriting?: WorkbenchCommand | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const allowed = useCallback(() => !store.getState().session?.composing &&
@@ -37,17 +38,18 @@ export function CommandPaletteControl({ registry, store, visibleObject, showDocu
       aria-keyshortcuts="Control+Shift+P" title="命令面板（Ctrl+Shift+P）"
       onMouseDown={event => { if (store.getState().session?.composing) event.preventDefault(); }}
       onClick={() => { if (allowed()) setOpen(true); }}><Command size={17} /></VectorButton>
-    {open && <CommandPalette {...{ registry, store, visibleObject, showDocument, prepareDocument, openExport, close }} />}
+    {open && <CommandPalette {...{ registry, store, visibleObject, showDocument, prepareDocument, openExport, focusWriting, close }} />}
   </>;
 }
 
-function CommandPalette({ registry, store, visibleObject, showDocument, prepareDocument, openExport, close }: {
+function CommandPalette({ registry, store, visibleObject, showDocument, prepareDocument, openExport, focusWriting, close }: {
   registry: ReturnType<typeof createEditorCommandRegistry>;
   store: WorkspaceStore;
   visibleObject: CommandContext['visibleObject'];
   showDocument(): void;
   prepareDocument(): Promise<boolean>;
   openExport(): void;
+  focusWriting?: WorkbenchCommand | undefined;
   close(): void;
 }) {
   const id = useId();
@@ -60,7 +62,7 @@ function CommandPalette({ registry, store, visibleObject, showDocument, prepareD
   useEffect(() => { void store.getState().refreshRecent(); }, [store]);
   const commands = [...(editor.length ? editor.filter(command => context.visibleObject === 'document' || !command.id.startsWith('heading-')) : [{
     id: 'display-unavailable', label: '切换编辑模式', canExecute: () => '请打开 Markdown 文档', execute: () => {},
-  }]), { ...formatExportCommand(store, openExport), label: '导出当前文档 · 转换为其他格式…' },
+  }]), ...(focusWriting ? [focusWriting] : []), { ...formatExportCommand(store, openExport), label: '导出当前文档 · 转换为其他格式…' },
   ...recentDocumentCommands(store, recent, showDocument, prepareDocument).map(command => ({ ...command, label: `最近文档 · ${command.label}` }))];
   const tokens = query.toLocaleLowerCase().trim().split(/\s+/);
   const rows = commands.filter(command => tokens.every(token => command.label.toLocaleLowerCase().includes(token))).slice(0, 150);
