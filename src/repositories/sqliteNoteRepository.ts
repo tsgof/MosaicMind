@@ -1,16 +1,15 @@
 import { listNotePage, summary, summarySchema, timestampSchema } from './sqliteNotePage';
 import { z } from 'zod';
 import { SqlOperationRepository } from '../application/operationRepository';
-import type { OperationRecord } from '../application/operationRepository';
-import { requests } from '../application/contracts';
 import { RepositoryError, type Note, type NoteDraft, type NoteSummary, type NoteView } from '../domain/notes';
 import { decodeNoteContent, markdownContent } from '../domain/noteContent';
 import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import { prepareNote } from '../services/prepareNote';
+import { copyRequest, createRequest, inspectNoteReceipt, saveRequest } from './sqliteNoteReceipt';
 import { historyHashes } from '../services/historyHash';
 import type { HistoryRestore } from '../domain/noteHistory';
 import type { ImportTarget } from '../services/markdownImport';
-import type { NoteRepository } from './noteRepository';
+import type { NoteReceiptIntent, NoteRepository } from './noteRepository';
 import { documentCopySchema, type DocumentCopy, type DocumentOrigin } from '../domain/documentFiles';
 import { folderNameSchema, type NoteCursor, type NoteFolder, type NoteListFilter, type NoteOrganization, type NotePage } from '../domain/organization';
 
@@ -24,26 +23,6 @@ const columns = 'id, project_id, title, substr(plain_text, 1, 100) AS excerpt, c
 export class SqliteNoteRepository implements NoteRepository {
   readonly operations: SqlOperationRepository;
   constructor(private readonly db: SqlClient) { this.operations = new SqlOperationRepository(db); }
-  async inspectApplicationReceipt(record: OperationRecord) {
-    const rows = await this.db.select<{ request_json: string; result_json: string | null }[]>('SELECT request_json,result_json FROM note_operations WHERE operation_id=$1', [record.operationId]);
-    if (!rows[0]?.result_json) return null;
-    const recovery = record.recovery;
-    if (!recovery) return null;
-    let expected: string;
-    if (recovery.save) expected = JSON.stringify(this.saveRequest(recovery.save.id, recovery.save.draft, recovery.save.revision));
-    else if (record.command === 'notes_create') {
-      const a = requests.notes_create.parse(recovery.args), prepared = prepareNote({ title: a.title, content: markdownContent(a.source) });
-      expected = JSON.stringify({ kind: 'create', id: a.operationId, projectId: a.projectId, title: a.title, content: prepared.contentJson, text: prepared.plainText });
-    } else if (recovery.copy) {
-      const c = recovery.copy, prepared = prepareNote(c.draft), raw = JSON.parse(rows[0].request_json);
-      expected = JSON.stringify({ kind: 'workspace_copy', id: c.operationId, originId: c.originId, originCreatedAt: c.originCreatedAt,
-        originRevision: c.originRevision, projectId: c.projectId, folderId: c.folderId, conversion: c.conversion,
-        resources: z.array(z.uuid()).max(4096).parse(raw.resources), title: c.draft.title, content: prepared.contentJson, text: prepared.plainText });
-    } else return null;
-    if (rows[0].request_json !== expected) throw new RepositoryError('invalid', '原领域回执与固定任务不匹配');
-    const note = this.decode(JSON.parse(rows[0].result_json));
-    return { noteId: note.id, revision: note.revision };
-  }
   async documentOrigin(id: string): Promise<DocumentOrigin | null> {
     const rows = await this.db.select<{ origin_id: string; title: string; conversion: number }[]>('SELECT c.origin_id,n.title,c.conversion FROM document_copies c JOIN notes n ON n.id=c.origin_id WHERE c.note_id=$1', [id]);
     if (rows[0]) return { originId: rows[0].origin_id, title: rows[0].title, conversion: rows[0].conversion === 1 };
@@ -70,11 +49,7 @@ export class SqliteNoteRepository implements NoteRepository {
     z.object({ operationId: z.string().uuid(), originId: z.string().uuid(), originCreatedAt: timestampSchema,
       originRevision: z.number().int().positive(), projectId: z.string().uuid().nullable(), folderId: z.string().uuid().nullable(), conversion: z.boolean() }).parse(request);
     if ((request.draft.projectId ?? null) !== request.projectId) throw new RepositoryError('invalid', '副本必须保存在原项目中。');
-    const prepared = prepareNote(request.draft);
-    return this.mutate(request.operationId, { kind: 'workspace_copy', id: request.operationId, originId: request.originId,
-      originCreatedAt: request.originCreatedAt, originRevision: request.originRevision, projectId: request.projectId,
-      folderId: request.folderId, conversion: request.conversion, resources: [...new Set(resources)].sort(),
-      title: request.draft.title, content: prepared.contentJson, text: prepared.plainText });
+    return this.mutate(request.operationId, copyRequest(request, [...new Set(resources)].sort()));
   }
   async recordRecent(id: string): Promise<void> {
     await this.db.execute("INSERT INTO document_recent(note_id,opened_at) VALUES($1,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(note_id) DO UPDATE SET opened_at=excluded.opened_at", [id]);
@@ -163,13 +138,12 @@ export class SqliteNoteRepository implements NoteRepository {
     return rows.length ? this.decode(rows[0]) : null;
   }
 
-  private saveRequest(id: string, draft: NoteDraft, expectedRevision: number, historyRestore?: HistoryRestore) {
-    const prepared = prepareNote(draft);
-    return { kind: 'save', id, revision: expectedRevision, title: draft.title, content: prepared.contentJson, text: prepared.plainText, ...(historyRestore ? { historyRestore } : {}) };
+  async inspectNoteReceipt(operationId: string, getIntent: () => NoteReceiptIntent | null) {
+    return inspectNoteReceipt(this.db, operationId, getIntent, row => this.decode(row));
   }
 
   async inspectSave(request: SaveIntent): Promise<Note | null> {
-    return this.receipt(request.operationId, JSON.stringify(this.saveRequest(request.id, request.draft, request.revision, request.historyRestore)));
+    return this.receipt(request.operationId, JSON.stringify(saveRequest(request.id, request.draft, request.revision, request.historyRestore)));
   }
 
   async createRecoveryCopy(record: DraftRecord, resources: string[]): Promise<Note> {
@@ -201,12 +175,11 @@ export class SqliteNoteRepository implements NoteRepository {
 
   async create(draft: NoteDraft, operationId: string = crypto.randomUUID(), importTarget?: ImportTarget): Promise<Note> {
     if (importTarget) return this.mutate(operationId, this.importRequest(draft, operationId, importTarget));
-    const prepared = prepareNote(draft);
-    return this.mutate(operationId, { kind: 'create', id: operationId, projectId: draft.projectId ?? null, title: draft.title, content: prepared.contentJson, text: prepared.plainText });
+    return this.mutate(operationId, createRequest(draft, operationId));
   }
 
   async save(id: string, draft: NoteDraft, expectedRevision: number, operationId = crypto.randomUUID(), historyRestore?: HistoryRestore): Promise<Note> {
-    return this.mutate(operationId, this.saveRequest(id, draft, expectedRevision, historyRestore));
+    return this.mutate(operationId, saveRequest(id, draft, expectedRevision, historyRestore));
   }
 
   async setDeleted(id: string, deleted: boolean, expectedRevision: number, operationId = crypto.randomUUID()): Promise<Note> {

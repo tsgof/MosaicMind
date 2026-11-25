@@ -4,13 +4,19 @@ import type { ImportTarget } from '../services/markdownImport';
 import type { DraftRecord, SaveIntent } from '../domain/draftRecovery';
 import type { HistoryRestore } from '../domain/noteHistory';
 import type { DocumentCopy, DocumentOrigin } from '../domain/documentFiles';
-import type { OperationRecord, OperationRepository } from '../application/operationRepository';
+import type { OperationRepository } from '../application/operationRepository';
 import type { NavigationRepository } from './navigationRepository';
+
+export type NoteReceiptIntent =
+  | { kind: 'save'; request: SaveIntent }
+  | { kind: 'create'; id: string; draft: NoteDraft }
+  | { kind: 'copy'; request: DocumentCopy };
 
 export interface NoteRepository {
   readonly navigation?: NavigationRepository;
   readonly operations?: OperationRepository;
-  inspectApplicationReceipt?(record: OperationRecord): Promise<{ noteId: string; revision: number } | null>;
+  /** Read the original receipt before interpreting recovery arguments. */
+  inspectNoteReceipt?(operationId: string, getIntent: () => NoteReceiptIntent | null): Promise<{ noteId: string; revision: number } | null>;
   documentOrigin(id: string): Promise<DocumentOrigin | null>;
   copyDocument(request: DocumentCopy, resources: string[]): Promise<Note>;
   stageCopy(request: DocumentCopy): Promise<void>;
