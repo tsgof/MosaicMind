@@ -115,7 +115,7 @@ function DocumentExportDialog({ store }: { store: WorkspaceStore }) {
       if (new TextEncoder().encode(snapshot.source).length > 4_000_000) throw new Error('导出正文最多 4 MB。');
       const artifact = format === 'pdf'
         ? await exportSearchablePdf(snapshot, controller.signal, () => setFormatStatus('正在排版并生成可检索 PDF…'))
-        : await convertMarkdownExport(snapshot.source, snapshot.title, format, snapshot.keepTableLayout);
+        : await convertMarkdownExport(snapshot.source, snapshot.title, format, snapshot.keepTableLayout, snapshot.noteId);
       const warning = 'omitted' in artifact && artifact.omitted ? `，${artifact.omitted} 个图片项保留为占位` : '';
       const data = artifact.data;
       if (!data.length || data.length > 64 * 1024 * 1024) throw new Error('转换结果超过 64 MiB 导出上限。');

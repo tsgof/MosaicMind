@@ -1,0 +1,11 @@
+/* Cherry 0.11.13 CodeTheme dropdown dimensions and active row treatment. */
+.markdown-writing-options:has(.cherry-code-theme-options) { width: 132px; min-width: 0; padding: 4px; }
+.cherry-markdown-panel > .editor-toolbar .cherry-code-theme-options button {
+  gap: 6px; margin: 0; border: 0; border-radius: 6px; padding: 0 12px;
+  min-height: 40px; background: transparent; color: var(--text); align-items: center;
+}
+.cherry-markdown-panel > .editor-toolbar .cherry-code-theme-options button:is([aria-pressed=true], :hover) { background: var(--hover); color: var(--accent); }
+.cherry-code-theme-options hr { margin: 3px 4px; border: 0; border-top: 1px solid var(--border); }
+@media (forced-colors: active) {
+  .cherry-markdown-panel > .editor-toolbar .cherry-code-theme-options button[aria-pressed=true] { border: 1px solid Highlight; }
+}

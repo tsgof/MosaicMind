@@ -4,10 +4,14 @@ import { VectorPaintInput } from '../../ui/VectorPaintInput';
 import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorToggle } from '../../ui/VectorToggle';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
+import { useStore } from 'zustand';
 
-export function MarkdownEditorSettings({ appearance, compatibleInput, settings, settingsStatus, setOutlineOpen, setSettingsOpen }: Pick<CherryEditorPanelModel, 'appearance' | 'compatibleInput' | 'settings' | 'settingsStatus' | 'setOutlineOpen' | 'setSettingsOpen'>) {
+export function MarkdownEditorSettings({ toolbar, appearance, compatibleInput, settings, settingsStatus, setOutlineOpen, setSettingsOpen }: Pick<CherryEditorPanelModel, 'toolbar' | 'appearance' | 'compatibleInput' | 'settings' | 'settingsStatus' | 'setOutlineOpen' | 'setSettingsOpen'>) {
+  const inputModeError = useStore(settings, state => state.inputModeError);
   return <VectorCopy as="div" className="markdown-settings" role="group" aria-label="Markdown 外观设置">
+      <VectorCopy as="label"><VectorToggle type="checkbox" checked={toolbar.visible} onChange={toolbar.toggle} />显示写作工具栏</VectorCopy>
       <VectorCopy as="label">输入方式<VectorSelect aria-label="正文输入方式" value={appearance.inputMode} onChange={event => { void settings.getState().change({ inputMode: event.target.value as typeof appearance.inputMode }); }}><option value="auto">自动</option><option value="standard">标准</option><option value="compatible">中文兼容</option></VectorSelect></VectorCopy>
+      {inputModeError && <VectorCopy as="span" role="alert">{inputModeError}</VectorCopy>}
       {compatibleInput && <VectorCopy as="span">中文兼容输入：即时编辑中当前段落使用原生输入，其余内容即时排版；支持格式命令和公共撤销。</VectorCopy>}
       <VectorCopy as="label">字体<VectorSelect aria-label="编辑字体" value={appearance.font} onChange={event => { void settings.getState().change({ font: event.target.value as typeof appearance.font }); }}><option value="mono">等宽</option><option value="sans">无衬线</option><option value="serif">衬线</option></VectorSelect></VectorCopy>
       <VectorCopy as="label">字号<VectorSelect aria-label="编辑字号" value={appearance.fontSize} onChange={event => { void settings.getState().change({ fontSize: Number(event.target.value) }); }}>{Array.from({ length: 17 }, (_, i) => i + 12).map(size => <option key={size} value={size}>{size}px</option>)}</VectorSelect></VectorCopy>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planMarkdownLink, planMarkdownLinkInsertion, queryMarkdownLinks, type MarkdownLinkAction } from './markdownLinkActions';
+import { planMarkdownLink, planMarkdownLinkInsertion, planMarkdownLinkTemplate, queryMarkdownLinks, type MarkdownLinkAction } from './markdownLinkActions';
 
 const address = 'https://example.test/path?q=1&v=2';
 function apply(source: string, linkFrom: number, action: MarkdownLinkAction) {
@@ -63,5 +63,19 @@ describe('confirmed inline link insertion', () => {
   });
   it('rejects an unsafe destination before creating a patch', () => {
     expect(() => planMarkdownLinkInsertion('链接', 0, 2, 'javascript:alert(1)')).toThrow('HTTP/HTTPS');
+  });
+});
+
+describe('Cherry immediate link template', () => {
+  it.each([
+    ['项目文档', '[项目文档](http://url.com) '],
+    ['', '[超链接](http://url.com) '],
+    ['https://example.test/guide', '[超链接](https://example.test/guide)'],
+    ['https://example.test/a(b)?x=1&y=2', '[超链接](<https://example.test/a(b)?x=1&amp;y=2>)'],
+  ])('uses the approved source for %j', (source, insert) => {
+    expect(planMarkdownLinkTemplate(source, 0, source.length)).toEqual({ from: 0, to: source.length, expected: source, insert });
+  });
+  it.each(['```\n代码\n```', '[已有](https://example.test/)', '跨\r\n行', '  '])('refuses unsupported text %j', source => {
+    expect(() => planMarkdownLinkTemplate(source, 0, source.length)).toThrow();
   });
 });

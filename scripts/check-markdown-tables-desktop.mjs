@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { Client } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js';
 import { StdioClientTransport } from '../tooling/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js';
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/u, ''));
-assert.match(m.appId, /^com\.mosaicmind\.releasesmoke\.appearance\d+$/u);
+assert.match(m.appId, /^com\.mosaicmind\.releasesmoke\.(?:appearance|markdown20261018\.t12\.shortcuts)\d+$/u);
 const require = createRequire(path.resolve('docs/audit/browser-runtime/node_modules/runtime.cjs'));
 const { chromium } = require('playwright');
 const browser = await chromium.connectOverCDP('http://127.0.0.1:' + m.port);

@@ -53,7 +53,9 @@ try {
     await body.waitFor();
     check('restart restores exact saved source including image identity and size', await body.inputValue() === fs.readFileSync(path.join(m.out, 'images-expected-source.md'), 'utf8'));
     await img.waitFor(); await img.evaluate(n => n.decode());
-    check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 200 && n.getBoundingClientRect().height === 100));
+    if (fs.existsSync(path.join(m.out, 'manifest-images-decoration.json'))) {
+      check('restart reauthorizes the same image and restores rounded corners', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && getComputedStyle(n).borderRadius === '15px'));
+    } else check('restart reauthorizes and decodes the real managed image with persisted dimensions', await img.evaluate(n => n.naturalWidth === 640 && n.naturalHeight === 320 && n.getBoundingClientRect().width === 200 && n.getBoundingClientRect().height === 100));
     await shot('restart');
   } else {
     await selectMarkdownDisplay(page, '源码'); await openPageEditorOptions(page);
@@ -135,7 +137,12 @@ try {
     await button('撤销编辑').click(); check('native drag is one undo', await body.inputValue() === applied);
     await button('重做编辑').click(); check('redo restores the exact dragged Markdown', await body.inputValue() === dragged);
     await waitForSavedMarkdown(page, dragged); check('drag result is durable by native SQLite readback', true);
-    fs.writeFileSync(path.join(m.out, 'images-expected-source.md'), dragged); await client.close(); client = undefined;
+    let expected = dragged;
+    if (process.argv[3] === 'images-decoration') {
+      const { checkNativeImageDecoration } = await import('./check-native-image-decoration.mjs');
+      expected = await checkNativeImageDecoration({ page, body, check, shot, button, client, noteId });
+    }
+    fs.writeFileSync(path.join(m.out, 'images-expected-source.md'), expected); await client.close(); client = undefined;
   }
   check('desktop console has no errors', errors.length === 0);
   fs.writeFileSync(path.join(m.out, 'images-' + (process.argv[3] === 'restart' ? 'restart' : 'desktop') + '-results.json'), JSON.stringify({ checks, errors }, null, 2));

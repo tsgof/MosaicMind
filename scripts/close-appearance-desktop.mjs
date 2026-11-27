@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''));
-assert.match(m.appId, /^com\.mosaicmind\.releasesmoke\.(?:appearance|markdown20261018\.t12\.pdf)\d+$/);
+assert.match(m.appId, /^com\.mosaicmind\.releasesmoke\.(?:appearance|markdown20261018\.t12\.(?:pdf|videocover|shortcuts))\d+$/);
 const processInfo = () => {
   try {
     const result = execFileSync('powershell', ['-NoProfile', '-Command', `Get-Process -Id ${Number(m.pid)} -ErrorAction SilentlyContinue | Select-Object Id,Path,@{n='startedAt';e={$_.StartTime.ToString('o')}} | ConvertTo-Json`], { encoding: 'utf8' }).trim();

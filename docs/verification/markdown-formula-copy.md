@@ -4,23 +4,25 @@
 
 ## Cherry 对照
 
-固定 Tencent Cherry Markdown 基础库 0.11.13／`3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`，`zh_CN`、`edit&preview`，行内和块公式显式选 KaTeX。使用 [原版复现](markdown-formula-actions-baseline.md) 的合成文档；产品在末尾补错误式子与普通代码。复用 Apache-2.0 的 `utils/formulaUtilsHandler.js` 中图片、代码、MathML 分组的控件结构，以及 `sass/formula_utils_bubble.scss` 的组/行几何、浅色及定位规则。未移植上游输出 handler，不引入 MathJax、新图片库或额外字体；许可证声明在 `public/EDITOR-THIRD-PARTY-NOTICES.txt`。
+固定 Tencent Cherry Markdown 基础库 0.11.13／`3a5868d51ce28634cafbf4259e4ff6e3eb36fb57`，`zh_CN`、`edit&preview`，行内和块公式显式选 KaTeX。使用 [原版复现](markdown-formula-actions-baseline.md) 的合成文档；产品在末尾补错误式子与普通代码。复用 Apache-2.0 的 `utils/formulaUtilsHandler.js` 中图片、代码、MathML 分组的控件结构，以及 `sass/formula_utils_bubble.scss` 的组/行几何、浅色及定位规则。首期未移植上游输出 handler；后续便携矢量见[公式 SVG 专项](markdown-formula-svg.md)。许可证声明在 `public/EDITOR-THIRD-PARTY-NOTICES.txt`。
 
 | 上游动作／结果 | MosaicMind 入口／结果 | 证据与状态 |
 |---|---|---|
 | 点击某个行内或块级式子，在指针处打开浮层；相同式子独立 | 点击对应公式；保留「输出代码 → latex」两级、约 87.5px 组宽和 40px 行高，小窗在视口内夹紧 | 同夹具对照与双重复式子；首期分支已接入 |
 | KaTeX 下点 `latex` 原菜单消失但剪贴板未改变 | 复制所选式子的 LaTeX；成功关菜单、回焦并提示；剪贴板失败保留菜单可重试 | 浏览器和 Windows 系统剪贴板实读；修复上游失效行为 |
 | 原组 hover 展开；原样式取消了焦点轮廓 | 同鼠标路径；增加原生按钮、可读名称、展开状态、Enter／↓／Esc、深色/高对比焦点 | 浏览器及 Windows 键盘路径和焦点已验；人工读屏未验 |
-| `输出图片 → svg/png/jpg`；原 KaTeX 报错且没有下载 | `输出图片 → png/jpg` 生成透明背景 PNG 或白底 JPG；以本地渲染结果生成真实文件 | 隔离 Chromium 与 Windows／WebView2 默认下载目录实际落盘、解码并验像素；SVG 未接入 |
+| `输出图片 → svg/png/jpg`；原 KaTeX 报错且没有下载 | `输出图片 → png/jpg` 生成透明背景 PNG 或白底 JPG；以本地渲染结果生成真实文件 | 隔离 Chromium 与 Windows／WebView2 默认下载目录实际落盘、解码并验像素；SVG 另见[专项](markdown-formula-svg.md) |
 | `输出mathml → mathml`；原 KaTeX 报错、剪贴板不变 | 从固定快照输出独立 MathML，保留行内／块级语义，失败不改剪贴板 | 隔离 Windows 实读 `UnicodeText`，独立 XML、命名空间、公式结构与语义已验；Word 未验 |
-| `输出代码` 的 HTML/SVG、`转义` | 不显示无效动作；不把整份 KaTeX 菜单标为对齐 | 本轮未实施 |
+| `输出代码 → html` | 为当前式子写入一个剪贴板项，`text/html` 为独立 MathML，`text/plain` 为原始 LaTeX | 用户批准纯文本回退；浏览器已验载荷，Windows 接收应用待验 |
+| `转义 → 反斜杠 / $包裹 / $$包裹` | 分别复制加一个反斜杠前缀的文本、`$…$`、带两处分隔换行的 `$$` 块 | 上游同标签实测未写入；已按确认的意图接入并验精确字符 |
+| `输出代码 → svgcode` | 按需生成独立排版的便携 SVG，写 `text/plain` | 后续接入与验收见 [SVG 专项](markdown-formula-svg.md) |
 
 ## 源码和权限边界
 
 - 用 Markdown AST 的 UTF-16 区间匹配已渲染公式，复制同预览快照的解析器 LaTeX payload；不从 KaTeX 字形、DOM 或 HTML 还原。去掉 Markdown `$`/`$$` 和块级元信息；保留 payload 内反斜杠、空格和块公式的 CRLF，行内跨行及外围空白遵从解析器语义。未知 KaTeX 命令仍复制解析出的原式；不复制错误提示。
 - 复制前同步核对当前活动会话、版本和原文，拒绝过期、关闭中及非可信脚本点击。空或超过 16,384 UTF-16 的单式仍可阅读，但不出现复制入口；链接内公式保留链接优先，历史／脚注卡片不是首期入口。没有新写入协议或自动剪贴板读取。
 - 图片从固定快照用现有 KaTeX 与 html2canvas 离线生成，不抓整页预览，不采集链接、笔记资源或其它公式。渲染不信任 TeX 内的外部命令，限制宏展开；图片最大边 4096、总量 400 万像素。关闭浮层、切换笔记或原文更新后，尚未完成的渲染不能下载。未把浏览器接收下载请求当作文件已经落盘。
-- `note.formula_ui.copy_latex` 记为本机剪贴板例外；授权外部调用者可用 `notes_read` 获取 Markdown 原文，不新增系统剪贴板权限或变动 v1。
+- `note.formula_ui.copy_latex`、`copy_wrapped`、`copy_html` 记为本机剪贴板例外；授权外部调用者可用 `notes_read` 获取 Markdown 原文，不新增系统剪贴板权限或变动 v1。
 
 ## 复现与证据
 
@@ -71,7 +73,7 @@ Windows 11（build 22621）隔离来宾 `MosaicMind-D02-Win11`，WebView2 `157.0
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-r04-native.ps1
 ```
 
-把候选 EXE、`check-r04-native.mjs`、`cherry-formula-fixture.mjs`、`check-r04-native-downloads.ps1` 和可运行的 Node 22（`node.exe`）放在隔离来宾的同一个新目录。以下从该目录执行；`$h` 使用构建产物 `candidate.json` 里的 SHA-256。保持候选窗口在前景且窗口完整可见，可最大化。只有可丢弃的本地控制台会话可执行，独立 appId 不隔离 Windows 剪贴板。
+把候选 EXE、`check-r04-native.mjs`、`check-external-video-native.mjs`、`cherry-formula-fixture.mjs`、`check-r04-native-downloads.ps1` 和可运行的 Node 22（`node.exe`）放在隔离来宾的同一个新目录。以下从该目录执行；`$h` 使用构建产物 `candidate.json` 里的 SHA-256。保持候选窗口在前景且窗口完整可见，可最大化。只有可丢弃的本地控制台会话可执行，独立 appId 不隔离 Windows 剪贴板。
 
 ```powershell
 $h = '<candidate.json 中的 SHA-256>'
@@ -97,3 +99,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\check-r04-native-downloads
 原始证据在 `docs/audit/r04-native-20261122-163245/`（Git 忽略）。`evidence/` 含逐阶段结果、XML、Windows 剪贴板格式、状态快照和原始下载；`image-inspection.json` 含像素统计。截图索引：`split-inline-mathml-menu.png`、`preview-block-mathml-menu.png`、`preview-cancel-other-formula-still-open.png`、`paint-inline-png.png`、`paint-block-jpg.png`。HyperHand ZIP 保存来宾原始工具记录（含初次测试布置失败），SHA-256 `659618025dc2222c822ca0d7c0d5c1f3778a5a0e03ac3432c66f5602fe78c556`；以最终批次计数为准。关闭候选后，来宾可运行 `node.exe evidence/verify-closed-sqlite.mjs "$env:APPDATA\com.mosaicmind.r04native\mosaicmind.db"` 重做只读核对。
 
 仍未验证：Word 桌面粘贴及可编辑性、真人读屏、正式安装版发布验收。SVG、HTML、转义、W04/W07 与 W06/R05 扩展均不在本轮范围。
+
+## 11 月 26 日附加复制验收
+
+按用户确认的范围接入 HTML 与转义。Markdown 预览继续使用 KaTeX；复制只读固定快照，不提取页面 DOM。无富剪贴板权限或公式无效时不静默改写为纯文本，保留菜单以便重试。上游对标见[双引擎基线](../research/CHERRY_FORMULA_CLIPBOARD_BASELINE.md)。
+
+- `node scripts/check-markdown-formula-copy.mjs --capture-clipboard`：38 项通过、控制台错误 0。验收含三个选项逐字复制、两种 MIME 在同一个 `ClipboardItem`、分数与块语义、无效式和拒绝写入、键盘回焦、窄窗高对比模式，以及既有 PNG/JPG 下载回归。证据：`docs/audit/markdown-formula-copy-1795674099027/`。
+- 同命令追加 `--negative-stale`：移除共享快照保护后，过期复制断言按预期失败。证据：`docs/audit/markdown-formula-copy-1795674143471/`。
+- 浏览器捕获模式不调用系统剪贴板。本轮未验证新格式的 Windows 系统剪贴板、Word 粘贴编辑性或真人读屏；当前会话不是可丢弃的桌面会话，未运行可触碰系统剪贴板的测试。

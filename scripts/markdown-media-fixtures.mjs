@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
+const cherryVideoOrigin = 'https://cherry-media.example.invalid';
+const movie = `${cherryVideoOrigin}/sample.mp4`;
+const cover = `${cherryVideoOrigin}/sample.svg`;
+export const cherryVideoFixture = { origin: cherryVideoOrigin, movie, cover, source: `!video[合成影片](${movie}){poster=${cover}}` };
+
 export function makeInlineMediaFiles(out) {
   const pcm = Buffer.alloc(8000 * 2 * 5 + 44);
   pcm.write('RIFF', 0); pcm.writeUInt32LE(pcm.length - 8, 4); pcm.write('WAVEfmt ', 8);
@@ -31,4 +36,11 @@ export async function loadAndPlayInlineMedia(page, kind, { play = true } = {}) {
     assert.equal(await player.evaluate(el => el.paused), true);
   }
   return player;
+}
+
+export function makeInlineVideoPoster(out, color = '0x234766') {
+  const filename = path.join(out, `poster-${color}.png`);
+  execFileSync(process.env.MOSAICMIND_FFMPEG ?? 'ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+    '-i', `color=c=${color}:s=320x180`, '-frames:v', '1', '-threads', '1', filename]);
+  return { name: `合成封面-${color}.png`, mime: 'image/png', bytes: fs.readFileSync(filename) };
 }

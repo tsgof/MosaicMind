@@ -6,9 +6,12 @@ import { analyzeMarkdown } from '../../services/markdownPipeline';
 import { queryMarkdownTables } from '../markdownTables';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
 import { WritingDiagramPreview } from './WritingDiagramPreview';
+import { WritingPinyin } from './WritingPinyin';
 import { WritingMenu } from './WritingMenu';
 import { WritingInsertMenu, WritingParagraphMenu, WritingTextMenu } from './WritingFormatMenus';
 import { prepareWritingLink } from './writingLink';
+import { prepareWritingFormulaTemplate } from './writingFormulaTemplate';
+import { CherryFormulaTemplatePicker } from './CherryFormulaTemplatePicker';
 import { bold, italic, headings, lists, newTable, diagramGroups, canApplyWritingFormat, type WritingEntry, type WritingFormat } from './writingFormats';
 import './markdownWritingToolbar.css';
 
@@ -38,6 +41,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
   const groups = diagramGroups.map(group => ({ ...group, entries: group.entries.filter(item => (group.label + item.label).includes(search.trim())) }));
   const [link, setLink] = useState<ReturnType<typeof prepareWritingLink>>();
   const [address, setAddress] = useState(''), [error, setError] = useState('');
+  const [formula, setFormula] = useState<{ anchor: HTMLElement; intent: ReturnType<typeof prepareWritingFormulaTemplate> }>();
   const { view, composing, canEdit, store, run, setNotice } = model;
   const blocked = () => !canEdit.current || !view.current || view.current.state.readOnly || composing.current || view.current.compositionStarted ||
     store.getState().closing || !!store.getState().session?.composing || !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]');
@@ -52,6 +56,12 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
     <VectorButton type="button" aria-label={item.label} onClick={() => invoke(() => format(item))}>{writingMenuLabel(item)}</VectorButton>
   </div>);
   const applyFormat = (item: WritingFormat) => invoke(() => format(item));
+  const openFormula = () => {
+    const anchor = root.current?.querySelector<HTMLElement>('[data-writing-trigger="插入"]');
+    if (!anchor || blocked()) return;
+    try { const intent = prepareWritingFormulaTemplate(model); close(); setFormula({ anchor, intent }); }
+    catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); }
+  };
   const pick = (kind: ObjectKind, entry: ObjectEntry = kind) => {
     const session = store.getState().session, content = session?.draft.content;
     if (blocked() || !session || content?.format !== 'markdown') return;
@@ -113,6 +123,7 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
   return <div ref={root} className="markdown-writing-tools" role="group" aria-label="Markdown 写作工具">
     <div className="writing-tool-group">
       {menu('heading', actions(headings))}
+      <WritingPinyin model={model} />
       {menu('list', actions(lists))}
     </div>
     <div className="writing-tool-group">
@@ -151,10 +162,17 @@ export function MarkdownWritingToolbar({ model, resources, openChart, openTableS
           </div>
         </div>)}
       </>)}
-      {menu('insert', <WritingInsertMenu apply={applyFormat} resources={() => invoke(resources)} />)}
+      {menu('insert', <WritingInsertMenu apply={applyFormat} resources={() => invoke(resources)} formula={openFormula} />)}
       {menu('text', <WritingTextMenu apply={applyFormat} />)}
       {menu('paragraph', <WritingParagraphMenu apply={applyFormat} image={() => invoke(() => model.openImage())} />)}
     </div>
+    {formula && <CherryFormulaTemplatePicker anchor={formula.anchor} dismiss={restore => {
+      setFormula(undefined); if (restore) formula.anchor.focus({ preventScroll: true });
+    }} select={templateId => {
+      setFormula(undefined);
+      try { formula.intent.apply(templateId); formula.intent.focus(); }
+      catch (reason) { setNotice(reason instanceof Error ? reason.message : String(reason)); formula.anchor.focus({ preventScroll: true }); }
+    }} />}
   </div>;
 }
 function focusWhenMounted(node: HTMLElement | null) { node?.focus({ preventScroll: true }); }

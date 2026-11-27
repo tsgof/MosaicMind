@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { markdownSettings } from '../editor/markdownSettings';
 import { defaultTextHalo, textHaloSchema } from '../editor/markdownTextHalo';
 import { appearanceValueHandler } from './appearanceValueHandler';
+import { usesGlassPane } from '../editor/markdownReadingEnhancement';
 
 const editable = z.strictObject({ tone: textHaloSchema.shape.tone.removeCatch(), radius: textHaloSchema.shape.radius.removeCatch(), opacity: textHaloSchema.shape.opacity.removeCatch() });
 const patchSchema = editable.partial().refine(value => Object.keys(value).length > 0);
@@ -19,7 +20,7 @@ export const markdownTextHaloTool = {
     error: z.strictObject({ code: z.enum(['permission_denied', 'conflict', 'cancelled', 'idempotency_conflict', 'capacity', 'storage']), message: z.string() }).nullable() }),
 };
 export const textHaloHandler = appearanceValueHandler<z.infer<typeof editable>, z.infer<typeof patchSchema>>({
-  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
+  supports: settings => !usesGlassPane(settings.getState().value.readingEnhancement.mode),
   label: '文字柔光', parse: input => markdownTextHaloTool.input.parse(input), validate: result => markdownTextHaloTool.output.parse(result),
   read: settings => { const value = settings.getState().value; return { ...value.textHalo,
     tone: value.readingEnhancement.mode === 'halo' ? value.textHalo.tone === 'off' ? 'auto' as const : value.textHalo.tone : 'off' as const }; },

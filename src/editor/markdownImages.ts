@@ -85,10 +85,16 @@ export function planMarkdownImage(input: z.infer<typeof imagePlanSchema>): Sourc
   const { source, imageFrom, action } = imagePlanSchema.parse(input);
   const image = queryMarkdownImages(source).find(item => item.from === imageFrom);
   if (!image) throw new Error('受管图片起点无效或原文已改变，请重新读取当前会话。');
+  return planImagePresentation(source, image, action);
+}
+
+export function planImagePresentation(source: string, image: MarkdownImage, action: z.infer<typeof imageActionSchema>): SourcePatch[] {
   const original = source.slice(image.imageFrom, image.imageTo);
-  const presentation = action.kind === 'set' ? action.presentation : defaultImagePresentation;
-  const insert = action.kind === 'delete' ? '' : !presentation.width && presentation.align === 'inline' ? original
-    : `:image[${original}]{${presentation.width ? `width="${presentation.width}" ` : ''}align="${presentation.align}"}`;
+  const requested = action.kind === 'set' ? action.presentation : defaultImagePresentation;
+  const decoration = 'decoration' in requested ? requested.decoration : image.presentation.decoration;
+  const presentation = { width: requested.width, align: requested.align, ...(decoration ? { decoration } : {}) };
+  const insert = action.kind === 'delete' ? '' : !presentation.width && presentation.align === 'inline' && !decoration ? original
+    : `:image[${original}]{${presentation.width ? `width="${presentation.width}" ` : ''}align="${presentation.align}"${decoration ? ` decoration="${decoration}"` : ''}}`;
   const patch = { from: image.from, to: image.to, expected: source.slice(image.from, image.to), insert };
   if (patch.expected === insert) throw new Error('图片设置未改变。');
   validateSourcePatches(source, [patch]);

@@ -27,12 +27,17 @@ fn main_only(window: &tauri::WebviewWindow) -> Result<(), String> {
     Ok(())
 }
 fn with_session<T>(window: &tauri::WebviewWindow, id: &str, action: impl FnOnce(&mut Session, Journal) -> Result<T, String>) -> Result<T, String> {
+    with_active_session(window, id, |session| {
+        let journal = Journal::open(&journal_root(window.app_handle())?, &session.path)?;
+        action(session, journal)
+    })
+}
+fn with_active_session<T>(window: &tauri::WebviewWindow, id: &str, action: impl FnOnce(&mut Session) -> Result<T, String>) -> Result<T, String> {
     main_only(window)?;
     let state = window.state::<ExternalMarkdown>();
     let mut guard = state.0.lock().map_err(|_| "外部文件会话不可用。")?;
     let session = guard.as_mut().filter(|entry| entry.id == id).ok_or("外部文件会话已关闭或失效。")?;
-    let journal = Journal::open(&journal_root(window.app_handle())?, &session.path)?;
-    action(session, journal)
+    action(session)
 }
 fn format(text: &str) -> (bool, Option<bool>) {
     (text.starts_with('\u{feff}'), text.contains('\n').then(|| text.contains("\r\n")))
@@ -198,6 +203,20 @@ pub async fn compare_external_markdown(window: tauri::WebviewWindow, id: String)
         check_text(&current)?;
         Ok(current)
     })).await.map_err(|_| "无法完成对比。")?
+}
+
+#[tauri::command]
+pub async fn reveal_external_markdown(window: tauri::WebviewWindow, id: String) -> Result<crate::external_markdown_reveal::RevealResult, String> {
+    tauri::async_runtime::spawn_blocking(move || with_active_session(&window, &id, |session| {
+        if !session.confirmed { return Err("外部文件尚未确认。".into()); }
+        let pinned = LockedFile::open(&session.path, false)
+            .map_err(|reason| format!("无法确认原文件仍在此位置：{reason}"))?;
+        if pinned.identity != session.baseline.identity {
+            return Err("无法定位原文件：原路径已被其他文件替换。".into());
+        }
+        // Keep the file and its parents pinned throughout both shell operations.
+        crate::external_markdown_reveal::reveal(&session.path)
+    })).await.map_err(|_| "无法完成资源管理器定位，请重试。")?
 }
 
 #[cfg(test)]

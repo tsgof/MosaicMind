@@ -13,6 +13,7 @@ import { glassSpacingCases } from './glass-spacing-cases.mjs';
 import { splitScrollbarCases } from './split-scrollbar-cases.mjs';
 import { navigationBackgroundCases } from './navigation-background-cases.mjs';
 import { outlineLayoutCases } from './outline-layout-cases.mjs';
+import { grainGlassCases } from './glass-grain-cases.mjs';
 
 const out = path.resolve('docs/audit/adaptive-glass-browser-' + Date.now()); fs.mkdirSync(out, { recursive: true });
 const require = createRequire(path.resolve(process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules', '__glass__.cjs'));
@@ -54,7 +55,9 @@ try {
   await page.goto('http://127.0.0.1:19881/' + path.relative(process.cwd(), path.join(out, 'index.html')).split(path.sep).join('/'));
   await page.locator('.cm-content').waitFor({ state: 'attached' });
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
-  if (process.argv.includes('--navigation-background-only')) {
+  if (process.argv.includes('--grain-only')) {
+    await grainGlassCases(page, check, out);
+  } else if (process.argv.includes('--navigation-background-only')) {
     await navigationBackgroundCases(page, check, out);
     await outlineLayoutCases(page, check, out);
   } else {

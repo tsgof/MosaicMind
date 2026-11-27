@@ -20,6 +20,16 @@
 - `run-checks.ps1 -Full` 全部 11 项通过：前端 **1194/1194**、集成 **129/129**、原生 **110/110**，类型、lint、构建、两个生产 Worker 与 Release 均通过。Edge Markdown **348 项**、白板 **21 项**，错误 0。首轮 Markdown 因 Vite 依赖过期 504 无法挂载，失败记录保留，重跑通过。
 - 证据：`docs/audit/commit-split/`、`docs/audit/checks-20261113-153729-8402fdc5/`、`docs/audit/cherry-workbench-1794555690514/`、`docs/audit/whiteboard-browser-1794555701900/`。Markdown 行尾双空格夹具与上游 vendor 空白保留；真人 IME/读屏、真实模型及正式桌面发布阻断未解除，未安装或发布。
 
+## 2026-11-26 研究文档合并
+
+| 旧主题 | 现行入口 |
+|---|---|
+| Cherry 写作、阅读两个分册 | [写作与阅读](../research/CHERRY_BACKLOG_EDITOR.md)，照旧保留 W／R 编号及验收边界；表格专项和初始差距报告不改。 |
+| 11 月 19 日正文工具栏编排 | [写作界面设计附录](../research/MARKDOWN_WRITING_UI_DESIGN.md#附正文工具栏调研2026-11-19)，与现行设计要求区分。 |
+| 写作交接、证据驱动实验与判断资产层分册 | [产品创新研究总览](../research/PRODUCT_INNOVATION.md)，保留两条独立路线和判断资产路线的原实验门槛。 |
+
+整理前全文与 SHA-256 清单在本机忽略的 `docs/audit/research-consolidation-20261126/`。未改产品代码、任务台账或冻结验收；本次文档检查不计产品验收。
+
 ## 2026-11-10 文档清理
 
 本轮清理范围与逐文件差异见 `docs/audit/docs-cleanup-20261110-1794312900335/proposal.json` / `proposal.patch`；整理前 40 份 Markdown 原件、逐文件 SHA-256、已有 Git 差异与暂存差异在同目录 `before/`、`baseline.json`、`changes-before.patch`、`staged-before.patch`。该目录为本机恢复材料，不属于功能运行依赖。

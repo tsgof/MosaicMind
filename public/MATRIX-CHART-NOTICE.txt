@@ -1,0 +1,11 @@
+MosaicMind table radar, heatmap and map options include adaptations from Tencent
+Cherry Markdown 0.11.13, commit 3a5868d51ce28634cafbf4259e4ff6e3eb36fb57,
+packages/cherry-markdown/src/addons/advance/cherry-table-echarts-plugin.js.
+Copyright (C) 2021 Tencent. Licensed under Apache License 2.0.
+
+Modified for validated MosaicMind table mappings, local SVG rendering,
+plain rich-text tooltips, host theme, and static HTML/print export. No Cherry
+network map loader or boundary data is included. For native map download
+transport licenses see MAP-TRANSPORT-NOTICES.txt.
+See EDITOR-THIRD-PARTY-NOTICES.txt for the full Cherry and ECharts licenses
+and notices. The application uses the existing Apache-2.0 Apache ECharts 6.0.0.

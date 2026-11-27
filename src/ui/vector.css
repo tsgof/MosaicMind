@@ -6,12 +6,12 @@
 .vector-button > .vector-text { vertical-align: middle; }
 .vector-panel { position: relative; isolation: isolate; }
 .vector-panel > .vector-surface { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.vector-dialog { background: transparent; }
+.vector-dialog { background-color: var(--surface); }
 .vector-dialog.dialog { max-width: calc(100% - 32px); max-height: calc(100% - 32px); box-sizing: border-box; }
-.vector-dialog > .vector-surface { border-radius: inherit; }
 .vector-panel.topbar, .vector-panel.sidebar, .vector-panel.inspector, .vector-panel.main-panel, .vector-panel.statusbar { background: transparent; border-color: transparent; }
 @media (forced-colors: active) {
   .vector-surface rect { fill: Canvas; }
+  .vector-dialog { background-color: Canvas; color: CanvasText; }
 }
 
 .vector-select { display: inline-grid; position: relative; min-width: 0; max-width: 100%; vertical-align: middle; }

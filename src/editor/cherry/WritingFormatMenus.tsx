@@ -31,11 +31,12 @@ function Grid({ title, items, apply, columns = 2 }: { title: string; items: Writ
   </section>;
 }
 
-export function WritingInsertMenu({ apply, resources }: { apply: Apply; resources(): void }) {
+export function WritingInsertMenu({ apply, resources, formula }: { apply: Apply; resources(): void; formula(): void }) {
   const layout = (item: WritingFormat) => ['bodyTabs', 'bodyColumns', 'bodyTimeline'].includes(item.action.kind);
   return <div className="writing-format-menu">
     <div className="writing-menu-actions"><VectorButton type="button" onClick={resources}><ImagePlus size={15} aria-hidden="true" />图片或附件…</VectorButton></div>
     <Grid title="代码与公式" items={insertFormats.filter(({ action, id }) => id === 'fence' || action.kind === 'math')} apply={apply} columns={3} />
+    <div className="writing-menu-actions"><VectorButton type="button" onClick={formula}><span aria-hidden="true">∑</span>公式模板…</VectorButton></div>
     <Grid title="提示块" items={insertFormats.filter(({ action }) => action.kind === 'panel')} apply={apply} />
     <Grid title="正文布局" items={insertFormats.filter(layout)} apply={apply} columns={3} />
     <Grid title="文档结构" items={insertFormats.filter(item => !layout(item) && item.id !== 'fence' && !['math', 'panel'].includes(item.action.kind))} apply={apply} />

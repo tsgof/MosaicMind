@@ -17,6 +17,9 @@ export const externalMarkdown = {
   checkpoint: (id: string, draft: string) => invoke<void>('checkpoint_external_markdown', { id, draft }),
   close: (id: string, discard: boolean) => invoke<void>('close_external_markdown', { id, discard }),
   compare: (id: string) => invoke<string>('compare_external_markdown', { id }),
+  async reveal(id: string) {
+    return z.enum(['selected', 'folder_opened']).parse(await invoke('reveal_external_markdown', { id }));
+  },
   async save(id: string, request: FileSave) { return receipt.parse(await invoke('save_external_markdown', { id, ...request })); },
   async copy(source: string) {
     const id = crypto.randomUUID();

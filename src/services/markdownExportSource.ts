@@ -2,6 +2,9 @@ import type { Nodes, Root } from 'mdast';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import type { MarkdownContent } from '../domain/noteContent';
 import { imageDirective } from '../domain/markdownImagePresentation';
+import { literalMediaTitleOffset, posterUriFromMarkdownMediaTitle } from '../domain/markdownMedia';
+import { mapChartLanguage, mapChartSpec } from '../domain/markdownTableMap';
+import { resourceId } from '../domain/resourceIdentity';
 
 export interface ExportTarget { start: number; end: number; url: string; raw: string; kind: 'image' | 'link' | 'definition' }
 export interface ExportTargets { targets: ExportTarget[]; rejected: number }
@@ -19,6 +22,22 @@ export function exportTargets(ast: Root, source: string): ExportTargets {
   const targets: ExportTarget[] = []; let rejected = 0;
   function visit(node: Nodes) {
     if (node.type === 'textDirective' && !imageDirective(node) || node.type === 'leafDirective' || node.type === 'containerDirective' && !node.data?.hName) return;
+    if (node.type === 'code' && node.lang === mapChartLanguage && !node.meta && node.value.length <= 2048) {
+      let config: unknown;
+      try { config = JSON.parse(node.value); } catch { return; }
+      const result = mapChartSpec.safeParse(config);
+      if (!result.success) return;
+      const base = node.position?.start.offset, end = node.position?.end.offset;
+      if (base === undefined || end === undefined) { rejected++; return; }
+      const raw = result.data.map;
+      // Replace only the JSON property value in this specific recognized fence.
+      const candidates = [...source.slice(base, end).matchAll(/"map"\s*:\s*"(mosaicmind-resource:[a-z0-9-]+)"/gu)];
+      const match = candidates[0];
+      if (candidates.length !== 1 || !match || match[1] !== raw) { rejected++; return; }
+      const start = base + match.index + match[0].lastIndexOf(raw);
+      targets.push({ start, end: start + raw.length, url: raw, raw, kind: 'link' });
+      return;
+    }
     if (node.type === 'html' || node.type === 'code' || node.type === 'inlineCode' || node.type === 'frontMatter' || node.type === 'footnoteDefinition') return;
     if (node.type === 'definition' && node.identifier.startsWith('^')) return;
     if (node.type === 'link' || node.type === 'image' || node.type === 'definition') {
@@ -49,6 +68,14 @@ export function exportTargets(ast: Root, source: string): ExportTargets {
       const raw = text.slice(start, i);
       if (decode(raw) !== node.url) { rejected++; return; }
       targets.push({ start: base + start, end: base + i, raw, url: node.url, kind: node.type });
+      const poster = node.type !== 'image' && resourceId(node.url) && posterUriFromMarkdownMediaTitle(node.title);
+      if (poster) {
+        // Count the secondary resource even if its standalone image was later removed.
+        const titleOffset = literalMediaTitleOffset(text, i, node.title!);
+        if (titleOffset === null) { rejected++; return; }
+        const from = base + titleOffset + node.title!.length - poster.length;
+        targets.push({ start: from, end: from + poster.length, raw: poster, url: poster, kind: 'image' });
+      }
     }
     if ('children' in node) node.children.forEach(visit);
   }

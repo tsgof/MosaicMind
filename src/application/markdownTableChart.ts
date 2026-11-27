@@ -31,6 +31,13 @@ export function planTableChart(input: z.input<typeof tableChartPlanSchema>, mode
   const { source } = input;
   const { table, mermaid, points } = tableChartData(input);
 
+  const language = mode === 'linked' ? linkedTableChartLanguage : 'mermaid';
+  const body = mode === 'linked' ? JSON.stringify(linkedChartSpec(table.rows[0]!, input.options)) : mermaid;
+  const patch = planTableChartFence(source, table, language, body, mode === 'linked');
+  return { preview: tableChartPreviewSchema.parse({ mermaid, points, insertAt: patch.from }), patch };
+}
+
+export function planTableChartFence(source: string, table: { from: number; to: number }, language: string, body: string, bounded: boolean): SourcePatch {
   // Insert only at the end of the table's last physical line, leaving the original
   // table, trailing spaces and all subsequent bytes intact (including CRLF).
   const markerEnd = findTableLayout(source, table.from)?.marker?.position?.end.offset;
@@ -40,10 +47,8 @@ export function planTableChart(input: z.input<typeof tableChartPlanSchema>, mode
   if (!/^[\t ]*$/u.test(source.slice(anchor, insertAt))) throw new Error('无法安全定位表格末尾，请从源码插入。');
   const eol = (source.slice(insertAt, insertAt + 2) === '\r\n' || newline < 0 && source.includes('\r\n')) ? '\r\n' : '\n';
   const start = insertAt + eol.length * 2;
-  const language = mode === 'linked' ? linkedTableChartLanguage : 'mermaid';
-  const body = mode === 'linked' ? JSON.stringify(linkedChartSpec(table.rows[0]!, input.options)) : mermaid;
   const insert = eol.repeat(2) + '```' + language + eol + body.replaceAll('\n', eol) + eol + '```' + eol;
-  if (mode === 'linked' && source.length + insert.length > linkedChartSourceLimit) throw new Error(linkedChartLimitMessage);
+  if (bounded && source.length + insert.length > linkedChartSourceLimit) throw new Error(linkedChartLimitMessage);
   const patch = { from: insertAt, to: insertAt, expected: '', insert };
   validateSourcePatches(source, [patch]);
   const ast = analyzeMarkdown(source.slice(0, insertAt) + insert + source.slice(insertAt), 'references').ast;
@@ -51,5 +56,5 @@ export function planTableChart(input: z.input<typeof tableChartPlanSchema>, mode
   const generated = ast.children[previous + (markerEnd === undefined ? 1 : 2)];
   if (previous < 0 || generated?.type !== 'code' || generated.lang !== language || generated.value.replaceAll('\r\n', '\n') !== body || generated.position?.start.offset !== start)
     throw new Error('图表无法在该表格后形成独立区块，请从源码插入。');
-  return { preview: tableChartPreviewSchema.parse({ mermaid, points, insertAt }), patch };
+  return patch;
 }

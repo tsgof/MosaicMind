@@ -31,6 +31,7 @@ export function SettingsDialog({ close, preference, setPreference, settings = ma
           <option value="compatible">中文兼容</option>
         </VectorSelect>
       </VectorCopy>
+      {state.inputModeError && <VectorCopy as="p" role="alert">{state.inputModeError}</VectorCopy>}
       <VectorCopy as="label">
         编辑字体
         <VectorSelect

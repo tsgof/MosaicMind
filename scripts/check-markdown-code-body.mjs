@@ -89,17 +89,25 @@ export async function checkCodeBody(page, check, shot) {
   });
   const native = page.locator('textarea.markdown-native-input');
   await native.waitFor();
+  const projectEditedLine = () => page.evaluate(position => {
+    const view = window.editorAcceptance.view();
+    view.dispatch({ selection: { anchor: position } });
+  }, second + 6);
+  await projectEditedLine();
+  await page.waitForFunction(text => document.querySelector('textarea.markdown-native-input')?.value.includes(text), marker);
   await body(marker).nth(1).scrollIntoViewIfNeeded();
   await edit(body(marker).nth(1)).press('Enter');
   await input.waitFor();
   await input.press('End');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.imeSetComposition', { text: '候选', selectionStart: 0, selectionEnd: 2 });
-  check('a composing candidate does not enter either the source or the compatible input', (await source()) === fixture && (await native.inputValue()) === fixture);
+  const pendingProjection = await native.inputValue();
+  check('a composing candidate does not enter either the source or the compatible input',
+    (await source()) === fixture && pendingProjection.includes(marker) && !pendingProjection.includes('候选'));
   await cdp.send('Input.insertText', { text: '确认' });
   await cdp.detach();
   await wait(replaceSecond(marker + '确认'));
-  check('the completed composition reaches source and compatibility input', (await native.inputValue()) === replaceSecond(marker + '确认'));
+  check('the completed composition reaches source and compatibility input', (await native.inputValue()).includes(marker + '确认'));
   await shot('r02-body-05-compatibility-dark');
   await page.getByText('预览已更新', { exact: true }).waitFor();
   check('the asynchronous preview refresh preserves focus and the editing view', await input.evaluate(node => node === document.activeElement));
@@ -117,9 +125,11 @@ export async function checkCodeBody(page, check, shot) {
   await input.press('Escape');
   await closed();
   await selectMarkdownDisplay(page, '阅读预览');
-  check('reading does not expose code editing', !(await page.getByRole('button', { name: '编辑代码正文' }).count()));
+  const editButton = page.getByRole('button', { name: '编辑代码正文', exact: true });
+  await editButton.first().waitFor({ state: 'detached' });
+  check('reading does not expose code editing', !(await editButton.count()));
   await selectMarkdownDisplay(page, '分栏');
   await page.evaluate(() => window.editorAcceptance.renderEditor(true));
-  await page.getByRole('button', { name: '编辑代码正文' }).first().waitFor({ state: 'detached' });
+  await editButton.first().waitFor({ state: 'detached' });
   check('read-only split does not expose code editing or write', (await source()) === conflict);
 }

@@ -94,6 +94,16 @@ function markdownDestination(url: string) {
   return `<${url.replaceAll('&', '&amp;').replaceAll('<', '%3C').replaceAll('>', '%3E')}>`;
 }
 
+function intersectsLink(node: Nodes, from: number, to: number, selectedUrl?: string): boolean {
+  if (node.type === 'link' || node.type === 'linkReference') {
+    const start = node.position?.start.offset, end = node.position?.end.offset;
+    if (selectedUrl && node.type === 'link' && start === from && end === to && externalMarkdownUrl(node.url) === selectedUrl)
+      return false;
+    if (start !== undefined && end !== undefined && (from === to ? start < from && from < end : start < to && from < end)) return true;
+  }
+  return 'children' in node && node.children.some(child => intersectsLink(child, from, to, selectedUrl));
+}
+
 export function planMarkdownLink(input: z.infer<typeof linkPlanSchema>): SourcePatch[] {
   const { source, linkFrom, action } = linkPlanSchema.parse(input);
   const tree = parse(source);
@@ -126,17 +136,31 @@ export function planMarkdownLinkInsertion(source: string, from: number, to: numb
   const patches = [{ from, to, expected: text, insert }];
   validateSourcePatches(source, patches);
   const original = parse(source);
-  const intersectsLink = (node: Nodes): boolean => {
-    if (node.type === 'link' || node.type === 'linkReference') {
-      const start = node.position?.start.offset, end = node.position?.end.offset;
-      if (start !== undefined && end !== undefined && (from === to ? start < from && from < end : start < to && from < end)) return true;
-    }
-    return 'children' in node && node.children.some(intersectsLink);
-  };
-  if (intersectsLink(original)) throw new Error('不能在已有链接内插入链接，请修改原链接或编辑源码。');
+  if (intersectsLink(original, from, to)) throw new Error('不能在已有链接内插入链接，请修改原链接或编辑源码。');
   const updated = parse(source.slice(0, from) + insert + source.slice(to));
   const target = linkNodes(updated).find(node => node.position?.start.offset === from && node.position?.end.offset === from + insert.length);
   if (!target || target.url !== url || (text && JSON.stringify(linkShape(original)) !== JSON.stringify(linkShape(updated, { from, url: null }))))
     throw new Error('此处无法无损插入链接，请换一个选区或编辑源码。');
   return patches;
+}
+
+/** Cherry's immediate template is separate from confirmed URL editing and frozen format v1. */
+export function planMarkdownLinkTemplate(source: string, from: number, to: number): SourcePatch {
+  const text = source.slice(from, to);
+  if (text && (!text.trim() || /[\r\n]/u.test(text))) throw new Error('请选择同一行内的链接文字。');
+  const selectedUrl = externalMarkdownUrl(text);
+  if (selectedUrl && selectedUrl.length > 4096) throw new Error('链接地址过长。');
+  const address = selectedUrl ? text : 'http://url.com';
+  const destination = /[()<> &]/u.test(address) ? markdownDestination(selectedUrl ?? address) : address;
+  const link = `[${selectedUrl || !text ? '超链接' : text}](${destination})`;
+  const insert = link + (selectedUrl ? '' : ' ');
+  const patch = { from, to, expected: text, insert };
+  validateSourcePatches(source, [patch]);
+  if (intersectsLink(parse(source), from, to, selectedUrl ?? undefined))
+    throw new Error('不能在已有链接内插入链接，请修改原链接或编辑源码。');
+  const updated = parse(source.slice(0, from) + insert + source.slice(to));
+  const target = linkNodes(updated).find(node => node.position?.start.offset === from && node.position?.end.offset === from + link.length);
+  if (!target || externalMarkdownUrl(target.url) !== externalMarkdownUrl(address))
+    throw new Error('此处无法安全插入链接模板，请换一个选区或编辑源码。');
+  return patch;
 }

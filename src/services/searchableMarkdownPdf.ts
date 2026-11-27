@@ -58,7 +58,7 @@ export async function prepareSearchablePdf(snapshot: PdfSnapshot, read: typeof r
   const analysis = analyzeMarkdown(snapshot.source, snapshot.keepTableLayout ? undefined : 'flat-tables');
   const { images, omitted } = await loadPdfImages(analysis.tree, snapshot.noteId, read, signal);
   const hasHeading = analysis.ast.children.some(node => node.type === 'heading' && node.depth === 1);
-  const html = await markdownPrintHtml(analysis.tree, snapshot.title, hasHeading, images, signal);
+  const html = await markdownPrintHtml(analysis.tree, snapshot.title, hasHeading, images, signal, snapshot.noteId);
   return { html, omitted };
 }
 

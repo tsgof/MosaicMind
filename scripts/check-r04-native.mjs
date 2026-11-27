@@ -3,11 +3,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formulaAcceptanceFixture as source, inlineLatex, blockLatex } from './cherry-formula-fixture.mjs';
+import { formulaAcceptanceFixture, portableFormulaFixture, inlineLatex, blockLatex } from './cherry-formula-fixture.mjs';
+
+import { externalVideoDesktopFixture, verifyExternalVideo } from './check-external-video-native.mjs';
 
 const [port, pid, phase, hash] = process.argv.slice(2);
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const id = 'com.mosaicmind.r04native';
+const id = process.argv[6] ?? 'com.mosaicmind.r04native';
+const svgScenario = /^com\.mosaicmind\.r04svg\d{14}$/u.test(id);
+const externalVideo = /^com\.mosaicmind\.remotevideo\d{14}$/u.test(id);
+assert.ok(externalVideo || svgScenario || id === 'com.mosaicmind.r04native');
+const source = externalVideo ? externalVideoDesktopFixture : svgScenario ? portableFormulaFixture : formulaAcceptanceFixture;
 const exe = path.join(dir, 'MosaicMind-R04-Test.exe');
 const profile = path.join(dir, 'webview', 'EBWebView');
 const evidence = path.join(dir, 'evidence');
@@ -51,8 +57,8 @@ const run = async (fn, ...args) => {
   return r.result.value;
 };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const wait = async (name, fn) => {
-  for (let i = 0; i < 100; i++) { const v = await fn(); if (v) return v; await sleep(120); }
+const wait = async (name, fn, count = 100) => {
+  for (let i = 0; i < count; i++) { const v = await fn(); if (v) return v; await sleep(120); }
   throw new Error(`Wait failed: ${name}`);
 };
 const mark = name => { checks.push(name); console.log(`PASS ${name}`); };
@@ -93,7 +99,7 @@ const key = async (key, vk) => {
 };
 const trigger = '.markdown-preview .preview-formula-trigger';
 const popup = '.formula-utils-bubble-container';
-const group = { latex:'code', mathml:'word', png:'img', jpg:'img' };
+const group = { latex:'code', mathml:'word', png:'img', jpg:'img', svg:'img', svgcode:'code' };
 const open = async (index, format) => {
   await click(trigger, index);
   await click(`${popup} .formula-utils-${group[format]} > button`);
@@ -141,8 +147,12 @@ try {
   assert.equal(identity.appId, id);
   assert.equal(identity.pid, Number(pid));
   assert.equal(path.normalize(identity.database).toLowerCase(), path.join(process.env.APPDATA, id, 'mosaicmind.db').toLowerCase());
-  if (phase === 'seed' || phase === 'seed-empty-resume') {
-    if (phase === 'seed') {
+  if (phase === 'seed' || phase === 'seed-empty-resume' || (svgScenario && phase === 'seed-saved-resume')) {
+    if (phase === 'seed-saved-resume') {
+      const rows = await stored();
+      assert.equal(rows.length, 1);
+      assert.equal(JSON.parse(rows[0].content_json).source, source);
+    } else if (phase === 'seed') {
       assert.deepEqual(await stored(), [], 'refusing a non-empty SQLite library');
       await button('新建笔记');
     } else {
@@ -151,17 +161,23 @@ try {
       assert.equal(JSON.parse(rows[0].content_json).source, '');
     }
     await wait('editor', () => run(() => !!document.querySelector('.cm-content')));
-    await mode('源码', 'source');
-    await click('.cm-line');
-    await run(() => {
-      const v = document.querySelector('.cm-content').cmTile.root.view;
-      v.dispatch({ selection: { anchor:0 } });
-      (v.dom.querySelector('.markdown-native-input') ?? v.contentDOM).focus();
-    });
-    await wait('foreground source input', () => run(() => document.hasFocus() && !!document.activeElement.closest('.cm-editor')));
-    await call('Input.insertText', { text:source });
-    await wait('exact synthetic row', async () => { const s = await stored(); return s.length === 1 && JSON.parse(s[0].content_json).source === source; });
+    if (phase !== 'seed-saved-resume') {
+      await mode('源码', 'source');
+      await click('.cm-line');
+      await run(() => {
+        const v = document.querySelector('.cm-content').cmTile.root.view;
+        v.dispatch({ selection: { anchor:0 } });
+        (v.dom.querySelector('.markdown-native-input') ?? v.contentDOM).focus();
+      });
+      await wait('foreground source input', () => run(() => document.hasFocus() && !!document.activeElement.closest('.cm-editor')));
+      await call('Input.insertText', { text:source });
+      await wait('exact synthetic row', async () => { const s = await stored(); return s.length === 1 && JSON.parse(s[0].content_json).source === source; });
+    }
     await mode('分栏', 'split');
+    await wait('published save revision', async () => {
+      const current = await snapshot();
+      return current.draft.revision === current.rows[0].revision;
+    });
     const before = await snapshot();
     assert.equal(before.draft.source, source);
     assert.equal(before.draft.revision, before.rows[0].revision);
@@ -175,10 +191,40 @@ try {
     const [view, action, target] = phase.split('-');
     assert.ok(['split', 'preview'].includes(view));
     await mode(view === 'split' ? '分栏' : '阅读预览', view);
-    await wait('four preview formulas', () => run(sel => document.querySelectorAll(sel).length === 4, trigger));
+    if (!externalVideo) await wait('four preview formulas', () => run(sel => document.querySelectorAll(sel).length === 4, trigger));
     await key('Escape', 27);
     await dismissed();
-    if (action === 'clipboard') {
+    if (externalVideo && action === 'remote') {
+      await verifyExternalVideo({ run, click, key, wait, shot, mark });
+    } else if (svgScenario && action === 'vector') {
+      seedClipboard();
+      await open(1, 'svgcode');
+      await shot(`${view}-svgcode-menu`);
+      await output('svgcode');
+      await dismissed();
+      const svg = getClipboard();
+      assert.match(svg, /^<svg\b/u);
+      assert.ok((svg.match(/<path\b/gu) ?? []).length > 18);
+      assert.doesNotMatch(svg, /<text\b|<image\b|font-family|龘/u);
+      const formats = ps('Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.Clipboard]::GetDataObject().GetFormats($false)').split(/\r?\n/u);
+      assert.ok(formats.includes('UnicodeText'));
+      writeFileSync(path.join(evidence, `${view}-svg-clipboard.svg`), svg);
+      await open(2, 'svgcode');
+      await output('svgcode');
+      await feedback('U+20BB7');
+      assert.equal(getClipboard(), svg);
+      await shot(`${view}-svg-missing`);
+      await key('Escape', 27);
+      await dismissed();
+      if (view === 'split') {
+        await open(1, 'svg');
+        await shot('split-svg-download-menu');
+        await output('svg');
+        await feedback('已请求下载便携 SVG');
+        await dismissed();
+      }
+      mark(`${view}: Windows UnicodeText contains portable SVG; missing glyph preserves prior contents`);
+    } else if (action === 'clipboard') {
       seedClipboard();
       await clipboardCheck(0, 'latex', inlineLatex, `${view}-inline-latex`);
       await clipboardCheck(2, 'latex', blockLatex, `${view}-block-latex`);

@@ -1,6 +1,7 @@
 import { MarkdownStatusStatistics } from './MarkdownStatusStatistics';
 import { MarkdownShortcutHelp } from './MarkdownShortcutHelp';
-import { writingShortcutFromEvent, writingShortcutOwner } from '../markdownShortcutSettings';
+import { CherryCodeThemeMenu } from './CherryCodeThemeMenu';
+import { effectiveSearchShortcut, reservedSearchOwner, writingShortcutFromEvent, writingShortcutLabel, writingShortcutOwner } from '../markdownShortcutSettings';
 import { ImageThemeForeground } from '../../theme/ImageThemeForeground';
 import './markdownScrollbars.css';
 import { VectorBox } from '../../ui/VectorBox';
@@ -8,7 +9,7 @@ import { VectorCopy } from '../../ui/VectorCopy';
 import { VectorButton } from '../../ui/VectorButton';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { redo,undo } from '@codemirror/commands';
-import { CircleHelp, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { Command, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { focusMarkdownInput } from '../nativeMarkdownInput';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
 import { MarkdownReadingSearch } from '../MarkdownReadingSearch';
@@ -21,6 +22,7 @@ import { useMarkdownLineFocus } from './useMarkdownLineFocus';
 import { MarkdownEditorSettings } from './MarkdownEditorSettings';
 import { useCompactWritingHeader } from './useCompactWritingHeader';
 import { MarkdownWritingToolbar, type WritingToolbarHandle } from './MarkdownWritingToolbar';
+import { openWritingResources } from './openWritingResources';
 import type { WritingEntry } from './writingFormats';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { MarkdownRichCopyButton } from './MarkdownRichCopyButton';
@@ -48,13 +50,17 @@ const compositionBlockedControls = '.editor-toolbar,.markdown-format-toolbar,.ma
 export type CherryEditorPanelModel = ReturnType<typeof useCherryController>;
 export function CherryEditorPanel(model: CherryEditorPanelModel) {
 const { panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, canEdit, setNotice, disabled, receiveFiles, store, notice, context, compatibleInput, mode, depth, tableOpen, openTable, imageOpen, openImage, changeMode, settings, selectionStats, run, tablePatch, setTableOpen, setImageOpen, appearance, settingsError, parent, pane, analysis }=model;
-const { writingPrototype } = model;
+const { writingPrototype, toolbar } = model;
+const searchKey = (id: 'find' | 'replace') => effectiveSearchShortcut(appearance.writingShortcuts, appearance.writingShortcutsEnabled, id);
+const findKey = searchKey('find'), replaceKey = searchKey('replace');
+const searchHint = (mode === 'preview' ? [findKey] : [findKey, replaceKey]).flatMap(chord => chord ? [writingShortcutLabel(chord)] : []).join(' / ');
 useMarkdownTypewriter({ ...model, enabled: appearance.typewriter });
 useMarkdownLineFocus({ ...model, enabled: appearance.focusWritingLine });
 const composingInEditor = () => composing.current || view.current?.compositionStarted || pendingDocumentComposition(store.getState().session);
 const pasteSwitch = useRichPasteSwitch(model);
 const tableSize = useTableSizePicker(model);
 const settingsTrigger = useRef<HTMLButtonElement>(null);
+const shortcutTrigger = useRef<HTMLButtonElement>(null);
 const restoreOutlineFocus = useRef(false);
 const closeOutline = () => { restoreOutlineFocus.current = true; setOutlineOpen(false); };
 useLayoutEffect(() => {
@@ -69,12 +75,9 @@ const openWritingEntry = useCallback((entry: WritingEntry) => writingRef.current
 const [initialChart, setInitialChart] = useState(false);
 const compact = useCompactWritingHeader(panel, writingPrototype);
 const resources = () => {
-  if (canEdit.current && !composing.current && !view.current?.compositionStarted) {
-    const tasks = store.getState().resourceTasks.getState();
-    if (tasks.phase === 'idle') void tasks.choose(); else tasks.show();
-  }
+  if (canEdit.current && !composing.current) openWritingResources(store, view.current);
 };
-const writingTools = writingPrototype ? <MarkdownWritingToolbar key="writing-tools" ref={writingRef} model={model} resources={resources} openTableSize={tableSize.open} openChart={(offset, version) => {
+const writingTools = writingPrototype && toolbar.visible ? <MarkdownWritingToolbar key="writing-tools" ref={writingRef} model={model} resources={resources} openTableSize={tableSize.open} openChart={(offset, version) => {
   if (tableOpen !== null) { setNotice('请先完成或关闭当前表格编辑。'); return; }
   openTable(offset, version); setInitialChart(true);
 }} /> : null;
@@ -88,7 +91,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
     }}
     onKeyDownCapture={event => {
       if (event.nativeEvent.isComposing || event.keyCode === 229 || composing.current || view.current?.compositionStarted || (event.target as HTMLElement).closest('dialog,[role="dialog"]')) return;
-      if ((event.target as HTMLElement).closest('.preview-list-text-editor,.preview-code-body-input,[data-shortcut-recorder]')) return;
+      if ((event.target as HTMLElement).closest('.preview-list-text-editor,.preview-code-body-input,.markdown-shortcut-help')) return;
       pasteSwitch.keyDown(event);
       if (event.defaultPrevented) return;
       const target = event.target as HTMLElement;
@@ -100,10 +103,14 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       if (mod && event.altKey && key === 'enter' && canEdit.current && target.closest('.markdown-source')) {
         event.preventDefault(); event.stopPropagation(); model.openObjectAtCaret(); return;
       }
-      if (mod && !event.altKey && ['f', 'h'].includes(key)) { event.preventDefault(); event.stopPropagation(); find(key === 'h', !!target.closest('.markdown-find')); }
+      const chord = writingShortcutFromEvent(event.nativeEvent);
+      if (chord && (chord === findKey || chord === replaceKey || reservedSearchOwner(chord))) {
+        event.preventDefault(); event.stopPropagation();
+        if (chord === findKey || chord === replaceKey) find(chord === replaceKey, !!target.closest('.markdown-find'));
+      }
       else if (mod && event.shiftKey && (key === '?' || key === '/')) { event.preventDefault(); event.stopPropagation(); setHelpOpen(value => !value); }
       else if (!canEdit.current && !target.matches('input,textarea,select') && (mod && ['z', 'y'].includes(key) ||
-        writingShortcutOwner(appearance.writingShortcuts, writingShortcutFromEvent(event.nativeEvent)))) {
+        appearance.writingShortcutsEnabled && writingShortcutOwner(appearance.writingShortcuts, chord))) {
         event.preventDefault(); event.stopPropagation(); setNotice(disabled ? '当前文档已冻结或只读，不能修改。' : '预览模式不可编辑，请切换到源码或分栏。');
       }
     }}
@@ -120,9 +127,10 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
     }}>
     <VectorBox copy as="div" className="editor-toolbar" role="toolbar" aria-label="源码编辑">
       <div className="writing-appearance-tools">
+        {(mode === 'split' || mode === 'preview') && <CherryCodeThemeMenu model={model} />}
         <VectorButton ref={settingsTrigger} type="button" aria-label="页面与阅读" aria-expanded={settingsOpen} title={writingPrototype ? '页面与阅读' : undefined} onClick={() => { setSettingsOpen(value => !value); setOutlineOpen(false); setHelpOpen(false); }}>{writingPrototype ? <><SlidersHorizontal size={15} aria-hidden="true" />页面与阅读</> : '页面与阅读'}</VectorButton>
-        {!disabled && mode !== 'preview' && <InlineColorPicker model={model} />}
-        <VectorButton type="button" aria-label="快捷键帮助" title={writingPrototype ? '快捷键帮助' : undefined} aria-expanded={helpOpen} onClick={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }}>{writingPrototype ? <CircleHelp size={14} aria-hidden="true" /> : '?'}</VectorButton>
+        {toolbar.visible && !disabled && mode !== 'preview' && <InlineColorPicker model={model} />}
+        <VectorButton ref={shortcutTrigger} type="button" aria-label="快捷键帮助" title="快捷键设置" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => { setHelpOpen(value => !value); setSettingsOpen(false); setOutlineOpen(false); }}><Command size={14} aria-hidden="true" /></VectorButton>
       </div>
       {context}
       {!compact && writingTools}
@@ -132,12 +140,12 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
       {(!writingPrototype || canEdit.current) && <><VectorButton type="button" aria-label="撤销编辑" title="撤销 Ctrl+Z" disabled={disabled || mode === 'preview' || !depth.undo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { undo(view.current); focusMarkdownInput(view.current); } }}><Undo2 size={16} /></VectorButton>
       <VectorButton type="button" aria-label="重做编辑" title="重做 Ctrl+Shift+Z / Ctrl+Y" disabled={disabled || mode === 'preview' || !depth.redo} onMouseDown={event => event.preventDefault()} onClick={() => { if (view.current && !view.current.compositionStarted && !composing.current) { redo(view.current); focusMarkdownInput(view.current); } }}><Redo2 size={16} /></VectorButton></>}
       {mode !== 'preview' && <MarkdownRichCopyButton store={store} notice={setNotice} />}
-      <VectorButton type="button" aria-label="查找替换" title={mode === 'preview' ? '阅读查找 Ctrl+F' : '当前文档 Ctrl+F / Ctrl+H'} onClick={() => find(false, true)}>查找</VectorButton>
-      {!writingPrototype && mode !== 'preview' && <VectorButton type="button" aria-label="可视表格" aria-expanded={tableOpen !== null} onClick={() => openTable()}>表格</VectorButton>}
-      {!writingPrototype && mode !== 'preview' && <VectorButton type="button" aria-label="图片调整" aria-expanded={imageOpen !== null} onClick={() => openImage()}>图片调整</VectorButton>}
+      <VectorButton type="button" aria-label="查找替换" title={`${mode === 'preview' ? '阅读查找' : '当前文档查找／替换'}${searchHint ? ` ${searchHint}` : ''}`} onClick={() => find(false, true)}>查找</VectorButton>
+      {toolbar.visible && !writingPrototype && mode !== 'preview' && <VectorButton type="button" aria-label="可视表格" aria-expanded={tableOpen !== null} onClick={() => openTable()}>表格</VectorButton>}
+      {toolbar.visible && !writingPrototype && mode !== 'preview' && <VectorButton type="button" aria-label="图片调整" aria-expanded={imageOpen !== null} onClick={() => openImage()}>图片调整</VectorButton>}
       {compact && writingTools}
     </VectorBox>
-    {!writingPrototype && mode !== 'preview' && <MarkdownToolbar disabled={disabled} run={run} resources={resources} openTableSize={tableSize.open} />}
+    {toolbar.visible && !writingPrototype && mode !== 'preview' && <MarkdownToolbar disabled={disabled} run={run} resources={resources} openTableSize={tableSize.open} />}
     {mode === 'preview' && model.readingFind > 0 && <MarkdownReadingSearch request={model.readingFind} pane={pane} close={model.closeReadingFind} />}
     <div className="markdown-object-editors" hidden={writingPrototype && (mode === 'preview' || disabled)}>
     {tableOpen !== null && <MarkdownTableEditor store={store} disabled={disabled || mode === 'preview'} preferred={tableOpen} writingPrototype={writingPrototype} initialChart={initialChart} applyPatches={patches => tablePatch.current?.(patches) ?? false} close={() => { setInitialChart(false); setTableOpen(null); if (view.current && mode !== 'preview') focusMarkdownInput(view.current); }} />}
@@ -152,7 +160,7 @@ return <section ref={panel} data-writing-prototype={writingPrototype || undefine
     }} />}
     </div>
     {tableSize.picker}
-    {helpOpen && <MarkdownShortcutHelp {...model} close={() => { setHelpOpen(false); if (view.current) focusMarkdownInput(view.current); }} />}
+    {helpOpen && shortcutTrigger.current && <MarkdownShortcutHelp {...model} anchor={shortcutTrigger.current} close={() => setHelpOpen(false)} />}
     {settingsOpen && <AppearancePopover settings={settings} anchor={settingsTrigger} close={() => setSettingsOpen(false)}><MarkdownEditorSettings {...model} /></AppearancePopover>}
     {settingsError && <VectorCopy as="div" className="markdown-setting-error" role="alert">{settingsError}<VectorButton type="button" onClick={() => { void settings.getState().retry(); }}>重试保存外观</VectorButton></VectorCopy>}
     {notice && <VectorCopy as="div" className="markdown-notice" role="status">{notice}{pasteSwitch.snapshot && ` ${pasteSwitch.shortcut} 切换粘贴格式。`}<VectorButton type="button" aria-label="关闭编辑提示" onClick={() => setNotice('')}>×</VectorButton></VectorCopy>}

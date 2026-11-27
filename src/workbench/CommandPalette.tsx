@@ -69,7 +69,15 @@ function CommandPalette({ registry, store, visibleObject, showDocument, prepareD
   const chosen = rows.find(row => row.id === selectedId) ?? rows.find(row => row.canExecute(context) === true) ?? rows[0];
   const option = (command: WorkbenchCommand) => `${id}-${command.id}`;
   const execute = (command: WorkbenchCommand) => {
-    if (composing.current || command.canExecute(commandContext(store, visibleObject)) !== true) return;
+    const current = commandContext(store, visibleObject);
+    if (composing.current || command.canExecute(current) !== true) return;
+    if (command.prepareExecution) {
+      const executePrepared = command.prepareExecution(current);
+      if (!executePrepared) return;
+      close();
+      executePrepared();
+      return;
+    }
     close();
     runCommand(command, commandContext(store, visibleObject));
   };

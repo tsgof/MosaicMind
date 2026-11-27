@@ -1,0 +1,17 @@
+/* Cherry Markdown 0.11.13 cherry.scss .cm-fullWidth, Apache-2.0. */
+.markdown-source .cm-content .cm-fullWidth {
+  color: var(--full-width-color, #343a40) !important;
+  z-index: 3;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .markdown-source .cm-content .cm-fullWidth {
+  --full-width-color: #ced4da;
+}
+
+@media (forced-colors: active) {
+  .markdown-source .cm-content .cm-fullWidth {
+    color: CanvasText !important;
+    text-decoration: underline dotted;
+  }
+}

@@ -11,3 +11,8 @@
 .table-chart-comparison figure { min-inline-size: 0; }
 .table-chart-comparison figcaption { margin-block-end: 4px; color: var(--muted); }
 .table-chart-confirm { margin-block-start: 8px; }
+
+.table-matrix-fields { min-inline-size: 0; margin-block: 8px; border: 1px solid var(--border); }
+.table-matrix-columns { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.table-matrix-columns label { display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; overflow-wrap: anywhere; }
+.table-matrix-columns input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

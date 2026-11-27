@@ -14,6 +14,7 @@ export interface WorkbenchCommand {
   label: string;
   shortcut?: string;
   canExecute(context: CommandContext): true | string;
+  prepareExecution?(context: CommandContext): (() => void) | null;
   execute(context: CommandContext): void | Promise<unknown>;
 }
 export interface DocumentCommandRegistration {

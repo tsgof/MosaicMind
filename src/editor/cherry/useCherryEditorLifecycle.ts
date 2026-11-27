@@ -1,4 +1,6 @@
 import { sourceColorMarkers } from './sourceColorMarkers';
+import { showSourceFullWidthMarkers, sourceFullWidthMarkers } from './sourceFullWidthMarkers';
+import { prepareWritingHalfWidth } from './writingHalfWidth';
 import { sourceFoldProtection, sourceFoldSyntax, sourceFoldView, sourceLineDisplay, workbenchNativeInput } from './sourceHeadingFold';
 import { protectInsertComposition, restoreInsertComposition } from './insertCompositionGuard';
 import { pendingDocumentComposition } from '../pendingDocumentEdits';
@@ -13,7 +15,7 @@ import { deleteMarkupBackward,markdown,markdownLanguage } from '@codemirror/lang
 import { HighlightStyle,indentUnit,syntaxHighlighting } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { quickTargetHighlight } from './quickTargetHighlight';
-import { drawSelection,EditorView,highlightActiveLine,keymap,type KeyBinding } from '@codemirror/view';
+import { drawSelection,EditorView,highlightActiveLine,keymap,rectangularSelection,type KeyBinding } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { cherryInsertNewlineContinueMarkup } from '@mosaicmind/cherry-editor/markdown-enter';
 import { isTauri } from '@tauri-apps/api/core';
@@ -21,11 +23,19 @@ import type * as React from 'react';
 import { useLayoutEffect } from 'react';
 import { attachMarkdownEditor } from '../../application/editorPort';
 import { writingShortcutKeymap } from './writingShortcutKeymap';
+import { writingLinkTemplate } from './writingLinkTemplate';
+import { openWritingResources } from './openWritingResources';
+import { writingShortcutChord } from '../markdownShortcutSettings';
+import { isBuiltinWordEditKey } from './builtinWordShortcuts';
+import { builtinLineShortcutKeymap } from './builtinLineShortcuts';
+import { splitLineCursors, splitLineCursorsKey } from './splitLineCursors';
+import { selectNextSourceOccurrence } from './selectNextSourceOccurrence';
+import { closeSourceGoToLine, sourceGoToLine } from './sourceGoToLine';
 import { sourceStats } from '../markdownDerived';
 import { liveMarkdown } from '../markdownLive';
 import { markdownPlainRuns } from '../markdownPlainRuns';
 import { connectMarkdownScroll } from '../markdownScroll';
-import { markdownSearch } from '../markdownSearch';
+import { markdownSearch, repeatMarkdownSearch } from '../markdownSearch';
 import type { markdownSettings } from '../markdownSettings';
 import { indentString } from '../markdownSettings';
 import { needsNativeMarkdownInput } from '../nativeMarkdownInput';
@@ -38,6 +48,8 @@ import type { SourceStats } from '../markdownDerived';
 import type { MarkdownParseResult } from '../../services/markdownPipeline';
 
 type DisplayMode = 'source' | 'split' | 'live' | 'preview';
+// The native textarea only owns a single selection, including after undo.
+export const standardMarkdownInput = [EditorState.allowMultipleSelections.of(true), showSourceFullWidthMarkers.of(true)];
 interface CherryEditorLifecycleContext {
 store: WorkspaceStore;
 parent: React.RefObject<HTMLDivElement | null>;
@@ -81,6 +93,13 @@ useLayoutEffect(() => {
     // The adapter can publish during construction, before the DOM guard is attached.
     // eslint-disable-next-line prefer-const
     let compositionGuard: ReturnType<typeof protectInsertComposition> | undefined;
+    const canNavigateSource = () => sourceFoldView(modeRef.current) && store.getState().session === session &&
+      !store.getState().closing && !session.composing && !composing.current && !pendingDocumentComposition(session);
+    const insertLinkTemplate = writingLinkTemplate(session, () => store.getState().session === session &&
+      modeRef.current !== 'preview' && !session.composing, (patches, effect) => tablePatch.current?.(patches, effect) ?? false, setNotice);
+    const canSelectSourceRanges = (target: EditorView) => sourceFoldView(modeRef.current) && appliedInput.current === false &&
+      canEdit.current && !target.state.readOnly && store.getState().session === session && !store.getState().closing &&
+      !composing.current && !target.compositionStarted && !session.composing && !pendingDocumentComposition(session);
     const adapter = createCherryAdapter({
       parent: parent.current, session, resume: parkedMarkdownView(session), current: () => store.getState().session,
       editable: () => canEdit.current && !store.getState().closing,
@@ -90,8 +109,11 @@ useLayoutEffect(() => {
       failed: () => store.getState().reportEditorError(),
       extensions: [
         drawSelection(), highlightActiveLine(), quickTargetHighlight,
+        rectangularSelection({ eventFilter: event => !!view.current && canSelectSourceRanges(view.current) && event.altKey && event.button === 0 }),
         displayConfig.current.of(sourceLineDisplay(modeRef.current)),
         sourceColorMarkers,
+        sourceFullWidthMarkers(() => sourceFoldView(modeRef.current), (editor, from) =>
+          prepareWritingHalfWidth({ store, view, canEdit, composing, tablePatch }, editor, from)?.() ?? false),
         sourceFoldProtection(() => sourceFoldView(modeRef.current), () => composing.current, () => parent.current?.closest('.cherry-markdown-panel') as HTMLElement | null),
         markdown({ base: markdownLanguage, extensions: [markdownPlainRuns, cherryMarkdownSyntax, ...sourceFoldSyntax], addKeymap: false, pasteURLAsLink: false }), closeBrackets(), indentConfig.current.of(indentUnit.of(indentString(settings.getState().value))), syntaxHighlighting(HighlightStyle.define([
           { tag: tags.heading, class: 'theme-syntax-heading', color: 'var(--accent)', fontWeight: 'bold' },
@@ -102,7 +124,19 @@ useLayoutEffect(() => {
         ])),
         markdownSearch(() => canEdit.current && !store.getState().closing, () => undefined, () => composing.current || !!store.getState().session?.composing),
         keymap.of(([
-          ...writingShortcutKeymap(() => settings.getState().value.writingShortcuts, () => canEdit.current && !store.getState().closing),
+          ...writingShortcutKeymap(() => settings.getState().value, () => canEdit.current && !store.getState().closing, insertLinkTemplate,
+            target => modeRef.current !== 'preview' && store.getState().session === session && openWritingResources(store, target, true)),
+          ...builtinLineShortcutKeymap(
+            () => modeRef.current !== 'preview' && store.getState().session === session && !store.getState().closing && !pendingDocumentComposition(session),
+            () => canEdit.current,
+          ),
+          { key: splitLineCursorsKey, run: target => target.contentDOM === target.dom.ownerDocument.activeElement &&
+            canSelectSourceRanges(target) && splitLineCursors(target) },
+          { key: 'Mod-d', run: target => target.contentDOM === target.dom.ownerDocument.activeElement &&
+            canSelectSourceRanges(target) && selectNextSourceOccurrence(target) },
+          ...['Mod-g', 'F3'].map(key => ({ key, run: (target: EditorView) => repeatMarkdownSearch(target, true, canNavigateSource),
+            shift: (target: EditorView) => repeatMarkdownSearch(target, false, canNavigateSource) })),
+          { key: 'Mod-Alt-g', run: target => sourceGoToLine(target, canNavigateSource) },
           { key: 'Enter', run: target => !target.composing && canEdit.current && (cherryInsertNewlineContinueMarkup(target) || insertNewlineAndIndent(target)) },
           { key: 'Backspace', run: target => !target.composing && canEdit.current && deleteMarkupBackward(target) },
           { key: 'Tab', run: target => tabStep(target, false), shift: target => tabStep(target, true) },
@@ -112,7 +146,7 @@ useLayoutEffect(() => {
           ...('shift' in binding && binding.shift ? { shift: (target: EditorView) => composing.current || target.compositionStarted ? false : binding.shift!(target) } : {}),
         }))), appearanceConfig.current.of(EditorView.lineWrapping),
         editable.current.of([EditorView.editable.of(!disabled), EditorState.readOnly.of(disabled)]),
-        inputConfig.current.of(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : []),
+        inputConfig.current.of(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : standardMarkdownInput),
         EditorView.contentAttributes.of({ 'aria-label': '笔记正文', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'false' }),
         EditorView.theme({ '&': { height: '100%', color: 'var(--text)', backgroundColor: 'transparent' },
           '.cm-scroller': { fontFamily: 'Consolas, "Microsoft YaHei", monospace', lineHeight: '1.7', overflow: 'auto' },
@@ -140,6 +174,17 @@ useLayoutEffect(() => {
       ],
     });
     const instance = adapter.view;
+    const protectCompositionKey = (event: KeyboardEvent) => {
+      if (event.altKey && /^[1-4]$/.test(event.key) && event.getModifierState('AltGraph')) { event.stopPropagation(); return; }
+      if (!(event.isComposing || event.keyCode === 229)) return;
+      const { writingShortcutsEnabled, writingShortcuts } = settings.getState().value;
+      const chord = writingShortcutChord(event);
+      if (writingShortcutsEnabled && chord && (chord.startsWith('Alt-') || chord === writingShortcuts.linkTemplate || chord === writingShortcuts.insertResources))
+        event.stopPropagation();
+      if (isBuiltinWordEditKey(event) || event.key === 'F3' || event.code === 'F3' || ((event.ctrlKey || event.metaKey) &&
+          !event.altKey && (event.code === 'KeyG' || event.key.toLowerCase() === 'g'))) event.stopPropagation();
+    };
+    instance.dom.addEventListener('keydown', protectCompositionKey, true);
     const compositionPanel = instance.dom.closest<HTMLElement>('.cherry-markdown-panel') ?? instance.dom;
     compositionGuard = protectInsertComposition(instance, compositionPanel, {
       windowsWebView: isTauri() && /Windows/u.test(navigator.userAgent),
@@ -167,6 +212,12 @@ useLayoutEffect(() => {
       return applied;
     } });
     appliedInput.current = compatibleInput;
+    const unguardInput = settings.getState().guardInputMode(next => {
+      if (!needsNativeMarkdownInput(next, isTauri(), navigator.userAgent)) return null;
+      const state = store.getState();
+      if (state.session === session && instance.state.selection.ranges.length > 1) return '请返回正文，按 Esc 收起多光标后再切换输入方式。';
+      return null;
+    });
     store.getState().documentExport.getState().setGuard(() => !composing.current && !instance.compositionStarted && store.getState().session === session);
     const resourceEditor = { noteId: session.noteId, sessionId: session.sessionId, insert: adapter.insertResources, replaceImage: adapter.replaceImage };
     store.getState().resourceTasks.getState().setEditor(resourceEditor);
@@ -176,6 +227,9 @@ useLayoutEffect(() => {
     }) : () => undefined;
     const readingReturn = () => ({ writingScroll: writingScroll.current, writingMode: writingMode.current, writingAnchor: scrollAnchor.current });
     return () => {
+      instance.dom.removeEventListener('keydown', protectCompositionKey, true);
+      closeSourceGoToLine(instance);
+      unguardInput();
       compositionGuard?.destroy();
       compositionPanel.removeAttribute('data-w06-composing');
       if (store.getState().documentTabs.some(tab => tab.session === session) && !session.composing && !instance.compositionStarted) {

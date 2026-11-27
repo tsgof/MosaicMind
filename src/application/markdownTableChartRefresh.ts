@@ -1,5 +1,5 @@
 import { findTableLayout } from '../editor/refreshMarkdownTableLayout';
-import { linkedTableChartLanguage } from '../domain/markdownLinkedTableChart';
+import { isLinkedTableChartLanguage } from '../domain/markdownLinkedTableChart';
 import { analyzeMarkdown } from '../services/markdownPipeline';
 import { tableChartData, tableChartLabelPattern, type TableChartOptions } from './markdownTableChart';
 import { validateSourcePatches } from './markdownPatch';
@@ -42,7 +42,7 @@ export function tableChartSnapshots(source: string, tableFrom: number): ChartSna
   const marker = findTableLayout(source, tableFrom)?.marker;
   for (let i = index + (marker ? 2 : 1); i < children.length; i++) {
     const node = children[i];
-    if (node?.type === 'code' && node.lang === linkedTableChartLanguage) continue;
+    if (node?.type === 'code' && isLinkedTableChartLanguage(node.lang)) continue;
     if (node?.type !== 'code' || node.lang !== 'mermaid' || node.meta || node.value.length > 4096) break;
     const position = node.position;
     const from = position?.start.offset, to = position?.end.offset;

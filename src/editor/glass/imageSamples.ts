@@ -45,12 +45,16 @@ async function decode(source: string, signal: AbortSignal): Promise<Thumbnail> {
 export interface Box { x: number; y: number; width: number; height: number }
 /** CSS background positioning uses (container - image) * position, including
  * negative free space for cover; tile uses the product's exact 320px width. */
-export function imageCoordinate(x: number, y: number, host: Box, aspect: number, fit: MarkdownBackdrop['fit'], position: MarkdownBackdrop['position']) {
+export function imagePlacement(host: Box, aspect: number, fit: MarkdownBackdrop['fit'], position: MarkdownBackdrop['position']) {
   const width = fit === 'tile' ? 320 : (fit === 'cover' ? Math.max(host.width, host.height * aspect) : Math.min(host.width, host.height * aspect));
   const height = width / aspect;
   const px = position === 'left' ? 0 : position === 'right' ? 1 : .5;
   const py = position === 'top' ? 0 : position === 'bottom' ? 1 : .5;
-  let u = (x - (host.width - width) * px) / width, v = (y - (host.height - height) * py) / height;
+  return { x: (host.width - width) * px, y: (host.height - height) * py, width, height };
+}
+export function imageCoordinate(x: number, y: number, host: Box, aspect: number, fit: MarkdownBackdrop['fit'], position: MarkdownBackdrop['position']) {
+  const image = imagePlacement(host, aspect, fit, position);
+  let u = (x - image.x) / image.width, v = (y - image.y) / image.height;
   if (fit === 'tile') { u = (u % 1 + 1) % 1; v = (v % 1 + 1) % 1; }
   return u < 0 || v < 0 || u >= 1 || v >= 1 ? null : { u, v };
 }

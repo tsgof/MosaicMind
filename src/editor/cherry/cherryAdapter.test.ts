@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import CherryEditor from '@mosaicmind/cherry-editor';
 import { cherryInsertNewlineContinueMarkup } from '@mosaicmind/cherry-editor/markdown-enter';
-import { EditorSelection } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { redo, undo, undoDepth } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { createCherryAdapter } from './cherryAdapter';
@@ -23,7 +23,7 @@ function harness(source: string) {
   let active: DocumentSession | null = session, editable = true, composing = false;
   const failed = vi.fn();
   const adapter = createCherryAdapter({ parent, session, current: () => active, editable: () => editable, composing: () => composing,
-    changed: draft => session.apply(draft), failed, extensions: [markdown({ addKeymap: false })] });
+    changed: draft => session.apply(draft), failed, extensions: [markdown({ addKeymap: false }), EditorState.allowMultipleSelections.of(true)] });
   cleanups.push(() => { adapter.destroy(); parent.remove(); });
   return { adapter, session, failed, view: adapter.view, editable(value: boolean) { editable = value; }, composing(value: boolean) { composing = value; session.composing = value; }, detach() { active = null; } };
 }

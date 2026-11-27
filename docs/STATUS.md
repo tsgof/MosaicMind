@@ -16,6 +16,32 @@
 
 ## 最近验证与已知限制
 
+- **细砂玻璃**：在「页面与阅读 → 阅读增强」选用，与柔光玻璃互斥；颗粒滑杆支持 3×3 至 15×15，仅处理本机背景。默认与现有偏好不变。[范围与验收](verification/grain-glass.md)。
+
+- **快捷键录入**：自定义面板支持录入 `Ctrl+Shift+Y` 和 `Alt+1` 至 `Alt+4`（后者不占 Apple 平台 Option 输入），不改变默认键位。[Shift+Y](verification/markdown-shortcuts.md#录入原版实测组合)／[Alt 数字键](verification/markdown-alt-shortcuts.md)。
+
+- **图片或附件快捷键**：可按需绑定，默认未绑定。只打开现有受管资源流程；选择文件不会替换正文。[范围与验收](verification/markdown-resource-shortcut.md)。
+
+- **写作工具栏显隐**：在「页面与阅读 → 更多编辑选项」或命令面板切换。只收起格式和插入工具，保留查找、模式切换与选区浮条；不写正文或偏好。[范围与验收](verification/markdown-writing-toolbar.md)。
+
+- **插入链接模板**：在自定义快捷键中按需绑定，选中文本后可立即插入 Cherry 式链接模板；默认未绑定，工具栏链接仍需确认地址。[行为与验收](verification/markdown-shortcuts.md#插入链接模板)。
+
+- **重复查找**：源码／分栏正文用 `Ctrl+G` 或 `F3` 到下一处，用 `Ctrl+Shift+G` 或 `Shift+F3` 到上一处。两种输入可用；无查询词时打开现有查找浮层，不改正文。[范围与验收](verification/markdown-source-search.md#2026-11-27-重复查找)。
+
+- **分栏预览对应块高亮**：在左侧源码中用键盘移动光标，右侧短暂标记对应块，标准及兼容输入可用；不滚动预览或修改正文。[范围与验收](verification/markdown-preview-source-highlight.md)。
+
+- **源码跳行**：源码或分栏左侧使用 `Ctrl+Alt+G`，支持绝对行列、相对行及百分比；兼容输入可用，操作不写正文。[操作与验收](verification/markdown-go-to-line.md)。
+
+- **多选区编辑**：标准输入的源码和分栏左侧可用 `Ctrl+D` 逐处选中同文、`Ctrl+Shift+L` 在逻辑行末尾放置光标，或用 `Alt` 拖动逐行框选；兼容输入仍只有一个原生选区。[连续选中同文](verification/markdown-next-occurrence.md) · [按行拆分](verification/markdown-split-line-cursors.md) · [鼠标多选区](verification/markdown-mouse-selections.md)。
+
+- **全角符号转半角**：源码／分栏标准输入支持 Cherry 逐字标记和 Ctrl 单击，两种输入均可用命令面板转换一个选中的符号；编辑可一次撤销。[范围与验收](verification/markdown-half-width.md)。
+
+- **外链 MP4**：分栏／阅读识别独立 Cherry 视频段落；只在用户审阅确认后加载 ≤8 MiB 的公网 HTTPS 直链，不加载远程封面，不写正文。[范围与验收](verification/markdown-external-video.md)。
+
+- **便携公式 SVG**：分栏／阅读可下载 `formula.svg` 或复制同一份源码；支持的中文标注已转路径，不依赖接收端字体，缺字显式拒绝。KaTeX 预览和原 LaTeX 出口不变。[专项与验收](verification/markdown-formula-svg.md)。
+
+- **表格联动制图**：雷达与热力已接入写作栏，由上方源表实时派生，保留 SVG 下载；地图接受本地或显式确认的 HTTPS GeoJSON，普通预览不自动联网。[地图验收与限制](verification/markdown-table-map.md)。[验收与边界](verification/markdown-table-matrix.md)
+
 - **编辑器配色**：`Aa` 为 Cherry 选区文字／底色；左侧齿轮进入整页底板和主题；页面图片、文字衬底、柔光玻璃与文字柔光留在写作栏「页面与阅读」。工程、浏览器与待验边界见[配色专项](verification/editor-colors.md)。
 
 - **外部 `.md`**：独立原文件窗口显式写回；文件身份和字节校验拒绝外部冲突，草稿与未决写入保存在私有恢复区。原有导入副本不变。见[规则与验收](verification/external-markdown-save.md)。

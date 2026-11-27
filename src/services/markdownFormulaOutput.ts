@@ -1,17 +1,44 @@
 import katex from 'katex';
 import type { MarkdownFormulaSource } from './markdownFormulaSource';
 
-export type FormulaImageFormat = 'png' | 'jpg';
+type RasterFormulaFormat = 'png' | 'jpg';
+export type FormulaImageFormat = RasterFormulaFormat | 'svg';
 const renderOptions = { throwOnError: true, trust: false, strict: 'warn', maxExpand: 1000, maxSize: 20 } as const;
 
-export function formulaMathml(formula: MarkdownFormulaSource): string {
-  const markup = katex.renderToString(formula.latex, { ...renderOptions, displayMode: formula.displayMode, output: 'mathml' });
+export function formulaMathml(formula: MarkdownFormulaSource, rejectUntrusted = false): string {
+  let denied = false;
+  const trust = rejectUntrusted ? () => { denied = true; return false; } : false;
+  const markup = katex.renderToString(formula.latex, { ...renderOptions, trust, displayMode: formula.displayMode, output: 'mathml' });
+  if (denied) throw new Error('Untrusted formula command');
   const math = /<math\b[^>]*>[\s\S]*<\/math>/u.exec(markup)?.[0];
   if (!math) throw new Error('No MathML generated');
   return math;
 }
 
-export async function formulaImage(formula: MarkdownFormulaSource, format: FormulaImageFormat): Promise<Blob> {
+export type FormulaClipboardFormat = 'latex' | 'mathml' | 'html' | '\\' | '$' | '$$';
+
+export async function writeFormulaClipboard(formula: MarkdownFormulaSource, format: FormulaClipboardFormat): Promise<void> {
+  const { latex } = formula;
+  switch (format) {
+    case 'html': {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined' || ClipboardItem.supports?.('text/html') === false)
+        throw new Error('Rich clipboard is not available');
+      const mathml = formulaMathml(formula);
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([mathml], { type: 'text/html' }),
+        'text/plain': new Blob([latex], { type: 'text/plain' }),
+      })]);
+      return;
+    }
+    case 'mathml': return navigator.clipboard.writeText(formulaMathml(formula));
+    case '\\': return navigator.clipboard.writeText(`\\${latex}`);
+    case '$': return navigator.clipboard.writeText(`$${latex}$`);
+    case '$$': return navigator.clipboard.writeText(`$$\n${latex}\n$$`);
+    case 'latex': return navigator.clipboard.writeText(latex);
+  }
+}
+
+export async function formulaImage(formula: MarkdownFormulaSource, format: RasterFormulaFormat): Promise<Blob> {
   const { default: html2canvas } = await import('html2canvas');
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');

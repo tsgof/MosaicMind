@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { execFile, execFileSync } from 'node:child_process';
+import { checkReveal } from './check-external-md-reveal.mjs';
 
 const m = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/u, ''));
 assert.match(m.appId, /^com\.mosaicmind\.releasesmoke\.appearance\d+$/u);
@@ -21,7 +22,8 @@ const initial = '\ufeff# Cold association\r\n\r\nTail  \r\n';
 const saved = initial.replace('Cold association', 'Saved in place');
 const external = saved.replace('Tail  ', 'Other writer');
 const editor = page.getByRole('textbox', { name: '外部 Markdown 正文' });
-const status = page.locator('.external-markdown-dialog [role="status"]');
+const status = page.locator('.external-markdown-dialog section > [role="status"]');
+const location = page.getByRole('button', { name: `在资源管理器中定位原文件：${path.basename(m.fixture)}` });
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
 try {
@@ -47,6 +49,7 @@ try {
   }
   const preflight = page.getByRole('dialog', { name: '外部 Markdown 预检' });
   await preflight.waitFor();
+  check('preflight never offers Explorer location', await location.count() === 0);
   check('reopening the original does not create a workbench note', await count() === 0);
   await shot(`${process.argv[3]}-preflight`);
   await button('确认编辑原文件').click();
@@ -57,9 +60,10 @@ try {
     await editor.fill(next);
     await page.waitForTimeout(950);
     check('typing and private checkpoint do not auto-write', disk() === initial);
-    await editor.press('Control+s');
+    await location.focus();
+    await page.keyboard.press('Control+s');
     await status.filter({ hasText: '已写回并核对' }).waitFor();
-    check('explicit Ctrl+S preserves UTF-8 BOM, CRLF and trailing spaces', disk() === saved && await count() === 0);
+    check('explicit Ctrl+S from the location control preserves UTF-8 BOM, CRLF and trailing spaces', disk() === saved && await count() === 0);
     await shot('saved');
     fs.writeFileSync(m.fixture, external);
     await editor.press('Control+End');
@@ -71,6 +75,7 @@ try {
     await page.getByText('当前磁盘原文', { exact: true }).waitFor();
     check('compare shows the changed on-disk source', (await page.locator('.external-markdown-compare pre').textContent()).includes('Other writer'));
     await shot('conflict');
+    await checkReveal({ page, m, location, check, shot, editor, status });
     // The verified harness requests normal app close while the external editor remains mounted.
   } else {
     check('restart recovers draft without changing external disk', disk() === external && (await editor.textContent()).includes('Recovered draft'));

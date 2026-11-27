@@ -3,6 +3,7 @@ import { bindExternalMarkdownClose, externalMarkdown, type ExternalFile, type Fi
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { VectorButton } from '../ui/VectorButton';
 import { ExternalMarkdownSource } from './ExternalMarkdownSource';
+import { ExternalMarkdownLocation } from './ExternalMarkdownLocation';
 import './externalMarkdown.css';
 
 import { externalFailure } from './externalMarkdownFailure';
@@ -112,6 +113,7 @@ export function ExternalMarkdownEditor({ file, closed }: { file: ExternalFile; c
           <VectorButton type="button" onClick={() => setDiscard(false)}>取消</VectorButton></> :
           <VectorButton type="button" disabled={busy || composing} onClick={() => setDiscard(true)}>放弃草稿以重新载入</VectorButton>}
       </div>}
+      <ExternalMarkdownLocation file={file} />
     </section>
   </WorkspaceDialog>;
 }

@@ -1,0 +1,18 @@
+.markdown-panel .cm-goto-line {
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+}
+.markdown-panel .cm-goto-line .cm-textfield,
+.markdown-panel .cm-goto-line .cm-button {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font: inherit;
+}
+.markdown-panel .cm-goto-line .cm-textfield { width: 7em; max-width: 34%; }
+.markdown-panel .cm-goto-line .cm-dialog-close { color: inherit; }
+.markdown-panel .cm-goto-line :is(input, button):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .markdown-panel .cm-goto-line :is(input, button):focus-visible { outline-color: Highlight; }
+}

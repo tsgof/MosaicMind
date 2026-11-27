@@ -9,7 +9,7 @@ import { pickMarkdownBackdrop } from '../pickMarkdownBackdrop';
 import { backdropStyle, defaultBackdrop, readBackdropImage, type MarkdownBackdrop } from '../markdownBackdrop';
 import type { MarkdownAppearance } from '../markdownSettings';
 import type { z } from 'zod';
-import type { adaptiveEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV3';
+import type { adjustableEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV5';
 import { ReadingEnhancementControls } from './ReadingEnhancementControls';
 
 export function BackdropControls({
@@ -24,7 +24,7 @@ export function BackdropControls({
   value: MarkdownBackdrop;
   change(patch: Partial<MarkdownBackdrop>): void;
   appearance: MarkdownAppearance;
-  changeEnhancement(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
+  changeEnhancement(patch: z.infer<typeof adjustableEnhancementPatchSchema>): void;
   changeGlass(value: number): void;
   imageBudget(): number;
   hasPaperSettingsLink?: boolean;

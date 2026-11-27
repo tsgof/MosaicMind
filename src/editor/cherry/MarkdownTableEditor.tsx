@@ -416,7 +416,7 @@ export function MarkdownTableEditor({
             : '当前表格不在支持范围内，或正文中没有顶层 GFM 表格。可从写作栏的表格插入命令创建，再打开此面板。'}
         </VectorCopy>
       )}
-      {table && !actions.length && <MarkdownTableChart key={selected} initiallyOpen={initialChart && selected === preferred} writingPrototype={writingPrototype} source={snapshot.source} version={snapshot.version} table={table} disabled={blocked} apply={(patch, replacing) => {
+      {table && !actions.length && <MarkdownTableChart key={selected} initiallyOpen={initialChart && selected === preferred} writingPrototype={writingPrototype} store={store} close={requestClose} source={snapshot.source} version={snapshot.version} table={table} disabled={blocked} apply={(patch, replacing) => {
         const session = store.getState().session;
         if (blocked || composing.current || session?.composing || session?.sessionId !== snapshot.sessionId ||
             session.localVersion !== snapshot.version || session.draft.content.format !== 'markdown' ||

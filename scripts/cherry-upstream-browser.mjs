@@ -127,7 +127,7 @@ window.cherry = new Cherry({...${scriptLiteral(init)},id:'cherry',value:fixture,
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
     );
     const screenshot = (name) => page.screenshot({ path: path.join(out, name + '.png') });
-    await exercise({ page, address, observations, screenshot });
+    await exercise({ page, address, observations, screenshot, out });
     assert.deepEqual(errors, []);
   } catch (error) {
     errors.push(error.stack ?? String(error));

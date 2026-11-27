@@ -13,3 +13,21 @@
 }
 
 .external-markdown-peek { max-height: 42vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* File-name control adapted from Cherry Desktop 0.5.3 status-bar.css (Apache-2.0). */
+.external-markdown-location { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 0.875rem; }
+.external-markdown-location [role='status'] { overflow-wrap: anywhere; }
+.external-markdown-location > .external-markdown-file-name {
+  appearance: none; border: 0; border-radius: 0; background: transparent; padding: 2px 0; font: inherit;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;
+  color: inherit; max-width: min(320px, 100%); cursor: pointer;
+}
+.external-markdown-location > .external-markdown-file-name:hover { color: var(--accent); }
+.external-markdown-location > .external-markdown-file-name:hover, .external-markdown-location > .external-markdown-file-name:focus-visible { text-decoration: underline; }
+.external-markdown-location > .external-markdown-file-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.external-markdown-location > .external-markdown-file-name:active { opacity: 0.8; }
+.external-markdown-location > .external-markdown-file-name[aria-disabled='true'] { cursor: progress; }
+@media (forced-colors: active) {
+  .external-markdown-location > .external-markdown-file-name, .external-markdown-location > .external-markdown-file-name:hover { color: LinkText; }
+  .external-markdown-location > .external-markdown-file-name:focus-visible { outline-color: Highlight; }
+}

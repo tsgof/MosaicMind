@@ -1,3 +1,6 @@
+import { deriveMapChart, mapChartLanguage, mapChartText, type MapChartData } from './markdownTableMap';
+import { deriveMatrixChart, matrixChartKind, matrixChartKinds, matrixChartLanguages, matrixChartText, type MatrixChartData } from './markdownMatrixChart';
+import { scatterData, scatterLanguage, scatterText, type ScatterData } from './markdownTableScatter';
 import type { Code, Root, Table } from 'mdast';
 import { z } from 'zod';
 import { tableSourceRows } from './markdownTableCells';
@@ -24,7 +27,10 @@ export function linkedChartSpec(headers: readonly string[], { kind, category, va
 }
 
 export const linkedChartMissingTable = '找不到上方的顶层 GFM 表格；请把联动图表放回表格下方。';
-type LinkedChart = { mermaid: string } | { error: string };
+export function isLinkedTableChartLanguage(language: string | null | undefined) {
+  return language === linkedTableChartLanguage || language === scatterLanguage || language === mapChartLanguage || matrixChartKind(language) !== undefined;
+}
+type LinkedChart = { map: MapChartData } | { matrix: MatrixChartData } | { mermaid: string } | { scatter: ScatterData } | { error: string };
 
 function resolveChart(source: string, node: Code, table?: Table, rows?: string[][]): LinkedChart {
   try {
@@ -34,6 +40,10 @@ function resolveChart(source: string, node: Code, table?: Table, rows?: string[]
     if (!node.meta && node.value.length <= 2048) {
       try { config = JSON.parse(node.value); } catch { /* Report a single configuration error below. */ }
     }
+    if (node.lang === scatterLanguage) return { scatter: scatterData(rows, config) };
+    if (node.lang === mapChartLanguage) return { map: deriveMapChart(rows, config) };
+    const matrix = matrixChartKind(node.lang);
+    if (matrix) return { matrix: deriveMatrixChart(matrix, rows, config) };
     const spec = specSchema.safeParse(config);
     if (!spec.success) throw new Error('联动配置无效；请重新插入联动图表。');
     const { kind, category, value } = spec.data;
@@ -49,11 +59,11 @@ function resolveChart(source: string, node: Code, table?: Table, rows?: string[]
  * Resolve against the exact AST/source snapshot; never rewrite the Markdown. */
 export function resolveLinkedTableCharts(ast: Root, source: string) {
   const charts = new Map<Code, LinkedChart>();
-  if (!source.includes(linkedTableChartLanguage)) return charts;
+  if (!source.includes(linkedTableChartLanguage) && !source.includes(scatterLanguage) && !source.includes(mapChartLanguage) && !matrixChartKinds.some(kind => source.includes(matrixChartLanguages[kind]))) return charts;
   let table: Table | undefined;
   let rows: string[][] | undefined;
   for (const node of ast.children) {
-    if (node.type === 'code' && node.lang === linkedTableChartLanguage) {
+    if (node.type === 'code' && isLinkedTableChartLanguage(node.lang)) {
       if (table && !rows && source.length <= linkedChartSourceLimit) rows = tableSourceRows(source, table);
       charts.set(node, resolveChart(source, node, table, rows));
     } else if (node.type === 'html' && node.value.startsWith('<!-- mosaicmind:table-layout ') &&
@@ -72,9 +82,12 @@ export function resolveLinkedTableCharts(ast: Root, source: string) {
 export function materializeLinkedTableCharts(ast: Root, source: string): Root['children'] {
   const charts = resolveLinkedTableCharts(ast, source);
   return ast.children.map(node => {
-    if (node.type !== 'code' || node.lang !== linkedTableChartLanguage) return node;
+    if (node.type !== 'code' || !isLinkedTableChartLanguage(node.lang)) return node;
     const chart = charts.get(node);
+    if (chart && 'map' in chart) return { ...node, lang: 'text', value: mapChartText(chart.map) };
+    if (chart && 'matrix' in chart) return { ...node, lang: 'text', value: matrixChartText(chart.matrix) };
+    if (chart && 'scatter' in chart) return { ...node, lang: 'text', value: scatterText(chart.scatter) };
     return chart && 'mermaid' in chart ? { ...node, lang: 'mermaid', value: chart.mermaid }
-      : { ...node, lang: 'text', value: `联动图表暂不可用：${chart?.error ?? linkedChartMissingTable}` };
+      : { ...node, lang: 'text', value: `联动图表暂不可用：${(chart && 'error' in chart ? chart.error : undefined) ?? linkedChartMissingTable}` };
   });
 }

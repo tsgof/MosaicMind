@@ -1,3 +1,5 @@
+import { videoCoverTargets } from '../application/markdownVideoCover';
+import { VideoCoverEditing, type ResolveVideoCover } from './videoCoverEditing';
 import { MarkdownMetadataScope, type ResolveMetadataEdit } from './markdownMetadataScope';
 import type { MermaidLayout } from '../domain/mermaidLayout';
 import { mermaidLayoutRange } from '../application/markdownMermaidLayout';
@@ -26,6 +28,7 @@ import { PreviewTaskEditing, type SetPreviewTask } from './previewTaskEditing';
 import type { ResolveVersionedTableActions } from './PreviewTableActions';
 import { PreviewFormulaScope } from './previewFormulaScope';
 import { markdownFormulaSources } from '../services/markdownFormulaSource';
+import { ExternalVideoScope } from './externalVideoScope';
 import { MarkdownPreviewContent } from './MarkdownPreviewContent';
 export { MarkdownPreviewContent } from './MarkdownPreviewContent';
 
@@ -60,10 +63,12 @@ export function MarkdownPreview({
   renderContent = true,
   codeLineNumbers = false,
   numberHeadings = false,
+  tabMovesFocus = false,
   onEditTable,
   resolveTableActions,
   onEditImage,
   resolveImageResize,
+  resolveVideoCover,
   enableImageViewer = false,
   resolveMetadataEdit,
   enableFormulaCopy = false,
@@ -81,9 +86,11 @@ export function MarkdownPreview({
   renderContent?: boolean;
   codeLineNumbers?: boolean;
   numberHeadings?: boolean;
+  tabMovesFocus?: boolean;
   resolveTableActions?: ResolveVersionedTableActions | undefined;
   onEditTable?: ((offset: number, version: number) => void) | undefined;
   resolveLinkEditor?: ResolveVersionedLinkEditor | undefined;
+  resolveVideoCover?: ResolveVideoCover | undefined;
   resolveImageResize?: ResolveVersionedImageResize | undefined;
   enableImageViewer?: boolean;
   resolveMetadataEdit?: ResolveMetadataEdit | undefined;
@@ -103,7 +110,6 @@ export function MarkdownPreview({
   );
   const closing = useStore(store, (state) => state.closing);
   const localVersion = useStore(store, (state) => state.session?.localVersion ?? 0);
-  const cell = usePreviewInlineCell(store, session, localVersion, !!resolveTableActions && !closing);
   const revision = useStore(store, (state) => state.session?.baseRevision);
   const [result, setResult] = useState<{ sessionId: string; source: string; parsed: MarkdownParseResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +160,14 @@ export function MarkdownPreview({
 
   const currentResult = result && result.sessionId === session?.sessionId ? result.parsed : null;
   const updating = currentResult?.localVersion !== localVersion;
+  const externalVideoScope = useMemo(() => {
+    if (!renderContent || closing || updating || !session || !result || !currentResult) return null;
+    return { key: `${session.sessionId}:${currentResult.localVersion}`, current: () => {
+      const state = store.getState();
+      return !state.closing && state.session === session && state.session.localVersion === currentResult.localVersion &&
+        state.draft?.content.format === 'markdown' && state.draft.content.source === result.source;
+    } };
+  }, [renderContent, closing, updating, session, result, currentResult, store]);
   const formulaScope = useMemo(() => {
     if (!enableFormulaCopy || !renderContent || closing || !session || !result || !currentResult) return null;
     const { source: pinned } = result;
@@ -166,6 +180,12 @@ export function MarkdownPreview({
       },
     };
   }, [enableFormulaCopy, renderContent, closing, session, result, currentResult, store]);
+  const coverEditing = useMemo(() => {
+    if (!resolveVideoCover || closing || updating || !session || !currentResult || source.length > 262144 || !source.includes('mosaicmind:media:video/mp4')) return null;
+    const { ast, exportTargets } = currentResult.analysis;
+    const offsets = new Set(videoCoverTargets(source, ast, exportTargets?.targets).map(video => video.videoFrom));
+    return offsets.size ? { has: (from: number) => offsets.has(from), open: (from: number) => resolveVideoCover(from, session.sessionId, localVersion) } : null;
+  }, [resolveVideoCover, closing, updating, session, currentResult, source, localVersion]);
   const outline = currentResult?.analysis.derived?.outline;
   const numbers = useMemo(() => numberHeadings && outline ? headingNumbers(outline) : null, [numberHeadings, outline]);
   const resize = useMemo(() => resolveImageResize && !updating
@@ -225,6 +245,9 @@ export function MarkdownPreview({
   const tableActions = useMemo(() => resolveTableActions && sessionId && renderedVersion !== undefined
     ? (offset: number, nested?: boolean, tapd?: boolean) => resolveTableActions(offset, renderedVersion, sessionId, nested, tapd) : undefined,
     [resolveTableActions, renderedVersion, sessionId]);
+  const cell = usePreviewInlineCell(store, session, localVersion, {
+    enabled: !!resolveTableActions && !closing, tabMovesFocus, renderedVersion, previewFailed: !!error, tableActions,
+  });
   const editTask = useMemo(() => onSetTask && session && renderedVersion !== undefined && source.length <= 262144
     ? (task: Parameters<SetPreviewTask>[0]) => {
       if (store.getState().session === session) onSetTask(task, renderedVersion);
@@ -271,6 +294,8 @@ export function MarkdownPreview({
                 <PreviewTaskEditing value={editTask}>
                     <PreviewFormulaScope value={formulaScope}>
                   <MarkdownMetadataScope value={metadataScope}>
+                    <VideoCoverEditing value={coverEditing}>
+                    <ExternalVideoScope value={externalVideoScope}>
                     <MarkdownPreviewContent
                       analysis={currentResult.analysis}
                       listTextTargets={listTextTargets}
@@ -291,6 +316,8 @@ export function MarkdownPreview({
                       onEditTable={editTable}
                       resolveTableActions={tableActions}
                     />
+                    </ExternalVideoScope>
+                    </VideoCoverEditing>
                   </MarkdownMetadataScope>
                     </PreviewFormulaScope>
                 </PreviewTaskEditing>

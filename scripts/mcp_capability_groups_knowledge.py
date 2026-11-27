@@ -9,6 +9,8 @@ GROUPS = [
      'hex:六位 HEX 颜色'),
     ('settings.backdrop', 'src/editor/markdownBackdrop.ts;src/editor/cherry/BackdropControls.tsx;src/editor/markdownSettings.ts;src/application/markdownBackdropTool.ts', 'Markdown 背景', 'local-window/sessionId/version/operationId', 2,
      'get:查询背景参数,change:设置纯色图片显示与模糊遮罩饱和度亮度色调,reset:恢复默认,remove_image:移除图片,retry:重试保存,import:选择本地图片'),
+    ('settings.code_appearance', 'src/editor/cherry/CherryCodeThemeMenu.tsx;src/application/markdownCodeAppearanceTool.ts', 'Markdown 代码主题与换行', 'local-window/sessionId/version/operationId', 2,
+     'get:读取代码外观,change:设置代码主题或换行,reset:恢复跟随工作台且不换行,retry:重试保存'),
     ('settings.text_color', 'src/editor/cherry/AppearancePopover.tsx;src/editor/markdownSettings.ts;src/application/markdownTextAppearanceTool.ts', 'Markdown 默认正文颜色', 'local-window/sessionId/version/operationId', 2,
      'get:读取默认正文颜色,change:设置默认正文颜色,reset:恢复跟随主题,retry:重试保存'),
     ('settings.reading_plate', 'src/editor/markdownReadingPlate.ts;src/editor/cherry/ReadingPlateControls.tsx;src/application/markdownReadingPlateTool.ts', 'Markdown 阅读底板', 'local-window/sessionId/version/operationId', 2,

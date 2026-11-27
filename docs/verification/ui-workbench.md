@@ -79,3 +79,10 @@
 
 - Edge：工作台 36 项、完整导航 110 项、导航细条 35 项、背景和目录布局 61 项通过。旧版工具栏缺失去重的负例、恢复混合书签工具和恢复旧目录间距的负例均命中断言。前后对比见 `docs/audit/ui-workbench-1795153622104/`。
 - 隔离 Release WebView2：23 项通过，含控件位置、键盘打开目录和文件详情回焦，控制台错误 0，合成应用正常退出。见 `docs/audit/header-desktop-20261120134915/recheck/`。类型、lint、前端定向测试 54 项及生产构建通过。未重跑完整原生长稳、安装/升级，也未人工复验真实 IME、读屏或物理 DPI。
+
+## 连接面板滚动底色（2026-11-25）
+
+共享 `VectorDialog` 使用原生弹窗背景及系统高对比底色，不将底板作为随内容滚动的 SVG。连接面板在授权范围下方标出「客户端连接」，无在线连接时不显示授权按钮；授权动作及契约不变。
+
+- `node scripts/check-ui-workbench.mjs --connections-dialog`：12 项通过，浅色、深色窄窗和高对比均核对滚动前后底色像素、合成授权键盘操作和 Esc 回焦。`--connections-dialog-negative-control` 恢复随滚动的底板后，按预期在像素断言失败。证据 `docs/audit/ui-workbench-1795619219776/`、`docs/audit/ui-workbench-1795619258670/`；工程 9/9 通过。
+- 隔离 Release `docs/audit/connections-dialog-20261125-230900/` 实际授权、合成笔记及导图保存通过，随后桥接 EXE/启动时间/签名展示的组合断言失败，未到达重开及物理库核验；隔离应用正常关闭，默认 Release 重建通过。没有发起真实模型会话。

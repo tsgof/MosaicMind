@@ -5,10 +5,10 @@ import type { CherryEditorPanelModel } from './CherryEditorPanel';
 
 export function useTableSizePicker(model: CherryEditorPanelModel) {
   const [active, setActive] = useState<{ anchor: HTMLElement; intent: ReturnType<typeof prepareTableSize> }>();
-  const { mode, disabled, store, setNotice, tableOpen, imageOpen, compatibleInput } = model;
+  const { mode, disabled, store, setNotice, tableOpen, imageOpen, compatibleInput, toolbar } = model;
   useLayoutEffect(() => {
     setActive(undefined);
-  }, [mode, disabled, tableOpen, imageOpen, compatibleInput]);
+  }, [mode, disabled, tableOpen, imageOpen, compatibleInput, toolbar.visible]);
   useLayoutEffect(() => {
     if (!active) return;
     return store.subscribe(() => {

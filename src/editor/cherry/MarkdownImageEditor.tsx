@@ -75,6 +75,7 @@ export function MarkdownImageEditor({
   const stale = version !== snapshot.version || sessionId !== snapshot.sessionId;
   const blocked = disabled || stale;
   const parsed = imagePresentationSchema.safeParse({
+    ...(image?.presentation.decoration ? { decoration: image.presentation.decoration } : {}),
     width: value.width ? value.width + value.unit : null,
     align: value.align,
   });

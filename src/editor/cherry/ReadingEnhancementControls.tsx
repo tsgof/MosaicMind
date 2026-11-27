@@ -3,7 +3,8 @@ import { VectorSelect } from '../../ui/VectorSelect';
 import { VectorCopy } from '../../ui/VectorCopy';
 import type { MarkdownAppearance } from '../markdownSettings';
 import type { z } from 'zod';
-import type { adaptiveEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV3';
+import type { adjustableEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV5';
+import { adjustableGrainKernelSchema, grainKernelSizes } from '../markdownReadingEnhancement';
 import { ReadingPlateControls } from './ReadingPlateControls';
 import { TextHaloControls } from './TextHaloControls';
 import { GlassClarityControls } from './GlassClarityControls';
@@ -14,7 +15,7 @@ export function ReadingEnhancementControls({
   changeGlass,
 }: {
   value: MarkdownAppearance;
-  change(patch: z.infer<typeof adaptiveEnhancementPatchSchema>): void;
+  change(patch: z.infer<typeof adjustableEnhancementPatchSchema>): void;
   changeGlass(value: number): void;
 }) {
   const { readingEnhancement: effect, readingPlate: plate, textHalo: halo } = value;
@@ -49,6 +50,7 @@ export function ReadingEnhancementControls({
           <option value="off">关闭</option>
           <option value="glass">自适应柔光玻璃（推荐）</option>
           <optgroup label="更多效果">
+          <option value="grain">细砂玻璃</option>
           <option value="blur">文字附近背景模糊</option>
           <option value="plate">文字衬底</option>
           <option value="halo">文字柔光</option>
@@ -60,6 +62,17 @@ export function ReadingEnhancementControls({
           ? '自动适配正文区域的环境色、明暗与细节，正文和插图保持清晰。图片仅在本机处理。'
           : '当前无背景图片，使用可读底板；选择图片后自动适配。'}
       </VectorCopy></>}
+      {effect.mode === 'grain' && (value.backdrop.kind === 'image' && value.backdrop.image
+        ? <label className="appearance-range">
+            <span>颗粒大小<output>{value.grainKernel} × {value.grainKernel}</output></span>
+            <VectorPaintInput type="range" aria-label="颗粒大小" aria-valuetext={`${value.grainKernel} × ${value.grainKernel}`}
+              min={grainKernelSizes[0]} max={grainKernelSizes.at(-1)} step={2} value={value.grainKernel}
+              onChange={event => {
+                const kernel = adjustableGrainKernelSchema.safeParse(event.currentTarget.valueAsNumber);
+                if (kernel.success) change({ kind: 'grain', kernel: kernel.data });
+              }} />
+          </label>
+        : <VectorCopy as="p" className="appearance-hint">无背景图片，使用可读底板。</VectorCopy>)}
       {effect.mode === 'blur' && (
         <>
           {range('模糊强度', effect.blur.strength, 32, 'px', (strength) =>

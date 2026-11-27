@@ -1,0 +1,36 @@
+@import './previewCodePalettes.css';
+
+@media screen {
+  .markdown-preview-pane[data-code-wrap=true] .preview-code[data-fenced-code] :is(pre, pre code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-inline-size: 0;
+  }
+  .preview-wrapped-numbered-code > code { display: block; }
+  .preview-wrapped-code-row { display: block; position: relative; padding-inline-start: 5ch; }
+  .preview-wrapped-code-row[data-line] { min-height: 1lh; }
+  .preview-wrapped-code-row[data-line]::before {
+    content: attr(data-line); position: absolute; inset-inline-start: 0;
+    inline-size: 4ch; text-align: end; padding-inline-end: .6ch;
+    box-sizing: border-box; border-inline-end: 1px solid var(--border); color: var(--muted); user-select: none;
+  }
+  .markdown-panes .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] {
+    background: var(--code-bg); border-color: color-mix(in srgb, var(--code-fg) 22%, var(--code-bg));
+    --surface: var(--code-bg); --text: var(--code-fg);
+    --muted: color-mix(in srgb, var(--code-fg) 82%, var(--code-bg));
+    --border: color-mix(in srgb, var(--code-fg) 28%, var(--code-bg));
+    --hover: color-mix(in srgb, var(--code-fg) 14%, var(--code-bg));
+    --accent: var(--code-fg);
+  }
+  .markdown-document .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] > .preview-code-actions button,
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code { color: var(--code-fg); background: transparent; }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code .hljs-keyword { color: var(--code-keyword); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-string, .hljs-regexp) { color: var(--code-string); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-number, .hljs-literal) { color: var(--code-number); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-comment, .hljs-quote) { color: var(--code-comment); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-title, .hljs-built_in) { color: var(--code-function); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-type, .hljs-class) { color: var(--code-type); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code :is(.hljs-attr, .hljs-attribute, .hljs-property) { color: var(--code-property); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code .hljs-operator { color: var(--code-operator); }
+  .markdown-preview-pane[data-code-theme]:not([data-code-theme=workspace]) .preview-code[data-fenced-code] pre code .hljs-punctuation { color: var(--code-punctuation); }
+}

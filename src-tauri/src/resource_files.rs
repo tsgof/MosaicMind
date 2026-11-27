@@ -87,7 +87,7 @@ pub(crate) fn inspect(bytes: &[u8], name: &str) -> Result<Value, String> {
             reader.decode().map_err(|_| "图片：完整解码失败，未导入")?;
             (if format == image::ImageFormat::Png { "image/png" } else { "image/jpeg" }, "image", json!({"width":width,"height":height}))
         },
-        "txt" | "md" | "csv" | "json" => {
+        "txt" | "md" | "csv" | "json" | "geojson" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "类型：文本附件须为 UTF-8")?;
             let leading = text.trim_start_matches('\u{feff}').trim_start().to_ascii_lowercase();
             if leading.starts_with('<') || text.contains('\0') || bytes.starts_with(b"MZ") || bytes.starts_with(b"\x7fELF") { return Err("策略拒绝：主动内容或伪装文本附件".into()); }
@@ -206,6 +206,14 @@ pub async fn inspect_prepared_resource(app:tauri::AppHandle,window:tauri::Webvie
 #[path = "resource_files_access.rs"]
 mod access;
 pub use access::*;
+#[path = "resource_files_map.rs"]
+mod maps;
+pub use maps::*;
+#[path = "resource_public_https.rs"]
+mod public_https;
+#[path = "resource_external_video.rs"]
+mod external_video;
+pub use external_video::*;
 #[tauri::command]
 pub async fn discard_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,id:String,state:tauri::State<'_,ResourceSelections>)->Result<(),String>{
     main_window(&window)?;valid_id(&id)?;

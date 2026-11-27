@@ -18,10 +18,23 @@ import { focusMarkdownInput, nativeMarkdownElement } from './markdownInputFocus'
 import { literalMatches, literalQuery, searchSelectionLimit, type SearchRange } from './markdownSearchQuery';
 import { createSearchPanelUI } from './markdownSearchPanelUI';
 import { regexSearchHighlights, regexSearchSession, searchSelect } from './markdownRegexSession';
+import { searchRegex } from './markdownRegexClient';
+import { regexSearchLimit } from './markdownRegex';
 export { literalQuery, matchSummary } from './markdownSearchQuery';
 
-const panels = new WeakMap<EditorView, { focus(replace: boolean): void; close(): void }>();
+const panels = new WeakMap<EditorView, { focus(replace: boolean): void; close(): void; navigate(forward: boolean): void }>();
 const regexOptions = new WeakMap<EditorView, { text: string; caseSensitive: boolean }>();
+const repeats = new WeakMap<EditorView, AbortController>();
+
+function navigateRanges(view: EditorView, found: readonly SearchRange[], forward: boolean) {
+  const { from, to } = view.state.selection.main;
+  let match = forward ? (found.find(candidate => candidate.from >= to) ?? found[0]) : found.at(-1);
+  if (!forward) for (let i = found.length - 1; i >= 0; i--) {
+    const candidate = found[i];
+    if (candidate && candidate.to <= from) { match = candidate; break; }
+  }
+  if (match) searchSelect(view, [match]);
+}
 
 export function markdownSearch(
   canEdit: () => boolean,
@@ -141,12 +154,7 @@ export function markdownSearch(
             (forward ? findNext : findPrevious)(view);
             return;
           }
-          const found = matches();
-          const { from, to } = view.state.selection.main;
-          const match = forward
-            ? (found.find((candidate) => candidate.from >= to) ?? found[0])
-            : ([...found].reverse().find((candidate) => candidate.to <= from) ?? found.at(-1));
-          if (match) searchSelect(view, [match]);
+          navigateRanges(view, matches(), forward);
         }
         function change(all: boolean) {
           if (!writable() || blocked()) return;
@@ -183,7 +191,7 @@ export function markdownSearch(
             query.select();
           }
         };
-        panels.set(view, { focus, close });
+        panels.set(view, { focus, close, navigate });
         const bind = (button: HTMLButtonElement, run: () => void) =>
           button.addEventListener('click', () => {
             if (!blocked()) run();
@@ -283,6 +291,7 @@ export function markdownSearch(
 
 export function showMarkdownSearch(view: EditorView, replace: boolean, toggle = false) {
   if (view.compositionStarted) return;
+  repeats.get(view)?.abort();
   const panel = panels.get(view);
   if (searchPanelOpen(view.state) && panel) {
     if (toggle && !replace) panel.close();
@@ -291,4 +300,40 @@ export function showMarkdownSearch(view: EditorView, replace: boolean, toggle = 
   }
   openSearchPanel(view);
   panels.get(view)?.focus(replace);
+}
+
+export function repeatMarkdownSearch(view: EditorView, forward: boolean, current: () => boolean) {
+  const focused = view.dom.ownerDocument.activeElement;
+  const available = () => current() && !view.compositionStarted && view.dom.isConnected &&
+    focused === view.dom.ownerDocument.activeElement &&
+    (focused === view.contentDOM || focused === nativeMarkdownElement(view));
+  if (!available()) return false;
+
+  const query = regexOptions.get(view);
+  if (!(query ? query.text : getSearchQuery(view.state).search)) {
+    showMarkdownSearch(view, false);
+  } else if (!query) {
+    (forward ? findNext : findPrevious)(view);
+  } else if (searchPanelOpen(view.state)) {
+    panels.get(view)?.navigate(forward);
+  } else {
+    const { doc, selection } = view.state;
+    if (doc.length > regexSearchLimit.text || query.text.length > regexSearchLimit.pattern) return true;
+    repeats.get(view)?.abort();
+    const job = new AbortController();
+    repeats.set(view, job);
+    const cancel = () => job.abort();
+    focused?.addEventListener('blur', cancel, { once: true });
+    void searchRegex({ text: doc.toString(), pattern: query.text, caseSensitive: query.caseSensitive }, job.signal)
+      .then(result => {
+        if (result.kind === 'matches' && !job.signal.aborted && available() && !searchPanelOpen(view.state) &&
+            regexOptions.get(view) === query && view.state.doc === doc && view.state.selection.eq(selection)) {
+          navigateRanges(view, result.matches, forward);
+        }
+      }).finally(() => {
+        focused?.removeEventListener('blur', cancel);
+        if (repeats.get(view) === job) repeats.delete(view);
+      });
+  }
+  return true;
 }

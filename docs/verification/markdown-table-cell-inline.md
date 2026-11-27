@@ -35,6 +35,17 @@ npm test -- src/editor/markdownTables.test.ts src/editor/cherry/markdownTables.t
 
 仅支持顶层 GFM 的明确单元格。沿 `markdown_table_v1` 的 `set_cell` planner、原字节范围与宿主补丁。现有行为允许规范化被编辑表格自身的边框与分隔行，不能据此声称同表所有物理空白不变；表外和重复表的其他实例保持原样。与已有可视面板共享 `holdDocumentEdit`；失效或外部并发后允许复制或显式取消，不自动重定位。按现有能力提供 `markdown_tables_v1`／`notes_read` 查询、`markdown_table_v1` 写入及原操作回执。未读出窗口中的未应用文字、不允许外部点击或改变焦点；例外见 `note.table_cell_ui.stage`。未更改冻结 schema 或迁移。
 
+## 连续键盘编辑
+
+按[独立 Milkdown 0.0.2 原版实测](../research/CHERRY_TABLE_KEYBOARD_BASELINE.md)，经用户批准保留 T03 的覆盖输入和应用／取消界面，不引入另一套正文状态或生产依赖。下面的“应用”指编辑器中的一次可撤销正文事务，不是隐式保存。
+
+| 操作 | 产品行为与对标边界 |
+|---|---|
+| `Tab` / `Shift+Tab` | 可写分栏的普通顶层 GFM 表内，只有当前输入未修改才切到同一表内相邻格，支持跨行，并选中目标原始文本。表首尾保留宿主焦点顺序，不插行、不跨表。开启 Tab 焦点模式时不接管；待应用或 IME 组合中不切格、不写正文。 |
+| `Ctrl+Shift+Enter` / `Cmd+Shift+Enter` | 显式应用并前往下一格。只在写入成功、同一会话的正文与预览版本吻合、且表格偏移与目标格均可核实时移动。并发修改、无法定位、退出分栏或焦点转移不猜测、不重试写入；末格仅应用。原有 `Ctrl+Enter` / `Cmd+Enter` 和 `Esc` 保留单格应用、取消和焦点返回。 |
+| 单击简单纯文本 | 浏览器命中节点与原始值逐字相同才映射光标；样式、转义、链接等不按渲染字数猜测源码位置。保留合并、嵌套及只读表格现有入口及限制。 |
+| UI / MCP | 仍使用同一写入 planner 和宿主事务，只提交当前单格，一次撤销，原保存/恢复契约不变。自动聚焦下一格是本地操作，外部继续用 `markdown_tables_v1`、`notes_read`、`markdown_table_v1 set_cell`；不开放窗口焦点、暂存文字或新协议。 |
+
 ## 复现与最近证据
 
 ```powershell
@@ -43,7 +54,15 @@ node scripts/check-cherry-workbench.mjs --tables-only --table-cell-only --table-
 powershell -ExecutionPolicy Bypass -File scripts/run-markdown-chart-desktop.ps1 -Scenario table-cell
 ```
 
-**视觉换行增量**（本轮使用同一重复表夹具）：
+**连续键盘编辑增量（2026-11-26）**：
+
+- 原版两种配置及宿主差异见[对标基线](../research/CHERRY_TABLE_KEYBOARD_BASELINE.md)。受批准的宿主差异不计为原版行为完全一致。
+- 分栏专项 39 项通过、控制台错误 0；检查未改动切格、暂存不写、显式应用一次撤销、同表跨行与重复表、表首尾、焦点模式、纯文本点击、竞争版本与焦点转移、只读、合成 composition。浅/深色、窄窗及模拟高对比/减少动效截图见 `docs/audit/cherry-workbench-1795670962646/`（`t03-apply-and-advance.png`、`t03-wide-table-forced-colors.png`）。合并/嵌套表回归 18 项、全表格含图表回归 42 项通过，分别见 `cherry-workbench-1795670978825/`、`cherry-workbench-1795671022806/`。禁用待应用保护后的负例在切模式断言失败，见 `cherry-workbench-1795671002714/failure.json`。
+- 独立 Windows WebView2 Release 11 项、重启 4 项通过；验证兼容输入跨行切格、显式应用后选中下一格、一次撤销/重做、SQLite 原文持久化和两次正常关闭。原始证据与 `tables-t03-desktop-advance.png` 见 `docs/audit/cherry-table-cell-desktop-20261126132858/`。桌面测试读取宿主正文而不是失焦后为空的兼容 textarea 缓冲区；保留前两轮诊断日志。
+- 统一工程检查 9 项通过，含 189 个文件、1579 项全量测试、139 项 SQLite 集成测试、TypeScript、lint、MCP 清单、生产构建和两个 Worker。最终日志见 `docs/audit/checks-20261126-132958-ee66c7ff/`；首轮并行运行中组织视图 T6 超时，定向和最终全量复跑均通过。
+- 未用合成事件代替真人中文 IME 或读屏，未做物理 DPI/macOS 实机、新模型会话验收；本轮不改变发布状态。
+
+**视觉换行增量**（历史，使用同一重复表夹具）：
 
 - 固定上游 17 条观察：`docs/audit/cherry-table-cell-upstream-1795247175326/`，查看 `09–11`。本地 28 项通过、控制台错误 0：`docs/audit/cherry-workbench-1795247753641/`（`t03-staged-three-lines.png`、`t03-applied-three-lines.png`、`t03-clipboard-staged.png`）。原位入口禁用对照 11 项、表格回归 42 项分别见 `cherry-workbench-1795247602976/`、`cherry-workbench-1795247610452/`；待应用保护关闭后的负例在预期断言失败，见 `cherry-workbench-1795247762182/failure.json`。
 - 独立 WebView2 Release 9 项及正常重启 4 项通过，控制台错误 0。验证真实 SQLite 保存、一次撤销/重做、正常关闭后重开仍有换行。证据 `docs/audit/cherry-table-cell-desktop-20261121155344/`。首轮脚本误用可见状态等待没有盒子的 `<br>`，已改为结构断言并以新 appId 重跑。

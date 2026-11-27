@@ -1,5 +1,6 @@
 import { searchFixture as fixture } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+import { checkRepeatSearch } from './check-markdown-repeat-search.mjs';
 
 export async function checkSourceSearch(page, check, shot) {
   const search = page.getByRole('search', { name: '当前文档查找替换' });
@@ -37,6 +38,17 @@ export async function checkSourceSearch(page, check, shot) {
     page.evaluate(() => window.editorAcceptance.view().state.selection.ranges.map((range) => [range.from, range.to]));
   const oldRanges = () => [...fixture.matchAll(/cat/g)].map((match) => [match.index, match.index + 3]);
   const undo = () => page.getByRole('button', { name: '撤销编辑', exact: true }).click();
+  for (const [input, display, theme, width] of [
+    ['standard', '分栏', 'light', 1200], ['standard', '源码', 'dark', 640],
+    ['compatible', '分栏', 'light', 1200], ['compatible', '源码', 'dark', 640],
+  ]) {
+    await mode(input);
+    await page.setViewportSize({ width, height: 760 });
+    await palette(theme);
+    await checkRepeatSearch(page, { input, display, check, shot, composition: true });
+    await checkRepeatSearch(page, { input, display, check, shot, composition: true, f3: true });
+  }
+  await mode('standard');
   await page.setViewportSize({ width: 1200, height: 760 });
   await palette('light');
   await selectMarkdownDisplay(page, '分栏');

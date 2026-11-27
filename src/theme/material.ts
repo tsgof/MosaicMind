@@ -1,6 +1,9 @@
 import type { MarkdownAppearance } from '../editor/markdownSettings';
 import type { Thumbnail } from '../editor/glass/imageSamples';
 import type { RGB } from '../editor/glass/color';
+import { grainThumbnail } from '../editor/glass/grain';
+import { imagePlacement } from '../editor/glass/imageSamples';
+import { adjustableGrainKernelSchema, usesGlassPane } from '../editor/markdownReadingEnhancement';
 
 /** Composite complete existing materials on opaque strips; never paint the UI. */
 export function materialSampler(host: HTMLElement, image: Thumbnail | null, appearance: MarkdownAppearance) {
@@ -8,15 +11,18 @@ export function materialSampler(host: HTMLElement, image: Thumbnail | null, appe
   const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(bounds.width * scale)); canvas.height = Math.max(1, Math.round(bounds.height * scale));
   const paint = canvas.getContext('2d', { willReadFrequently: true }); if (!paint) throw Error('材质采样不可用');
   const backdrop = appearance.backdrop, style = getComputedStyle(host);
+  const grain = host.querySelector<HTMLElement>('.markdown-adaptive-glass')?.dataset.kernel;
+  const kernel = adjustableGrainKernelSchema.safeParse(Number(grain));
+  if (image && appearance.readingEnhancement.mode === 'grain' && kernel.success) {
+    image = grainThumbnail(image, kernel.data, backdrop.fit === 'tile');
+  }
   paint.fillStyle = style.getPropertyValue('--bg'); paint.fillRect(0, 0, canvas.width, canvas.height);
   if (backdrop.kind === 'color') { paint.fillStyle = backdrop.color; paint.fillRect(0, 0, canvas.width, canvas.height); }
   if (image && backdrop.kind === 'image') {
     const source = document.createElement('canvas'); source.width = image.width; source.height = image.height;
     source.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(image.pixels), image.width, image.height), 0, 0);
-    const width = backdrop.fit === 'tile' ? 320 * scale : backdrop.fit === 'cover' ? Math.max(canvas.width, canvas.height * image.aspect) : Math.min(canvas.width, canvas.height * image.aspect);
-    const height = width / image.aspect;
-    const x = (canvas.width - width) * (backdrop.position === 'left' ? 0 : backdrop.position === 'right' ? 1 : .5);
-    const y = (canvas.height - height) * (backdrop.position === 'top' ? 0 : backdrop.position === 'bottom' ? 1 : .5);
+    const placement = imagePlacement(bounds, image.aspect, backdrop.fit, backdrop.position);
+    const { width, height, x, y } = { width: placement.width * scale, height: placement.height * scale, x: placement.x * scale, y: placement.y * scale };
 
     if (backdrop.fit === 'tile') {
       for (let cy = y % height - height; cy < canvas.height; cy += height) for (let cx = x % width - width; cx < canvas.width; cx += width) paint.drawImage(source, cx, cy, width, height);
@@ -49,7 +55,7 @@ export function materialSampler(host: HTMLElement, image: Thumbnail | null, appe
       node = node.parentElement;
     }
     const pane = el.closest('.markdown-source,.markdown-preview-pane');
-    const glass = appearance.readingEnhancement.mode === 'glass' ? host.querySelector<HTMLElement>(pane?.matches('.markdown-source') ? '[data-region="source"]' : '[data-region="preview"]') : null;
+    const glass = usesGlassPane(appearance.readingEnhancement.mode) ? host.querySelector<HTMLElement>(pane?.matches('.markdown-source') ? '[data-region="source"]' : '[data-region="preview"]') : null;
     let glassColor = '', blur = 0;
     if (!opaque && glass && !glass.hidden) {
       const g = getComputedStyle(glass); glassColor = g.backgroundColor; blur = Number(/blur\(([\d.]+)px\)/.exec(g.backdropFilter)?.[1] ?? 0);

@@ -3,7 +3,7 @@ import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui
 import { useContext, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { applyReadingPreset, restoreReadingPreset } from '../../application/markdownReadingPresetTool';
-import { changeAdaptiveEnhancement } from '../../application/markdownReadingEnhancementV3';
+import { changeAdjustableEnhancement } from '../../application/markdownReadingEnhancementV5';
 import { changeGlassClarity } from '../../application/markdownGlassClarityTool';
 import { ImageThemeControls } from '../../theme/ImageThemeControls';
 import { VectorButton } from '../../ui/VectorButton';
@@ -47,7 +47,7 @@ export function AppearancePopover({ settings, anchor, close, children }: {
     <BackdropControls hasPaperSettingsLink={!!openWorkbenchSettings} value={value.backdrop} appearance={value}
       imageBudget={() => appearanceBackdropImageBudget(settings.getState().value)}
       changeGlass={clarity => { void changeGlassClarity(settings, clarity); }}
-      changeEnhancement={patch => { void changeAdaptiveEnhancement(settings, patch); }}
+      changeEnhancement={patch => { void changeAdjustableEnhancement(settings, patch); }}
       change={patch => {
         const state = settings.getState(), old = state.value.backdrop;
         void state.change({ backdrop: { ...old, ...patch },

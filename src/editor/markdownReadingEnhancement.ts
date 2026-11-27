@@ -10,10 +10,17 @@ export const readingEnhancementSchema = z.object({
   blur: localBlurSchema.catch(() => localBlurSchema.parse({})),
   migrated: z.boolean().catch(false),
 });
-// v2 schemas above are frozen. Persistence and v3 deliberately use a separate schema.
+// v2 and v3 describe only the modes those tools can represent.
 export const adaptiveReadingModeSchema = z.enum(['off', 'glass', 'blur', 'plate', 'halo']);
 export const adaptiveReadingEnhancementSchema = readingEnhancementSchema.extend({ mode: adaptiveReadingModeSchema });
-export type ReadingEnhancement = z.infer<typeof adaptiveReadingEnhancementSchema>;
+export const materialReadingModeSchema = z.enum([...adaptiveReadingModeSchema.options, 'grain']);
+export const materialReadingEnhancementSchema = adaptiveReadingEnhancementSchema.extend({ mode: materialReadingModeSchema });
+export const grainKernelSchema = z.union([z.literal(3), z.literal(5)]);
+export const grainKernelSizes = [3, 5, 7, 9, 11, 13, 15] as const;
+export const adjustableGrainKernelSchema = z.literal(grainKernelSizes);
+export type GrainKernel = z.infer<typeof adjustableGrainKernelSchema>;
+export type ReadingEnhancement = z.infer<typeof materialReadingEnhancementSchema>;
+export const usesGlassPane = (mode: ReadingEnhancement['mode']) => mode === 'glass' || mode === 'grain';
 
 /** One-time deterministic mapping. Legacy parameters remain in their original fields. */
 export function migrateReadingEnhancement(value: {

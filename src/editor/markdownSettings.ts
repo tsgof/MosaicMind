@@ -1,4 +1,5 @@
 import { writingShortcutsSchema } from './markdownShortcutSettings';
+import { codeAppearanceSchema, defaultCodeAppearance } from './markdownCodeAppearance';
 import { imageThemeSchema, defaultImageTheme } from '../theme/settings';
 import { createStore } from 'zustand/vanilla';
 import { z } from 'zod';
@@ -9,7 +10,7 @@ import { backdropImageByteLimit, backdropSchema, hexColorSchema } from './markdo
 import { readingPlateSchema } from './markdownReadingPlate';
 import { textHaloSchema } from './markdownTextHalo';
 import { glassClaritySchema } from './markdownGlassClarity';
-import { migrateReadingEnhancement, adaptiveReadingEnhancementSchema } from './markdownReadingEnhancement';
+import { migrateReadingEnhancement, materialReadingEnhancementSchema, adjustableGrainKernelSchema } from './markdownReadingEnhancement';
 
 import { defaultEditorPlate, editorPlateSchema } from './markdownEditorPlate';
 
@@ -24,11 +25,13 @@ const appearanceFields = z.object({
   indentSize: z.number().int().min(1).max(8).catch(2),
   indentSpaces: z.boolean().catch(true),
   codeLineNumbers: z.boolean().catch(false),
+  codeAppearance: codeAppearanceSchema.catch(defaultCodeAppearance),
   previewHeadingNumbers: z.boolean().catch(false),
   quickNavigation: z.boolean().catch(true),
   quickNavigationStyle: z.enum(['branch', 'classic']).catch('branch'),
   typewriter: z.boolean().catch(false),
   writingShortcuts: writingShortcutsSchema,
+  writingShortcutsEnabled: z.boolean().catch(true),
   focusWritingLine: z.boolean().catch(false),
   editorPlate: editorPlateSchema.catch(defaultEditorPlate),
   backdrop: backdropSchema.catch(() => backdropSchema.parse({})),
@@ -36,13 +39,14 @@ const appearanceFields = z.object({
   textHalo: textHaloSchema.catch(() => textHaloSchema.parse({})),
   glassClarity: glassClaritySchema,
   imageTheme: imageThemeSchema.catch(defaultImageTheme),
-  readingEnhancement: adaptiveReadingEnhancementSchema.optional(),
+  grainKernel: adjustableGrainKernelSchema.catch(3),
+  readingEnhancement: materialReadingEnhancementSchema.optional(),
   recentColors: z.array(hexColorSchema).max(8).catch([]),
   textColor: hexColorSchema.nullable().catch(null),
 });
 export const readingPresetSchema = z.enum(['light', 'dark']);
 const presetRestoreSchema = appearanceFields.pick({ backdrop: true, textColor: true, fontSize: true, width: true, readingEnhancement: true })
-  .required().extend({ readingEnhancement: adaptiveReadingEnhancementSchema });
+  .required().extend({ readingEnhancement: materialReadingEnhancementSchema });
 export const appearanceSchema = appearanceFields.extend({ readingPreset: z.object({
   kind: readingPresetSchema, restore: presetRestoreSchema,
 }).nullable().catch(null) }).transform(value => ({ ...value, readingEnhancement: migrateReadingEnhancement(value) }));
@@ -65,11 +69,15 @@ export interface SettingsReceipt { saved: boolean; error: string | null }
 interface AppearanceState {
   value: MarkdownAppearance; status: 'loading' | 'saved' | 'saving' | 'error'; error: string | null;
   sessionId: string; version: number;
+  inputModeError: string | null;
+  guardInputMode(guard: InputModeGuard): () => void;
   load(): Promise<void>; change(patch: Partial<MarkdownAppearance>): Promise<SettingsReceipt>; retry(): Promise<SettingsReceipt>;
   flush(): Promise<void>;
 }
+type InputModeGuard = (next: MarkdownAppearance['inputMode']) => string | null;
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 export function createMarkdownSettings(open: () => Promise<Persistence>) {
+  const inputModeGuards = new Set<InputModeGuard>();
   let persistence: Promise<Persistence> | null = null, loading: Promise<void> | null = null, revision = 0;
   let queue = Promise.resolve();
   const backend = () => persistence ??= open().catch(error => { persistence = null; throw error; });
@@ -84,7 +92,8 @@ export function createMarkdownSettings(open: () => Promise<Persistence>) {
       queue = task.then(() => undefined);
       return task;
     };
-    return { value: defaultAppearance, status: 'loading', error: null, sessionId: crypto.randomUUID(), version: 0, flush: () => queue,
+    return { value: defaultAppearance, status: 'loading', error: null, inputModeError: null, sessionId: crypto.randomUUID(), version: 0, flush: () => queue,
+      guardInputMode(guard) { inputModeGuards.add(guard); return () => { inputModeGuards.delete(guard); }; },
       load() {
         if (loading) return loading;
         const version = revision;
@@ -99,6 +108,12 @@ export function createMarkdownSettings(open: () => Promise<Persistence>) {
       },
       change(patch) {
         const previous = get().value;
+        if (patch.inputMode && patch.inputMode !== previous.inputMode) {
+          for (const guard of inputModeGuards) {
+            const error = guard(patch.inputMode);
+            if (error) { set({ inputModeError: error }); return Promise.resolve({ saved: false, error }); }
+          }
+        }
         let enhancement = patch.readingEnhancement ?? previous.readingEnhancement;
         // Legacy tools may explicitly enable/disable their own mode. Scalar edits
         // only retain parameters; they never activate an inactive effect.
@@ -110,7 +125,7 @@ export function createMarkdownSettings(open: () => Promise<Persistence>) {
           }
         }
         const value = appearanceSchema.parse({ ...previous, ...patch, readingEnhancement: enhancement });
-        revision++; set({ value, version: revision }); return persist();
+        revision++; set({ value, version: revision, ...(patch.inputMode && { inputModeError: null }) }); return persist();
       },
       retry() { revision++; set({ version: revision }); return persist(); },
     };

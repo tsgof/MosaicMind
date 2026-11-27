@@ -40,7 +40,7 @@ export function FoldablePreviewCode({ children, location, value, language, allow
     transferFocus.current = event.detail === 0 ? 'keyboard' : 'pointer';
     setExpanded(!expanded);
   }
-  return <div {...location} className="preview-code preview-code-foldable" ref={code}>
+  return <div {...location} className="preview-code preview-code-foldable" data-fenced-code ref={code}>
     <PreviewCodeActions blockFrom={location['data-source-start']} value={value} language={language} allowed={allowed} beforeCopy={
       <button ref={collapse} type="button" hidden={!expanded} className="preview-code-fold-toggle cherry-unExpand-code-block"
         aria-label="收起代码块" title="收起代码块" aria-expanded={true} aria-controls={id} onClick={toggle}>

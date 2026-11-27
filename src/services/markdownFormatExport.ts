@@ -1,3 +1,7 @@
+import { renderMapExportBlocks } from './markdownMapExport';
+import { matrixChartLabels, readMatrixChartData } from '../domain/markdownMatrixChart';
+import { scatterDataSchema } from '../domain/markdownTableScatter';
+import { sanitizeMermaidSvg } from './mermaidRender';
 import { listLayoutTables } from './markdownTableLayout';
 import { materializeLinkedTableCharts } from '../domain/markdownLinkedTableChart';
 import { mermaidLayoutStyle, parseMermaidLayout } from '../domain/mermaidLayout';
@@ -38,7 +42,27 @@ function mathExportCss(body: string): string {
     return data ? rule.replace(/src:[^;}]*/, 'src:url(' + data + ') format("woff2")') : '';
   });
 }
-async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?: AbortSignal, keepLayout = true): Promise<void> {
+async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?: AbortSignal, keepLayout = true, noteId?: string): Promise<void> {
+  for (const [index, block] of [...host.querySelectorAll<HTMLElement>('pre[data-scatter-chart],pre[data-matrix-chart]')].entries()) {
+    signal?.throwIfAborted();
+    try {
+      if (index >= 20) throw new Error('超过图表导出数量限制');
+      const matrix = block.dataset.matrixChart === undefined ? undefined : readMatrixChartData(block.dataset.matrixChart);
+      const graphic = matrix ? { svg: (await import('./markdownMatrixChartRender')).matrixChartSvg(matrix), alt: matrixChartLabels[matrix.kind] }
+        : await (async () => {
+          const data = scatterDataSchema.parse(JSON.parse(block.dataset.scatterChart ?? ''));
+          return { svg: (await import('./markdownScatterRender')).scatterSvg(data), alt: `散点图：${data.x} / ${data.y}` };
+        })();
+      const svg = sanitizeMermaidSvg(graphic.svg);
+      const img = document.createElement('img');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      img.alt = graphic.alt;
+      img.style.maxWidth = '100%';
+      await img.decode();
+      block.replaceWith(img);
+    } catch { block.removeAttribute('data-scatter-chart'); block.removeAttribute('data-matrix-chart'); }
+  }
+  await renderMapExportBlocks(host, noteId, signal);
   const blocks = [...host.querySelectorAll<HTMLElement>('pre[data-mermaid-source]')];
   for (const [index, block] of blocks.entries()) {
     signal?.throwIfAborted();
@@ -77,11 +101,11 @@ async function renderMermaidBlocks(host: HTMLElement, inlineSvg = false, signal?
     block.removeAttribute('data-mermaid-layout');
   }
 }
-async function staticHtml(body: string, keepLayout = true): Promise<string> {
-  if (!body.includes('data-mermaid-source')) return body;
-  if (typeof document === 'undefined') throw new Error('Mermaid 导出需要桌面文档环境。');
+async function staticHtml(body: string, keepLayout = true, noteId?: string): Promise<string> {
+  if (!body.includes('data-mermaid-source') && !body.includes('data-scatter-chart') && !body.includes('data-matrix-chart') && !body.includes('data-map-chart')) return body;
+  if (typeof document === 'undefined') throw new Error('图表导出需要桌面文档环境。');
   const host = document.createElement('article'); host.innerHTML = body;
-  await renderMermaidBlocks(host, false, undefined, keepLayout);
+  await renderMermaidBlocks(host, false, undefined, keepLayout, noteId);
   return host.innerHTML;
 }
 export type MarkdownExportArtifact = { format: string; data: Uint8Array };
@@ -90,10 +114,10 @@ function exportBody(tree: HastRoot, title: string, hasHeading: boolean, images?:
   return `${!hasHeading && title ? `<h1>${escapeHtml(title)}</h1>` : ''}${tree.children.map(node => htmlNode(node, false, images, false, true)).join('')}`;
 }
 
-export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeading: boolean, images: ReadonlyMap<string, string>, signal?: AbortSignal) {
+export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeading: boolean, images: ReadonlyMap<string, string>, signal?: AbortSignal, noteId?: string) {
   const host = document.createElement('article');
   host.innerHTML = exportBody(tree, title, hasHeading, images);
-  await renderMermaidBlocks(host, true, signal);
+  await renderMermaidBlocks(host, true, signal, true, noteId);
   signal?.throwIfAborted();
   const css = documentExportCss + tableCss + extensionCss + mathExportCss(host.innerHTML) + `
     @page{size:A4;margin:15mm}
@@ -106,7 +130,7 @@ export async function markdownPrintHtml(tree: HastRoot, title: string, hasHeadin
   return `<title>${escapeHtml(title)}</title><style>${css}</style></head><body>${host.outerHTML}</body></html>`;
 }
 
-async function renderPng(source: string, title: string, keepTableLayout: boolean): Promise<MarkdownExportArtifact> {
+async function renderPng(source: string, title: string, keepTableLayout: boolean, noteId?: string): Promise<MarkdownExportArtifact> {
   const { default: html2canvas } = await import('html2canvas');
   if (typeof document === 'undefined') throw new Error('图像导出需要桌面文档环境。');
   const analysis = analyzeMarkdown(source, keepTableLayout ? undefined : 'flat-tables');
@@ -119,7 +143,7 @@ async function renderPng(source: string, title: string, keepTableLayout: boolean
   host.prepend(style);
   document.body.append(host);
   try {
-    await renderMermaidBlocks(host, true);
+    await renderMermaidBlocks(host, true, undefined, true, noteId);
     const scale = 2;
     if (host.scrollHeight * scale > 30_000 || host.scrollWidth * host.scrollHeight * scale * scale > 20_000_000)
       throw new Error('文档过长，图像导出最多 2000 万像素。');
@@ -130,7 +154,7 @@ async function renderPng(source: string, title: string, keepTableLayout: boolean
   } finally { host.remove(); }
 }
 
-export async function convertMarkdownExport(source: string, title: string, format: Exclude<MarkdownExportFormat, 'pdf'>, keepTableLayout = false): Promise<MarkdownExportArtifact> {
+export async function convertMarkdownExport(source: string, title: string, format: Exclude<MarkdownExportFormat, 'pdf'>, keepTableLayout = false, noteId?: string): Promise<MarkdownExportArtifact> {
   const analysis = analyzeMarkdown(source, keepTableLayout ? undefined : 'flat-tables'),
     nodes = materializeLinkedTableCharts(analysis.ast, source) as MarkdownNode[];
   if (format === 'md') {
@@ -145,7 +169,7 @@ export async function convertMarkdownExport(source: string, title: string, forma
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
   if (format === 'epub') {
-    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node, false, undefined, false, true)).join('\n'));
+    const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node, false, undefined, false, true)).join('\n'), true, noteId);
     const options = { title: title || 'MosaicMind 文档', lang: 'zh-CN', css: 'body{font-family:serif;line-height:1.6}' + tableCss + extensionCss + mathExportCss(body) };
     const chapters = [{ title: title || '正文', content: `<h1>${escapeHtml(title)}</h1>${body}` }];
     if (typeof process !== 'undefined' && process.versions?.node) {
@@ -178,12 +202,12 @@ export async function convertMarkdownExport(source: string, title: string, forma
     const blob = await epub(options, chapters);
     return { format, data: new Uint8Array(await blob.arrayBuffer()) };
   }
-  if (format === 'png') return renderPng(source, title, keepTableLayout);
+  if (format === 'png') return renderPng(source, title, keepTableLayout, noteId);
   let text: string;
   switch (format) {
     case 'html':
     case 'html-plain': {
-      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'), format !== 'html-plain');
+      const body = await staticHtml(analysis.tree.children.map((node) => htmlNode(node)).join('\n'), format !== 'html-plain', noteId);
       const mathCss = mathExportCss(body);
       text = format === 'html-plain'
         ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${escapeHtml(title)}</title>${mathCss ? '<style>' + mathCss + '</style>' : ''}<body>${body}</body></html>`

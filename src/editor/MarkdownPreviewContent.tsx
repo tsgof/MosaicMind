@@ -1,3 +1,6 @@
+import { MarkdownMapPreview } from './MarkdownMapChart';
+import { MarkdownMatrixPreview } from './MarkdownMatrixChart';
+import { MarkdownScatterPreview } from './MarkdownScatter';
 import { isPreviewTapd, previewExtraProps, previewTableKind } from './previewExtraProps';
 import { PreviewMarkdownTable } from './PreviewMarkdownTable';
 import { PreviewTapdImport } from './PreviewTapdImport';
@@ -9,6 +12,7 @@ import { PreviewListText } from './PreviewListText';
 import type { MarkdownListTextTarget } from '../application/markdownListText';
 import { PreviewCodeActions, PreviewLinkActions, type ResolveLinkEditor } from './PreviewObjectActions';
 import { FoldablePreviewCode } from './PreviewCodeFold';
+import { PreviewCodeRows } from './PreviewCodeRows';
 import { MarkdownMetadata } from './MarkdownMetadata';
 import { PreviewHeadingNumber } from './PreviewHeadingNumber';
 import { PreviewTaskCheckbox } from './PreviewTaskCheckbox';
@@ -23,7 +27,8 @@ import { previewTags } from '../services/markdownPreviewSchema';
 import { activatePreviewLink, externalMarkdownUrl, openMarkdownLink } from '../services/markdownLinks';
 import { resourceId } from '../domain/resourceReferences';
 import type { ResolveImageResize } from './usePreviewImageWidth';
-import { ManagedImage } from './ManagedResource';
+import { PreviewManagedMarkdownImage } from './PreviewManagedMarkdownImage';
+import { PreviewExternalVideo } from './PreviewExternalVideo';
 import { PreviewResourceLink } from './PreviewResourceLink';
 import { managedImageCache } from '../services/resourceResolver';
 import { previewCacheLimits } from '../services/markdownPreviewCache';
@@ -34,7 +39,6 @@ import 'katex/dist/katex.min.css';
 import { MarkdownPreviewTabs } from './MarkdownPreviewTabs';
 import { revealFootnoteBacklink, revealPreviewTarget } from './previewDisclosureTarget';
 import './markdownDetails.css';
-import { defaultImagePresentation, imageFloatSide, imagePresentationSchema } from '../domain/markdownImagePresentation';
 
 const allowedTags = new Set(previewTags);
 const textValue = (node: RootContent): string =>
@@ -142,6 +146,9 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       'data-source-end': inFootnoteCard ? undefined : node.position?.end.offset,
     };
     const properties = node.properties;
+    if (node.tagName === 'p' && !inFootnoteCard && typeof properties.dataExternalVideo === 'string' && typeof properties.dataExternalVideoLabel === 'string')
+      return <div key={key} {...location}><PreviewExternalVideo raw={properties.dataExternalVideo} label={properties.dataExternalVideoLabel}
+        fallback={<p>{children}</p>} /></div>;
     if (node.tagName === 'span' && properties.role === 'math' && typeof properties.ariaLabel === 'string') {
       return <PreviewFormula key={key} label={properties.ariaLabel} from={inLink ? undefined : location['data-source-start']}
         to={location['data-source-end']}>{children}</PreviewFormula>;
@@ -149,39 +156,15 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
     if (node.tagName === 'span' && noteId && typeof properties.dataResource === 'string') {
       const id = resourceId(properties.dataResource);
       if (id && inFootnoteCard) return <span key={key}>{typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}</span>;
-      if (id) {
-        const parsed = imagePresentationSchema.safeParse({
-          width: properties.dataImageWidth || null,
-          align: properties.dataImageAlign ?? 'inline',
-        });
-        const offset = node.position?.start.offset;
-        const presentation = parsed.success ? parsed.data : defaultImagePresentation;
-        const float = !inLink && imageFloatSide(presentation.align);
-        const adjust = onEditImage && offset !== undefined && (
-          <VectorButton type="button" className="preview-image-edit" onClick={onEditImage.bind(null, offset)}>调整图片</VectorButton>
-        );
-        return (
-          <span key={key} {...location} className="preview-managed-image">
-            <ManagedImage
-              key={`${noteId}:${id}`}
-              noteId={noteId}
-              viewerScope={inLink ? undefined : imageViewerScope}
-              id={id}
-              label={typeof properties.dataResourceLabel === 'string' ? properties.dataResourceLabel : '受管图片'}
-              beginResize={resolveImageResize && offset !== undefined ? resolveImageResize.bind(null, offset) : undefined}
-              presentation={presentation} allowFloat={!inLink} floatActions={float ? adjust : undefined}
-            />
-            {!float && adjust}
-          </span>
-        );
-      }
+      if (id) return <PreviewManagedMarkdownImage key={key} node={node} id={id} noteId={noteId} inLink={inLink}
+        imageViewerScope={imageViewerScope} onEditImage={onEditImage} resolveImageResize={resolveImageResize} />;
     }
     if (node.tagName === 'a') {
       const id = typeof properties.href === 'string' ? resourceId(properties.href) : null;
       if (id && inFootnoteCard) return <span key={key}>{children}</span>;
       if (id && noteId)
         return (
-          <PreviewResourceLink key={key} noteId={noteId} id={id} title={properties.title} allowed={accessAllowed}>{children}</PreviewResourceLink>
+          <PreviewResourceLink key={key} noteId={noteId} id={id} title={properties.title} from={node.position?.start.offset} allowed={accessAllowed}>{children}</PreviewResourceLink>
         );
       if (typeof properties.href === 'string' && properties.href.startsWith('#') && isPreviewAnchorId(properties.href.slice(1))) {
         const targetId = !inFootnoteCard && isPreviewAnchorId(properties.id) ? properties.id : undefined;
@@ -228,6 +211,12 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
       return <PreviewTaskCheckbox key={key} itemFrom={taskItem?.from} label={taskItem?.label} checked={properties.checked === true} />;
     if (node.tagName === 'pre') {
       if (inFootnoteCard) return <pre key={key}>{children}</pre>;
+      if (typeof properties.dataMapChart === 'string')
+        return <div key={key} {...location}><MarkdownMapPreview payload={properties.dataMapChart} noteId={noteId} /></div>;
+      if (typeof properties.dataMatrixChart === 'string')
+        return <div key={key} {...location}><MarkdownMatrixPreview payload={properties.dataMatrixChart} /></div>;
+      if (typeof properties.dataScatterChart === 'string')
+        return <div key={key} {...location}><MarkdownScatterPreview payload={properties.dataScatterChart} /></div>;
       const code = node.children.find(
         (child): child is Element => child.type === 'element' && child.tagName === 'code',
       );
@@ -243,21 +232,14 @@ export const MarkdownPreviewContent = memo(function MarkdownPreviewContent({
         );
       const text = code?.children.map(textValue).join('') ?? '';
       const lines = codeLineNumbers ? text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').length : 0;
-      const body = (
-          <pre className={codeLineNumbers ? 'preview-numbered-code' : undefined}>
-            {codeLineNumbers && (
-              <span className="preview-line-numbers" aria-hidden="true">
-                {Array.from({ length: lines }, (_, i) => i + 1).join('\n')}
-              </span>
-            )}
-            {children}
-          </pre>
-      );
+      const fenced = properties.dataFencedCode === true;
+      const body = <PreviewCodeRows code={code} fenced={fenced} numbered={codeLineNumbers} lines={lines}
+        render={nodes => nodes.map((node, index) => nodeView(node, index))}>{children}</PreviewCodeRows>;
       if (foldLongCode && properties.dataFoldableCode === true) {
         return <FoldablePreviewCode key={`${noteId}:${key}:${location['data-source-start']}`} location={location}
           value={text} language={language} allowed={accessAllowed}>{body}</FoldablePreviewCode>;
       }
-      return <div key={key} {...location} className="preview-code">
+      return <div key={key} {...location} className="preview-code" data-fenced-code={fenced || undefined}>
         {code && <PreviewCodeActions blockFrom={location['data-source-start']} value={text} language={language} allowed={accessAllowed} />}
         {body}
       </div>;

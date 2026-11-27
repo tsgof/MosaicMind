@@ -44,7 +44,7 @@ export function createCherryAdapter(options: {
     catch { options.failed(); }
   };
   const extensions: Extension = [
-    history(), source.extensions, EditorState.allowMultipleSelections.of(true),
+    history(), source.extensions,
     EditorState.changeFilter.of(transaction => !transaction.docChanged || ownsSession() &&
       (options.editable() || options.composing() && transaction.isUserEvent('input.type'))),
     options.extensions,

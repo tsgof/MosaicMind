@@ -19,7 +19,8 @@ def update_markdown_object_evidence(row, tool, cid):
         row['tests'] += '；scripts/check-markdown-table-cell.mjs'
         row['hostEvidence'] += '；原位单格与既有 set_cell 的 UI 同步见 docs/verification/markdown-table-cell-inline.md'
         if cid == 'note.table_cell_ui.stage':
-            row['gap'] = '暂存、键盘与焦点归本地窗口；不读取未应用文字，不操作浮层。替代：用 markdown_tables_v1、notes_read 定位，再用 markdown_table_v1 set_cell；验收人：用户；复查条件：独立的窗口授权和真实 IME 验收。'
+            row['tests'] += '；scripts/check-table-cell-navigation.mjs'
+            row['gap'] = '暂存、连续切格、显式应用并移动与焦点归本地窗口；不读取未应用文字，不操作浮层。替代：用 markdown_tables_v1、notes_read 定位，再用 markdown_table_v1 set_cell；验收人：用户；复查条件：独立的窗口授权和真实 IME 验收。'
     if cid.startswith('note.table_size.'):
         row.update(tests='src/application/markdownTableSizeTool.test.ts；scripts/check-markdown-table-size.mjs', hostEvidence='见 docs/verification/markdown-table-size.md')
         if cid.endswith('.insert'):

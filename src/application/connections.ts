@@ -21,8 +21,9 @@ import { markdownTextHaloTool } from './markdownTextHaloTool';
 import { markdownReadingEnhancementTool } from './markdownReadingEnhancementTool';
 import { markdownReadingEnhancementV3 } from './markdownReadingEnhancementV3';
 import { markdownGlassClarityTool } from './markdownGlassClarityTool';
+import { markdownCodeAppearanceTool } from './markdownCodeAppearanceTool';
 
-interface Client { whiteboards?: BoardGrant | undefined; textAppearance?: boolean; backdrop?: boolean; disconnectReason?: string; identity?: { exe: string | null; startTime: number | null; signature: 'unavailable' }; id: string; pid: number; connected: boolean; grant: Grant | null }
+interface Client { whiteboards?: BoardGrant | undefined; textAppearance?: boolean; codeAppearance?: boolean; backdrop?: boolean; disconnectReason?: string; identity?: { exe: string | null; startTime: number | null; signature: 'unavailable' }; id: string; pid: number; connected: boolean; grant: Grant | null }
 interface Audit { clientId: string; action: string; operationId: string | null; state: string; time: string }
 interface State {
   enabled: boolean; config: { command: string; args: string[]; endpoint: string } | null;
@@ -45,7 +46,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
   const revoke = (clientId: string) => {
     boardTools.get(clientId)?.clear();
     void invoke('external_connections_authorize', { clientId, authorized: false }).catch(() => undefined);
-    store.setState(s => ({ clients: s.clients.map(c => c.id === clientId ? { ...c, grant: null, whiteboards: undefined, backdrop: false, textAppearance: false } : c), tasks: s.tasks.filter(t => t.clientId !== clientId), taskCursors: { ...s.taskCursors, [clientId]: null }, exports: s.exports.filter(t => t.clientId !== clientId), confirmations: s.confirmations.filter(t => t.clientId !== clientId) }));
+    store.setState(s => ({ clients: s.clients.map(c => c.id === clientId ? { ...c, grant: null, whiteboards: undefined, backdrop: false, textAppearance: false, codeAppearance: false } : c), tasks: s.tasks.filter(t => t.clientId !== clientId), taskCursors: { ...s.taskCursors, [clientId]: null }, exports: s.exports.filter(t => t.clientId !== clientId), confirmations: s.confirmations.filter(t => t.clientId !== clientId) }));
   };
   const initialize = async () => {
     store.setState({ principals: await repository.operations?.principals() ?? [] });
@@ -70,6 +71,9 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
         } }, textAppearance: { authorize: () => {
           const client = store.getState().clients.find(c => c.id === clientId && c.connected);
           return store.getState().enabled && client?.textAppearance && client.grant?.principalId && client.grant.generation ? { principalId: client.grant.principalId, generation: client.grant.generation } : null;
+        } }, codeAppearance: { authorize: () => {
+          const client = store.getState().clients.find(c => c.id === clientId && c.connected);
+          return store.getState().enabled && client?.codeAppearance && client.grant?.principalId && client.grant.generation ? { principalId: client.grant.principalId, generation: client.grant.generation } : null;
         } } }));
         store.setState(s => ({ clients: [...s.clients.filter(c => c.connected).slice(-7), { id: clientId, pid, ...(identity ? { identity } : {}), connected: true, grant: null }] }));
       }
@@ -87,7 +91,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
           if (result && typeof result === 'object' && 'structuredContent' in result) {
             const output = result.structuredContent as { state: string; operationId: string | null };
             const params = payload && typeof payload === 'object' && 'params' in payload ? payload.params : null;
-            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name, markdownReadingEnhancementV3.name, markdownGlassClarityTool.name, imageThemeTool.name, readingPresetTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
+            const action = params && typeof params === 'object' && 'name' in params ? typeof params.name === 'string' && (Object.hasOwn(requests, params.name) || [navigationTool.name, markdownFormatTool.name, markdownColorTool.name, markdownBackdropTool.name, markdownReadingPlateTool.name, markdownTextHaloTool.name, markdownReadingEnhancementTool.name, markdownReadingEnhancementV3.name, markdownGlassClarityTool.name, imageThemeTool.name, readingPresetTool.name, markdownCodeAppearanceTool.name].some(name => name === params.name)) ? params.name : 'unknown' : 'unknown';
             store.setState(s => ({ audit: [...s.audit.slice(-99), { clientId, action, operationId: output.operationId, state: output.state, time: new Date().toISOString() }] }));
           }
         }
@@ -108,7 +112,7 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
     if (changing) return;
     changing = true;
     // Revocation is immediate even if the native stop fails.
-    store.setState(s => ({ enabled: false, clients: s.clients.map(c => ({ ...c, grant: null, whiteboards: undefined, backdrop: false, textAppearance: false })), tasks: [], taskCursors: {}, confirmations: [], exports: [] }));
+    store.setState(s => ({ enabled: false, clients: s.clients.map(c => ({ ...c, grant: null, whiteboards: undefined, backdrop: false, textAppearance: false, codeAppearance: false })), tasks: [], taskCursors: {}, confirmations: [], exports: [] }));
     for (const session of sessions.values()) session.dispose();
     sessions.clear(); services.clear(); for (const tool of boardTools.values()) tool.clear(); boardTools.clear();
     try { await invoke('external_connections_stop'); store.setState({ config: null, error: null }); }
@@ -116,13 +120,13 @@ export function createConnections(repository: NoteRepository, workspace: Workspa
     finally { changing = false; }
   };
   const grant = (clientId: string, projectId: string | null, editable: boolean, draft: boolean,
-    options?: { principalId: string; principalLabel?: string; objects: readonly string[] | 'all'; actions: readonly Action[]; whiteboards?: Pick<BoardGrant, 'objects' | 'actions'>; mindmaps?: Grant['mindmaps']; backdrop?: boolean; textAppearance?: boolean }) => {
+    options?: { principalId: string; principalLabel?: string; objects: readonly string[] | 'all'; actions: readonly Action[]; whiteboards?: Pick<BoardGrant, 'objects' | 'actions'>; mindmaps?: Grant['mindmaps']; backdrop?: boolean; textAppearance?: boolean; codeAppearance?: boolean }) => {
     if (!store.getState().enabled) return;
     if (options && (options.principalId && !store.getState().principals.includes(options.principalId) || options.objects !== 'all' && (options.objects.length > 256 || !options.objects.every(v => id.safeParse(v).success)) || options.mindmaps && options.mindmaps.objects !== 'all' && (options.mindmaps.objects.length > 256 || !options.mindmaps.objects.every(v => id.safeParse(v).success)))) {
       store.setState({ error: '恢复主体或对象 ID 无效，未授权' }); return;
     }
     const principalId = options?.principalId || crypto.randomUUID();
-    store.setState(s => ({ clients: s.clients.map(c => c.id === clientId && c.connected ? { ...c, ...(options?.whiteboards ? { whiteboards: { ...options.whiteboards, principalId, generation: crypto.randomUUID(), projectId } } : { whiteboards: undefined }), backdrop: options?.backdrop === true, textAppearance: options?.textAppearance === true, grant: { clientId, principalId, generation: crypto.randomUUID(), projectId, ...(options?.mindmaps ? { mindmaps: options.mindmaps } : {}), objects: options?.objects ?? 'all',
+    store.setState(s => ({ clients: s.clients.map(c => c.id === clientId && c.connected ? { ...c, ...(options?.whiteboards ? { whiteboards: { ...options.whiteboards, principalId, generation: crypto.randomUUID(), projectId } } : { whiteboards: undefined }), backdrop: options?.backdrop === true, textAppearance: options?.textAppearance === true, codeAppearance: options?.codeAppearance === true, grant: { clientId, principalId, generation: crypto.randomUUID(), projectId, ...(options?.mindmaps ? { mindmaps: options.mindmaps } : {}), objects: options?.objects ?? 'all',
       actions: options?.actions ?? ['read', ...(editable ? ['navigate', 'create', 'edit', 'save'] as const : []), ...(draft ? ['draft_read'] as const : [])] } } : c),
       principals: [...new Set([...s.principals, principalId])], tasks: s.tasks.filter(t => t.clientId !== clientId), taskCursors: { ...s.taskCursors, [clientId]: null } }));
     void invoke('external_connections_authorize', { clientId, authorized: true }).catch(() => { revoke(clientId); store.setState({ error: '原生连接授权失败，已撤销；请重试' }); });

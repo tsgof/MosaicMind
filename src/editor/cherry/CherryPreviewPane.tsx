@@ -2,20 +2,32 @@ import { MarkdownMediaScope } from '../markdownMediaScope';
 import { MarkdownPreview } from '../MarkdownPreview';
 import type { useCherryController } from './useCherryController';
 import './cherryMobilePreview.css';
+import { ImageStyleScope } from './imageStyleScope';
+import { useImageStylePopup } from './useImageStylePopup';
+import { CherryImageStylePopup } from './CherryImageStylePopup';
+import { PreviewCodeWrap } from '../previewCodeWrap';
+import '../previewCodeAppearance.css';
+import { usePreviewSourceHighlight } from './usePreviewSourceHighlight';
 
 export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherryController> }) {
   const { pane, store, mobilePreview, mode, disabled, appearance, receiveAnalysis, openTable, openImage,
     resolveImageResize, tableOpen, imageOpen, setNotice, analysisRef, jump } = model;
   const visiblePreview = mode === 'split' || mode === 'preview';
   const writableSplit = mode === 'split' && !disabled;
+  const imageStyle = useImageStylePopup(model);
+  usePreviewSourceHighlight(model);
   return <>
-    <div ref={pane} className="markdown-preview-pane" tabIndex={0} data-mobile-preview={mobilePreview.enabled || undefined}>
+    <div ref={pane} className="markdown-preview-pane" tabIndex={0} data-mobile-preview={mobilePreview.enabled || undefined}
+      data-code-theme={visiblePreview ? appearance.codeAppearance.theme : undefined} data-code-wrap={visiblePreview && appearance.codeAppearance.wrap || undefined}>
+      <PreviewCodeWrap.Provider value={visiblePreview && appearance.codeAppearance.wrap}>
       <MarkdownMediaScope value={visiblePreview}>
-      <MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'}
+      <ImageStyleScope value={imageStyle.open}>
+      <MarkdownPreview store={store} onAnalysis={receiveAnalysis} renderContent={mode !== 'live'} tabMovesFocus={appearance.tabMovesFocus}
         codeLineNumbers={appearance.codeLineNumbers} numberHeadings={visiblePreview && appearance.previewHeadingNumbers}
         onEditTable={!disabled && mode !== 'preview' ? openTable : undefined}
         onEditImage={!disabled && mode !== 'preview' ? openImage : undefined}
         enableImageViewer={visiblePreview}
+        resolveVideoCover={writableSplit && imageOpen === null && tableOpen === null ? model.resolveVideoCover : undefined}
         resolveMetadataEdit={writableSplit ? model.resolveMetadataEdit : undefined}
         enableFormulaCopy={visiblePreview}
         resolveTableActions={writableSplit ? model.resolveTableActions : undefined}
@@ -32,8 +44,12 @@ export function CherryPreviewPane({ model }: { model: ReturnType<typeof useCherr
           const entry = analysisRef.current?.analysis.derived?.outline.find(item => item.start === offset);
           if (entry) jump(entry);
         }} />
+      </ImageStyleScope>
       </MarkdownMediaScope>
+      </PreviewCodeWrap.Provider>
     </div>
+    {imageStyle.visible && pane.current && <CherryImageStylePopup pane={pane.current} offset={imageStyle.visible.image.from}
+      presentation={imageStyle.visible.image.presentation} apply={imageStyle.apply} dismiss={imageStyle.dismiss} />}
     {mobilePreview.visible && <button type="button" className="markdown-mobile-preview-toggle" title="移动端预览"
       aria-label="移动端预览" aria-pressed={mobilePreview.enabled} onClick={mobilePreview.toggle}>
       {/* Cherry Markdown 0.11.13: sass/icons/uEA52-phone.svg (Apache-2.0). */}

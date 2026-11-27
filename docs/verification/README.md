@@ -6,6 +6,8 @@
 
 | 任务 | 规则、命令或证据 |
 |---|---|
+| 表格联动地图 | [受管导入、下载确认、绑定及验收](markdown-table-map.md) |
+| 表格联动雷达、热力 | [对照、绑定、导出、AI/MCP 与专项验收](markdown-table-matrix.md) |
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |
 | 外部 `.md` 原位保存 | [原文件会话、冲突、回执与恢复](external-markdown-save.md) |
 | Windows 打开 Markdown 与导入预检 | [权限、原文与专项验收](markdown-open-preflight.md) |
@@ -13,18 +15,31 @@
 | 左侧文档库：已保存正文命中与目录路径 | [侧栏搜索专项](sidebar-library-search.md) |
 | 多文档标签、显示状态 SVG 与会话保护 | [文档标签专项](document-tabs.md) |
 | Cherry / Markdown 正文、会话、保存、恢复、版本与附件 | [当前集成与验证](cherry-document-subsystem.md)；[底板与柔光](markdown-reading-enhancement.md) |
+| Markdown 全角符号转半角 | [Cherry 标记、双输入、一次撤销与 MCP](markdown-half-width.md) |
 | Markdown 新写作栏（生产默认、保留隔离对照） | [对照入口、工具边界及验证](markdown-writing-prototype.md) |
 | Markdown 四模式、阅读查找、代码复制和对象入口 | [范围、MCP 与专项验收](markdown-object-actions.md) |
 | Markdown 长代码块折叠 | [Cherry 对照、完整复制、查找展开和键盘验收](markdown-preview-code-fold.md) |
 | Markdown 代码围栏语言切换 | [R02 原生选择器、局部事务与验收](markdown-preview-code-language.md) |
+| Markdown 预览代码主题与自动换行 | [Cherry 对照、独立偏好、MCP 与验收](markdown-code-theme.md) |
 | Markdown 预览代码正文实时编辑 | [R02 原版对照、写回边界与专项验收](markdown-preview-code-body.md) |
 | Markdown 脚注原地预览 | [Cherry 对照、富内容、键盘、回链和安全范围](markdown-preview-footnotes.md) |
+| Markdown 外链 MP4 | [显式确认、原生公网校验、播放与验收](markdown-external-video.md) |
+| 单公式便携 SVG | [原版对照、离线轮廓、下载／复制与验收](markdown-formula-svg.md) |
 | Markdown 整篇富文本复制 | [Cherry 对照、HTML／纯文本和 Windows 剪贴板验收](markdown-rich-copy.md) |
 | Markdown 源码查找／替换 | [W02 Cherry 浮层、匹配与验收](markdown-source-search.md) |
 | Markdown 空行工具栏、围栏／斜杠／标点候选 | [W04 原版对照、双输入和保存／撤销验收](markdown-writing-assist-w04.md) |
 | Markdown 打字机视口 | [W05 原版锚点、定位优先级与桌面重启验收](markdown-typewriter-w05.md) |
 | Markdown 聚焦当前行 | [双输入、软换行、独立外观开关及浏览器验收](markdown-line-focus.md) |
-| Markdown 格式快捷键 | [录入、冲突、禁用、重置和双输入验收](markdown-shortcuts.md) |
+| Markdown 写作工具栏显隐 | [保留项、恢复入口、双输入与验收](markdown-writing-toolbar.md) |
+| Markdown 快捷键 | [内置行操作、格式及查找重绑、双输入验收](markdown-shortcuts.md) |
+| Markdown 按词快捷键 | [内置帮助、双输入、撤销与组合保护](markdown-word-shortcuts.md) |
+| Markdown Alt 数字键重绑 | [选区字号、双输入与冲突保护](markdown-alt-shortcuts.md) |
+| Markdown 图片或附件快捷键 | [受管资源确认、取消、插入和验收](markdown-resource-shortcut.md) |
+| Markdown 按行拆分光标 | [原版规则、多光标输入与兼容输入保护](markdown-split-line-cursors.md) |
+| Markdown 鼠标多选区 | [矩形框选、多光标、单次撤销与验证](markdown-mouse-selections.md) |
+| Markdown 连续选中同文 | [逐次匹配、折叠揭示、一次撤销与验证](markdown-next-occurrence.md) |
+| Markdown 源码跳行 | [行列、相对行、百分比与验证](markdown-go-to-line.md) |
+| Markdown 分栏预览对应块高亮 | [主光标、过期保护及验证](markdown-preview-source-highlight.md) |
 | Markdown 状态栏行列号 | [主光标、中文兼容、窄窗与统计回归](markdown-cursor-position.md) |
 | Markdown 结构统计 | [全文口径、选区区分与浏览器验收](markdown-structure-stats.md) |
 | Markdown 源码块折叠与正文可折叠详情 | [浏览器对照、原文保护与导出](markdown-block-fold-and-details.md) |
@@ -37,6 +52,7 @@
 | Markdown 预览标题编号 | [本机偏好、原文边界与验收](markdown-preview-heading-numbers.md) |
 | 输入 `#` 创建标题时预览闪动 | [状态栏布局修复与逐帧回归](markdown-heading-input.md) |
 | 正文自适应柔光玻璃 | [产品实现、v3 兼容、浏览器/隔离桌面与人工待验](adaptive-glass.md) |
+| 细砂玻璃 | [单点采样、柔光对照与 MCP v4](grain-glass.md) |
 | 图片/主题自动配色 | [正式子集、真实像素、桌面和未覆盖角色](image-theme-integration.md) |
 | Markdown 分栏任务、固定快照与撤销 | [范围、MCP 与专项验收](markdown-preview-tasks.md) |
 | Markdown 选区浮条、双输入与撤销 | [范围、MCP 与专项验收](markdown-selection-toolbar.md) |
@@ -48,21 +64,25 @@
 | Mermaid 放大、返回源码与只读页签 | [放大与定位专项](markdown-mermaid-viewer.md) · [R05 页签、复制与验收](markdown-mermaid-tabs.md) |
 | Mermaid 持久布局 | [宽度、高度、对齐、精确写回与导出降级](markdown-mermaid-layout.md) |
 | 公式 LaTeX／MathML 复制及 PNG／JPG 下载 | [R04 专项及验收](markdown-formula-copy.md) · [KaTeX 原版复现](markdown-formula-actions-baseline.md) |
+| 点选公式模板 | [实现与验收](markdown-formula-template.md) · [原版基线](markdown-formula-template-baseline.md) |
+| Markdown 拼音 | [独立指令、兼容语法、写作入口和验收](markdown-pinyin.md) |
 | 历史差异分段 | [R06 逐行比较及验收](markdown-history-diff.md) · [Cherry 原版基线](markdown-history-diff-baseline.md) |
 | 手机宽度预览 | [R07 验收](markdown-mobile-preview.md) · [Cherry 原版对照](markdown-mobile-preview-baseline.md) |
 | Markdown 手动移动表格行列 | [移动契约、原文保真及验证](markdown-table-move.md) |
 | Markdown 按尺寸新建表格 | [Cherry 网格、快照与专项验收](markdown-table-size.md) |
-| Markdown 单元格原位编辑 | [T03 原位输入、视觉换行与验收](markdown-table-cell-inline.md) |
+| Markdown 单元格原位编辑 | [T03 原位输入、视觉换行与验收](markdown-table-cell-inline.md)；[连续切格和显式应用](markdown-table-cell-inline.md#连续键盘编辑) |
 | Markdown 列表项就地改字 | [T05 上游对照、局部事务与验收](markdown-list-inline.md) |
 | W07 段落把手 | [顶层段落拖动、引用转换、原文与撤销验收](markdown-block-handle-w07.md) · [W04／W07 WebView2 续验](markdown-w0407-native.md) |
 | 表格生成 Mermaid 图表 | [校验、预览、一次插入/撤销与验收](markdown-table-chart.md) |
 | 按当前表格重新生成图表 | [选定围栏、前后预览、一次撤销](markdown-table-chart-refresh.md) |
 | 表格与图表实时联动 | [插入、实时更新、失效与导出](markdown-table-chart-linked.md) |
+| 表格联动散点图 | [配置、SVG 及验收](markdown-table-scatter.md) |
 | Markdown 受管图片裁剪 | [裁剪副本、原图保护与像素验收](markdown-image-crop.md) |
-| Markdown 正文受管音视频 | [导入、内嵌播放、授权与降级](markdown-inline-media.md) |
+| Markdown 正文受管音视频 | [导入、内嵌播放、授权与降级](markdown-inline-media.md)；[视频封面](markdown-inline-media.md#受管视频封面) |
 | Markdown 受管图片引用替换 | [固定引用、资源授权与独立桌面验收](markdown-image-replacement.md) |
 | Markdown 图片调整与 AI/MCP | [拖宽、尺寸/对齐、资源/导出边界与验证](markdown-image-adjustment.md) |
 | Markdown 图片浮动绕排 | [分栏／阅读、窄栏回退与导出](markdown-image-float.md) |
+| Markdown 单图边框、阴影、圆角 | [操作与验收](markdown-image-decoration.md) · [原版基线](markdown-image-decoration-baseline.md) |
 | Markdown 正文图片查看 | [授权、缩放和验证](markdown-image-viewer.md) |
 | Word／网页富内容粘贴与 AI/MCP | [转换、原文事务、安全与验证](markdown-rich-paste.md)；[W01 切换格式与上游对照](markdown-paste-format-switch.md) |
 | Cherry 自动目录与 AI/MCP | [目录语法、定位、撤销与验证](markdown-auto-toc.md) |

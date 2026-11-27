@@ -1,29 +1,71 @@
 use super::*;
 
-pub(crate) async fn resolve(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(String,String,String,i64),String> {
+type Binding = (String, String, String, i64);
+
+pub(crate) async fn resolve(app: &tauri::AppHandle, note_id: &str, id: &str) -> Result<Binding, String> {
+    resolve_binding(app, note_id, id, false).await
+}
+
+async fn resolve_binding(app: &tauri::AppHandle, note_id: &str, id: &str, image_only: bool) -> Result<Binding, String> {
     valid_id(id)?; valid_id(note_id)?;
-    let instances=app.state::<tauri_plugin_sql::DbInstances>(); let dbs=instances.0.read().await;
-    let Some(tauri_plugin_sql::DbPool::Sqlite(pool))=dbs.get("sqlite:mosaicmind.db") else {return Err("数据库：资源连接不可用".into());};
-    resolve_in(pool,note_id,id).await
+    let instances = app.state::<tauri_plugin_sql::DbInstances>();
+    let dbs = instances.0.read().await;
+    let Some(tauri_plugin_sql::DbPool::Sqlite(pool)) = dbs.get("sqlite:mosaicmind.db") else {
+        return Err("数据库：资源连接不可用".into());
+    };
+    resolve_binding_in(pool, note_id, id, image_only).await
 }
-pub(crate) async fn resolve_in(pool:&sqlx::SqlitePool,note_id:&str,id:&str)->Result<(String,String,String,i64),String>{
-    valid_id(id)?;valid_id(note_id)?;
-    let row:Option<(String,String,String,i64)>=sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size FROM (SELECT * FROM document_resource_bindings UNION ALL SELECT * FROM whiteboard_resource_bindings) b JOIN asset_records a ON a.id=b.asset_id WHERE b.id=? AND b.note_id=?").bind(id).bind(note_id).fetch_optional(pool).await.map_err(|_| "数据库：无法核实文档资源授权")?;
-    row.ok_or("资源缺失或未获此文档关联授权".into())
+
+#[cfg(test)]
+pub(crate) async fn resolve_in(pool: &sqlx::SqlitePool, note_id: &str, id: &str) -> Result<Binding, String> {
+    resolve_binding_in(pool, note_id, id, false).await
 }
-pub(crate) async fn resource_bytes(app:&tauri::AppHandle,note_id:&str,id:&str)->Result<(Vec<u8>,Value),String> {
-    let (source,name,hash,size)=resolve(app,note_id,id).await?;
+
+pub(super) async fn resolve_binding_in(pool: &sqlx::SqlitePool, note_id: &str, id: &str, image_only: bool) -> Result<Binding, String> {
+    valid_id(id)?; valid_id(note_id)?;
+    let row: Option<Binding> = sqlx::query_as("SELECT a.source,b.name,b.sha256,b.size \
+        FROM (SELECT * FROM document_resource_bindings UNION ALL SELECT * FROM whiteboard_resource_bindings) b \
+        JOIN asset_records a ON a.id=b.asset_id WHERE b.id=? AND b.note_id=? AND (NOT ? OR b.kind='image')")
+        .bind(id).bind(note_id).bind(image_only).fetch_optional(pool).await
+        .map_err(|_| "数据库：无法核实文档资源授权")?;
+    row.ok_or(if image_only { "图片缺失、类型不符或未获此文档关联授权" } else { "资源缺失或未获此文档关联授权" }.into())
+}
+
+pub(crate) async fn resource_bytes(app: &tauri::AppHandle, note_id: &str, id: &str) -> Result<(Vec<u8>, Value), String> {
+    let binding = resolve(app, note_id, id).await?;
+    read_bound_resource(app, id, binding)
+}
+
+fn read_bound_resource(app: &tauri::AppHandle, id: &str, (source, name, hash, size): Binding) -> Result<(Vec<u8>, Value), String> {
+    read_bound_resource_with_limit(app,id,(source,name,hash,size),FILE_LIMIT)
+}
+fn read_bound_resource_with_limit(app:&tauri::AppHandle,id:&str,(source,name,hash,size):Binding,limit:u64)->Result<(Vec<u8>,Value),String>{
     let storage_id=source.strip_prefix("mosaicmind-asset://").ok_or("资源存储身份无效")?; valid_id(storage_id)?;
     let path=crate::asset_files::path(app,storage_id)?.with_extension("bin");
-    let bytes=read_bounded(&path,FILE_LIMIT).map_err(|error|format!("资源 {id} 缺失或不可读：{error}"))?;
+    let bytes=read_bounded(&path,limit).map_err(|error|format!("资源 {id} 缺失或不可读：{error}"))?;
     let info=inspect(&bytes,&name)?;
     if info["sha256"].as_str()!=Some(hash.as_str()) || bytes.len() as i64 != size {return Err("资源校验失败：受管文件内容或长度已变化".into());}
     Ok((bytes,info))
 }
 #[tauri::command]
+pub async fn read_document_geojson(app:tauri::AppHandle, window:tauri::WebviewWindow, note_id:String, id:String)->Result<tauri::ipc::Response,String>{
+    main_window(&window)?;
+    let binding=resolve(&app,&note_id,&id).await?;
+    if binding.3<=0 || binding.3 as u64>maps::MAP_LIMIT ||
+       !Path::new(&binding.1).extension().and_then(|ext|ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("geojson") || ext.eq_ignore_ascii_case("json")) {
+        return Err("关联不是受支持的 GeoJSON 附件。".into());
+    }
+    let (bytes,_)=read_bound_resource_with_limit(&app,&id,binding,maps::MAP_LIMIT)?;
+    maps::validate_envelope(&bytes)?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+#[tauri::command]
 pub async fn read_document_resource(app:tauri::AppHandle,window:tauri::WebviewWindow,note_id:String,id:String)->Result<Value,String> {
-    main_window(&window)?; let (bytes,info)=resource_bytes(&app,&note_id,&id).await?;
-    // This automatic preview entry remains image-only.
+    main_window(&window)?;
+    // Reject non-images at the binding before opening any asset. A forged poster can never preload an attachment.
+    let binding = resolve_binding(&app, &note_id, &id, true).await?;
+    let (bytes, info) = read_bound_resource(&app, &id, binding)?;
+    // The stored kind does not replace inspection and digest verification.
     if info["kind"]!="image" {return Err("附件不允许通过图片预览接口读取".into());}
     Ok(json!({"bytes":bytes,"mime":info["mime"],"name":info["name"]}))
 }

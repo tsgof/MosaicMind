@@ -8,13 +8,19 @@
 | 图示白板 | MIT Drawnix + Plait：[固定发行物](../../vendor/drawnix/README.md)、[宿主适配与许可](../verification/whiteboards.md)。React Flow 独立导图仍由 [MosaicMap](../verification/mindmap.md) 维护，不做自动迁移。 |
 | 图片/主题自动配色 | [产品接入与限制](../verification/image-theme-integration.md)、[算法来源与研究](IMAGE_THEME_COLOR_SCHEME.md)。研究覆盖不计入产品验收。 |
 
-## 交互调研
+## 产品创新
 
-- [Cherry Markdown 待实现功能清单](CHERRY_IMPLEMENTATION_BACKLOG.md)：分栏表格与列表、写作与剪贴板、阅读与文件互操作；标注可复用源码、宿主适配和验收条件。
+- [产品创新研究总览](PRODUCT_INNOVATION.md)：按写作交接、证据驱动、判断资产三条线对读；共用流程、实验排序和停止条件集中查阅，不是开发排期。
+
+## Markdown 对标与设计
+
+- [Cherry Markdown 对标与实施索引](CHERRY_IMPLEMENTATION_BACKLOG.md)：对标约束、已接入和待验边界；分册覆盖[表格与列表](CHERRY_BACKLOG_TABLES.md)、[写作与阅读](CHERRY_BACKLOG_EDITOR.md)。当前续办入口：[2026-11-26 差距复核](CHERRY_FEATURE_GAPS_2026-11-26.md)；[2026-11-18 差距评估](CHERRY_FEATURE_GAP_2026-11-18.md)是历史基线。
+- [Markdown 写作界面设计规范](MARKDOWN_WRITING_UI_DESIGN.md)：写作栏、表格与图示入口、对象编辑和验收门槛；同页保留早期正文工具栏对照。
 - [Cherry 文字与整篇底板外观提案](CHERRY_THEME_AND_PLATE_UI.md)：应用主题、整篇文字底板与文字衬底的分层，8 个 Cherry 预设与对比度守卫；配套[可交互原型](cherry-theme-plate-prototype.html)。
 
-- [Markdown 写作界面设计规范](MARKDOWN_WRITING_UI_DESIGN.md)：当前设计目标与验收要求；短写作栏、独立表格/图示入口、对象编辑和扩展规则。
-- [Markdown 正文工具栏编排](MARKDOWN_TOOLBAR_LAYOUT_2026-11-19.md)：对照五款编辑器，区分常驻格式、插入、选区和对象操作。
+## 项目文档库原型
+
+- [侧栏文档库 v2](sidebar-library-v2/README.md)：项目文档和本地文件夹的分工、可运行样稿与复验入口；[专项验收](../verification/sidebar-library-v2-acceptance.md)单独记录。
 
 ## 待实际需求触发：图示候选速查
 

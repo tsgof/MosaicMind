@@ -4,7 +4,7 @@
 .markdown-document:not([data-backdrop]) .markdown-panes > :is(.markdown-source, .markdown-preview-pane) {
   background-color: var(--editor-plate-bg, transparent);
 }
-.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"]) .markdown-panes {
+.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"])) .markdown-panes {
   --paper-base-text: var(--editor-plate-text, var(--text));
   --paper-muted: var(--editor-plate-muted, var(--muted));
   --paper-accent: var(--editor-plate-accent, var(--accent));
@@ -13,8 +13,8 @@
   --paper-code-bg: color-mix(in srgb, var(--paper-base-text) 6%, var(--paper-bg));
   --paper-selection: color-mix(in srgb, var(--editor-plate-accent) 27%, transparent);
 }
-.markdown-document:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"]) .cm-gutters { background-color: var(--panel); }
-.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"])
+.markdown-document:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"])) .cm-gutters { background-color: var(--panel); }
+.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]))
   .cm-native-live .markdown-native-input { background-color: var(--paper-bg); }
 .markdown-panes { --paper-text: var(--editor-plate-override, var(--paper-base-text, var(--text))); }
 .markdown-panes :is(.cm-content, .markdown-native-input, .markdown-preview-body) {
@@ -28,11 +28,11 @@
   color: var(--editor-plate-override, var(--paper-muted, var(--muted)));
   border-color: var(--paper-accent, var(--accent));
 }
-.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"])
+.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]))
   :is(.markdown-preview-body a, .preview-link, .cm-live-link, .theme-syntax-link, .theme-syntax-heading, .theme-syntax-code, .theme-syntax-emphasis) { color: var(--paper-accent); }
-.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"]) .theme-syntax-secondary { color: var(--paper-muted); }
+.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"])) .theme-syntax-secondary { color: var(--paper-muted); }
 .markdown-panes .preview-code { background-color: var(--paper-code-bg, var(--surface)); }
-.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], [data-reading-enhancement="glass"]) .preview-code :is(.hljs-keyword, .hljs-literal, .hljs-string, .hljs-attr, .hljs-number, .hljs-title) {
+.markdown-document[data-editor-plate]:not([data-backdrop], [data-reading-plate], :is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"])) .preview-code :is(.hljs-keyword, .hljs-literal, .hljs-string, .hljs-attr, .hljs-number, .hljs-title) {
   color: var(--paper-accent);
 }
 .markdown-panes :is(.markdown-preview-body :not(pre) > code, .cm-live-code) {

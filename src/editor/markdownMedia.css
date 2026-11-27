@@ -11,3 +11,15 @@
 .markdown-inline-media audio { inline-size: min(28rem, 100%); }
 .markdown-inline-media video { inline-size: min(36rem, 100%); max-block-size: 65vh; background: #101010; }
 .markdown-inline-media [role='alert'] { color: var(--danger); }
+
+.markdown-video-cover {
+  display: block;
+  flex-basis: 100%;
+  inline-size: min(36rem, 100%);
+  max-inline-size: 100%;
+  max-block-size: 65vh;
+  object-fit: contain;
+  object-position: left center;
+}
+.markdown-video-cover-actions { display: inline-flex; flex-wrap: wrap; gap: .35em; max-inline-size: 100%; }
+.markdown-video-cover-actions select { min-inline-size: 0; max-inline-size: 100%; color: inherit; background: var(--panel); }

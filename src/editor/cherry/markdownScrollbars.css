@@ -12,7 +12,7 @@
 .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-corner { background: transparent; }
 .cherry-markdown-panel .cm-native-live .markdown-native-input { scrollbar-width: none; }
 .cherry-markdown-panel :is(.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar { width: 2px; height: 2px; }
-.markdown-document[data-reading-enhancement="glass"] :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane)::-webkit-scrollbar-track { margin-block: 12px; }
+.markdown-document:is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]) :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane)::-webkit-scrollbar-track { margin-block: 12px; }
 @media (forced-colors: active) {
   .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list) { scrollbar-color: auto; }
   .cherry-markdown-panel :is(.cm-scroller,.markdown-native-input,.markdown-preview-pane,.quick-navigation-items,.markdown-outline-list)::-webkit-scrollbar-thumb { background: ButtonText; }

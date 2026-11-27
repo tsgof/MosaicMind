@@ -1,3 +1,4 @@
+import { checkTableCellNavigation, checkWideTableCellNavigation } from './check-table-cell-navigation.mjs';
 import { tableCellFixture as fixture, tableCellFixtureTable } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 
@@ -98,13 +99,16 @@ export async function checkTableCell(page, check, shot) {
   await page.keyboard.press('F2');
   await input.waitFor();
   check('T03 keyboard moves to and opens the real header', (await input.inputValue()) === '字段');
+  await page.evaluate(() => window.editorAcceptance.settings.getState().change({ tabMovesFocus: true }));
   await input.press('Tab');
   check(
-    'T03 Tab reaches Apply and is not a cell navigation trap',
+    'T03 Tab focus mode reaches Apply without switching cells',
     await apply.evaluate((node) => document.activeElement === node),
   );
   await cancel.click();
   await closed();
+  await page.evaluate(() => window.editorAcceptance.settings.getState().change({ tabMovesFocus: false }));
+  await checkTableCellNavigation(page, check, shot, { cell, input, open, source, fixture, closed, button });
 
   await open(cell(3, 1, 1));
   check('T03 the second duplicate loads the entire escaped-pipe cell', (await input.inputValue()) === '甲\\|乙');
@@ -211,8 +215,9 @@ export async function checkTableCell(page, check, shot) {
       (await apply.isDisabled()) &&
       external.includes('来自外部<br>第二行'),
   );
-  await input.press('Control+Enter');
-  check('T03 stale keyboard confirmation cannot overwrite the external cell', (await source()) === external);
+  await input.press('Control+Shift+Enter');
+  check('T03 stale apply-and-advance cannot overwrite the external cell or activate another cell',
+    (await source()) === external && (await input.inputValue()) === '暂存后滚动\nz');
   await shot('t03-conflict-keeps-draft');
   await cancel.click();
   await closed();
@@ -223,4 +228,6 @@ export async function checkTableCell(page, check, shot) {
     'T03 reading shows cell breaks but cannot open an editor or change draft',
     (await cell(2, 1).locator('br').count()) === 1 && !(await widget.count()) && (await source()) === fixture,
   );
+  await selectMarkdownDisplay(page, '分栏');
+  await checkWideTableCellNavigation(page, check, shot, { input, setDoc, source });
 }

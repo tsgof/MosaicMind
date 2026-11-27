@@ -1,0 +1,45 @@
+/* Color values from Cherry Markdown 0.11.13 bundled code themes; see markdown-code-theme.md. */
+.markdown-preview-pane[data-code-theme=default] {
+  --code-bg: #f5f2f0; --code-fg: #000000; --code-keyword: #0077aa; --code-string: #669900; --code-number: #990055;
+  --code-comment: #708090; --code-function: #dd4a68; --code-operator: #9a6e3a; --code-punctuation: #999999; --code-type: #dd4a68; --code-property: #990055;
+}
+.markdown-preview-pane[data-code-theme=dark] {
+  --code-bg: #4d4033; --code-fg: #ffffff; --code-keyword: #d1949e; --code-string: #bde052; --code-number: #d1949e;
+  --code-comment: #998066; --code-function: #f08d49; --code-operator: #f5b83d; --code-punctuation: #cccccc; --code-type: #f8c555; --code-property: #d1949e;
+}
+.markdown-preview-pane[data-code-theme=one-light] {
+  --code-bg: #fafafa; --code-fg: #383a42; --code-keyword: #a626a4; --code-string: #50a14f; --code-number: #b76b01;
+  --code-comment: #a0a1a7; --code-function: #4078f2; --code-operator: #a626a4; --code-punctuation: #383a42; --code-type: #b76b01; --code-property: #e45649;
+}
+.markdown-preview-pane[data-code-theme=one-dark] {
+  --code-bg: #282c34; --code-fg: #abb2bf; --code-keyword: #c678dd; --code-string: #98c379; --code-number: #d19a66;
+  --code-comment: #5c6370; --code-function: #61afef; --code-operator: #c678dd; --code-punctuation: #abb2bf; --code-type: #d19a66; --code-property: #e06c75;
+}
+.markdown-preview-pane[data-code-theme=vs-light] {
+  --code-bg: #ffffff; --code-fg: #393a34; --code-keyword: #0000ff; --code-string: #a31515; --code-number: #36acaa;
+  --code-comment: #008000; --code-function: #393a34; --code-operator: #393a34; --code-punctuation: #393a34; --code-type: #2b91af; --code-property: #ff0000;
+}
+.markdown-preview-pane[data-code-theme=vs-dark] {
+  --code-bg: #1e1e1e; --code-fg: #9cdcfe; --code-keyword: #569cd6; --code-string: #ce9178; --code-number: #b5cea8;
+  --code-comment: #6a9955; --code-function: #dcdcaa; --code-operator: #d4d4d4; --code-punctuation: #d4d4d4; --code-type: #4ec9b0; --code-property: #9cdcfe;
+}
+.markdown-preview-pane[data-code-theme=solarized-light] {
+  --code-bg: #fdf6e3; --code-fg: #657b83; --code-keyword: #859900; --code-string: #2aa198; --code-number: #268bd2;
+  --code-comment: #93a1a1; --code-function: #b58900; --code-operator: #67cdcc; --code-punctuation: #586e75; --code-type: #b58900; --code-property: #268bd2;
+}
+.markdown-preview-pane[data-code-theme=tomorrow-night] {
+  --code-bg: #2d2d2d; --code-fg: #cccccc; --code-keyword: #cc99cd; --code-string: #7ec699; --code-number: #f08d49;
+  --code-comment: #999999; --code-function: #f08d49; --code-operator: #67cdcc; --code-punctuation: #cccccc; --code-type: #f8c555; --code-property: #f8c555;
+}
+.markdown-preview-pane[data-code-theme=okaidia] {
+  --code-bg: #272822; --code-fg: #f8f8f2; --code-keyword: #66d9ef; --code-string: #a6e22e; --code-number: #ae81ff;
+  --code-comment: #8292a2; --code-function: #e6db74; --code-operator: #f8f8f2; --code-punctuation: #f8f8f2; --code-type: #e6db74; --code-property: #f92672;
+}
+.markdown-preview-pane[data-code-theme=twilight] {
+  --code-bg: #141414; --code-fg: #ffffff; --code-keyword: #f9ee9a; --code-string: #919e6b; --code-number: #cf694a;
+  --code-comment: #787878; --code-function: #f08d49; --code-operator: #919e6b; --code-punctuation: #cccccc; --code-type: #f8c555; --code-property: #f9ee9a;
+}
+.markdown-preview-pane[data-code-theme=coy] {
+  --code-bg: #fdfdfd; --code-fg: #000000; --code-keyword: #1990b8; --code-string: #2f9c0a; --code-number: #c92c2c;
+  --code-comment: #7d8b99; --code-function: #2f9c0a; --code-operator: #a67f59; --code-punctuation: #5f6364; --code-type: #1990b8; --code-property: #c92c2c;
+}

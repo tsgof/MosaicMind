@@ -1,0 +1,32 @@
+MosaicMind adapts only palette colors from Cherry Markdown 0.11.13 (3a5868d51ce28634cafbf4259e4ff6e3eb36fb57).
+The menu and the two original glyph outlines are Tencent Cherry Markdown adaptations (Apache-2.0; see the Cherry Editor notice).
+The fixed bundle attributes core themes to Lea Verou (default/dark), Rose Pritchard (Tomorrow),
+ocodia (Okaidia), Remy Bach (Twilight), Tim Shedor (Coy), and Ethan Schoonover / Hector Matos (Solarized).
+One Light/Dark reference Atom One, and the VS palettes use the bundled Prism Themes mappings.
+PrismJS 1.23.0 and Prism Themes license texts were verified from their npm artifacts (Prism Themes 1.9.0 used for license verification, not as the palette source).
+No Prism highlighter, font or theme stylesheet is bundled.
+
+MIT LICENSE
+
+Copyright (c) 2012 Lea Verou
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+The Prism Themes distribution carries the same MIT terms above, with the copyright notice:
+Copyright (c) 2015 PrismJS

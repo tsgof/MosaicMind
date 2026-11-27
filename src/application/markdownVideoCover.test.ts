@@ -1,0 +1,90 @@
+import { expect, it, vi } from 'vitest';
+import { invoke } from '@tauri-apps/api/core';
+import { markdownContent } from '../domain/noteContent';
+import { markdownVideoTitle } from '../domain/markdownMedia';
+import { renderMarkdownHtml } from '../services/markdownFormatExport';
+import { analyzeMarkdown } from '../services/markdownPipeline';
+import { patchExportSource } from '../services/markdownExportSource';
+import { attachMarkdownEditor } from './editorPort';
+import { createMcpSession } from './mcp';
+import { planMarkdownVideoCover, queryMarkdownVideoCovers } from './markdownVideoCover';
+import { runVideoCoverQuery, runVideoCoverSet, videoCoverQuery, videoCoverSet } from './markdownVideoCoverTool';
+import { dispose, setup } from './service.fixtures';
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+const videoId = '12345678-1234-1234-1234-123456789abc';
+const posterId = '22222222-2222-4222-8222-222222222222';
+const foreignId = '33333333-3333-4333-8333-333333333333';
+const uri = (id: string) => `mosaicmind-resource:${id}`;
+const mediaTitle = markdownVideoTitle(null);
+const video = `[片段 \\[A\\]](<${uri(videoId)}> '${mediaTitle}')`;
+const image = `![封面](${uri(posterId)})`;
+const original = `🧩\r\n\r\n${video}\r\n\r\n${video}\r\n\r\n${image}\r\n\r\n\`${video}\``;
+const videoFrom = original.indexOf(video);
+const decorated = original.replace(video, video.replace(mediaTitle, markdownVideoTitle(posterId)));
+
+it('keeps CRLF, Unicode, labels, quoting, and the other video untouched; removes exactly the same cover', () => {
+  const catalog = queryMarkdownVideoCovers(original);
+  expect(catalog.videos.map(v => v.videoFrom)).toEqual([videoFrom, original.indexOf(video, videoFrom + video.length)]);
+  expect(catalog.images).toEqual([{ resourceId: posterId, label: '封面', imageFrom: original.indexOf(image) }]);
+  const [patch] = planMarkdownVideoCover({ source: original, videoFrom, posterId });
+  expect(original.slice(0, patch!.from) + patch!.insert + original.slice(patch!.to)).toBe(decorated);
+  const [remove] = planMarkdownVideoCover({ source: decorated, videoFrom, posterId: null });
+  expect(decorated.slice(0, remove!.from) + remove!.insert + decorated.slice(remove!.to)).toBe(original);
+  expect(() => planMarkdownVideoCover({ source: original, videoFrom, posterId: foreignId })).toThrow(/当前正文/u);
+  expect(() => planMarkdownVideoCover({ source: original, videoFrom: original.lastIndexOf(video), posterId })).toThrow();
+});
+
+it('keeps the cover in backup and bundle targets after its standalone image is removed; static HTML stays an attachment', () => {
+  const source = decorated.split('\r\n')[2]!;
+  const analysis = analyzeMarkdown(source);
+  const { targets, rejected } = analysis.exportTargets!;
+  expect(rejected).toBe(0);
+  expect(targets.map(({ raw, kind }) => [raw, kind])).toEqual([[uri(videoId), 'link'], [uri(posterId), 'image']]);
+  const output = patchExportSource(source, targets.map(t => ({ ...t, value: `assets/${t.kind}` })));
+  expect(output).toBe(`[片段 \\[A\\]](<assets/link> '${mediaTitle} poster=assets/image')`);
+  expect(renderMarkdownHtml(analysis.tree)).toContain('视频附件');
+  expect(renderMarkdownHtml(analysis.tree)).not.toMatch(/mosaicmind-resource|poster=|<video/u);
+});
+
+it('discovers its MCP tools, guards read/edit and authorization, and applies or replays one fixed patch', async () => {
+  const c = await setup();
+  c.store.getState().edit({ ...c.session.draft, content: markdownContent(original) });
+  dispose.push(attachMarkdownEditor(c.store, { patch(patches) {
+    const draft = c.session.draft;
+    if (draft.content.format !== 'markdown') return false;
+    c.store.getState().edit({ ...draft, content: markdownContent(patches.reduceRight((text, p) => text.slice(0, p.from) + p.insert + text.slice(p.to), draft.content.source)) });
+    return true;
+  } }));
+  const mcp = createMcpSession(c.service, { markdownFormatting: true });
+  await mcp.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
+  await mcp.handle({ jsonrpc: '2.0', method: 'notifications/initialized' });
+  const tools = await mcp.handle({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+  expect(tools).toMatchObject({ result: { tools: expect.arrayContaining([expect.objectContaining({ name: videoCoverQuery.name }), expect.objectContaining({ name: videoCoverSet.name })]) } });
+  const { operationId, ...snapshot } = c.args();
+  const args = { ...snapshot, operationId, plan: { source: original, videoFrom, posterId } };
+  const run = (request = args, signal?: AbortSignal) => runVideoCoverSet(c.service.run, request, signal);
+  const grant = { clientId: 'trusted-pipe-id', projectId: null, objects: 'all' as const };
+  const native = vi.mocked(invoke).mockReset();
+  c.grant({ ...grant, actions: ['read'] });
+  await expect(runVideoCoverQuery(c.service.run, snapshot)).resolves.toMatchObject({ result: { error: { code: 'permission_denied' } }, images: [] });
+  c.grant({ ...grant, actions: ['read', 'draft_read'] });
+  await expect(runVideoCoverQuery(c.service.run, snapshot)).resolves.toMatchObject({ videos: [{ videoFrom }, { videoId }], images: [{ resourceId: posterId }] });
+  await expect(run()).resolves.toMatchObject({ error: { code: 'permission_denied' } });
+  expect(native).not.toHaveBeenCalled();
+  c.grant({ ...grant, actions: ['read', 'draft_read', 'edit'] });
+  await expect(run(args, AbortSignal.abort())).resolves.toMatchObject({ state: 'cancelled' });
+  await expect(run({ ...args, localVersion: args.localVersion + 1 })).resolves.toMatchObject({ state: 'conflict' });
+  expect(native).not.toHaveBeenCalled();
+  native.mockRejectedValueOnce('资源未获授权');
+  await expect(run()).resolves.toMatchObject({ error: { code: 'invalid_arguments' } });
+  expect(c.session.draft.content).toEqual(markdownContent(original));
+  native.mockResolvedValueOnce({ bytes: [1], mime: 'image/png', name: '封面.png' });
+  const call = (id: number) => mcp.handle({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: videoCoverSet.name, arguments: args } });
+  const receipt = await call(3);
+  expect(receipt).toMatchObject({ result: { structuredContent: { state: 'draft_applied', operationId } } });
+  expect(await call(4)).toEqual(Object.assign({}, receipt, { id: 4 }));
+  expect(native).toHaveBeenCalledTimes(2);
+  expect(c.session.draft.content).toEqual(markdownContent(decorated));
+  await expect(run({ ...args, operationId: crypto.randomUUID() })).resolves.toMatchObject({ state: 'conflict' });
+});

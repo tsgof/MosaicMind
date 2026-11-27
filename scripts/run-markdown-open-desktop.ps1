@@ -10,7 +10,8 @@ if (Get-NetTCPConnection -LocalPort $CdpPort -State Listen -ErrorAction Silently
 New-Item -ItemType Directory -Path $out | Out-Null
 $config = Join-Path $out 'tauri.json'
 [IO.File]::WriteAllText($config, (@{ identifier = $appId; productName = "MosaicMind Markdown Open $stamp" } | ConvertTo-Json))
-$fixture = Join-Path $out 'cold unicode file.md'
+$fixtureName = if ($External) { ([string][char]0x539F + [char]0x6587 + [char]0x4EF6 + ', with spaces.md') } else { 'cold unicode file.md' }
+$fixture = Join-Path $out $fixtureName
 [IO.File]::WriteAllText($fixture, "# Cold association`r`n`r`nTail  `r`n", [Text.UTF8Encoding]::new($true))
 $prior = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 function Invoke-LoggedNode($Log, [string[]]$Arguments) {

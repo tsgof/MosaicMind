@@ -5,7 +5,11 @@ from mcp_capability_code_language import CODE_LANGUAGE_GROUPS, CODE_LANGUAGE_WIR
 from mcp_capability_list_text import LIST_TEXT_GROUPS, LIST_TEXT_WIRED, update_list_text_evidence
 from mcp_capability_markdown_objects import TABLE_OBJECT_WIRED, TASK_WIRED, update_markdown_object_evidence
 from mcp_capability_evidence import update_evidence
-from mcp_capability_formula import FORMULA_UI_GROUP, update_formula_evidence
+from mcp_capability_writing_toolbar import WRITING_TOOLBAR_GROUP, writing_toolbar_evidence
+from mcp_capability_image_style import IMAGE_STYLE_GROUP, IMAGE_STYLE_WIRED, image_style_evidence
+from mcp_capability_video_cover import VIDEO_COVER_GROUP, VIDEO_COVER_WIRED, video_cover_evidence, EXTERNAL_VIDEO_GROUP, external_video_evidence
+from mcp_capability_formula import FORMULA_UI_GROUP, FORMULA_TEMPLATE_GROUP, FORMULA_TEMPLATE_WIRED, update_formula_evidence, update_formula_template_evidence
+from mcp_capability_markdown_tools import HALF_WIDTH_GROUP, MAP_CHART_GROUP, MATRIX_CHART_GROUP, update_markdown_tool_evidence
 """Action inventory. Current code is the source of truth; no historical archive scanning.
 Run with --check in CI to detect a stale CSV. Unknown schemas remain explicitly unimplemented.
 """
@@ -16,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 from mcp_capability_groups_documents import GROUPS as DOCUMENTS
-from mcp_capability_groups_knowledge import GROUPS as KNOWLEDGE
-GROUPS = [EXTERNAL_MD_GROUP] + DOCUMENTS + COMPLEX_TABLE_GROUPS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORMULA_UI_GROUP,
+from mcp_capability_grain import KNOWLEDGE, configure_grain, grain_evidence
+GROUPS = [EXTERNAL_MD_GROUP] + DOCUMENTS + COMPLEX_TABLE_GROUPS + KNOWLEDGE + LIST_TEXT_GROUPS + CODE_LANGUAGE_GROUPS + [FORMULA_UI_GROUP, MATRIX_CHART_GROUP, MAP_CHART_GROUP,
     ('note.inline_color', 'src/application/markdownInlineColorTool.ts;src/editor/cherry/InlineColorPicker.tsx', '选区颜色', '笔记', 2,
      'text:文字颜色,background:字后底色,clear:清除两层颜色'),
     ('settings.editor_plate', 'src/application/markdownEditorPlateTool.ts;src/workbench/EditorAppearanceSettings.tsx', '整页底板', '本机外观', 2,
@@ -54,6 +58,7 @@ WIRED.update({f'note.image.{key}': 'markdown_image_v1' for key in ['set', 'reset
 WIRED.update({'note.image.query': 'markdown_images_v1', 'note.image.status': 'operations_get', 'note.image.cancel': 'operations_cancel', 'note.image.retry': 'operations_retry'})
 WIRED.update({f'note.inline_color.{key}': 'markdown_inline_color_v1' for key in ['text', 'background', 'clear']})
 WIRED.update({f'settings.editor_plate.{key}': 'markdown_editor_plate_v1' for key in ['get', 'change', 'reset', 'retry']})
+WIRED.update({f'settings.code_appearance.{key}': 'markdown_code_appearance_v1' for key in ['get', 'change', 'reset', 'retry']})
 WIRED['note.color.hex'] = 'markdown_color_v1'
 WIRED.update({'note.paste.html': 'markdown_rich_paste_v1', 'note.paste.status': 'operations_get', 'note.paste.cancel': 'operations_cancel', 'note.paste.retry': 'operations_retry'})
 WIRED.update({'note.toc.query': 'markdown_toc_query_v1', 'note.toc.create': 'markdown_toc_v1', 'note.toc.update': 'notes_patch', 'note.toc.delete': 'notes_patch', 'note.toc.status': 'operations_get', 'note.toc.cancel': 'operations_cancel', 'note.toc.retry': 'operations_retry'})
@@ -72,6 +77,19 @@ WIRED.update({f'settings.adaptive_glass.{key}': 'markdown_reading_enhancement_v3
 WIRED.update({f'whiteboard.{key}': 'whiteboards_v1' for key in ['list','state','read','create','open','rename','edit','add','update','remove','save','close','delete','restore','undo','redo','import','export','task_get','task_cancel','task_retry']})
 
 WIRED.update({f'note.navigation.{key}': 'markdown_navigation_v1' for key in ['query', 'locate', 'create', 'update', 'delete']})
+GROUPS.append(FORMULA_TEMPLATE_GROUP)
+GROUPS.append(('note.pinyin', 'src/editor/cherry/WritingPinyin.tsx;src/application/markdownPinyinTool.ts', '拼音注音', '当前活动 Markdown', 2, 'insert:输入汉字与显式拼音'))
+WIRED['note.pinyin.insert'] = 'markdown_pinyin_insert_v1'
+GROUPS.append(HALF_WIDTH_GROUP)
+WIRED['note.half_width.convert'] = 'markdown_half_width_v1'
+WIRED.update(FORMULA_TEMPLATE_WIRED)
+GROUPS.append(IMAGE_STYLE_GROUP)
+WIRED.update(IMAGE_STYLE_WIRED)
+GROUPS.extend([VIDEO_COVER_GROUP, EXTERNAL_VIDEO_GROUP])
+GROUPS.append(WRITING_TOOLBAR_GROUP)
+WIRED.update(VIDEO_COVER_WIRED)
+
+configure_grain(WIRED)
 
 def inventory():
     rows = []
@@ -121,29 +139,7 @@ def inventory():
                 rows[-1]['gap'] = 'v1 documents_export_source 冻结为 .md/.mosaicmap，不能扩展旧枚举；桌面可信 UI 提供 HTML/RTF/TeX/MediaWiki/reST/Textile/OPML/DOCX/PDF/PNG/EPUB，ODT 未支持；Windows PDF 保留文字层，仅嵌入同笔记已授权受管图片；本地系统选址需人工确认。替代入口：Markdown 导出对话框；验收人：产品负责人；复查条件：独立版本化外部导出信封、资源授权、进度/取消/原任务重试和发布回执验收完成。详见 docs/verification/markdown-conversion-export.md。'
             if cid == 'settings.code_line_numbers':
                 rows[-1]['gap'] = 'v1 契约冻结，缺少设置授权的独立版本化接口；替代入口：Markdown 外观设置；验收人：产品负责人；复查条件：版本化设置工具的授权与验证完成。'
-            if tool == 'markdown_format_v1':
-                rows[-1].update(inputSchema='src/application/markdownFormatTool.ts:markdownFormatTool.input', outputSchema='src/application/markdownFormatTool.ts:markdownFormatTool.output',
-                    permission='edit；继承 notes_patch 原主体/对象/会话/version 与 IME/恢复保护',
-                    tests='src/editor/cherry/cherryFormatting.test.tsx；src/editor/MarkdownInteractions.test.tsx；src/application/service.test.ts；src/application/v1ContractGolden.test.ts',
-                    hostEvidence='领域/协议与真实浏览器合成会话；该独立版本工具尚无真实模型跨进程验收',
-                    gap='partial：复用 notes_patch 原任务/取消/幂等/冲突，23 个冻结 v1 描述符不变；完整模型会话待验。固定原文计划上限 262144 UTF-16，范围必须与 notes_state 快照相同；大文档可用 notes_patch。')
-            if prefix == 'note.image':
-                rows[-1].update(tests='src/editor/markdownImages.test.ts；src/editor/cherry/markdownImages.test.tsx；src/application/markdownImageTool.test.ts；scripts/check-markdown-images.mjs',
-                    hostEvidence='见 docs/verification/markdown-image-adjustment.md；未通过的正式模型/人工项保留',
-                    gap='partial：仅受管图片显示尺寸/对齐与引用删除；原图不变。新建/替换沿用户原生选图确认，不允许AI代选本地文件；替代入口为插入资源并删除旧引用。裁剪未接入。验收人：用户；复查条件：显式文件授权与可撤销图像变换方案。')
-                if tool in ['markdown_image_v1', 'markdown_images_v1']:
-                    module = 'markdownImageQueryTool' if tool == 'markdown_images_v1' else 'markdownImageTool'
-                    symbol = 'markdownImageQueryTool' if tool == 'markdown_images_v1' else 'markdownImageTool'
-                    rows[-1].update(inputSchema=f'src/application/{module}.ts:{symbol}.input', outputSchema=f'src/application/{module}.ts:{symbol}.output',
-                        permission='draft_read 查询；edit 修改，限授权当前活动会话；保持原图片授权和租约', concurrency_undo='固定原文/sessionId/localVersion/revision；原notes_patch事务、operationId及一次撤销')
-            if tool in ['markdown_table_v1', 'markdown_tables_v1']:
-                module = 'markdownTableQueryTool' if tool == 'markdown_tables_v1' else 'markdownTableTool'
-                symbol = 'markdownTableQueryTool' if tool == 'markdown_tables_v1' else 'markdownTableTool'
-                rows[-1].update(inputSchema=f'src/application/{module}.ts:{symbol}.input', outputSchema=f'src/application/{module}.ts:{symbol}.output',
-                    permission='查询需 draft_read；修改需 edit，继承 notes_read/notes_patch 当前主体/项目/会话/固定版本保护',
-                    tests='src/editor/markdownTables.test.ts；src/editor/cherry/markdownTables.test.tsx；src/application/service.test.ts；src/application/markdownTableTool.test.ts；scripts/check-markdown-tables.mjs',
-                    hostEvidence='领域/协议和隔离 Edge 合成 UI/MCP 事务；原生桌面与跨进程结果见可视表格专项；真实模型会话待验',
-                    gap='partial：顶层 GFM，最多100行/32列/2000格，原文<=262144 UTF-16；嵌套表格及超限保留源码入口。创建和任务控制复用原工具；完整模型/人工 IME 与读屏待验，不登记全功能完成。')
+            update_markdown_tool_evidence(rows[-1], tool, prefix)
             if cid in {f'note.table.{action}' for action in ('insert_row', 'delete_row', 'insert_column', 'delete_column', 'set_alignment')}:
                 rows[-1]['entry'] += ';src/editor/PreviewTableActions.tsx;src/editor/cherry/useMarkdownObjectActions.ts'
                 rows[-1]['tests'] += '；scripts/check-preview-table-actions.mjs'
@@ -154,10 +150,22 @@ def inventory():
             update_list_text_evidence(rows[-1], tool, cid)
             update_code_language_evidence(rows[-1], tool, cid)
             update_evidence(rows, tool, cid, prefix, key)
+            grain_evidence(rows[-1], tool)
+            if cid == 'workbench.writing_toolbar.visibility':
+                writing_toolbar_evidence(rows[-1])
             editor_colors_evidence(rows[-1], tool, cid)
             external_md_evidence(rows[-1], prefix)
-            if cid == 'note.formula_ui.copy_latex':
-                update_formula_evidence(rows[-1])
+            if cid.startswith('note.formula_ui.'):
+                update_formula_evidence(rows[-1], cid)
+            update_formula_template_evidence(rows[-1], cid)
+            if cid == 'note.pinyin.insert':
+                rows[-1].update(inputSchema='src/application/markdownPinyinTool.ts:markdownPinyinTool.input', outputSchema='src/application/markdownPinyinTool.ts:markdownPinyinTool.output',
+                    permission='draft_read + edit，固定活动快照，不读浮层或剪贴板', concurrency_undo='固定原文、版本和 UTF-16 范围；沿 notes_patch 单次撤销、原 operationId 回执',
+                    tests='src/application/markdownPinyin.test.ts；src/application/markdownPinyinTool.test.ts；scripts/check-markdown-pinyin.mjs',
+                    hostEvidence='docs/verification/markdown-pinyin.md', gap='真实模型/真人 IME/读屏待验。仅显式读音；取消、重试和状态沿原任务协议。')
+            image_style_evidence(rows[-1], prefix, key)
+            video_cover_evidence(rows[-1], prefix, key)
+            external_video_evidence(rows[-1], prefix)
     return rows
 
 

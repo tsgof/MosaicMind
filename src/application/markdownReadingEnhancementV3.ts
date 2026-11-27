@@ -25,11 +25,16 @@ export function changeAdaptiveEnhancement(settings: typeof markdownSettings, pat
   if (parsed.kind === 'mode') return settings.getState().change({ readingEnhancement: { ...settings.getState().value.readingEnhancement, mode: parsed.mode } });
   return changeReadingEnhancement(settings, parsed);
 }
+export function readAdaptiveEnhancement(settings: typeof markdownSettings) {
+  const v = settings.getState().value;
+  return { enhancement: v.readingEnhancement, plate: v.readingPlate, halo: v.textHalo,
+    hasImage: v.backdrop.kind === 'image' && !!v.backdrop.image, legacy: { blur: v.backdrop.blur, tint: v.backdrop.tint, rendered: false as const },
+    glass: { adaptation: 'automatic', withoutImage: 'readable_plate', processing: 'local_only' } as const };
+}
 const adapter = appearanceValueHandler<z.infer<typeof value>, z.infer<typeof adaptiveEnhancementPatchSchema>>({
   label: '阅读增强', parse: args => input.parse(args), validate: result => result,
-  read: settings => { const v = settings.getState().value; return { enhancement: v.readingEnhancement, plate: v.readingPlate, halo: v.textHalo,
-    hasImage: v.backdrop.kind === 'image' && !!v.backdrop.image, legacy: { blur: v.backdrop.blur, tint: v.backdrop.tint, rendered: false },
-    glass: { adaptation: 'automatic', withoutImage: 'readable_plate', processing: 'local_only' } }; },
+  supports: settings => settings.getState().value.readingEnhancement.mode !== 'grain',
+  read: settings => value.parse(readAdaptiveEnhancement(settings)),
   change: changeAdaptiveEnhancement, reset: settings => changeAdaptiveEnhancement(settings, { kind: 'mode', mode: 'off' }),
 });
 export const adaptiveEnhancementHandler = (settings?: typeof markdownSettings) => async (...args: Parameters<ReturnType<typeof adapter>>) =>

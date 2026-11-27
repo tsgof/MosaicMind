@@ -13,5 +13,24 @@ mod tests {
     #[test]fn prepared_size_matches_native_reservation(){assert!(exact_size(12,12).is_ok());assert!(exact_size(13,12).is_err());assert!(exact_size(11,12).is_err());}
     #[cfg(windows)]#[test]fn explicit_copy_never_overwrites(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-copy-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let target=root.join("副本 🧩.txt");assert!(write_copy(b"exact bytes",&target).unwrap());assert_eq!(fs::read(&target).unwrap(),b"exact bytes");assert!(write_copy(b"overwrite",&target).is_err());assert_eq!(fs::read(&target).unwrap(),b"exact bytes");fs::remove_dir_all(root).unwrap();}
     #[test]fn empty_large_files_batch_budget_and_same_names(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-budgets-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let mut paths=vec![];for n in 0..5{let dir=root.join(n.to_string());fs::create_dir_all(&dir).unwrap();let file=dir.join("同名.png");File::create(&file).unwrap().set_len(FILE_LIMIT).unwrap();paths.push(file);}let mut grants=HashMap::new();let results=authorize(paths,&mut grants).unwrap();assert_eq!(results.iter().filter(|r|r["error"].is_null()).count(),4);let empty=root.join("empty.txt");File::create(&empty).unwrap();assert!(authorize(vec![empty],&mut grants).unwrap()[0]["error"].is_string());let huge=root.join("huge.png");File::create(&huge).unwrap().set_len(FILE_LIMIT+1).unwrap();assert!(read_bounded(&huge,FILE_LIMIT).is_err());fs::remove_dir_all(root).unwrap();}
+    #[tokio::test]
+    async fn automatic_preview_resolves_only_image_bindings_before_file_io() {
+        let db = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::raw_sql("CREATE TABLE asset_records(id TEXT, source TEXT); \
+            CREATE TABLE document_resource_bindings(id TEXT, note_id TEXT, asset_id TEXT, name TEXT, sha256 TEXT, size INTEGER, mime TEXT, kind TEXT); \
+            CREATE TABLE whiteboard_resource_bindings AS SELECT * FROM document_resource_bindings;")
+            .execute(&db).await.unwrap();
+        let note = "11111111-1111-4111-8111-111111111111";
+        let other = "11111111-1111-4111-8111-222222222222";
+        let id = "11111111-1111-4111-8111-333333333333";
+        sqlx::query("INSERT INTO asset_records VALUES ('asset','unused-synthetic-path')").execute(&db).await.unwrap();
+        sqlx::query("INSERT INTO document_resource_bindings VALUES (?,?,'asset','sample.mp4','hash',1,'video/mp4','attachment')")
+            .bind(id).bind(note).execute(&db).await.unwrap();
+        assert!(resolve_in(&db, note, id).await.is_ok());
+        assert!(access::resolve_binding_in(&db, note, id, true).await.is_err());
+        sqlx::query("UPDATE document_resource_bindings SET kind='image', mime='image/png'").execute(&db).await.unwrap();
+        assert!(access::resolve_binding_in(&db, note, id, true).await.is_ok());
+        assert!(access::resolve_binding_in(&db, other, id, true).await.is_err());
+    }
     #[cfg(windows)]#[test]fn resource_junctions_and_changed_handles_are_refused(){let root=std::env::temp_dir().join(format!("mosaicmind-resource-junction-{}",std::process::id()));fs::create_dir_all(&root).unwrap();let actual=root.join("actual");fs::create_dir(&actual).unwrap();let file=actual.join("a.txt");fs::write(&file,"body").unwrap();let junction=root.join("junction");assert!(std::process::Command::new("cmd").args(["/c","mklink","/J"]).arg(&junction).arg(&actual).output().unwrap().status.success());assert!(read_bounded(&junction.join("a.txt"),FILE_LIMIT).is_err());let held=open_selected(&file).unwrap();assert!(OpenOptions::new().write(true).open(&file).is_err());drop(held);fs::remove_dir(junction).unwrap();fs::remove_dir_all(root).unwrap();}
 }

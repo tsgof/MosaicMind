@@ -1,4 +1,9 @@
+import { dispatchVideoCoverTool, videoCoverDescriptors, videoCoverQuery, videoCoverSet } from './mcpVideoCoverTools';
 import { markdownInlineColorDescriptor, markdownInlineColorTool, runMarkdownInlineColorTool } from './markdownInlineColorTool';
+import { imageStyleDescriptors, imageStyleSetTool, imageStylesTool, runImageStyleSet, runImageStyles } from './markdownImageStyleTool';
+import { markdownPinyinDescriptor, markdownPinyinTool, runMarkdownPinyin } from './markdownPinyinTool';
+import { markdownHalfWidthDescriptor, markdownHalfWidthTool, runMarkdownHalfWidth } from './markdownHalfWidthTool';
+import { formulaTemplateDescriptors, formulaTemplateInsertTool, formulaTemplateListTool, listFormulaTemplates, runFormulaTemplateInsert } from './markdownFormulaTemplateTool';
 import { complexTableDescriptors, markdownComplexTableEdit, markdownComplexTableQuery, runComplexTableEdit, runComplexTableQuery } from './markdownComplexTableTool';
 import { markdownCodeLanguageDescriptors, markdownCodeLanguageQuery, markdownCodeLanguageSet, runMarkdownCodeLanguageQuery, runMarkdownCodeLanguageSet } from './markdownCodeLanguageTool';
 import { markdownTableSizeDescriptor, markdownTableSizeTool, runMarkdownTableSize } from './markdownTableSizeTool';
@@ -57,6 +62,10 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
   const tocQueryCallSchema = callSchema.extend({ name: z.literal('markdown_toc_query_v1') });
   return [
     formatCallSchema,
+    callSchema.extend({ name: z.literal(formulaTemplateListTool.name) }),
+    callSchema.extend({ name: z.literal(formulaTemplateInsertTool.name) }),
+    callSchema.extend({ name: z.literal(markdownPinyinTool.name) }),
+    callSchema.extend({ name: z.literal(markdownHalfWidthTool.name) }),
     colorCallSchema,
     callSchema.extend({ name: z.literal(markdownInlineColorTool.name) }),
     tableCallSchema,
@@ -71,6 +80,10 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
     callSchema.extend({ name: z.literal(markdownTableChartInsertTool.name) }),
     imageCallSchema,
     imageQueryCallSchema,
+    callSchema.extend({ name: z.literal(imageStylesTool.name) }),
+    callSchema.extend({ name: z.literal(imageStyleSetTool.name) }),
+    callSchema.extend({ name: z.literal(videoCoverQuery.name) }),
+    callSchema.extend({ name: z.literal(videoCoverSet.name) }),
     richPasteCallSchema,
     tocCallSchema,
     tocQueryCallSchema,
@@ -87,6 +100,9 @@ export function markdownDocumentCalls<T extends z.ZodRawShape>(callSchema: z.Zod
 }
 export const markdownDocumentDescriptors = () => [
   markdownFormatDescriptor(),
+  ...formulaTemplateDescriptors(),
+  markdownPinyinDescriptor(),
+  markdownHalfWidthDescriptor(),
   markdownColorDescriptor(),
   markdownInlineColorDescriptor(),
   markdownTableDescriptor(),
@@ -99,6 +115,8 @@ export const markdownDocumentDescriptors = () => [
   ...markdownTableChartDescriptors(),
   markdownImageDescriptor(),
   markdownImageQueryDescriptor(),
+  ...imageStyleDescriptors(),
+  ...videoCoverDescriptors(),
   markdownRichPasteDescriptor(),
   markdownTocDescriptor(),
   markdownTocQueryDescriptor(),
@@ -116,6 +134,24 @@ export async function dispatchMarkdownDocumentTool(
   call: { name: string; arguments?: unknown },
   signal: AbortSignal,
 ) {
+  if (call.name === videoCoverQuery.name || call.name === videoCoverSet.name) return dispatchVideoCoverTool(run, call, signal);
+  if (call.name === markdownPinyinTool.name) {
+    if (!markdownPinyinTool.input.safeParse(call.arguments).success) return invalid('Invalid pinyin parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownPinyin(run, call.arguments, signal))));
+  }
+  if (call.name === markdownHalfWidthTool.name) {
+    if (!markdownHalfWidthTool.input.safeParse(call.arguments).success) return invalid('Invalid half-width parameters');
+    return resultOf(toolContent(resultSchema.parse(await runMarkdownHalfWidth(run, call.arguments, signal))));
+  }
+  if (call.name === formulaTemplateListTool.name) {
+    if (!formulaTemplateListTool.input.safeParse(call.arguments).success) return invalid('Invalid formula template directory parameters');
+    const result = listFormulaTemplates();
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: false });
+  }
+  if (call.name === formulaTemplateInsertTool.name) {
+    if (!formulaTemplateInsertTool.input.safeParse(call.arguments).success) return invalid('Invalid formula template insert parameters');
+    return resultOf(toolContent(resultSchema.parse(await runFormulaTemplateInsert(run, call.arguments, signal))));
+  }
   if (call.name === markdownComplexTableQuery.name) {
     if (!markdownComplexTableQuery.input.safeParse(call.arguments).success) return invalid('Invalid complex table query parameters');
     const result = await runComplexTableQuery(run, call.arguments, signal);
@@ -206,6 +242,15 @@ export async function dispatchMarkdownDocumentTool(
   if (call.name === markdownTableTool.name) {
     if (!markdownTableTool.input.safeParse(call.arguments).success) return invalid('Invalid table parameters');
     return resultOf(toolContent(resultSchema.parse(await runMarkdownTableTool(run, call.arguments, signal))));
+  }
+  if (call.name === imageStylesTool.name) {
+    if (!imageStylesTool.input.safeParse(call.arguments).success) return invalid('Invalid image style query parameters');
+    const result = await runImageStyles(run, call.arguments, signal);
+    return resultOf({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.result.error !== null });
+  }
+  if (call.name === imageStyleSetTool.name) {
+    if (!imageStyleSetTool.input.safeParse(call.arguments).success) return invalid('Invalid image style parameters');
+    return resultOf(toolContent(resultSchema.parse(await runImageStyleSet(run, call.arguments, signal))));
   }
   if (call.name === markdownImageTool.name) {
     if (!markdownImageTool.input.safeParse(call.arguments).success) return invalid('Invalid image parameters');

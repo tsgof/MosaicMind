@@ -1,12 +1,55 @@
-.markdown-help.markdown-shortcut-help { max-height: min(340px, 45%); }
-.markdown-shortcut-actions, .markdown-shortcut-list > div, .markdown-shortcut-list dd {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+/* Apache-2.0: Cherry Markdown 0.11.13 shortcut panel geometry and keycaps.
+ * Scoped to the host panel, with semantic controls and viewport-safe positioning. */
+.cherry-shortcut-key-config-panel-wrapper {
+  --shortcut-panel-padding-x: 15px;
+  --shortcut-panel-border-radius: 4px;
+  width: min(302px, calc(100vw - 12px)); height: 528px; box-sizing: border-box;
+  display: flex; flex-direction: column; z-index: 50; overflow: hidden;
+  border: 1px solid var(--accent); border-radius: 8px;
+  color: var(--text); background: var(--surface, Canvas);
+  box-shadow: 0 4px 12px #0002; font-size: 13px; line-height: 1.3;
 }
-.markdown-shortcut-list { margin: 6px 0; }
-.markdown-shortcut-list > div { min-height: 30px; }
-.markdown-shortcut-list dt { width: 4em; }
-.markdown-shortcut-list dd, .markdown-help.markdown-shortcut-help button { margin: 0; }
-.markdown-shortcut-help p { margin: 4px 0; }
-.markdown-shortcut-help details { margin: 4px 0 6px; }
-.markdown-shortcut-help summary { cursor: pointer; width: fit-content; }
-.markdown-shortcut-input input { width: 10em; }
+.cherry-shortcut-key-config-panel-wrapper button {
+  appearance: none; background: none; border: 0; color: inherit; font: inherit; margin: 0; padding: 0; cursor: pointer;
+}
+.cherry-shortcut-key-config-panel-wrapper button:focus-visible,
+.cherry-shortcut-key-config-panel-wrapper summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cherry-shortcut-key-config-panel-wrapper button:disabled { opacity: .55; cursor: default; }
+.cherry-shortcut-key-config-panel-wrapper svg { width: 13px; height: 13px; flex: none; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-panel-settings {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;
+  font-size: 12px; padding: 10px var(--shortcut-panel-padding-x); margin-bottom: 5px;
+  box-shadow: 0 2px 4px #0001;
+}
+.cherry-shortcut-key-config-panel-wrapper .shortcut-panel-settings button { display: inline-flex; align-items: center; gap: 3px; min-height: 20px; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-tabs { display: flex; padding: 4px var(--shortcut-panel-padding-x); gap: 10px; margin-bottom: 6px; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-tabs button { flex: 1; min-height: 29px; padding: 4px 2px; font-size: 12px; border-radius: var(--shortcut-panel-border-radius); }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-tabs button[aria-selected="true"] { color: var(--accent); background: var(--hover); }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-panels { flex: 1; min-height: 0; overflow: auto; }
+.cherry-shortcut-key-config-panel-wrapper ul { list-style: none; padding: 0; margin: 0; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-item {
+  min-height: 40px; box-sizing: border-box; padding: 2px var(--shortcut-panel-padding-x);
+  display: flex; justify-content: space-between; gap: 6px; align-items: center;
+}
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-item.editing,
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-item:hover,
+.cherry-shortcut-key-config-panel-wrapper button:not(:disabled):hover { background: var(--hover); }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-right { display: flex; align-items: center; gap: 3px; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-config-panel-kbd { display: flex; align-items: center; justify-content: flex-end; min-height: 28px; padding: 2px 4px; border: 1px solid transparent; border-radius: 4px; white-space: nowrap; }
+.cherry-shortcut-key-config-panel-wrapper .editing .shortcut-key-config-panel-kbd { border: 1px dashed var(--accent); }
+.cherry-shortcut-key-config-panel-wrapper kbd { display: inline-block; min-width: 18px; border: 1px solid var(--line, #aaa); border-bottom-width: 2px; border-radius: 6px; padding: 3px 4px 2px; text-align: center; font: inherit; white-space: nowrap; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-split { padding-inline: 3px; color: var(--muted); }
+.cherry-shortcut-key-config-panel-wrapper :is(.shortcut-action, .shortcut-edit, .shortcut-unbind) { display: grid; width: 22px; height: 26px; place-items: center; border-radius: 4px; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-edit,
+.cherry-shortcut-key-config-panel-wrapper .shortcut-unbind { opacity: 0; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-key-item:is(:hover, :focus-within) :is(.shortcut-edit, .shortcut-unbind),
+.cherry-shortcut-key-config-panel-wrapper :is(.shortcut-edit, .shortcut-unbind):focus-visible { opacity: 1; }
+.cherry-shortcut-key-config-panel-wrapper button[aria-disabled="true"] { opacity: .5; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-panel-tips { text-align: center; font-size: 12px; padding: 8px 10px; }
+.cherry-shortcut-key-config-panel-wrapper .shortcut-writing-help { margin: 8px var(--shortcut-panel-padding-x); }
+@media (hover: none) { .cherry-shortcut-key-config-panel-wrapper :is(.shortcut-edit, .shortcut-unbind) { opacity: 1; } }
+@media (forced-colors: active) {
+  .cherry-shortcut-key-config-panel-wrapper { border-color: CanvasText; }
+  .cherry-shortcut-key-config-panel-wrapper .shortcut-tabs button[aria-selected="true"] { border: 1px solid Highlight; }
+  .cherry-shortcut-key-config-panel-wrapper button:focus-visible { outline-color: Highlight; }
+}

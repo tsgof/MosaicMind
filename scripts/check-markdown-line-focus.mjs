@@ -6,6 +6,7 @@ import { withCherryTestBrowser } from './cherry-test-browser.mjs';
 import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { cherryWorkbenchHtml } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+import { openPageEditorOptions } from './page-appearance-controls.mjs';
 
 const repeated = 'The same sentence makes differences in foreground opacity visible.';
 const fixture = [...Array(8).fill(repeated), (repeated + ' ').repeat(7).trim(), ...Array(50).fill(repeated)].join('\n');
@@ -72,7 +73,7 @@ async function exercise({ page, address, screenshot }) {
     await input.press('Control+Home');
     await input.press('ArrowDown');
     await input.press('ArrowDown');
-    await outer.click();
+    await openPageEditorOptions(page);
     await settle();
     const before = await read();
     assert.equal(before.paint, false);
@@ -144,13 +145,13 @@ async function exercise({ page, address, screenshot }) {
     });
     await check(`${mode}-09-with-typewriter`, async () => {
       const typewriter = page.getByRole('checkbox', { name: '打字机模式', exact: true });
-      await outer.click();
+      await openPageEditorOptions(page);
       await typewriter.check();
       await outer.click();
       await input.press('Control+Home'); await settle();
       assert.equal((await read()).paint, true);
       assert.equal(await page.locator('.markdown-source[data-markdown-typewriter]').count(), 1);
-      await outer.click();
+      await openPageEditorOptions(page);
       await typewriter.uncheck();
       await outer.click(); await settle();
       assert.equal((await read()).paint, true);
@@ -180,7 +181,7 @@ async function exercise({ page, address, screenshot }) {
     assert.equal(after.source, '# Foldable heading\n\n' + fixture);
   });
   await check('compatible-13-toggle-off', async () => {
-    await outer.click();
+    await openPageEditorOptions(page);
     await settle();
     const before = await read();
     assert.equal(before.paint, true);

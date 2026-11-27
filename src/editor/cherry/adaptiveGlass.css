@@ -1,6 +1,12 @@
-.markdown-document[data-reading-enhancement="glass"] { position: relative; isolation: isolate; overflow: hidden; }
+.markdown-document:is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]) { position: relative; isolation: isolate; overflow: hidden; }
 .markdown-adaptive-glass { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .markdown-adaptive-glass > span { position: absolute; border-radius: 16px; transition: none; }
+.markdown-document[data-reading-enhancement="grain"] .markdown-adaptive-glass > span { overflow: hidden; }
+.markdown-document[data-reading-enhancement="grain"] .markdown-adaptive-glass > span:has(.markdown-grain-bitmap:not([hidden]))::after {
+  content: ''; position: absolute; inset: 0; background-color: inherit;
+}
+.markdown-grain-bitmap { position: absolute; inset: 0; background-color: var(--backdrop-color); background-repeat: var(--backdrop-repeat);
+  filter: saturate(var(--backdrop-saturation)) brightness(var(--backdrop-brightness)); }
 /* Viewport spacing belongs to layout, shared by every enhancement mode.
    Size containment gives cqh the available document height, not its content. */
 .cherry-markdown-panel .markdown-document { container-type: size; }
@@ -18,7 +24,7 @@
   max-width: none;
   padding-inline: max(12px, calc((100% - var(--markdown-width, 800px)) / 2 + 12px));
 }
-.markdown-document[data-reading-enhancement="glass"] :is(.markdown-source,.markdown-preview-pane,.cm-editor,.markdown-native-input) { background-color: transparent; }
+.markdown-document:is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]) :is(.markdown-source,.markdown-preview-pane,.cm-editor,.markdown-native-input) { background-color: transparent; }
 /* No transition: a new image/theme must never inherit the preceding material's
    insufficient opacity. Foreground, caret, selection and IME retain native paint. */
 @media (prefers-reduced-motion: reduce) {
@@ -26,5 +32,5 @@
 }
 @media (forced-colors: active) {
   .markdown-adaptive-glass { display: none; }
-  .markdown-document[data-reading-enhancement="glass"] { background: Canvas; color: CanvasText; --text: CanvasText; }
+  .markdown-document:is([data-reading-enhancement="glass"], [data-reading-enhancement="grain"]) { background: Canvas; color: CanvasText; --text: CanvasText; }
 }

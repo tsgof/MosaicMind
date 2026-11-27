@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { markdownSettings } from '../editor/markdownSettings';
 import { defaultReadingPlate, readingPlateSchema } from '../editor/markdownReadingPlate';
 import { appearanceValueHandler } from './appearanceValueHandler';
+import { usesGlassPane } from '../editor/markdownReadingEnhancement';
 
 const editable = z.strictObject({ tone: readingPlateSchema.shape.tone.removeCatch(), opacity: readingPlateSchema.shape.opacity.removeCatch() });
 const patchSchema = editable.partial().refine(value => Object.keys(value).length > 0);
@@ -19,7 +20,7 @@ export const markdownReadingPlateTool = {
     error: z.strictObject({ code: z.enum(['permission_denied', 'conflict', 'cancelled', 'idempotency_conflict', 'capacity', 'storage']), message: z.string() }).nullable() }),
 };
 export const readingPlateHandler = appearanceValueHandler<z.infer<typeof editable>, z.infer<typeof patchSchema>>({
-  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
+  supports: settings => !usesGlassPane(settings.getState().value.readingEnhancement.mode),
   label: '底板', parse: input => markdownReadingPlateTool.input.parse(input), validate: result => markdownReadingPlateTool.output.parse(result),
   read: settings => { const value = settings.getState().value; return { ...value.readingPlate,
     tone: value.readingEnhancement.mode === 'plate' ? value.readingPlate.tone === 'off' ? 'auto' as const : value.readingPlate.tone : 'off' as const }; },

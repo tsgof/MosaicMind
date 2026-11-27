@@ -8,14 +8,18 @@ import { cherryWorkbenchEntry } from './cherry-workbench-fixture.mjs';
 import { cherryWorkbenchHtml } from './cherry-workbench-source.mjs';
 import { withCherryTestBrowser } from './cherry-test-browser.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
+import { checkExtraFormulaClipboard } from './check-extra-formula-clipboard.mjs';
 
 const negative = process.argv.includes('--negative-stale');
+const captureClipboard = process.argv.includes('--capture-clipboard');
 const out = path.resolve(`docs/audit/markdown-formula-copy-${Date.now()}`);
 fs.mkdirSync(out, { recursive: true });
 const index = path.join(out, 'index.html');
 fs.writeFileSync(index, cherryWorkbenchHtml);
 fs.writeFileSync(path.join(out, 'editor.tsx'), cherryWorkbenchEntry(fixture, { title: true, switchDocuments: true }));
-const server = await createServer({ optimizeDeps: { entries: [index] }, server: {
+// Discover once before driving the browser; SVG's independent dynamic chunks are
+// tested by the production-build SVG suite, not this existing-format regression.
+const server = await createServer({ optimizeDeps: { entries: [index], include: ['react-dom/client', 'zustand/vanilla'] }, server: {
   host: '127.0.0.1', port: 19888, strictPort: true, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] },
 } });
 const checks = [];
@@ -25,7 +29,7 @@ try {
   const address = `http://127.0.0.1:19888/${path.relative(process.cwd(), index).split(path.sep).join('/')}`;
   await withCherryTestBrowser({ out, address }, exercise);
 } finally {
-  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, negative }, null, 2));
+  fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ checks, negative, captureClipboard }, null, 2));
   await server.close();
   console.log(`${checks.length} checks; evidence: ${out}`);
 }
@@ -52,7 +56,20 @@ async function exercise({ page, address, screenshot }) {
     return { source: draft.content.source, id: session.sessionId, localVersion: session.localVersion, revision: session.baseRevision };
   });
   const select = async button => { await button.click(); await group.hover(); await latex.waitFor(); };
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(address).origin });
+  if (captureClipboard) {
+    await page.addInitScript(() => {
+      let records = [];
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        async writeText(value) { records = [new ClipboardItem({ 'text/plain': new Blob([value], { type: 'text/plain' }) })]; },
+        async readText() { return records[0]?.types.includes('text/plain') ? (await records[0].getType('text/plain')).text() : ''; },
+        async write(items) { records = items; },
+        async read() { return records; },
+      } });
+      document.execCommand = () => { throw new Error('Uncaptured legacy clipboard operation'); };
+    });
+  } else {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(address).origin });
+  }
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.goto(address);
   await page.evaluate(() => document.documentElement.dataset.theme = 'light');
@@ -64,7 +81,7 @@ async function exercise({ page, address, screenshot }) {
   check('only the selected duplicate opens; geometry keeps the original group and row',
     await buttons.nth(0).getAttribute('aria-expanded') === 'false' && await buttons.nth(1).getAttribute('aria-expanded') === 'true' &&
     await group.evaluate(node => node.offsetHeight === 40 && Math.abs(node.getBoundingClientRect().width - 87.5) < 1) &&
-    await latex.evaluate(node => node.offsetHeight === 40) && await menu.getByRole('button').count() === 4);
+    await latex.evaluate(node => node.offsetHeight === 40) && await menu.getByRole('button').count() === 7);
   await screenshot('02-code-submenu');
   await latex.click();
   await page.getByRole('status').filter({ hasText: '已复制 LaTeX' }).waitFor();
@@ -146,6 +163,7 @@ async function exercise({ page, address, screenshot }) {
   await screenshot('06-narrow-reading-high-contrast');
   await latex.press('Enter');
   check('read-only reading copies LaTeX as well', await clipboard() === blockLatex);
+  await checkExtraFormulaClipboard({ page, buttons, menu, check, screenshot, snapshot, clipboard, blockLatex, inlineLatex });
   const beforeOutputs = await snapshot();
   await page.emulateMedia({ forcedColors: 'none' });
   for (const [index, display, tex] of [[1, null, inlineLatex], [2, 'block', blockLatex]]) {

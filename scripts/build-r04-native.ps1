@@ -1,7 +1,9 @@
+param([switch]$PortableSvg, [switch]$ExternalVideo)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$id = 'com.mosaicmind.r04native'
-$out = Join-Path $root ('docs/audit/r04-native-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$id = if ($ExternalVideo) { 'com.mosaicmind.remotevideo' + $stamp.Replace('-', '') } elseif ($PortableSvg) { 'com.mosaicmind.r04svg' + $stamp.Replace('-', '') } else { 'com.mosaicmind.r04native' }
+$out = Join-Path $root ('docs/audit/r04-native-' + $stamp)
 New-Item -ItemType Directory -Path $out | Out-Null
 $dist = Join-Path $out 'dist'
 $override = Join-Path $out 'tauri-r04.json'

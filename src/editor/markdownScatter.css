@@ -1,0 +1,4 @@
+﻿.markdown-scatter { margin: 10px 0; max-inline-size: 100%; }
+.markdown-scatter-graphic { inline-size: min(500px, 100%); block-size: 300px; border: 1px solid var(--border); }
+.markdown-scatter summary:focus-visible { outline: 2px solid var(--focus); }
+@media (forced-colors: active) { .markdown-scatter-graphic { forced-color-adjust: none; color: CanvasText; background: Canvas; } }

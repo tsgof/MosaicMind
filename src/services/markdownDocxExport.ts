@@ -2,6 +2,7 @@ import { cherryStyle } from './cherryStyles';
 import { containsCell, type LayoutTable } from './markdownTableLayout';
 import { cherryTabClasses, isCherryPanelContainer } from './cherryPanels';
 import { imageDirective, imageFloatSide } from '../domain/markdownImagePresentation';
+import { pinyinDirective } from '../domain/markdownPinyin';
 import { isCherryDetail } from './cherryDetails';
 import type { RootContent as MarkdownNode } from 'mdast';
 import type * as Docx from 'docx';
@@ -13,6 +14,8 @@ export function docxRuns(node: MarkdownNode, api: DocxApi, style: Pick<Docx.IRun
   if (node.type === 'text') return [new api.TextRun({ text: node.value, ...style })];
   if (node.type === 'break') return [new api.TextRun({ break: 1, ...style })];
   if (node.type === 'textDirective') {
+    const pinyin = pinyinDirective(node);
+    if (pinyin) return [new api.TextRun({ text: `${pinyin.base}（${pinyin.reading}）`, ...style })];
     const presentation = imageDirective(node);
     const image = node.children[0];
     if (presentation && imageFloatSide(presentation.align) && (image?.type === 'image' || image?.type === 'imageReference'))

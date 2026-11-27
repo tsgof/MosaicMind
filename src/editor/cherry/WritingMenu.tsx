@@ -1,10 +1,10 @@
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react';
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { useId, useLayoutEffect, useRef, type ComponentType, type ReactNode, type SVGProps } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { VectorButton } from '../../ui/VectorButton';
 
-export function WritingMenu({ label, icon: Icon, open, toggle, close, back, maxHeight = 360, children }: {
-  label: string; icon: LucideIcon; open: boolean; toggle(): boolean; close(): void; back?: (() => void) | undefined; maxHeight?: number | undefined; children: ReactNode;
+export function WritingMenu({ label, icon: Icon, iconOnly = false, open, toggle, close, back, maxHeight = 360, children }: {
+  label: string; icon: ComponentType<SVGProps<SVGSVGElement> & { size?: number }>; iconOnly?: boolean; open: boolean; toggle(): boolean; close(): void; back?: (() => void) | undefined; maxHeight?: number | undefined; children: ReactNode;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -25,7 +25,7 @@ export function WritingMenu({ label, icon: Icon, open, toggle, close, back, maxH
     return () => document.removeEventListener('pointerdown', outside);
   }, [open, close]);
   const buttons = () => Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-  return <div className="markdown-writing-menu" onKeyDown={event => {
+  return <div className={iconOnly ? 'markdown-writing-menu writing-icon-action' : 'markdown-writing-menu'} onKeyDown={event => {
     if (!open || event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       event.preventDefault(); event.stopPropagation();
@@ -43,10 +43,11 @@ export function WritingMenu({ label, icon: Icon, open, toggle, close, back, maxH
     }
   }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
     <VectorButton type="button" data-writing-trigger={label} data-markdown-insert-trigger={label === '插入' || undefined} ref={node => { trigger.current = node; refs.setReference(node); }}
-      aria-expanded={open} aria-controls={open ? id : undefined} onMouseDown={event => event.preventDefault()}
+      aria-expanded={open} aria-label={iconOnly ? label : undefined} aria-controls={open ? id : undefined} onMouseDown={event => event.preventDefault()}
       onClick={event => { if (toggle()) event.currentTarget.focus({ preventScroll: true }); }}>
-      <Icon size={15} aria-hidden="true" />{label}<ChevronDown className="writing-chevron" size={12} aria-hidden="true" />
+      <Icon size={15} aria-hidden="true" />{!iconOnly && <>{label}<ChevronDown className="writing-chevron" size={12} aria-hidden="true" /></>}
     </VectorButton>
+    {iconOnly && !open && <span className="writing-icon-hint" aria-hidden="true">{label}</span>}
     {open && <div id={id} className="markdown-writing-options" role="group" aria-label={`${label}选项`} style={floatingStyles}
       ref={node => { panel.current = node; refs.setFloating(node); }}>{children}</div>}
   </div>;

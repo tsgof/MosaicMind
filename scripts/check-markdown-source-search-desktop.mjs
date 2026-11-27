@@ -4,6 +4,7 @@ import path from 'node:path';
 import { searchFixture as fixture } from './cherry-workbench-source.mjs';
 import { selectMarkdownDisplay } from './select-markdown-display.mjs';
 import { waitForSavedMarkdown } from './wait-for-saved-markdown.mjs';
+import { checkRepeatSearch } from './check-markdown-repeat-search.mjs';
 
 // Invoked only by the shared Release driver after it checks app, database, EXE and process identity.
 export async function checkNativeSourceSearch(page, { restart, out, check, shot }) {
@@ -18,13 +19,28 @@ export async function checkNativeSourceSearch(page, { restart, out, check, shot 
   const replacement = search.getByRole('textbox', { name: '替换为' });
   const button = (name) => page.getByRole('button', { name, exact: true });
   const expected = fixture.replaceAll(/cat-[0-9]+/g, '编号');
+  const inspect = async phase => {
+    const snapshot = await body.evaluate(node => {
+      const editor = node.closest('.cm-editor');
+      const view = editor.querySelector('.cm-content').cmTile.root.view;
+      return { value: node.value, from: Number(node.dataset.sourceFrom), to: Number(node.dataset.sourceTo),
+        projected: editor.classList.contains('cm-native-live'), source: view.state.doc.toString() };
+    });
+    fs.writeFileSync(path.join(out, `w02-native-${phase}.json`), JSON.stringify({ ...snapshot, expected, searchPanels: await search.count() }, null, 2));
+    return snapshot;
+  };
+  // Foldable source/split documents keep the native textarea over just the
+  // active Markdown block. Check the source and its projection against the fixed fixture.
+  const matchesNativeBlock = ({ value, from, to, projected }) => projected &&
+    Number.isInteger(from) && Number.isInteger(to) && 0 <= from && from < to && to <= expected.length &&
+    to - from < expected.length && value === expected.slice(from, to);
   await page.locator('.cm-editor').waitFor();
   if (restart) {
     await body.waitFor();
-    check(
-      'W02 restart restores the exact persisted replacement, not the transient search panel',
-      (await body.inputValue()) === expected && !(await search.count()),
-    );
+    const restored = await inspect('restart');
+    check('W02 restart restores the complete persisted Markdown', restored.source === expected);
+    check('W02 restart displays the expected native block without reopening search',
+      matchesNativeBlock(restored) && !(await search.count()));
     await shot('w02-restart');
     return;
   }
@@ -36,6 +52,12 @@ export async function checkNativeSourceSearch(page, { restart, out, check, shot 
   };
   await setInput('standard');
   await standard.fill(fixture);
+  await checkRepeatSearch(page, { input: 'standard', display: '分栏', check, shot });
+  await checkRepeatSearch(page, { input: 'standard', display: '分栏', check, shot, f3: true });
+  await setInput('compatible');
+  await checkRepeatSearch(page, { input: 'compatible', display: '源码', check, shot });
+  await checkRepeatSearch(page, { input: 'compatible', display: '源码', check, shot, f3: true });
+  await setInput('standard');
   await selectMarkdownDisplay(page, '分栏');
   await standard.press('Control+Home');
   await standard.press('Control+f');
@@ -74,6 +96,9 @@ export async function checkNativeSourceSearch(page, { restart, out, check, shot 
   );
   await page.keyboard.press('Control+z');
   check('W02 multi-range input undoes in one step', (await getSource()) === fixture);
+  await standard.press('Escape');
+  check('W02 collapses the restored multiple selections before changing input mode',
+    (await standard.evaluate(node => node.cmTile.root.view.state.selection.ranges.length)) === 1);
   await setInput('compatible');
   await body.press('Control+h');
   await replacement.waitFor();
@@ -87,7 +112,9 @@ export async function checkNativeSourceSearch(page, { restart, out, check, shot 
   await replacement.fill('编号');
   await shot('w02-regex');
   await button('全部替换（2 项）').click();
-  check('W02 compatible input receives the original-source regex transaction', (await body.inputValue()) === expected);
+  const replaced = await inspect('replace');
+  check('W02 regex transaction preserves the complete original-source document', replaced.source === expected);
+  check('W02 compatible input displays the replaced native block', matchesNativeBlock(replaced) && replaced.value.includes('编号 编号'));
   await query.press('Escape');
   await search.waitFor({ state: 'detached' });
   check(

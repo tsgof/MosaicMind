@@ -6,6 +6,7 @@ import { selectionRange, tableCellPoint, visibleCellAt, type CellPoint } from '.
 import type { TableLayoutEdit, TableLayoutPlan } from './markdownTableLayoutPlan';
 import { containsCell } from '../services/markdownTableLayout';
 import { PreviewTableCellEditing, type TableCellIntent } from './previewTableCellEditing';
+import { pointerCellSelection } from './previewTableCellNavigation';
 import { usePreviewCellKeyboard } from './usePreviewCellKeyboard';
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { VectorButton } from '../ui/VectorButton';
@@ -45,15 +46,15 @@ export function PreviewTableActions({ offset, onEditTable, resolve, nested, merg
   const sweep = useTableMergeSweep(open && !confirm && !overlap, (start, end) => { setAnchor(start); setCell(end); });
   const beginCell = useContext(PreviewTableCellEditing);
   usePreviewCellKeyboard(table, !!beginCell && !!resolve, children);
-  function editCell(target: HTMLTableCellElement) {
+  function editCell(target: HTMLTableCellElement, selection?: ReturnType<typeof pointerCellSelection>) {
     if (!beginCell || !resolve) return;
-    const { row, column } = tableCellPoint(target);
     edge.clear(); drag.clearIdle();
-    beginCell(target, () => {
+    beginCell(target, (destination) => {
+      const { row, column } = tableCellPoint(destination);
       const intent = resolve(offset, nested).cell?.(row, column);
       if (!intent) throw new Error('此单元格不支持原位编辑，请使用表格面板。');
       return intent;
-    });
+    }, selection);
   }
   const drag = usePreviewTableDrag(open || nested ? undefined : resolve, offset, reason => setError(message(reason)));
   const edge = usePreviewTableEdge(open || nested ? undefined : resolve, (action, resolveAtPointer) => {
@@ -220,7 +221,7 @@ export function PreviewTableActions({ offset, onEditTable, resolve, nested, merg
         drag.move(event);
       }} onPointerUp={drag.up} onLostPointerCapture={drag.onCancel}
         onPointerLeave={() => { edge.clear(); drag.clearIdle(); }} onPointerCancel={event => { edge.clear(); drag.onCancel(event); }}>
-      <table ref={table} {...sweep} onClick={event => {
+      <table ref={table} data-cell-navigation={beginCell && resolve && !nested && !merged && !invalidLayout && !snapshot ? offset : undefined} {...sweep} onClick={event => {
         if (!(event.target instanceof Element) || event.target.closest('a, button, input, select, textarea, [role="button"]') ||
           String(window.getSelection())) return;
         const target = event.target.closest<HTMLTableCellElement>('th, td');
@@ -232,7 +233,7 @@ export function PreviewTableActions({ offset, onEditTable, resolve, nested, merg
           if (event.shiftKey) setAnchor(previous => previous ?? cell);
           setCell(point);
           rowPicker.current?.focus({ preventScroll: true });
-        } else if (event.target === target) editCell(target);
+        } else if (event.target === target) editCell(target, pointerCellSelection(target, event.clientX, event.clientY));
       }} onKeyDown={event => {
         if (!beginCell || !resolve || !(event.target instanceof HTMLTableCellElement) ||
           event.target.closest('table') !== event.currentTarget || event.nativeEvent.isComposing || event.keyCode === 229 ||

@@ -1,6 +1,9 @@
+import { mapChartText } from '../domain/markdownTableMap';
+import { matrixChartText } from '../domain/markdownMatrixChart';
+import { scatterText } from '../domain/markdownTableScatter';
 import { listLayoutTables } from './markdownTableLayout';
 import { projectTableLayouts } from './markdownTableProjection';
-import { linkedChartMissingTable, linkedTableChartLanguage, resolveLinkedTableCharts } from '../domain/markdownLinkedTableChart';
+import { linkedChartMissingTable, isLinkedTableChartLanguage, resolveLinkedTableCharts } from '../domain/markdownLinkedTableChart';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import { findMarkdownFrontMatter } from '../domain/markdownFrontMatter';
 import { unified } from 'unified';
@@ -8,6 +11,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkDirective from 'remark-directive';
+import { pinyinDirective } from '../domain/markdownPinyin';
 import { remarkCherryInline } from './cherryInlineSyntax';
 import { parseCherryPanels } from './cherryPanels';
 import { parseCherryDetails } from './cherryDetails';
@@ -30,6 +34,7 @@ import type { Root, Element } from 'hast';
 import { previewSchema } from './markdownPreviewSchema';
 import { deriveMarkdown, type MarkdownDerived } from '../editor/markdownDerived';
 import { resourceId } from '../domain/resourceReferences';
+import { markExternalVideoParagraphs } from './markdownExternalVideo';
 import { exportTargets, type ExportTargets } from './markdownExportSource';
 import { previewSignatures } from './markdownPreviewCache';
 import { imageDirective } from '../domain/markdownImagePresentation';
@@ -104,12 +109,21 @@ export function analyzeMarkdown(source: string, purpose?: 'references' | 'flat-t
     allowDangerousHtml: false,
     handlers: {
       textDirective(state, node) {
+        const pinyin = pinyinDirective(node);
+        if (pinyin) {
+          const result: Element = { type: 'element', tagName: 'ruby', properties: {}, children: [
+            { type: 'text', value: pinyin.base, ...(node.children[0]?.position ? { position: node.children[0].position } : {}) },
+            { type: 'element', tagName: 'rt', properties: {}, children: [{ type: 'text', value: pinyin.reading }] },
+          ] };
+          state.patch(node, result); return result;
+        }
         const presentation = imageDirective(node);
         const fallback: Element = { type: 'element', tagName: 'code', properties: {}, children: [{ type: 'text', value: source.slice(node.position?.start.offset, node.position?.end.offset) }], ...(node.position ? { position: node.position } : {}) };
         if (!presentation) return fallback;
         const children = state.all(node), image = children[0];
         if (image?.type !== 'element' || typeof image.properties.dataResource !== 'string') return fallback;
-        const result: Element = { ...image, properties: { ...image.properties, dataImageWidth: presentation.width ?? '', dataImageAlign: presentation.align } };
+        const result: Element = { ...image, properties: { ...image.properties, dataImageWidth: presentation.width ?? '', dataImageAlign: presentation.align,
+          ...(presentation.decoration ? { dataImageDecoration: presentation.decoration } : {}) } };
         state.patch(node, result); return result;
       },
       containerDirective(state, node) {
@@ -166,11 +180,17 @@ export function analyzeMarkdown(source: string, purpose?: 'references' | 'flat-t
       code(_state, node: Code) {
         const start = performance.now();
         const language = node.lang ?? '';
-        if (language === linkedTableChartLanguage) {
+        if (isLinkedTableChartLanguage(language)) {
           const chart = linkedCharts.get(node);
           if (!chart || 'error' in chart) return { type: 'element', tagName: 'p', properties: {},
             children: [{ type: 'text', value: `联动图表暂不可用：${chart?.error ?? linkedChartMissingTable}` }],
             ...(node.position ? { position: node.position } : {}) };
+          if ('map' in chart) return { type: 'element', tagName: 'pre', properties: { dataMapChart: JSON.stringify(chart.map) },
+            children: [{ type: 'text', value: mapChartText(chart.map) }], ...(node.position ? { position: node.position } : {}) };
+          if ('matrix' in chart) return { type: 'element', tagName: 'pre', properties: { dataMatrixChart: JSON.stringify(chart.matrix) },
+            children: [{ type: 'text', value: matrixChartText(chart.matrix) }], ...(node.position ? { position: node.position } : {}) };
+          if ('scatter' in chart) return { type: 'element', tagName: 'pre', properties: { dataScatterChart: JSON.stringify(chart.scatter) },
+            children: [{ type: 'text', value: scatterText(chart.scatter) }], ...(node.position ? { position: node.position } : {}) };
           return { type: 'element', tagName: 'pre', properties: { dataLinkedTableChart: true },
             children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: 'mermaid' }, children: [{ type: 'text', value: chart.mermaid }] }],
             ...(node.position ? { position: node.position } : {}) };
@@ -182,9 +202,10 @@ export function analyzeMarkdown(source: string, purpose?: 'references' | 'flat-t
         highlightMs += performance.now() - start;
         const offset = node.position?.start.offset;
         const fence = offset !== undefined && source.slice(offset, offset + 3);
-        const foldable = (fence === '```' || fence === '~~~') && isLongPreviewCode(node.value);
+        const fenced = fence === '```' || fence === '~~~';
+        const foldable = fenced && isLongPreviewCode(node.value);
         const layout = name === 'mermaid' ? parseMermaidLayout(node.meta) : null;
-        return { type: 'element', tagName: 'pre', properties: { ...(foldable ? { dataFoldableCode: true } : {}),
+        return { type: 'element', tagName: 'pre', properties: { ...(fenced ? { dataFencedCode: true } : {}), ...(foldable ? { dataFoldableCode: true } : {}),
           ...(layout ? { dataMermaidLayout: mermaidLayoutMeta(layout) } : {}) },
           children: [{ type: 'element', tagName: 'code', properties: { dataLanguage: language, className: ['hljs'] }, children }],
           ...(node.position ? { position: node.position } : {}) };
@@ -234,6 +255,7 @@ export function analyzeMarkdown(source: string, purpose?: 'references' | 'flat-t
   if (purpose !== 'flat-tables') projectTableLayouts(tree, layouts);
   const derived = deriveMarkdown(ast, source);
   renderMarkdownToc(tree, derived, source);
+  markExternalVideoParagraphs(tree, source);
   const converted = performance.now(), preSanitized = sanitizePreviewTree(tree);
   const mathTree = unified().use(rehypeKatex, { trust: false, strict: 'warn', maxExpand: 1000, maxSize: 20, output: 'html' }).runSync(preSanitized) as Root;
   // Only generated KaTeX markup follows sanitization; trust:false rejects HTML/URL commands.

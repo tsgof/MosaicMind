@@ -1,88 +1,125 @@
+import { autoUpdate, offset, shift, size, useFloating } from '@floating-ui/react';
+import { Ban, Check, Pencil, RotateCcw, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { VectorButton } from '../../ui/VectorButton';
-import { VectorCopy } from '../../ui/VectorCopy';
-import { VectorField } from '../../ui/VectorField';
-import {
-  defaultWritingShortcuts, writingShortcutCommands, writingShortcutFromEvent, writingShortcutLabel, writingShortcutOwner,
-  type WritingShortcutCommand, type WritingShortcuts,
-} from '../markdownShortcutSettings';
+import { createPortal } from 'react-dom';
+import { defaultWritingShortcuts, writingShortcutCommands, reservedSearchOwner, writingShortcutFromEvent, writingShortcutLabel, writingShortcutUsesMeta,
+  writingShortcutOwner, type WritingShortcutCommand, type WritingShortcutKey } from '../markdownShortcutSettings';
 import type { CherryEditorPanelModel } from './CherryEditorPanel';
+import { MarkdownBuiltinShortcuts } from './MarkdownBuiltinShortcuts';
 import './markdownShortcutHelp.css';
 
 const commands = Object.keys(writingShortcutCommands) as WritingShortcutCommand[];
+const tabs = ['custom', 'static'] as const;
+type Props = Pick<CherryEditorPanelModel, 'appearance' | 'settings' | 'settingsStatus' | 'writingPrototype' | 'settingsError'> & {
+  anchor: HTMLButtonElement; close: () => void;
+};
 
-type Props = Pick<CherryEditorPanelModel, 'appearance' | 'settings' | 'settingsStatus' | 'writingPrototype'> & { close: () => void };
+function Keycaps({ chord }: { chord: WritingShortcutKey | null }) {
+  return chord ? writingShortcutLabel(chord).split('+').map((key, index) =>
+    <span key={key}>{index > 0 && <span className="shortcut-split">+</span>}<kbd>{key}</kbd></span>) : <span>未绑定</span>;
+}
 
-export function MarkdownShortcutHelp({ appearance, settings, settingsStatus, writingPrototype, close }: Props) {
-  const shortcuts = appearance.writingShortcuts;
+export function MarkdownShortcutHelp({ appearance, settings, settingsStatus, writingPrototype, settingsError, anchor, close }: Props) {
+  const { writingShortcuts: shortcuts, writingShortcutsEnabled: enabled } = appearance;
+  const [tab, setTab] = useState<(typeof tabs)[number]>('custom');
   const [recording, setRecording] = useState<WritingShortcutCommand | null>(null);
+  const [candidate, setCandidate] = useState<WritingShortcutKey | null>(null);
   const [feedback, setFeedback] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const first = useRef<HTMLButtonElement>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
-  useLayoutEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
-  useLayoutEffect(() => { if (recording) input.current?.focus(); }, [recording]);
+  const buttons = useRef<Partial<Record<WritingShortcutCommand, HTMLButtonElement>>>({});
+  const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  const { refs, floatingStyles, isPositioned } = useFloating({ elements: { reference: anchor }, placement: 'bottom', strategy: 'fixed',
+    whileElementsMounted: autoUpdate, middleware: [offset(2), shift({ padding: 6 }), size({ padding: 6, apply({ availableHeight, elements }) {
+      elements.floating.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+    } })] });
+  const { floating } = refs;
+  const closeRef = useRef(close);
+  useLayoutEffect(() => { closeRef.current = close; }, [close]);
+  useLayoutEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (!floating.current?.contains(event.target as Node) && !anchor.contains(event.target as Node)) closeRef.current();
+    };
+    anchor.ownerDocument.addEventListener('pointerdown', outside, true);
+    return () => anchor.ownerDocument.removeEventListener('pointerdown', outside, true);
+  }, [anchor, floating]);
+  useLayoutEffect(() => { if (isPositioned) tabButtons.current[0]?.focus({ preventScroll: true }); }, [isPositioned]);
 
-  function finish(message = '') {
-    setRecording(null);
-    trigger.current?.focus({ preventScroll: true });
-    setFeedback(message);
+  function finish(message = '') { setRecording(null); setCandidate(null); setFeedback(message); }
+  function start(id: WritingShortcutCommand) { setRecording(id); setCandidate(null); setFeedback(''); buttons.current[id]?.focus(); }
+  function conflict(id: WritingShortcutCommand, key: WritingShortcutKey) {
+    const owner = reservedSearchOwner(key) ?? writingShortcutOwner(settings.getState().value.writingShortcuts, key);
+    if (!owner || owner === id) return false;
+    setFeedback(`${writingShortcutLabel(key)} 已用于${writingShortcutCommands[owner]}。`);
+    return true;
   }
-  function record(event: KeyboardEvent<HTMLInputElement>) {
-    if (!recording || event.key === 'Tab' || event.nativeEvent.isComposing || event.keyCode === 229) return;
-    event.preventDefault();
-    event.stopPropagation();
+  function commit(id: WritingShortcutCommand) {
+    const value = settings.getState().value;
+    if (!candidate || !value.writingShortcutsEnabled || conflict(id, candidate)) return;
+    if (value.writingShortcuts[id] !== candidate) void settings.getState().change({ writingShortcuts: { ...value.writingShortcuts, [id]: candidate } });
+    buttons.current[id]?.focus({ preventScroll: true });
+    finish(`${writingShortcutCommands[id]}：${writingShortcutLabel(candidate)}`);
+  }
+  function record(event: KeyboardEvent<HTMLButtonElement>, id: WritingShortcutCommand) {
+    const native = event.nativeEvent;
+    if (recording !== id || event.key === 'Tab' || native.isComposing || native.keyCode === 229) return;
+    event.preventDefault(); event.stopPropagation();
     if (event.key === 'Escape') { finish(); return; }
-    if (event.repeat || ['Control', 'Meta', 'Shift', 'Alt'].includes(event.key)) return;
-    const key = writingShortcutFromEvent(event.nativeEvent);
-    if (!key) { setFeedback('此组合键不可用，请使用下方列出的录入范围。'); return; }
-    const current = settings.getState().value.writingShortcuts;
-    const owner = writingShortcutOwner(current, key);
-    if (owner && owner !== recording) {
-      setFeedback(`${writingShortcutLabel(key)} 已用于${writingShortcutCommands[owner]}。`);
-      return;
-    }
-    if (current[recording] !== key) apply({ ...current, [recording]: key });
-    finish(`${writingShortcutCommands[recording]}：${writingShortcutLabel(key)}`);
+    if (event.repeat || ['Control', 'Meta', 'Shift', 'Alt', 'AltGraph'].includes(event.key)) return;
+    if (event.key === 'Enter') { commit(id); return; }
+    if (event.key === 'Backspace') { setCandidate(null); setFeedback(''); return; }
+    const key = writingShortcutFromEvent(native);
+    setCandidate(key);
+    if (!key) setFeedback(writingShortcutUsesMeta() ? '可用组合：⌘+B/I、⌘+Shift+1–9/Y。' :
+      '可用组合：Ctrl+B/I、Ctrl+Shift+1–9/Y、Alt+1–4。');
+    else if (!conflict(id, key)) setFeedback('');
   }
-  function apply(value: WritingShortcuts) { void settings.getState().change({ writingShortcuts: value }); }
 
-  return <VectorCopy as="div" className="markdown-help markdown-shortcut-help">
-    <div className="markdown-shortcut-actions" role="group" aria-label="Markdown 格式快捷键">
-      <strong>格式快捷键</strong>
-      <VectorButton type="button" disabled={settingsStatus === 'loading' || commands.every(id => shortcuts[id] === defaultWritingShortcuts[id])}
-        onClick={() => { apply(defaultWritingShortcuts); first.current?.focus({ preventScroll: true }); setFeedback('已恢复默认键位。'); }}>恢复默认</VectorButton>
+  const loading = settingsStatus === 'loading';
+  return createPortal(<div ref={refs.setFloating} className="markdown-shortcut-help cherry-shortcut-key-config-panel-wrapper" role="dialog"
+    aria-label="快捷键设置" style={{ ...floatingStyles, visibility: isPositioned ? 'visible' : 'hidden' }}
+    onKeyDown={event => {
+      if (event.nativeEvent.isComposing || event.keyCode === 229 || event.key !== 'Escape') return;
+      event.preventDefault(); event.stopPropagation();
+      if (recording) { buttons.current[recording]?.focus({ preventScroll: true }); finish(); }
+      else { close(); anchor.focus({ preventScroll: true }); }
+    }}>
+    <div className="shortcut-panel-settings">
+      <button type="button" disabled={loading} onClick={() => { finish(); void settings.getState().change({ writingShortcutsEnabled: !settings.getState().value.writingShortcutsEnabled }); }}>
+        {enabled ? <Ban /> : <Check />}{enabled ? '禁用自定义快捷键' : '启用自定义快捷键'}</button>
+      <button type="button" disabled={loading} onClick={() => { finish('已恢复默认键位。'); void settings.getState().change({ writingShortcuts: defaultWritingShortcuts, writingShortcutsEnabled: true }); }}><RotateCcw />恢复默认配置</button>
     </div>
-    <dl className="markdown-shortcut-list">
-      {commands.map(id => {
-        const key = shortcuts[id], label = writingShortcutCommands[id];
-        return <div key={id}>
-          <dt>{label}</dt>
-          <dd><VectorButton ref={id === 'bold' ? first : null} type="button" disabled={settingsStatus === 'loading'} aria-label={`录入${label}快捷键：${key ? writingShortcutLabel(key) : '未绑定'}`}
-            onClick={event => { trigger.current = event.currentTarget; setFeedback(''); setRecording(id); }}>{key ? writingShortcutLabel(key) : '录入'}</VectorButton>
-          {key && <VectorButton type="button" aria-label={`禁用${label}快捷键`} onClick={event => {
-            const button = event.currentTarget.parentElement?.querySelector('button');
-            apply({ ...settings.getState().value.writingShortcuts, [id]: null });
-            button?.focus({ preventScroll: true });
-            setFeedback(`已禁用${label}快捷键。`);
-          }}>禁用</VectorButton>}</dd>
-          {recording === id && <dd className="markdown-shortcut-input">
-            <VectorField ref={input} readOnly value="按下组合键" aria-label={`正在录入${label}快捷键`} aria-describedby="markdown-shortcut-allowed"
-              data-shortcut-recorder="" onBlur={() => setRecording(null)} onKeyDown={record} />
-          </dd>}
-        </div>;
-      })}
-    </dl>
-    <p id="markdown-shortcut-allowed">可录入 {writingShortcutLabel('Mod-b')}、{writingShortcutLabel('Mod-i')} 或 {writingShortcutLabel('Mod-Shift-7')} / 8 / 9。Esc 取消。</p>
-    {feedback && <p role="status">{feedback}</p>}
-    <details><summary>其他快捷键与写作提示</summary>
-      <p>N/K/S：新建／工作区搜索／保存（Ctrl 或 ⌘）；F/H：当前文档查找／替换；Z、Shift+Z 或 Ctrl+Y：撤销／重做；Tab/Shift+Tab：缩进；Ctrl+Shift+?：帮助。</p>
-      <p>Ctrl+V：Word／网页富内容转 Markdown；Ctrl+Shift+V：纯文本；粘贴后 Alt+Shift+F10：切换格式。图片须通过插入资源确认。</p>
-      <p>源码查找 Enter：下一项，Shift+Enter：换行；阅读查找 Enter / Shift+Enter：下一个／上一个，Esc 返回正文。</p>
-      <p>Alt+F10：打开空行插入栏或选区浮条，Esc 回正文；Ctrl+Shift+F10：当前段落操作。输入三个反引号选择围栏语言。</p>
-      <p>Ctrl+Alt+Enter：编辑光标处的表格或受管图片。即时编辑链接 Ctrl+单击或 Ctrl+Enter 打开；图片按钮进入源码。</p>
-      <p>{writingPrototype ? '从“表格 → 文中表格”选择目标，或在分栏中直接编辑此表格。可视表格' : '工具栏“表格”打开可视编辑，'}支持单元格、增删行列与对齐，应用后共用正文撤销。</p>
-    </details>
-    <VectorButton type="button" onClick={close}>关闭帮助</VectorButton>
-  </VectorCopy>;
+    <div className="shortcut-tabs" role="tablist" aria-label="快捷键类别">{tabs.map((item, index) => <button key={item}
+      ref={node => { tabButtons.current[index] = node; }} type="button" role="tab" id={`shortcut-tab-${item}`} aria-controls={`shortcut-panel-${item}`}
+      tabIndex={tab === item ? 0 : -1} aria-selected={tab === item} onClick={() => { finish(); setTab(item); }}
+      onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
+        event.preventDefault(); finish(); setTab(tabs[next]!); tabButtons.current[next]?.focus();
+      }}>{index === 0 ? '自定义快捷键' : '内置快捷键'}</button>)}</div>
+    <div className="shortcut-panels">
+      <div hidden={tab !== 'custom'} role="tabpanel" id="shortcut-panel-custom" aria-labelledby="shortcut-tab-custom">
+        <ul className="cherry-shortcut-key-config-panel-ul">{commands.map(id => {
+          const editing = recording === id, key = shortcuts[id], label = writingShortcutCommands[id];
+          return <li key={id} className={`shortcut-key-item${editing ? ' editing' : ''}`}
+            onBlur={event => { if (editing && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) finish(); }}>
+            <span>{label}</span><div className="shortcut-key-right">
+              {!editing && <button className="shortcut-edit" type="button" tabIndex={-1} disabled={!enabled || loading}
+                aria-label={`编辑${label}快捷键`} title={`编辑${label}快捷键`} onClick={() => start(id)}><Pencil /></button>}
+              <button ref={node => { if (node) buttons.current[id] = node; else delete buttons.current[id]; }} type="button"
+                className="shortcut-key-config-panel-kbd" disabled={!enabled || loading} data-shortcut-recorder={editing || undefined}
+                aria-label={editing ? `正在录入${label}快捷键` : `录入${label}快捷键：${key ? writingShortcutLabel(key) : '未绑定'}`}
+                onClick={event => { if (!editing && event.detail === 0) start(id); }} onDoubleClick={() => start(id)} onKeyDown={event => record(event, id)}>
+                {editing && !candidate ? '按下组合键' : <Keycaps chord={editing ? candidate : key} />}</button>
+              {editing ? <>
+                <button type="button" tabIndex={-1} className="shortcut-action save" aria-disabled={!candidate} aria-label={`保存${label}快捷键`} title="保存" onClick={() => commit(id)}><Check /></button>
+                <button type="button" tabIndex={-1} className="shortcut-action cancel" aria-label={`取消录入${label}快捷键`} title="取消" onClick={() => { buttons.current[id]?.focus(); finish(); }}><X /></button>
+              </> : key && <button className="shortcut-unbind" type="button" disabled={!enabled || loading} aria-label={`禁用${label}快捷键`} title={`禁用${label}快捷键`}
+                onClick={() => { buttons.current[id]?.focus(); void settings.getState().change({ writingShortcuts: { ...settings.getState().value.writingShortcuts, [id]: null } }); finish(`已禁用${label}快捷键。`); }}><X /></button>}
+            </div></li>;
+        })}</ul>
+      </div>
+      <div hidden={tab !== 'static'} role="tabpanel" id="shortcut-panel-static" aria-labelledby="shortcut-tab-static"><MarkdownBuiltinShortcuts writingPrototype={writingPrototype} /></div>
+    </div>
+    {settingsError && <div className="shortcut-panel-tips" role="alert">{settingsError} <button type="button" onClick={() => void settings.getState().retry()}>重试</button></div>}
+    <div className="shortcut-panel-tips" role="status">{feedback || (tab === 'static' ? '内置快捷键不可在此修改' : !enabled ? '自定义快捷键已停用；查找和替换使用默认键' : recording ? 'Enter 保存，Esc 取消' : '双击键帽或点编辑录入')}</div>
+  </div>, anchor.ownerDocument.body);
 }

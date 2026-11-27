@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 import { fullWorkbenchEntry } from './ui-workbench-fixture.mjs';
 import { checkWritingAndCommands, checkReadingPresets } from './ui-workbench-cases.mjs';
+import { connectionsEntry, checkConnectionsDialog } from './connections-dialog-cases.mjs';
 
 const runtime = process.env.MOSAICMIND_BROWSER_NODE_MODULES ?? 'docs/audit/browser-runtime/node_modules';
 const { chromium } = createRequire(path.resolve(runtime, '__workbench__.cjs'))('playwright');
@@ -12,8 +13,9 @@ const out = path.resolve('docs/audit/ui-workbench-' + Date.now());
 fs.mkdirSync(out, { recursive: true });
 const entry = path.join(out, 'index.html');
 fs.writeFileSync(entry, '<!doctype html><html lang="zh"><meta charset="utf-8"><link rel="icon" href="data:,"><div id="root"></div><script type="module" src="./entry.tsx"></script></html>');
-fs.writeFileSync(path.join(out, 'entry.tsx'), fullWorkbenchEntry());
-const server = await createServer({ cacheDir: path.join(out, 'vite-cache'), optimizeDeps: { include: ['@floating-ui/react', '@tiptap/react', '@tiptap/starter-kit'], entries: [entry] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
+const connectionsOnly = process.argv.includes('--connections-dialog');
+fs.writeFileSync(path.join(out, 'entry.tsx'), connectionsOnly ? connectionsEntry : fullWorkbenchEntry());
+const server = await createServer({ cacheDir: path.join(out, 'vite-cache'), optimizeDeps: { include: connectionsOnly ? ['react', 'react-dom/client', 'react/jsx-dev-runtime', 'zustand', 'zustand/vanilla', 'lucide-react'] : ['@floating-ui/react', '@tiptap/react', '@tiptap/starter-kit'], entries: [entry] }, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/src-tauri/**', '**/docs/audit/**'] } } });
 await server.listen();
 let browser, page;
 const errors = [], checks = [];
@@ -29,7 +31,9 @@ try {
   await page.reload();
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
-  if (process.argv.includes('--focus-writing-entry')) {
+  if (connectionsOnly) {
+    await checkConnectionsDialog(page, check, shot, process.argv.includes('--connections-dialog-negative-control'));
+  } else if (process.argv.includes('--focus-writing-entry')) {
     const { checkFocusWritingEntry } = await import('./focus-writing-entry-cases.mjs');
     await checkFocusWritingEntry(page, check, shot);
     await page.setViewportSize({ width: 760, height: 780 });

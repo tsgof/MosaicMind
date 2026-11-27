@@ -1,4 +1,5 @@
 import { mimeFromMarkdownMediaTitle } from '../domain/markdownMedia';
+import { imageDecorationStyle, previewImagePresentation } from '../domain/markdownImagePresentation';
 import { cherryTabClasses } from './cherryPanels';
 import { mermaidLayoutMeta, parseMermaidLayout } from '../domain/mermaidLayout';
 import type { Root, RootContent } from 'hast';
@@ -34,15 +35,19 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
     return `<span>${escapeHtml(`[图片：${label}]`)}</span>`;
   }
   if (clipboard && properties.role === 'math') return `<code>${escapeHtml(String(properties.ariaLabel ?? '公式'))}</code>`;
-  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|sub|mark|u|aside|div|nav)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
+  if (!/^(p|h[1-6]|em|strong|del|blockquote|hr|ul|ol|li|input|table|thead|tbody|tr|th|td|pre|code|br|a|span|section|sup|sub|mark|u|aside|div|nav|ruby|rt)$/.test(tag) && !(inMath && mathTags.has(tag))) return body;
   const attributes: Record<string, string> = {};
-  const cherryStyles = Object.entries(cherryStyle(properties)).map(([name, value]) => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ':' + value).join(';');
+  const serializeStyle = (rules: Record<string, string>) => Object.entries(rules).map(([name, value]) => name.replace(/[A-Z]/g, c => '-' + c.toLowerCase()) + ':' + value).join(';');
+  const cherryStyles = serializeStyle(cherryStyle(properties));
   const clipboardStyle = clipboard ? clipboardStyles[tag] : undefined;
   const style = [clipboardStyle, cherryStyles].filter(Boolean).join(';');
   if (style) attributes.style = style;
   const id = typeof properties.dataResource === 'string' && resourceId(properties.dataResource);
   const image = !clipboard && tag === 'span' && id ? images?.get(id) : undefined;
-  if (image) return `<img src="${escapeHtml(image)}" alt="${escapeHtml(String(properties.dataResourceLabel ?? ''))}" style="${escapeHtml(cherryStyles)}">`;
+  if (image) {
+    const decorations = serializeStyle(imageDecorationStyle(previewImagePresentation(properties).decoration));
+    return `<img src="${escapeHtml(image)}" alt="${escapeHtml(String(properties.dataResourceLabel ?? ''))}" style="${escapeHtml(decorations ? `${cherryStyles};${decorations}` : cherryStyles)}">`;
+  }
   if (tag === 'a') {
     const href = String(properties.href ?? '');
     const media = resourceId(href) && mimeFromMarkdownMediaTitle(properties.title);
@@ -76,6 +81,9 @@ export function htmlNode(node: RootContent, inMath = false, images?: ReadonlyMap
     const layout = parseMermaidLayout(properties.dataMermaidLayout);
     if (layout) attributes['data-mermaid-layout'] = mermaidLayoutMeta(layout);
   }
+  if (!clipboard && tag === 'pre' && typeof properties.dataMapChart === 'string') attributes['data-map-chart'] = properties.dataMapChart;
+  if (!clipboard && tag === 'pre' && typeof properties.dataMatrixChart === 'string') attributes['data-matrix-chart'] = properties.dataMatrixChart;
+  if (!clipboard && tag === 'pre' && typeof properties.dataScatterChart === 'string') attributes['data-scatter-chart'] = properties.dataScatterChart;
   const attrs = Object.entries(attributes).map(([name, value]) => ' ' + name + '="' + escapeHtml(value) + '"').join('');
   if (tag === 'input') return clipboard ? (properties.checked === true ? '[x] ' : '[ ] ') :
     '<input type="checkbox" disabled' + (properties.checked === true ? ' checked' : '') + '>';

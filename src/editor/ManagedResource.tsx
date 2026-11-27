@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { managedImageLease, saveManagedAttachment } from '../services/resourceResolver';
 import {
   defaultImagePresentation,
+  imageDecorationStyle,
   imageFloatSide,
   imagePresentationStyle,
   type ImagePresentation,
@@ -94,7 +95,7 @@ export function ManagedImage({
     src={url}
     alt={label}
     decoding="async"
-    style={{ width: width ? '100%' : undefined, height: 'auto', maxHeight: 'none' }}
+    style={{ width: width ? '100%' : undefined, height: 'auto', maxHeight: 'none', ...imageDecorationStyle(presentation.decoration) }}
     onError={() => {
       release.current?.();
       setOpened(null);

@@ -4,6 +4,7 @@ import { readingModeSchema, localBlurSchema, readingEnhancementSchema } from '..
 import { readingPlateSchema } from '../editor/markdownReadingPlate';
 import { textHaloSchema } from '../editor/markdownTextHalo';
 import { appearanceValueHandler } from './appearanceValueHandler';
+import { usesGlassPane } from '../editor/markdownReadingEnhancement';
 
 const plate = z.strictObject({ tone: z.enum(['auto', 'light', 'dark']), opacity: readingPlateSchema.shape.opacity.removeCatch() });
 const halo = z.strictObject({ tone: z.enum(['auto', 'light', 'dark']), radius: textHaloSchema.shape.radius.removeCatch(), opacity: textHaloSchema.shape.opacity.removeCatch() });
@@ -40,7 +41,7 @@ export function changeReadingEnhancement(settings: typeof markdownSettings, patc
 }
 const adapter = appearanceValueHandler<z.infer<typeof valueSchema>, z.infer<typeof enhancementPatchSchema>>({
   label: '阅读增强', parse: args => input.parse(args), validate: result => result,
-  supports: settings => settings.getState().value.readingEnhancement.mode !== 'glass',
+  supports: settings => !usesGlassPane(settings.getState().value.readingEnhancement.mode),
   read: settings => { const v = settings.getState().value; return { enhancement: readingEnhancementSchema.parse(v.readingEnhancement), plate: v.readingPlate, halo: v.textHalo,
     hasImage: v.backdrop.kind === 'image' && !!v.backdrop.image, legacy: { blur: v.backdrop.blur, tint: v.backdrop.tint, rendered: false } }; },
   change: changeReadingEnhancement, reset: settings => changeReadingEnhancement(settings, { kind: 'mode', mode: 'off' }),

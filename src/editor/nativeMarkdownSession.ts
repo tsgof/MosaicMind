@@ -2,6 +2,7 @@ import { redo, undo } from '@codemirror/commands';
 import { EditorSelection, Transaction } from '@codemirror/state';
 import { runScopeHandlers, type EditorView, type ViewUpdate } from '@codemirror/view';
 import type { liveInputRange } from './markdownLive';
+import { writingShortcutChord } from './markdownShortcutSettings';
 import { revealSourceSelection, revealLiveSelection, moveNativePage, moveNativeRowBoundary, clearProjectedDomSelection } from './nativeMarkdownNavigation';
 
 export class NativeMarkdownSession {
@@ -246,7 +247,8 @@ export class NativeMarkdownSession {
       }
     }
     if (moveNativeRowBoundary(this.input, this.view, this.window.from, event)) { event.preventDefault(); return; }
-    if ((event.ctrlKey || event.metaKey || ['Enter', 'Tab', 'Backspace'].includes(event.key) || this.live && event.key === 'Delete') && runScopeHandlers(this.view, event, 'editor')) {
+    if ((event.ctrlKey || event.metaKey || event.altKey && writingShortcutChord(event) ||
+      ['Enter', 'Tab', 'Backspace', 'F3'].includes(event.key) || this.live && event.key === 'Delete') && runScopeHandlers(this.view, event, 'editor')) {
       event.preventDefault();
     }
   };

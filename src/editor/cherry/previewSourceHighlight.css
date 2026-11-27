@@ -1,0 +1,16 @@
+/* Cherry Markdown 0.11.13 sass (Apache-2.0): hold through 60%, then fade. */
+@keyframes cherry-preview-source-highlight {
+  0%, 60% { background-color: var(--paper-selection, var(--hover)); }
+  100% { background-color: revert-layer; }
+}
+.markdown-preview-pane .cherry-highlight-line { animation: cherry-preview-source-highlight 1s; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .markdown-preview-pane .cherry-highlight-line {
+    animation: none;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+@media (forced-colors: active) {
+  .markdown-preview-pane .cherry-highlight-line { outline-color: Highlight; }
+}

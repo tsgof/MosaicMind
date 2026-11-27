@@ -16,7 +16,10 @@ import { markdownReadingPlateDescriptor, markdownReadingPlateTool, readingPlateH
 import { markdownTextHaloDescriptor, markdownTextHaloTool, textHaloHandler } from './markdownTextHaloTool';
 import { markdownReadingEnhancementDescriptor, markdownReadingEnhancementTool, readingEnhancementHandler } from './markdownReadingEnhancementTool';
 import { adaptiveEnhancementDescriptor, adaptiveEnhancementHandler, markdownReadingEnhancementV3 } from './markdownReadingEnhancementV3';
+import { materialEnhancementDescriptor, materialEnhancementHandler, markdownReadingEnhancementV4 } from './markdownReadingEnhancementV4';
+import { adjustableEnhancementDescriptor, adjustableEnhancementHandler, markdownReadingEnhancementV5 } from './markdownReadingEnhancementV5';
 import { glassClarityDescriptor, glassClarityHandler, markdownGlassClarityTool } from './markdownGlassClarityTool';
+import { codeAppearanceDescriptor, codeAppearanceHandler, markdownCodeAppearanceTool } from './markdownCodeAppearanceTool';
 
 const messageSchema = z.strictObject({ jsonrpc: z.literal('2.0'), id: z.union([z.string().max(128), z.number().int()]).optional(),
   method: z.string().max(128), params: z.unknown().optional() });
@@ -27,16 +30,18 @@ const backdropCallSchema = callSchema.extend({ name: z.literal('markdown_backdro
 const readingPlateCallSchema = callSchema.extend({ name: z.literal('markdown_reading_plate_v1') });
 const textHaloCallSchema = callSchema.extend({ name: z.literal('markdown_text_halo_v1') });
 const enhancementCallSchema = callSchema.extend({ name: z.literal('markdown_reading_enhancement_v2') });
-const adaptiveCallSchema = callSchema.extend({ name: z.literal('markdown_reading_enhancement_v3') });
+const adaptiveCallSchema = callSchema.extend({ name: z.enum([markdownReadingEnhancementV3.name, markdownReadingEnhancementV4.name, markdownReadingEnhancementV5.name]) });
 const textAppearanceCallSchema = callSchema.extend({ name: z.literal('markdown_text_appearance_v1') });
+const codeAppearanceCallSchema = callSchema.extend({ name: z.literal(markdownCodeAppearanceTool.name) });
+type AppearanceAccess = { authorize(): BackdropGrant | null; settings?: typeof markdownSettings };
 /** Deliberately pinned to the audited 2025-06-18 lifecycle; optional protocol tasks/resources are not advertised. */
-export function createMcpSession(service: Pick<ReturnType<typeof createApplicationService>, 'run'>, options: { navigation?: NavigationTool; whiteboards?: WhiteboardTool; markdownFormatting?: boolean; backdrop?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings }; textAppearance?: { authorize(): BackdropGrant | null; settings?: typeof markdownSettings } } = {}) {
+export function createMcpSession(service: Pick<ReturnType<typeof createApplicationService>, 'run'>, options: { navigation?: NavigationTool; whiteboards?: WhiteboardTool; markdownFormatting?: boolean; backdrop?: AppearanceAccess; textAppearance?: AppearanceAccess; codeAppearance?: AppearanceAccess } = {}) {
   let closed = false;
   let phase: 'new' | 'initializing' | 'ready' = 'new';
   const inflight = new Map<string | number, AbortController>();
   const baseTools = Object.entries(commandRegistry).map(([name, entry]) => ({ name, description: entry.description,
     inputSchema: z.toJSONSchema(entry.input), outputSchema: { ...z.toJSONSchema(entry.output, { reused: 'ref' }), type: 'object' }, annotations: entry.annotations }));
-  const tools = [...baseTools, ...(options.navigation ? [navigationDescriptor()] : []), ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? markdownDocumentDescriptors() : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor(), adaptiveEnhancementDescriptor(), glassClarityDescriptor(), imageThemeDescriptor(), readingPresetDescriptor(), editorPlateDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
+  const tools = [...baseTools, ...(options.navigation ? [navigationDescriptor()] : []), ...(options.whiteboards ? [boardDescriptor()] : []), ...(options.markdownFormatting ? markdownDocumentDescriptors() : []), ...(options.backdrop ? [markdownBackdropDescriptor(), markdownReadingPlateDescriptor(), markdownTextHaloDescriptor(), markdownReadingEnhancementDescriptor(), adaptiveEnhancementDescriptor(), materialEnhancementDescriptor(), adjustableEnhancementDescriptor(), glassClarityDescriptor(), imageThemeDescriptor(), readingPresetDescriptor(), editorPlateDescriptor()] : []), ...(options.textAppearance ? [markdownTextAppearanceDescriptor()] : [])];
   const handle = async (raw: unknown): Promise<unknown | null> => {
     const parsed = messageSchema.safeParse(raw);
     if (!parsed.success) return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
@@ -67,14 +72,20 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
     if (m.method === 'tools/list') {
       const p = z.strictObject({ ...metadata, cursor: z.string().optional() }).safeParse(m.params ?? {});
       if (!p.success || p.data.cursor) return error(-32602, 'Invalid cursor');
-      return ok({ tools });
+      return ok({ tools: options.codeAppearance ? [...tools, codeAppearanceDescriptor()] : tools });
     }
     if (m.method !== 'tools/call') return error(-32601, 'Method not found');
-    const call = z.union([callSchema, ...(options.navigation ? [callSchema.extend({ name: z.literal('markdown_navigation_v1') })] : []), ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? markdownDocumentCalls(callSchema) : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema, adaptiveCallSchema, callSchema.extend({ name: z.literal(markdownGlassClarityTool.name) }), callSchema.extend({ name: z.literal(imageThemeTool.name) }), callSchema.extend({ name: z.literal(readingPresetTool.name) }), callSchema.extend({ name: z.literal(markdownEditorPlateTool.name) })] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : [])]).safeParse(m.params);
+    const call = z.union([callSchema, ...(options.navigation ? [callSchema.extend({ name: z.literal('markdown_navigation_v1') })] : []), ...(options.whiteboards ? [callSchema.extend({ name: z.literal('whiteboards_v1') })] : []), ...(options.markdownFormatting ? markdownDocumentCalls(callSchema) : []), ...(options.backdrop ? [backdropCallSchema, readingPlateCallSchema, textHaloCallSchema, enhancementCallSchema, adaptiveCallSchema, callSchema.extend({ name: z.literal(markdownGlassClarityTool.name) }), callSchema.extend({ name: z.literal(imageThemeTool.name) }), callSchema.extend({ name: z.literal(readingPresetTool.name) }), callSchema.extend({ name: z.literal(markdownEditorPlateTool.name) })] : []), ...(options.textAppearance ? [textAppearanceCallSchema] : []), ...(options.codeAppearance ? [codeAppearanceCallSchema] : [])]).safeParse(m.params);
     if (!call.success) return error(-32602, 'Invalid tool call');
     if (inflight.size >= 16) return error(-32000, 'Request budget exceeded');
     const controller = new AbortController(); inflight.set(m.id, controller);
     try {
+      if (call.data.name === markdownCodeAppearanceTool.name && options.codeAppearance) {
+        const input = markdownCodeAppearanceTool.input.safeParse(call.data.arguments);
+        if (!input.success) return error(-32602, 'Invalid code appearance parameters');
+        const result = await codeAppearanceHandler(options.codeAppearance.settings)(input.data, options.codeAppearance.authorize, controller.signal);
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
+      }
       if (call.data.name === imageThemeTool.name && options.backdrop) {
         if (!imageThemeTool.input.safeParse(call.data.arguments).success) return error(-32602, 'Invalid image theme parameters');
         const result = await imageThemeHandler(options.backdrop.settings)(call.data.arguments, options.backdrop.authorize, controller.signal);
@@ -88,6 +99,18 @@ export function createMcpSession(service: Pick<ReturnType<typeof createApplicati
       if (call.data.name === markdownGlassClarityTool.name && options.backdrop) {
         if (!markdownGlassClarityTool.input.safeParse(call.data.arguments).success) return error(-32602, 'Invalid glass clarity parameters');
         const result = await glassClarityHandler(options.backdrop.settings)(call.data.arguments, options.backdrop.authorize, controller.signal);
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
+      }
+      if (call.data.name === markdownReadingEnhancementV5.name && options.backdrop) {
+        const input = markdownReadingEnhancementV5.input.safeParse(call.data.arguments);
+        if (!input.success) return error(-32602, 'Invalid adjustable enhancement parameters');
+        const result = await adjustableEnhancementHandler(options.backdrop.settings)(input.data, options.backdrop.authorize, controller.signal);
+        return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
+      }
+      if (call.data.name === markdownReadingEnhancementV4.name && options.backdrop) {
+        const input = markdownReadingEnhancementV4.input.safeParse(call.data.arguments);
+        if (!input.success) return error(-32602, 'Invalid material enhancement parameters');
+        const result = await materialEnhancementHandler(options.backdrop.settings)(input.data, options.backdrop.authorize, controller.signal);
         return ok({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.error !== null });
       }
       if (call.data.name === markdownReadingEnhancementV3.name && options.backdrop) {

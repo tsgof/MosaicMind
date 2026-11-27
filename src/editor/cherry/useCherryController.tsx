@@ -6,7 +6,7 @@ import { useRestoreParkedMarkdownView } from './useRestoreParkedMarkdownView';
 import { parkedMarkdownView } from './parkedMarkdownView';
 import { useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
 import type { RichPastePatch } from './richPasteEvent';
-import { useCherryEditorLifecycle } from './useCherryEditorLifecycle';
+import { standardMarkdownInput, useCherryEditorLifecycle } from './useCherryEditorLifecycle';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Compartment,EditorState,type StateEffect } from '@codemirror/state';
@@ -17,6 +17,7 @@ import { focusMarkdownInput,needsNativeMarkdownInput } from '../nativeMarkdownIn
 import { markdownTab } from '../markdownCommands';
 import { formatMarkdown,type MarkdownFormatAction } from '../markdownFormatting';
 import { closeSearchPanel } from '@codemirror/search';
+import { closeSourceGoToLine } from './sourceGoToLine';
 import { showMarkdownSearch } from '../markdownSearch';
 import { editorFonts,indentString,markdownSettings } from '../markdownSettings';
 import type { sourceStats} from '../markdownDerived';
@@ -25,6 +26,7 @@ import { blockPosition,previewBlock } from '../markdownScroll';
 import { useMarkdownAnalysis } from './useMarkdownAnalysis';
 import { isTauri } from '@tauri-apps/api/core';
 import { useMobilePreview } from './useMobilePreview';
+import { useWritingToolbarVisibility } from './useWritingToolbarVisibility';
 import { useNativeMarkdownDrops } from './useNativeMarkdownDrops';
 import type { liveMarkdown } from '../markdownLive';
 import type { HostMarkdownPatch } from './cherryAdapter';
@@ -130,6 +132,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     if (composing.current || instance.compositionStarted) { setNotice('请完成当前候选输入后切换显示方式。'); return; }
     const pending = pendingDocumentEdit(store.getState().session, 'mode');
     if (pending) { setNotice(pending); return; }
+    closeSourceGoToLine(instance);
     const previous = modeRef.current;
     const session = store.getState().session;
     const blocks = session && validMapping(analysisRef.current, session.noteId, session.localVersion)
@@ -255,7 +258,10 @@ export function useCherryController({ store, disabled, settings = markdownSettin
     const configure = () => {
       if (composing.current || instance.compositionStarted) { pending = setTimeout(configure, 20); return; }
       const effects: StateEffect<unknown>[] = [];
-      if (appliedInput.current !== compatibleInput) effects.push(inputConfig.current.reconfigure(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : []));
+      if (appliedInput.current !== compatibleInput) {
+        closeSourceGoToLine(instance);
+        effects.push(inputConfig.current.reconfigure(compatibleInput ? workbenchNativeInput(() => settings.getState().value.wrap, () => modeRef.current, () => composing.current) : standardMarkdownInput));
+      }
       effects.push(displayConfig.current.reconfigure(mode === 'live' ? liveExtension.current : sourceLineDisplay(mode)));
       effects.push(appearanceConfig.current.reconfigure([
         ...(editorAppearance.wrap ? [EditorView.lineWrapping] : []),
@@ -291,6 +297,7 @@ export function useCherryController({ store, disabled, settings = markdownSettin
   useRestoreParkedMarkdownView(resumed, view, pane, scrollSyncHeld, analysis, mode);
   const mobilePreview = useMobilePreview({ store, mode, view, pane, analysisRef, syncHeld: scrollSyncHeld,
     composing, previewActive: splitPreviewActive, setNotice });
+  const toolbar = useWritingToolbarVisibility({ store, view, pane, composing, scrollSyncHeld, setNotice });
 
   useLayoutEffect(() => {
     const preview = pane.current, instance = view.current, anchor = readingAnchor.current;
@@ -324,5 +331,5 @@ export function useCherryController({ store, disabled, settings = markdownSettin
       session.composing = false;
     };
   }, [store]);
-return { mobilePreview, paintBlurLayout, writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, pastePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, analysisError, jump, locateMermaidSource };
+return { toolbar, mobilePreview, paintBlurLayout, writingPrototype, resumeWriting: () => changeMode(writingMode.current, true), panel, displayAppearance, composing, view, plainPaste, settingsOpen, outlineOpen, helpOpen, setSettingsOpen, setOutlineOpen, setHelpOpen, find, readingFind, closeReadingFind, canEdit, setNotice, disabled, receiveFiles, store, editable, notice, context, compatibleInput, mode, depth, ...objects, changeMode, settings, selectionStats, run, tablePatch, pastePatch, appearance, settingsStatus, settingsError, parent, pane, receiveAnalysis, analysisRef, analysis, analysisError, jump, locateMermaidSource };
 }

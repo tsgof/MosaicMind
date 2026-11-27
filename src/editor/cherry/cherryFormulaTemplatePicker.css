@@ -1,0 +1,28 @@
+/* Layout adapted from Tencent Cherry Markdown 0.11.13 bubble_formula.scss (Apache-2.0). */
+.cherry-insert-formula-wrappler { z-index: 80; box-sizing: border-box; width: min(682px, calc(100vw - 12px)); height: 422px; display: flex; overflow: hidden; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: 0 4px 12px #0002; }
+.cherry-insert-formula-wrappler button { color: inherit; font: inherit; cursor: pointer; }
+.cherry-formula-nav { box-sizing: border-box; width: 137px; flex: none; padding: 8px; border-inline-end: 1px solid var(--accent); overflow-y: auto; }
+.cherry-formula-main-tab, .cherry-formula-sub-tab { background: transparent; border: 1px solid transparent; text-align: start; }
+.cherry-formula-main-tab { display: block; width: 100%; padding: 10px 11px; border-radius: 6px; margin-block-end: 4px; font-size: 14px; }
+.cherry-formula-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cherry-formula-sub-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+.cherry-formula-sub-tab { border-radius: 16px; padding: 5px 11px; font-size: 13px; }
+.cherry-formula-main-tab[aria-pressed="true"], .cherry-formula-sub-tab[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.cherry-formula-grid-wrapper { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.cherry-formula-grid-group:not(:last-child) { margin-block-end: 20px; }
+.cherry-formula-grid-group-title { font-weight: 600; font-size: 14px; border-block-end: 1px solid var(--border); padding-block-end: 8px; margin-block-end: 12px; }
+.cherry-formula-grid-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.cherry-formula-item { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.cherry-formula-item-large { width: 100%; min-height: 70px; padding: 10px 12px; overflow: auto; justify-content: safe center; }
+.cherry-formula-item .katex-display { margin: 0; }
+.cherry-insert-formula-wrappler button:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.cherry-insert-formula-wrappler button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 560px) {
+  .cherry-formula-nav { width: 98px; padding: 5px; }
+  .cherry-formula-main-tab { padding-inline: 6px; }
+  .cherry-formula-grid-wrapper { padding: 10px; }
+}
+@media (forced-colors: active) {
+  .cherry-insert-formula-wrappler, .cherry-formula-item { border-color: ButtonText; }
+  .cherry-insert-formula-wrappler button[aria-pressed="true"], .cherry-insert-formula-wrappler button:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}

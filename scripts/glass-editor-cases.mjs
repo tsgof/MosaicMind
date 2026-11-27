@@ -24,7 +24,7 @@ export async function checkAdaptiveGlass(page, check, out, { negative = false, q
   await mode('glass');
   if (process.argv.includes('--layout-negative-control')) await page.addStyleTag({ content: '.markdown-adaptive-glass > span{border-radius:0!important}' });
   check('no image: explicit guidance and opaque readable material', await page.locator('.markdown-adaptive-glass').getAttribute('data-status') === 'no_image');
-  await open(); check('glass is the recommended first enabled option; old effects remain grouped', await page.getByRole('combobox', { name: '阅读增强' }).evaluate(n => n.options[1].value === 'glass' && n.querySelector('optgroup[label="更多效果"]').children.length === 3)); await page.keyboard.press('Escape');
+  await open(); check('glass remains recommended; alternatives remain grouped', await page.getByRole('combobox', { name: '阅读增强' }).evaluate(n => n.options[1].value === 'glass' && [...n.querySelector('optgroup[label="更多效果"]').children].map(option => option.value).join() === 'grain,blur,plate,halo')); await page.keyboard.press('Escape');
   const fixtures = await page.evaluate(() => {
     const result = {};
     for (const name of ['white', 'black', 'split', 'saturated', 'texture']) {

@@ -44,7 +44,7 @@ def update_evidence(rows, tool, cid, prefix, key):
                        'writing_assist': '源码或分栏空行工具栏与围栏候选；显式格式和原文修改使用 markdown_format_v1 或 notes_patch',
                        'typewriter': '现有外观设置中的打字机模式开关；正文授权保持原样',
                        'line_focus': '外观设置中的聚焦当前行开关；正文授权保持原样',
-                       'writing_shortcuts': 'Markdown 快捷键帮助；正文格式可用独立授权的 markdown_format_v1'}[key]
+                       'writing_shortcuts': 'Markdown 工具栏快捷键设置；正文格式可用独立授权的 markdown_format_v1'}[key]
         rows[-1].update(command='窗口本地交互', permission='可信本地窗口内交互', confirmation='由当前用户直接操作',
             gap=f'本地例外：只管理窗口展示、搜索或焦点。替代入口：{alternative}。验收人：产品负责人。复查条件：出现远程视图控制需求且窗口授权、IME 与焦点保护有验收。')
         if key == 'mobile_preview':
@@ -68,8 +68,8 @@ def update_evidence(rows, tool, cid, prefix, key):
                 hostEvidence='见 docs/verification/markdown-line-focus.md；不算 MCP 工具覆盖')
         if key == 'writing_shortcuts':
             rows[-1].update(status='system_limited', entry='src/editor/cherry/MarkdownShortcutHelp.tsx;src/editor/cherry/writingShortcutKeymap.ts',
-                concurrency_undo='绑定是本机个人偏好；快捷键执行复用编辑器格式事务，不绕过只读、选区、组合输入或撤销',
-                tests='scripts/check-markdown-shortcuts.mjs；src/editor/markdownShortcutSettings.test.ts',
+                concurrency_undo='绑定与总开关是本机个人偏好；候选不写正文，执行复用格式事务，不绕过只读、选区、组合输入或撤销',
+                tests='scripts/check-markdown-shortcuts.mjs；scripts/check-markdown-shortcuts-desktop.mjs；src/editor/markdownShortcutSettings.test.ts',
                 hostEvidence='见 docs/verification/markdown-shortcuts.md；不算 MCP 工具覆盖')
     if tool == 'image_theme_v1':
         rows[-1].update(inputSchema='src/application/imageThemeTool.ts:imageThemeTool.input', outputSchema='src/application/imageThemeTool.ts:imageThemeTool.output',

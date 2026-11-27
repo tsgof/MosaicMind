@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, CornerDownLeft, X } from 'lucide-react';
 import { TABLE_GRID_LIMITS } from './markdownTablePaste';
+import type { CellSelection } from './previewTableCellEditing';
 import { useInlineCellPosition } from './useInlineCellPosition';
 import './previewInlineTableCell.css';
 
@@ -19,7 +20,9 @@ type Props = {
   change(value: string): void;
   composing(value: boolean): void;
   report(message: string): void;
-  apply(): void;
+  selection: CellSelection | undefined;
+  navigate(direction: -1 | 1): boolean;
+  apply(next?: boolean): void;
   cancel(focus: boolean): void;
 };
 
@@ -27,6 +30,8 @@ export function PreviewInlineTableCell({
   cell,
   pane,
   value,
+  selection,
+  navigate,
   dirty,
   stale,
   error,
@@ -41,7 +46,8 @@ export function PreviewInlineTableCell({
     host = useRef<HTMLDivElement>(null);
   const busy = useRef(false),
     beforeComposition = useRef(''),
-    focusOnShow = useRef(true);
+    focusOnShow = useRef(true),
+    initialSelection = useRef(selection);
   const { cell: box, pane: viewport } = useInlineCellPosition(cell, pane, stale && !inComposition);
   const floating = !box;
   const visible = viewport.width > 0 && viewport.height > 0 && (!!box || stale || dirty);
@@ -70,7 +76,12 @@ export function PreviewInlineTableCell({
   useLayoutEffect(() => {
     if (visible && !floating && focusOnShow.current) {
       focusOnShow.current = false;
-      input.current?.focus({ preventScroll: true });
+      const field = input.current, initial = initialSelection.current;
+      initialSelection.current = undefined;
+      field?.focus({ preventScroll: true });
+      if (initial === 'all') field?.select();
+      else if (initial?.node.parentNode === cell && initial.node.textContent === field?.value)
+        field?.setSelectionRange(initial.offset, initial.offset);
     }
   }, [visible, floating, cell]);
   useLayoutEffect(() => {
@@ -119,7 +130,7 @@ export function PreviewInlineTableCell({
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
           event.preventDefault();
           event.stopPropagation();
-          if (!stale) apply();
+          if (!stale) apply(event.shiftKey && !event.altKey);
         }
       }}
     >
@@ -127,12 +138,20 @@ export function PreviewInlineTableCell({
         <textarea
           ref={input}
           aria-label={label}
-          aria-keyshortcuts="Control+Enter Meta+Enter Escape"
+          aria-keyshortcuts="Control+Enter Meta+Enter Control+Shift+Enter Meta+Shift+Enter Escape"
           rows={1}
           maxLength={TABLE_GRID_LIMITS.cell}
           readOnly={stale && !inComposition}
           spellCheck={false}
           value={value}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey || busy.current ||
+                event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (navigate(event.shiftKey ? -1 : 1)) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
           onChange={(event) => (busy.current ? change(event.target.value) : acceptValue(event.target.value))}
           onPaste={(event) => {
             const { selectionStart, selectionEnd } = event.currentTarget;
@@ -193,7 +212,7 @@ export function PreviewInlineTableCell({
         ) : (
           <button
             type="button"
-            title="应用（Ctrl+Enter）"
+            title="应用（Ctrl+Enter）；应用并前往下一格（Ctrl+Shift+Enter）"
             aria-label="应用单元格修改"
             disabled={stale}
             onClick={() => {
