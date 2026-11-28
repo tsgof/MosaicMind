@@ -13,6 +13,7 @@ import './styles.css';
 import type { ViewKind } from './domain/explorer';
 import { whiteboardFileCommands } from './whiteboard/commands';
 import type { AppShellModel } from './AppShell';
+import { DesktopWindowControls } from './workbench/DesktopWindowControls';
 
 export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWriting: { active: boolean; toggle(): void }; editorCommands: ReturnType<typeof createEditorCommandRegistry> }) {
   const {
@@ -172,6 +173,7 @@ export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWri
               key={tab.id}
               type="button"
               role="tab"
+              aria-label={tab.label}
               aria-selected={activeTab === tab.id && navItem === 'notes'}
               aria-current={activeTab === tab.id && navItem === 'notes' ? 'page' : undefined}
               disabled={
@@ -266,6 +268,7 @@ export function AppTopbar(model: AppShellModel & { focusSearch(): void; focusWri
           <PanelRightOpen size={17} />
         </VectorButton>}
       </VectorCopy>
+      {isTauri() && /Windows/.test(navigator.userAgent) && <DesktopWindowControls />}
     </header>
   );
 }

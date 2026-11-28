@@ -37,7 +37,7 @@ export function MermaidDiagram({ source, position, metadata, linked = false }: {
   const preview = current?.url ? (
     <>
       {from !== undefined && scope?.editLayout && scope.layoutTargets?.has(from) &&
-        <MermaidLayoutControl saved={layout ?? defaultMermaidLayout} apply={next => scope.editLayout?.(from, next)} />}
+        <MermaidLayoutControl ready={scope.layoutReady} saved={layout ?? defaultMermaidLayout} apply={next => scope.editLayout?.(from, next)} />}
       <img src={current.url} alt={linked ? "表格联动图表" : "Mermaid 图表"} style={layout ? mermaidLayoutStyle(layout) : undefined} />
     </>
   ) : (

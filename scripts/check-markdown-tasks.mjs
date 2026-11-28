@@ -28,10 +28,27 @@ export async function checkMarkdownTasks(page, check, screenshot) {
   const first = task('已完成'), second = task('待处理');
   await second.waitFor();
   check('split exposes labeled tasks and reflects the saved marker state', await first.isChecked() && !await second.isChecked());
+  await page.getByRole('button', { name: '返回 Mermaid 源码', exact: true }).waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: '编辑表格', exact: true }).waitFor({ state: 'attached' });
   await second.focus();
+  await screenshot('split-task-before');
+  await page.evaluate(() => {
+    const pane = document.querySelector('.markdown-preview-pane');
+    const checkbox = pane.querySelector('[aria-label="切换任务状态：待处理"]');
+    const figure = pane.querySelector('.markdown-mermaid');
+    const back = [...figure.querySelectorAll('button')].find(node => node.textContent === '返回 Mermaid 源码');
+    const tableEdit = pane.querySelector('.preview-table-edit');
+    let reset = false;
+    const observer = new MutationObserver(records => {
+      reset ||= records.some(record => [...record.removedNodes].some(node => [checkbox, figure, back, tableEdit].some(target => node.contains(target))));
+    });
+    observer.observe(pane, { childList: true, subtree: true });
+    window.finishTaskPreviewProbe = () => { observer.disconnect(); return !reset; };
+  });
   await page.keyboard.press('Space');
   check('split keyboard toggle changes only the targeted marker in original source', await source() === original.replace('- [ ] 待处理','- [x] 待处理'));
   await page.waitForFunction(() => document.querySelector('[aria-label="切换任务状态：待处理"]')?.checked === true);
+  check('task toggle does not remove unrelated preview controls while analysis updates', await page.evaluate(() => window.finishTaskPreviewProbe()));
   check('preview result keeps the keyboard focus on the same checkbox', await second.evaluate(el => el === document.activeElement));
   await screenshot('split-task-keyboard');
   await undo();

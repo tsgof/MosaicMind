@@ -6,6 +6,7 @@
 
 | 任务 | 规则、命令或证据 |
 |---|---|
+| 双链笔记基础（未接入 UI） | [解析边界、合成样本及后续交付门槛](note-links.md) |
 | 表格联动地图 | [受管导入、下载确认、绑定及验收](markdown-table-map.md) |
 | 表格联动雷达、热力 | [对照、绑定、导出、AI/MCP 与专项验收](markdown-table-matrix.md) |
 | 公共工作台、文件、副本、有损转换 | [工作台](workbench-file-workflow.md) |

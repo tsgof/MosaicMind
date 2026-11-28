@@ -8,6 +8,7 @@ export type LocateMermaidSource = (position: { line: number; column: number }) =
 export const MermaidSourceNavigation = createContext<{
   locate: LocateMermaidSource | null;
   canCopy(): boolean;
+  layoutReady: boolean;
   editLayout?(from: number, layout: MermaidLayout): void;
   layoutTargets?: ReadonlySet<number>;
 } | null>(null);

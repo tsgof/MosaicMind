@@ -8,6 +8,7 @@
 | T / R1-A：官方 Markdown AI | [D12–D20](DEVELOPMENT_PLAN.r1a.md)、[R1-A 规格](ai/R1A_SPEC.md) |
 | 模块化、知识与接入 | [D21–D36](DEVELOPMENT_PLAN.product.md) |
 | 条件性功能、扩展、Cherry | [D37、D38、D40–D43](DEVELOPMENT_PLAN.extensions.md) |
+| Obsidian 核心能力与笔记扩展 | [双链、日常组织、迁移和图示路线](DEVELOPMENT_PLAN.obsidian.md) |
 | 验证组、能力清单与评审映射 | [执行手册](DEVELOPMENT_PLAN.verification.md) |
 
 ## 1. 交付目标与执行方式

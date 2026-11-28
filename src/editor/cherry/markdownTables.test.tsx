@@ -167,7 +167,7 @@ it('rejects stale actions and IME writes; preserves unapplied table panel input'
   const updated = source.replace('前言', '外部');
   expect(c.text()).toMatchObject({ source: updated });
   expect(screen.getByRole('alert')).toHaveTextContent('正文已改变');
-  await waitFor(() => expect(screen.getByRole('button', { name: '编辑表格' })).toBeVisible());
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Markdown 预览' })).toHaveAttribute('aria-busy', 'false'));
   fireEvent.click(trigger);
   const body = screen.getByRole('textbox', { name: '笔记正文' });
   fireEvent.compositionStart(body);

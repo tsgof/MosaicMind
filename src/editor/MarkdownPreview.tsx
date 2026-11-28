@@ -188,37 +188,38 @@ export function MarkdownPreview({
   }, [resolveVideoCover, closing, updating, session, currentResult, source, localVersion]);
   const outline = currentResult?.analysis.derived?.outline;
   const numbers = useMemo(() => numberHeadings && outline ? headingNumbers(outline) : null, [numberHeadings, outline]);
-  const resize = useMemo(() => resolveImageResize && !updating
-    ? (offset: number) => resolveImageResize(offset, localVersion) : undefined,
-    [resolveImageResize, localVersion, updating]);
-  const editImage = useMemo(() => onEditImage && !updating ? editPreviewTable.bind(null, onEditImage, localVersion) : undefined,
-    [onEditImage, localVersion, updating]);
-  const editTable = useMemo(() => onEditTable && !updating ? editPreviewTable.bind(null, onEditTable, localVersion) : undefined,
-    [onEditTable, localVersion, updating]);
-  const resolveLink = useMemo(() => resolveLinkEditor && !updating ? (offset: number) => resolveLinkEditor(offset, localVersion) : undefined,
-    [resolveLinkEditor, localVersion, updating]);
+  const renderedVersion = currentResult?.localVersion;
+  // Keep the displayed snapshot's actions mounted. The handlers reject stale versions at invocation.
+  const resize = useMemo(() => resolveImageResize && renderedVersion !== undefined
+    ? (offset: number) => resolveImageResize(offset, renderedVersion) : undefined,
+    [resolveImageResize, renderedVersion]);
+  const editImage = useMemo(() => onEditImage && renderedVersion !== undefined ? editPreviewTable.bind(null, onEditImage, renderedVersion) : undefined,
+    [onEditImage, renderedVersion]);
+  const editTable = useMemo(() => onEditTable && renderedVersion !== undefined ? editPreviewTable.bind(null, onEditTable, renderedVersion) : undefined,
+    [onEditTable, renderedVersion]);
+  const resolveLink = useMemo(() => resolveLinkEditor && renderedVersion !== undefined ? (offset: number) => resolveLinkEditor(offset, renderedVersion) : undefined,
+    [resolveLinkEditor, renderedVersion]);
   const mermaidScope = useMemo(() => {
     const version = currentResult?.localVersion;
     const canCopy = () => {
       const state = store.getState();
       return !state.closing && !!session && state.session === session && session.localVersion === version;
     };
-    const locate: LocateMermaidSource | null = onNavigateMermaid && !updating ? position => {
+    const locate: LocateMermaidSource | null = onNavigateMermaid ? position => {
       if (canCopy()) onNavigateMermaid(position);
     } : null;
-    const edit = onApplyMermaidLayout && session && version !== undefined && !updating;
+    const edit = onApplyMermaidLayout && session && version !== undefined;
     const layoutTargets = new Set<number>();
-    if (edit && currentResult && source.length <= 262144) for (const node of currentResult.analysis.ast.children) {
+    if (edit && currentResult && result && result.source.length <= 262144) for (const node of currentResult.analysis.ast.children) {
       const from = node.position?.start.offset, to = node.position?.end.offset;
       if (node.type === 'code' && node.lang?.toLowerCase() === 'mermaid' && node.position?.start.column === 1 &&
-        from !== undefined && to !== undefined && mermaidLayoutRange(source, from, to)) layoutTargets.add(from);
+        from !== undefined && to !== undefined && mermaidLayoutRange(result.source, from, to)) layoutTargets.add(from);
     }
-    return { locate, canCopy, ...(edit ? { layoutTargets, editLayout(from: number, layout: MermaidLayout) {
+    return { locate, canCopy, layoutReady: !updating, ...(edit ? { layoutTargets, editLayout(from: number, layout: MermaidLayout) {
       if (!canCopy()) throw new Error('图表预览已过期，请等更新后重试。');
       onApplyMermaidLayout(from, layout, session.sessionId, version);
     } } : {}) };
-  }, [store, onNavigateMermaid, onApplyMermaidLayout, session, currentResult, updating, source]);
-  const renderedVersion = currentResult?.localVersion;
+  }, [store, onNavigateMermaid, onApplyMermaidLayout, session, currentResult, result, updating]);
   const listEditing = useListTextEditing(store, session, localVersion, revision, renderedVersion, closing ? undefined : listText);
   const listEnabled = !!listText;
   const listTextTargets = useMemo(() => listEnabled && result && currentResult ? new Map(

@@ -1,0 +1,54 @@
+.desktop-window-controls {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  flex: none;
+  margin-inline-end: -4px;
+}
+
+.desktop-window-drag { width: 36px; user-select: none; }
+.desktop-window-controls > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+.desktop-window-controls > button:hover { background: var(--hover); }
+.desktop-window-controls > button:focus-visible { outline-offset: -3px; }
+.desktop-window-controls > .desktop-window-close:hover { background: #c42b1c; color: white; }
+.desktop-window-controls > button:is(:hover, :focus-visible)::after,
+.desktop-window-error {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 4px) 0 auto auto;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--panel);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.desktop-window-controls > button:is(:hover, :focus-visible)::after {
+  content: attr(data-tooltip) / "";
+  pointer-events: none;
+}
+.desktop-window-error { z-index: 2; }
+
+@media (max-width: 1050px) {
+  .desktop-window-drag { width: 26px; }
+  .desktop-window-controls > button { width: 32px; }
+}
+@media (max-width: 800px) {
+  .topbar:has(.desktop-window-controls) .global-views button { padding-inline: 6px; }
+  .topbar:has(.desktop-window-controls) .global-views button[aria-current="page"] span { display: none; }
+}
+@media (forced-colors: active) {
+  .desktop-window-controls > button:hover { background: Highlight; color: HighlightText; }
+  .desktop-window-controls > button:focus-visible { outline-color: Highlight; }
+}

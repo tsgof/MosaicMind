@@ -1,24 +1,27 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { defaultMermaidLayout, mermaidAlignments, mermaidHeightMax, mermaidHeightMin, mermaidWidths, validMermaidHeight, type MermaidLayout } from '../domain/mermaidLayout';
 import { VectorButton } from '../ui/VectorButton';
 import { VectorField } from '../ui/VectorField';
 import { VectorCopy } from '../ui/VectorCopy';
 import { VectorSelect } from '../ui/VectorSelect';
 
-export function MermaidLayoutControl({ saved, apply }: { saved: MermaidLayout; apply(layout: MermaidLayout): void }) {
+export function MermaidLayoutControl({ ready, saved, apply }: { ready: boolean; saved: MermaidLayout; apply(layout: MermaidLayout): void }) {
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(saved), [error, setError] = useState('');
   const [height, setHeight] = useState(saved.height?.toString() ?? '');
   const [badHeightInput, setBadHeightInput] = useState(false);
   const requestedHeight = height === '' ? undefined : Number(height);
   const validHeight = !badHeightInput && (requestedHeight === undefined || /^\d+$/u.test(height) && validMermaidHeight(requestedHeight));
   const trigger = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!ready) { setOpen(false); setError(''); }
+  }, [ready]);
   const close = () => { setOpen(false); setError(''); trigger.current?.focus({ preventScroll: true }); };
   const changed = draft.width !== saved.width || draft.align !== saved.align || requestedHeight !== saved.height;
   return <div className="mermaid-layout-control">
-    <VectorButton ref={trigger} type="button" aria-expanded={open} onClick={() => {
+    <VectorButton ref={trigger} type="button" disabled={!ready} aria-expanded={open && ready} onClick={() => {
       if (open) close(); else { setDraft(saved); setHeight(saved.height?.toString() ?? ''); setBadHeightInput(false); setOpen(true); }
     }}>图表布局</VectorButton>
-    {open && <div className="mermaid-layout-options" role="group" aria-label="图表布局设置" onKeyDown={event => {
+    {open && ready && <div className="mermaid-layout-options" role="group" aria-label="图表布局设置" onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); close(); }
     }}>
       <VectorCopy as="label">宽度 <VectorSelect value={draft.width} onChange={event => setDraft({ ...draft, width: event.target.value as MermaidLayout['width'] })}>

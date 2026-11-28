@@ -1,7 +1,7 @@
-param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll, [switch]$LibraryLocation, [switch]$DocumentTabs, [switch]$LocalFolders, [switch]$LibraryV2Continuation)
+param([int]$CdpPort=19897, [switch]$Workbench, [switch]$ReadingScroll, [switch]$LibraryLocation, [switch]$DocumentTabs, [switch]$LocalFolders, [switch]$LibraryV2Continuation, [switch]$WindowControls)
 $ErrorActionPreference='Stop'
 if($LibraryV2Continuation -and -not $LocalFolders){throw 'LibraryV2Continuation requires LocalFolders'}
-if(@($Workbench,$ReadingScroll,$LibraryLocation,$DocumentTabs,$LocalFolders).Where({$_}).Count -gt 1){throw 'Choose one acceptance scope'}
+if(@($Workbench,$ReadingScroll,$LibraryLocation,$DocumentTabs,$LocalFolders,$WindowControls).Where({$_}).Count -gt 1){throw 'Choose one acceptance scope'}
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stamp=Get-Date -Format yyyyMMddHHmmss
 $out=Join-Path $root "docs/audit/adaptive-glass-desktop-$stamp"
@@ -30,7 +30,7 @@ try {
   Get-FileHash -Algorithm SHA256 -LiteralPath $exe | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $out 'exe-sha256.json')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$CdpPort"
   if ($LocalFolders) { $env:MOSAICMIND_LOCAL_FOLDER_ACCEPTANCE='1' }
-  $phases = if ($LibraryV2Continuation) { @('connect','invalid-restart','disconnected-restart') } elseif ($LocalFolders) { @('local-folders','local-folders-restart','local-folders-disconnected') } elseif ($LibraryLocation) { @('library-location','library-view-restart','library-list-restart') } elseif ($DocumentTabs) { @('document-tabs') } elseif ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
+  $phases = if ($WindowControls) { @('window-controls') } elseif ($LibraryV2Continuation) { @('connect','invalid-restart','disconnected-restart') } elseif ($LocalFolders) { @('local-folders','local-folders-restart','local-folders-disconnected') } elseif ($LibraryLocation) { @('library-location','library-view-restart','library-list-restart') } elseif ($DocumentTabs) { @('document-tabs') } elseif ($ReadingScroll) { @('reading-scroll') } elseif ($Workbench) { @('initial','restart','after-preset-restart') } else { @('initial','restart') }
   foreach($phase in $phases){
     $windowStyle = if ($LocalFolders) { 'Normal' } else { 'Hidden' }
     $redirect = if ($LocalFolders) { @{RedirectStandardError=(Join-Path $out "$phase-native.log")} } else { @{} }
@@ -39,6 +39,12 @@ try {
     @{out=$out;appId=$appId;pid=$process.Id;executable=$exe;startedAt=$process.StartTime.ToString('o');port=$CdpPort}|ConvertTo-Json|Set-Content -Encoding utf8 $manifest
     Start-Sleep -Seconds 3
     $ErrorActionPreference='Continue'
+    if($WindowControls){
+      & node scripts/check-window-controls-desktop.mjs $manifest *> (Join-Path $out 'window-controls.log')
+      if($LASTEXITCODE -ne 0){throw "Window controls validation failed: $out/window-controls.log"}
+      if(-not $process.WaitForExit(10000)){throw 'Window did not close after the guarded retry'}
+      continue
+    }
     if($LocalFolders -or $phase -in @('library-location','library-view-restart','library-list-restart','document-tabs')){
       if ($LibraryV2Continuation) {
         & node scripts/check-library-v2-continuation.mjs $manifest $phase *> (Join-Path $out "$phase.log")
