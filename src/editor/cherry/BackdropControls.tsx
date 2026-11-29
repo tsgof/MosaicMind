@@ -11,6 +11,9 @@ import type { MarkdownAppearance } from '../markdownSettings';
 import type { z } from 'zod';
 import type { adjustableEnhancementPatchSchema } from '../../application/markdownReadingEnhancementV5';
 import { ReadingEnhancementControls } from './ReadingEnhancementControls';
+import { BackdropPresets } from './BackdropPresets';
+
+type BackdropSource = File | ((signal: AbortSignal) => Promise<File | null>);
 
 export function BackdropControls({
   value,
@@ -31,21 +34,24 @@ export function BackdropControls({
 }) {
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController | null>(null);
+  const retry = useRef<BackdropSource | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   useEffect(() => () => controller.current?.abort(), []);
-  const read = async (source: File | (() => Promise<File | null>)) => {
+  const read = async (source: BackdropSource) => {
     controller.current?.abort();
     const job = new AbortController();
     controller.current = job;
+    retry.current = source;
     setBusy(true);
     setError('');
     try {
-      const file = typeof source === 'function' ? await source() : source;
+      const file = typeof source === 'function' ? await source(job.signal) : source;
       if (file && !job.signal.aborted) {
         const image = await readBackdropImage(file, job.signal, imageBudget);
         if (!job.signal.aborted) change({ ...image, kind: 'image' });
       }
+      if (!job.signal.aborted) retry.current = null;
     } catch (reason) {
       if (!job.signal.aborted) setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -58,6 +64,7 @@ export function BackdropControls({
   };
   const reset = () => {
     controller.current?.abort();
+    retry.current = null;
     setBusy(false);
     setError('');
     if (value.kind !== 'color') change(defaultBackdrop);
@@ -202,6 +209,7 @@ export function BackdropControls({
           </details>
         </>
       )}
+      <BackdropPresets selected={value.kind === 'image' ? value.name : ''} busy={busy} choose={read} />
       <ReadingEnhancementControls value={appearance} change={changeEnhancement} changeGlass={changeGlass} />
       <input
         ref={input}
@@ -217,13 +225,16 @@ export function BackdropControls({
       />
       {busy && (
         <VectorCopy as="p" role="status" className="appearance-hint">
-          正在选择或处理背景图片，请在系统窗口确认或取消…
+          正在选择或处理背景图片…
         </VectorCopy>
       )}
       {error && (
         <VectorCopy as="p" role="alert" className="appearance-error">
           {error}
-          <VectorButton type="button" onClick={choose}>
+          <VectorButton type="button" onClick={() => {
+            if (retry.current && typeof retry.current !== 'function') choose();
+            else if (retry.current) void read(retry.current);
+          }}>
             重新选择
           </VectorButton>
         </VectorCopy>

@@ -80,3 +80,22 @@
 @media (max-width: 400px) { .appearance-content { padding: 12px; } .appearance-swatches { gap: 5px; } }
 
 .reading-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 6px 0 0; border: 0; }
+
+.appearance-presets > summary { cursor: pointer; font-size: 13px; }
+.appearance-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
+  margin-block-start: 8px;
+}
+.appearance-popover .appearance-preset-grid > button {
+  padding: 2px;
+  min-height: 44px;
+  border: 2px solid var(--border);
+}
+.appearance-popover .appearance-preset-grid > button[aria-pressed="true"] { border-color: var(--accent); }
+.appearance-preset-grid :is(button, img) { min-width: 0; }
+.appearance-preset-grid img { display: block; width: 100%; height: auto; border-radius: 3px; }
+@media (forced-colors: active) {
+  .appearance-popover .appearance-preset-grid > button[aria-pressed="true"] { border-color: Highlight; }
+}

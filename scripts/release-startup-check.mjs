@@ -86,18 +86,26 @@ try {
   check('Release workspace rendered', true);
   csp ??= await evaluate('document.querySelector(\'meta[http-equiv="Content-Security-Policy"]\')?.content');
   check('Release CSP present without unsafe-eval', typeof csp === 'string' && csp.includes('script-src') && !csp.includes("'unsafe-eval'"));
-  for (const view of ['画布', '思维导图', '知识图谱', '时间线', '笔记']) {
+  for (const view of ['画布', '思维导图', '知识图谱', '时间线', '文档']) {
     await evaluate(`[...document.querySelectorAll('[role="tab"]')].find(tab=>tab.textContent.includes(${JSON.stringify(view)})).click()`);
     await until(`document.querySelector('[role="tab"][aria-selected="true"]')?.textContent.includes(${JSON.stringify(view)})`);
     await wait(250);
     check(`view renders: ${view}`, await evaluate('!!document.querySelector(".app-shell") && document.querySelector(".main-panel").childElementCount > 1'));
   }
+  const identity = await evaluate('window.__TAURI_INTERNALS__.invoke("draft_recovery_environment", {})');
+  const expectedDatabase = path.join(process.env.APPDATA, expectedAppId, 'mosaicmind.db');
+  check('isolated SQLite path', identity.appId === expectedAppId && identity.database.toLowerCase() === expectedDatabase.toLowerCase());
   const title = `Release 启动验收 ${Date.now()}`;
+  await until('!!document.querySelector(\'button[aria-label="新建笔记"]:enabled\')');
   await evaluate('document.querySelector(\'button[aria-label="新建笔记"]\').click()');
-  await until('!!document.querySelector(".title-input")');
-  await evaluate('document.querySelector(".title-input").focus(); document.querySelector(".title-input").select()');
+  await until('!!document.querySelector("[data-document-title]")');
+  await evaluate('document.querySelector("[data-document-title]").dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true }))');
+  await until('!!document.querySelector(\'input[aria-label="新文档名称"]\')');
+  await evaluate('document.querySelector(\'input[aria-label="新文档名称"]\').select()');
   await call('Input.insertText', { text: title });
-  await until('document.querySelector(".statusbar")?.textContent.includes("已保存在本机")');
+  await evaluate('[...document.querySelectorAll("dialog[open] button")].find(button => button.textContent.trim() === "保存名称").click()');
+  await until('!document.querySelector("dialog[open]") && document.querySelector(".statusbar")?.textContent.includes("已保存在本机")');
+
   const query = { db: 'sqlite:mosaicmind.db', query: 'SELECT title FROM notes WHERE title = $1', values: [title] };
   check('note saved through native SQLite', (await evaluate(`window.__TAURI_INTERNALS__.invoke('plugin:sql|select',${JSON.stringify(query)})`)).length === 1);
   const screenshot = await call('Page.captureScreenshot', { format: 'png' });

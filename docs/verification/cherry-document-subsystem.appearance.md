@@ -2,6 +2,12 @@
 
 [返回总览](cherry-document-subsystem.md)
 
+## 随包背景预设（2026-11-29）
+
+在 Markdown「页面与阅读」展开「预设图片 · 七仙女」，可直接从 10 张缩略图选择。资源来自本地提供的同名目录，转换为最长边 1920 px 的 WebP，缩略图独立压缩，共约 3.4 MB。点击后沿原选图流程解码、压缩和持久化，失败时保留当前背景并可重试。默认使用原有外观设置。
+
+浏览器专项使用 `node scripts/check-cherry-workbench.mjs --backdrop-presets-only`，覆盖键盘选择、切换、加载失败与重试，以及窄屏高对比。隔离 Windows Release 使用 `scripts/check-appearance-desktop.mjs` 的 `presets` 和 `presets-restart`，检查随包资源、背景应用和正常重启恢复。原始记录在 `docs/audit/backdrop-presets-20261129-091614/`。
+
 ## 标题背景覆盖修复（2026-11-12）
 
 下述为历史证据。2026-11-17 起命名入口与正文背景分离，不再有独立标题背景带；原脚本入口保留，检查当前命名入口与正文背景分离、换图实际像素及原会话不变，见[本轮续做](markdown-table-chart.md#标题背景验收更新)。

@@ -79,7 +79,9 @@ try {
   const check = (name, value) => { assert.ok(value, name); checks.push(name); };
   const screenshot = name => page.screenshot({ path: path.join(out, name + '.png') });
   let templates = [];
-  if (tableSize) {
+  if (process.argv.includes('--backdrop-presets-only')) {
+    await (await import('./check-backdrop-presets.mjs')).checkBackdropPresetViewports(page, check, screenshot);
+  } else if (tableSize) {
     await (await import('./check-markdown-table-size.mjs')).checkTableSize(page, check, screenshot);
   } else if (writing) {
     await checkMarkdownWritingPrototype(page, check, screenshot);

@@ -8,6 +8,7 @@
 - 客户端接入与复现：[clients.md](clients.md)
 - 业务闭环与真实会话边界：[verification.business.md](verification.business.md)
 - 导航/书签能力：[quick-navigation.md](../verification/quick-navigation.md)
+- 七仙女图片预设目前从「页面与阅读」操作。`markdown_backdrop_v1` 继续提供外观查询、调整与重置，冻结输入仅处理已有图片和标量设置。外观模块维护者在设计支持稳定预设 ID 的独立版本时复查选择权限、回执及桌面一致性。
 - 阅读增强 `markdown_reading_enhancement_v5` 支持细砂玻璃滑杆范围，需独立背景授权；旧描述符不扩展。[细砂玻璃专项](../verification/grain-glass.md)
 - 枝状细条沿用 `markdown_navigation_v1` 查询、定位和书签操作，不把悬停或焦点暴露为动作。「快速导航样式」暂仅在页面与阅读 → 更多编辑选项切换：现有文档导航授权不包含持久化窗口偏好，也不扩展冻结 v1。负责人：工作台与 MCP 维护者；可独立验证设置读写授权、撤销、保存回执及界面同步时复查。
 

@@ -43,7 +43,10 @@ try {
   if (phase === 'reading-scroll') assert.equal(await page.locator('.cm-content').evaluate(n => n.cmTile.root.view.state.doc.toString()), '', 'Scroll probe requires a blank synthetic note');
   const open = () => openPageAppearance(page);
   const source = '颜色目标\n\n其他段落';
-  if (phase === 'reading-scroll-restart') {
+  if (phase === 'presets' || phase === 'presets-restart') {
+    const { checkBackdropPresets } = await import('./check-backdrop-presets.mjs');
+    await checkBackdropPresets(page, check, shot, { restart: phase.endsWith('restart') });
+  } else if (phase === 'reading-scroll-restart') {
     await checkBlurRestart(page, check, shot);
   } else if (phase === 'reading-scroll') {
     await checkLocalBlurScroll(page, check, shot, (name, bytes, ext = 'png') => fs.writeFileSync(path.join(out, `${name}.${ext}`), bytes));

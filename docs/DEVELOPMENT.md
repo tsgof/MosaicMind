@@ -46,6 +46,8 @@ npm run tauri -- dev
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-checks.ps1 -Full
 ```
 
+独立 EXE 用 `./build-exe.bat` 构建并更新。直接使用 Cargo 构建时，先运行 `npm run build` 生成前端资源，再运行 `cargo build --release --manifest-path src-tauri/Cargo.toml`。默认的 `custom-protocol` 功能把前端嵌入 EXE，`tauri dev` 会关闭此功能并启动 Vite。如果旧 EXE 启动时显示 `127.0.0.1` 拒绝连接，关闭该窗口后重新构建。
+
 仅 `npm run dev` 会显示桌面提示，不建立浏览器分叉数据库。统一检查默认运行写作包设计契约、能力矩阵、typecheck、lint、test、test:integration、build 及两个生产 Worker，共九项；`-Full` 再运行 Rust lib 测试和 Tauri Release（不打包），共十一项，结果按新时间目录写入 docs/audit/checks-*。原始命令保留在 runner 内，可单独运行相关检查。设计契约可单跑 `node scripts/check-writing-actions.mjs`；v1 schema 黄金测试随前端测试执行，不能以更新基线容纳 v2 变化。
 
 Markdown 工具栏/分栏浏览器检查：`node scripts/check-cherry-workbench.mjs`，需可解析的 Playwright；可设置 `MOSAICMIND_BROWSER_NODE_MODULES` 指向其 `node_modules`。脚本仅使用独立 Edge profile、内存仓储和合成文档，核实浏览器身份后清理进程；截图/原始日志写入忽略的 `docs/audit/`，不替代正式桌面/IME 验收。
